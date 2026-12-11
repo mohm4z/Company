@@ -21,7 +21,7 @@ public static class WorkflowErrors
     /// <summary>Every error of this class, in the sequence of the table.</summary>
     public static ValueList<Error> All { get; } =
     [
-        Action.InputsInvalid, Case.VariablesInvalid, Case.BusinessKeyRequired, Definition.Invalid, Message.PayloadInvalid,
+        Action.InputsInvalid, Action.StepVisitRequired, Case.VariablesInvalid, Case.BusinessKeyRequired, Definition.Invalid, Message.PayloadInvalid,
         Message.Unknown, Job.ResultInvalid, Migration.Invalid,
         Action.NotPermitted, Task.NotCandidate, Task.NotHolder, Case.StartNotPermitted,
         Case.NotFound, Task.NotFound, Definition.NotFound, Job.NotFound, Incident.NotFound, Migration.NotFound,
@@ -46,6 +46,7 @@ public static class WorkflowErrors
     public static class Action
     {
         public static readonly Error InputsInvalid = Error.Validation("Workflow.Action.InputsInvalid", "The inputs of the action are not valid.");
+        public static readonly Error StepVisitRequired = Error.Validation("Workflow.Action.StepVisitRequired", "A case action names the step visit it was offered at.", "stepVisit");
         public static readonly Error NotPermitted = Error.Conflict("Workflow.Action.NotPermitted", "The caller may not take this action.");
         public static readonly Error StepMoved = Error.Conflict("Workflow.Action.StepMoved", "The case has left the step the action belongs to.");
         public static readonly Error NotOffered = Error.Conflict("Workflow.Action.NotOffered", "The action is not offered at the current step.");

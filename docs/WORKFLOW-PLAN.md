@@ -681,7 +681,9 @@ the key at its next attempt.
 ```
 0 status      the table of 5.2a decides: apply · refuse · defer
 1 transition  manual: the transition the command names, of the case's current step (a task action: of the open task's
-              step visit) → gone: Action.StepMoved (the case left that step) | Action.NotOffered (no such action here);
+              step visit; a case action: of the step visit the request names, which must be the case's own — an
+              action sent from an old screen is never taken by a later step that offers the same code)
+              → gone: Action.StepMoved (the case left that step) | Action.NotOffered (no such action here);
               the case-action endpoint naming a task action → Action.TaskRequired; `complete` naming a case action →
               Action.NotOffered
               any other trigger: the step's transitions of that trigger that match the event (message: same name;
@@ -1199,7 +1201,7 @@ Commands on an existing definition, case or task carry `version` in the body (§
 | | `POST …/{id}/publish` · `POST …/{id}/retire` | `Workflow.Definitions.Publish` |
 | Cases | `POST /cases` (start) | `Workflow.Cases.Start` |
 | | `GET /cases` · `GET /cases/{id}` (step, data, tasks, timers, incidents, **every action with a reason for each one withheld**) · `GET /cases/{id}/history` | `Workflow.Cases.Read` |
-| | `POST /cases/{id}/actions/{code}` (case actions only) | `Workflow.Cases.Act` |
+| | `POST /cases/{id}/actions/{code}` (case actions only; the body names `stepVisit` as `GET /cases/{id}` answered it: 400 `Action.StepVisitRequired` without it, 409 `Action.StepMoved` when the case has left that visit) | `Workflow.Cases.Act` |
 | Case control | `POST /cases/{id}/cancel` · `/suspend` · `/resume` · `/move` · `/variables` | `Workflow.Cases.Operate` |
 | Tasks | `GET /tasks?view=mine|available|queue|administer&queue=<queue id>&status=` · `GET /tasks/{id}` (form, actions, due, version, case id, business key, case title) · `POST /tasks/{id}/claim` · `/release` · `/delegate` · `/complete` · `GET /queues` (id, definition key, scope, code, name, counts — the caller's) · `PUT /directory/me/availability` | `Workflow.Tasks.Work` |
 | Task administration | `POST /tasks/{id}/reassign` | `Workflow.Tasks.Administer` |
@@ -1231,7 +1233,7 @@ BB.Domain's (`Concurrency.ConflictCode` = `Concurrency.Conflict`, `Concurrency.V
 
 | Status | When | Codes (stable) |
 |---|---|---|
-| 400 | malformed, inputs invalid, comment or reason missing | `Action.InputsInvalid`, `Case.VariablesInvalid`, `Case.BusinessKeyRequired`, `Definition.Invalid`, `Message.PayloadInvalid`, `Message.Unknown`, `Job.ResultInvalid`, `Concurrency.VersionRequired` (platform) |
+| 400 | malformed, inputs invalid, comment or reason missing | `Action.InputsInvalid`, `Action.StepVisitRequired`, `Case.VariablesInvalid`, `Case.BusinessKeyRequired`, `Definition.Invalid`, `Message.PayloadInvalid`, `Message.Unknown`, `Job.ResultInvalid`, `Concurrency.VersionRequired` (platform) |
 | 403 | a rule of the definition refuses this person | `Action.NotPermitted`, `Task.NotCandidate`, `Task.NotHolder`, `Case.StartNotPermitted` |
 | 404 | unknown or not readable by this caller | `Case.NotFound`, `Task.NotFound`, `Definition.NotFound`, `Job.NotFound`, `Incident.NotFound`, `Migration.NotFound`, `Person.NotFound`, `Calendar.NotFound`, `Queue.NotFound` |
 | 409 | conflict with the current state | `Concurrency.Conflict` (platform), `Action.StepMoved`, `Action.NotOffered`, `Action.ConditionFalse`, `Action.DataError`, `Action.TaskRequired`, `Case.Closed`, `Case.Suspended`, `Case.NotSuspended`, `Case.Faulted`, `Case.NotRoot`, `Case.StarterRequired`, `Task.ClaimedByOther`, `Task.CapacityReached`, `Task.OneVoteEach`, `Task.Closed`, `Definition.NotDraft`, `Definition.NotPublished`, `Definition.PublishConflict`, `Definition.OwnerMismatch`, `Job.LeaseLost`, `Job.StaleAttempt`, `Message.NotAwaited`, `Incident.StillFailing`, `Migration.AlreadyRunning` |

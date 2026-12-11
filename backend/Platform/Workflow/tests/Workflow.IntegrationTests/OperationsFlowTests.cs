@@ -84,7 +84,7 @@ public sealed class OperationsFlowTests : IAsyncLifetime
 
         var clerk = new PersonRecord("buying", Clerk, null, [("CLERKS", "*")], []);
         Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(clerk, default))).IsSuccess);
-        foreach (var document in new[] { SampleDocuments.Settlement, Pair })
+        foreach (var document in new[] { SampleDocuments.Settlement, Pair, SampleDocuments.Signing })
         {
             var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
             Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
@@ -453,6 +453,33 @@ public sealed class OperationsFlowTests : IAsyncLifetime
         var again = await With("http:resume-1", services => services.GetRequiredService<CaseService>().ResumeAsync(id, null, Requester, null, default));
         Assert.True(again.IsSuccess, string.Join("; ", again.Errors));
         Assert.Equal("Running", again.Value.Status);
+    }
+
+    [Fact]
+    public async Task A_case_action_names_the_step_visit_it_was_offered_at()
+    {
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.signing", null, null, null, null, Requester, null), default));
+        var id = started.Value.Case.Id;
+        var seen = started.Value.Case.StepVisit;
+        Assert.Equal(("FIRST", "APPROVE"), (started.Value.Case.Step, Assert.Single(started.Value.Case.Actions).Code));
+        Task<BB.Domain.Result<CaseDto>> Approve(int? visit) => In(services => services.GetRequiredService<CaseService>().ActAsync(
+            id, Requester, new ActionInput("APPROVE", null, null, null, visit), default));
+
+        // Without the visit the request is not judged at all.
+        Assert.Equal(WorkflowErrors.Action.StepVisitRequired, Assert.Single((await Approve(null)).Errors));
+
+        var first = await Approve(seen);
+        Assert.True(first.IsSuccess, string.Join("; ", first.Errors));
+        Assert.Equal("SECOND", first.Value.Step);
+        Assert.True(first.Value.StepVisit > seen);
+
+        // The same approval from the screen of the first step does not approve the second.
+        Assert.Equal(WorkflowErrors.Action.StepMoved, Assert.Single((await Approve(seen)).Errors));
+        Assert.Equal("SECOND", (await Case(id)).Step);
+
+        var second = await Approve(first.Value.StepVisit);
+        Assert.Equal(("DONE", "Completed"), (second.Value.Step, second.Value.Status));
     }
 
     /// <summary>Serves a call as an HTTP request that carries an Idempotency-Key.</summary>

@@ -23,7 +23,8 @@ public sealed record ImportDefinitionRequest(JsonElement Document, string? Scope
 
 public sealed record StartCaseRequest(string DefinitionKey, string? BusinessKey, string? Scope, int? Version, JsonElement? Variables);
 
-public sealed record ActionRequest(string? Transition, JsonElement? Inputs, string? Comment, string? Reason);
+/// <summary><c>StepVisit</c>: for a case action, the <c>stepVisit</c> of the case as it was read; a task action needs none.</summary>
+public sealed record ActionRequest(string? Transition, JsonElement? Inputs, string? Comment, string? Reason, int? StepVisit = null);
 
 /// <summary>The person a held task is handed to.</summary>
 public sealed record DelegateRequest(Guid To, string? Comment);
@@ -136,6 +137,9 @@ public static class WorkflowEndpoints
                 Ok(await service.ActAsync(id, user.RequiredUserId, Action(code, request), ct)))
             .WithIdempotency()
             .WithName("ActOnCase").WithSummary("Take an action the current step offers on the case itself")
+            .WithDescription("The body names `stepVisit`, as the case answered it when the action was offered (400 `Workflow.Action.StepVisitRequired` "
+                + "without it). A case that has left that visit answers 409 `Workflow.Action.StepMoved`, also when its step now offers an action "
+                + "of the same code: read the case again.")
             .RequirePermission(WorkflowPermissions.CasesAct);
         cases.MapPost("/{id:guid}/cancel", async (Guid id, CancelCaseRequest? request, CaseService service, ICurrentUser user, CancellationToken ct) =>
                 Ok(await service.CancelAsync(id, request?.Reason ?? string.Empty, user.UserId, null, ct)))
@@ -359,7 +363,7 @@ public static class WorkflowEndpoints
         return result.Value.Created ? TypedResults.Created($"/v1/cases/{result.Value.Case.Id}", result.Value) : TypedResults.Ok(result.Value);
     }
 
-    private static ActionInput Action(string code, ActionRequest? request) => new(code, Raw(request?.Inputs), request?.Comment, request?.Reason);
+    private static ActionInput Action(string code, ActionRequest? request) => new(code, Raw(request?.Inputs), request?.Comment, request?.Reason, request?.StepVisit);
 
     private static string? Raw(JsonElement? element) =>
         element is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } value ? value.GetRawText() : null;

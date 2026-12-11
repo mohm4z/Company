@@ -23,7 +23,8 @@ public sealed record StartCaseInput(
     string? Client);
 
 /// <summary>What a person or a client system sends with a manual transition.</summary>
-public sealed record ActionInput(string Transition, string? InputsJson, string? Comment, string? Reason);
+/// <summary><paramref name="StepVisit"/>: the visit a case action was offered at; a task action needs none, its task names it.</summary>
+public sealed record ActionInput(string Transition, string? InputsJson, string? Comment, string? Reason, int? StepVisit = null);
 
 /// <summary>Start cases, read them, and act on them outside a task.</summary>
 public sealed class CaseService(IWorkflowStore store, CaseRunner runner, DefinitionCache definitions, ICallerPermissions permissions)
@@ -181,9 +182,14 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
             return WorkflowErrors.Action.InputsInvalid;
         }
 
+        if (input.StepVisit is not { } visit)
+        {
+            return WorkflowErrors.Action.StepVisitRequired;
+        }
+
         var actor = await runner.ActorAsync(subject, cancellationToken);
         var action = new ManualAction(input.Transition, inputs, input.Comment, input.Reason);
-        return Answer(await runner.RunAsync(id, null, actor, (context, work) => CaseEngine.Act(context, work, actor, action), cancellationToken), actor);
+        return Answer(await runner.RunAsync(id, null, actor, (context, work) => CaseEngine.Act(context, work, actor, action, visit), cancellationToken), actor);
     }
 
     public async Task<Result<CaseDto>> CancelAsync(Guid id, string reason, Guid? by, string? client, CancellationToken cancellationToken)
@@ -276,7 +282,8 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
             @case.ParentCaseId,
             @case.BranchCode,
             [.. work.Children.Select(child => new ChildCaseDto(child.Case.Id, child.Case.DefinitionKey, child.Case.BranchCode, child.Case.Step, child.Case.Status.ToString()))],
-            [.. work.Incidents.Where(incident => incident.IsOpen).Select(IncidentDto.Of)]);
+            [.. work.Incidents.Where(incident => incident.IsOpen).Select(IncidentDto.Of)],
+            @case.StepVisit);
     }
 
     /// <summary>Whether the caller may read the case: by the permission for every case, or by the rule of the case.</summary>

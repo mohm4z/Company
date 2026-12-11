@@ -280,4 +280,27 @@ public static class SampleDocuments
           ]
         }
         """;
+
+    /// <summary>Two signatures, one after the other: each step waits for a case action, and both actions have the same code.</summary>
+    public const string Signing = """
+        {
+          "schemaVersion": 1,
+          "key": "buying.signing",
+          "owner": "buying",
+          "name": { "en": "Signing", "ar": "توقيع" },
+          "steps": [
+            { "code": "START", "kind": "start", "name": { "en": "Start", "ar": "البداية" } },
+            { "code": "FIRST", "kind": "wait", "name": { "en": "First signature", "ar": "التوقيع الأول" } },
+            { "code": "SECOND", "kind": "wait", "name": { "en": "Second signature", "ar": "التوقيع الثاني" } },
+            { "code": "DONE", "kind": "end", "name": { "en": "Signed", "ar": "تم التوقيع" }, "outcome": "SIGNED" }
+          ],
+          "transitions": [
+            { "code": "BEGIN", "from": "START", "to": "FIRST", "trigger": "automatic", "order": 1 },
+            { "code": "APPROVE", "from": "FIRST", "to": "SECOND", "trigger": "manual", "order": 1, "on": "case",
+              "name": { "en": "Approve", "ar": "اعتماد" }, "rights": { "allow": { "starter": true } } },
+            { "code": "APPROVE", "from": "SECOND", "to": "DONE", "trigger": "manual", "order": 1, "on": "case",
+              "name": { "en": "Approve", "ar": "اعتماد" }, "rights": { "allow": { "starter": true } } }
+          ]
+        }
+        """;
 }

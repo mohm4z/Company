@@ -501,6 +501,7 @@
           "Cases"
         ],
         "summary": "Take an action the current step offers on the case itself",
+        "description": "The body names `stepVisit`, as the case answered it when the action was offered (400 `Workflow.Action.StepVisitRequired` without it). A case that has left that visit answers 409 `Workflow.Action.StepMoved`, also when its step now offers an action of the same code: read the case again.",
         "operationId": "ActOnCase",
         "parameters": [
           {
@@ -3074,6 +3075,13 @@
               "null",
               "string"
             ]
+          },
+          "stepVisit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3245,7 +3253,8 @@
           "parentCaseId",
           "branchCode",
           "children",
-          "incidents"
+          "incidents",
+          "stepVisit"
         ],
         "type": "object",
         "properties": {
@@ -3352,6 +3361,10 @@
             "items": {
               "$ref": "#/components/schemas/IncidentDto"
             }
+          },
+          "stepVisit": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

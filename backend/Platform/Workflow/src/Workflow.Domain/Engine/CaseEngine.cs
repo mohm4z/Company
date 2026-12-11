@@ -360,13 +360,22 @@ public static class CaseEngine
             return Result.Success();
         });
 
-    /// <summary>A person takes an action the current step offers on the case itself.</summary>
-    public static Result Act(EngineContext context, CaseWork work, Actor actor, ManualAction action) =>
+    /// <summary>
+    /// A person takes an action the current step offers on the case itself. <paramref name="stepVisit"/> is the visit
+    /// the action was offered at, as the case was read: once the case has left it, the action is refused, also when
+    /// the step it stands at now offers an action of the same code.
+    /// </summary>
+    public static Result Act(EngineContext context, CaseWork work, Actor actor, ManualAction action, int stepVisit) =>
         new Run(context, work, actor).Working(run =>
         {
             if (!work.Case.IsOpen)
             {
                 return WorkflowErrors.Case.Closed;
+            }
+
+            if (stepVisit != work.Case.StepVisit)
+            {
+                return WorkflowErrors.Action.StepMoved;
             }
 
             var transition = context.Definition.FindTransition(work.Case.Step, action.Transition);

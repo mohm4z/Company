@@ -103,7 +103,8 @@ public sealed record CaseDto(
     Guid? ParentCaseId,
     string? BranchCode,
     IReadOnlyList<ChildCaseDto> Children,
-    IReadOnlyList<IncidentDto> Incidents);
+    IReadOnlyList<IncidentDto> Incidents,
+    int StepVisit);
 
 /// <summary>A case opened by a fork or a call step of this case, as far as this unit of work knows it.</summary>
 public sealed record ChildCaseDto(Guid Id, string DefinitionKey, string? BranchCode, string Step, string Status);
