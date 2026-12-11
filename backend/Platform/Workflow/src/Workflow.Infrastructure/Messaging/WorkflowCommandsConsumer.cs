@@ -20,7 +20,8 @@ namespace Workflow.Infrastructure.Messaging;
 
 /// <summary>
 /// The Kafka door of the service: client systems send commands on <see cref="WorkflowTopics.Commands"/>. Each is
-/// applied once (the platform inbox), in one transaction with its events; a refusal is answered with
+/// applied once (the platform inbox), in one transaction with its events, and only when <see cref="CommandDoor"/>
+/// lets its client system do what it asks; a refusal is answered with
 /// <see cref="CommandRejected"/> instead of an exception, so a bad command never blocks its partition.
 /// </summary>
 internal sealed class WorkflowCommandsConsumer(
@@ -38,83 +39,56 @@ internal sealed class WorkflowCommandsConsumer(
     {
         // The base class saves once, together with the inbox row.
         services.GetRequiredService<CaseRunner>().DeferSave = true;
-        var cases = services.GetRequiredService<CaseService>();
-        var jobs = services.GetRequiredService<JobService>();
+        // Every command passes the one door, which holds the rules of who may send what.
+        var door = services.GetRequiredService<CommandDoor>();
         switch (eventType)
         {
             case nameof(StartCase):
             {
                 var command = Read<StartCase>(payload);
-                var result = await cases.StartAsync(
-                    new StartCaseInput(command.DefinitionKey, command.BusinessKey, command.Scope, command.Version, command.VariablesJson, command.ActingUserId, command.Client),
-                    cancellationToken);
-                Answer(services, result, command.CommandId, eventType, command.CommandKey, command.Client);
+                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
                 return true;
             }
 
             case nameof(CancelCase):
             {
                 var command = Read<CancelCase>(payload);
-                var id = await CaseIdAsync(cases, command.CaseId, command.DefinitionKey, command.Scope, command.BusinessKey, cancellationToken);
-                var result = id is { } caseId
-                    ? await cases.CancelAsync(caseId, command.Reason, command.ActingUserId, command.Client, cancellationToken)
-                    : Result.Failure(WorkflowErrors.Case.NotFound);
-                Answer(services, result, command.CommandId, eventType, command.CommandKey, command.Client);
+                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
                 return true;
             }
 
             case nameof(UpdateCaseVariables):
             {
                 var command = Read<UpdateCaseVariables>(payload);
-                var id = await CaseIdAsync(cases, command.CaseId, command.DefinitionKey, command.Scope, command.BusinessKey, cancellationToken);
-                var result = id is { } caseId
-                    ? await cases.SetVariablesAsync(caseId, command.VariablesJson, command.ActingUserId, command.Client, cancellationToken)
-                    : Result.Failure(WorkflowErrors.Case.NotFound);
-                Answer(services, result, command.CommandId, eventType, command.CommandKey, command.Client);
+                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
                 return true;
             }
 
             case nameof(CompleteJob):
             {
                 var command = Read<CompleteJob>(payload);
-                Answer(services, await jobs.CompleteAsync(command.JobId, command.ResultJson, command.Client, cancellationToken),
-                    command.CommandId, eventType, command.CommandKey, command.Client);
+                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
                 return true;
             }
 
             case nameof(FailJob):
             {
                 var command = Read<FailJob>(payload);
-                Answer(services, await jobs.FailAsync(
-                        command.JobId,
-                        new JobFailure(command.ErrorCode, command.Message, command.Retry, command.Attempt > 0 ? command.Attempt : null),
-                        command.Client,
-                        cancellationToken),
-                    command.CommandId, eventType, command.CommandKey, command.Client);
+                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
                 return true;
             }
 
             case nameof(DeliverMessage):
             {
                 var command = Read<DeliverMessage>(payload);
-                var input = new MessageInput(
-                    command.MessageId, command.Name, command.CaseId, command.DefinitionKey, command.BusinessKey, command.Scope, command.PayloadJson, command.ActingUserId, command.Client);
-                Answer(services, await services.GetRequiredService<MessageService>().DeliverAsync(input, cancellationToken),
-                    command.CommandId, eventType, command.CommandKey, command.Client);
+                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
                 return true;
             }
 
             case nameof(UpsertPerson):
             {
                 var command = Read<UpsertPerson>(payload);
-                var person = new PersonRecord(
-                    command.Client,
-                    command.Subject,
-                    command.DisplayName,
-                    [.. (command.Groups ?? []).Select(group => (group.Code, group.Scope))],
-                    [.. (command.Managers ?? []).Select(manager => (manager.Relation, manager.Subject))]);
-                Answer(services, await services.GetRequiredService<DirectoryService>().UpsertAsync(person, cancellationToken),
-                    command.CommandId, eventType, command.CommandKey, command.Client);
+                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
                 return true;
             }
 
@@ -125,11 +99,6 @@ internal sealed class WorkflowCommandsConsumer(
 
     private static T Read<T>(string payload) =>
         JsonSerializer.Deserialize<T>(payload, MessageHeaders.JsonOptions) ?? throw new JsonException($"Empty {typeof(T).Name} payload.");
-
-    private static async Task<Guid?> CaseIdAsync(CaseService cases, Guid? caseId, string? definitionKey, string? scope, string? businessKey, CancellationToken cancellationToken) =>
-        caseId ?? (definitionKey is not null && businessKey is not null
-            ? await cases.FindOpenAsync(definitionKey, scope, businessKey, cancellationToken)
-            : null);
 
     /// <summary>A refused command is answered on the cases topic, under the command's own key.</summary>
     private void Answer(IServiceProvider services, Result result, Guid commandId, string commandType, string commandKey, string client)

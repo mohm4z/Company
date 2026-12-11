@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<TimerService>();
         services.AddScoped<OperationsService>();
         services.AddScoped<DirectoryService>();
+        services.AddScoped<CommandDoor>();
         services.AddScoped<AdministrationService>();
         services.AddScoped<MigrationService>();
         return services;

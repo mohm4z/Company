@@ -52,6 +52,12 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
             return WorkflowErrors.Definition.NotPublished;
         }
 
+        // Before anything is read for the caller: a client system starts, and is answered about, only what it owns.
+        if (input.Client is { } client && !runner.Owns(client, definition))
+        {
+            return WorkflowErrors.Client.NotOwner;
+        }
+
         if (input.BusinessKey is { } businessKey && !IsBusinessKey(businessKey))
         {
             return WorkflowErrors.Case.BusinessKeyRequired;

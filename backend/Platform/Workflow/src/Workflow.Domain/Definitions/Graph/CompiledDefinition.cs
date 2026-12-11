@@ -126,6 +126,12 @@ public sealed class CompiledDefinition
 
     public string Owner => Document.Owner;
 
+    /// <summary>
+    /// The rule of the Kafka door (docs/WORKFLOW-PLAN.md §6.5): a client system owns a definition when it is the
+    /// definition's <c>owner</c>, or when <c>access.clients</c> lists it.
+    /// </summary>
+    public bool OwnedBy(string client) => Owner == client || (Document.Access?.Clients?.Contains(client) ?? false);
+
     /// <summary>The single start step.</summary>
     public Step Start { get; }
 

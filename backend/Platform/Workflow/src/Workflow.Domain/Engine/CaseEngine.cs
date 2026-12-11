@@ -28,7 +28,7 @@ public static class CaseEngine
             return WorkflowErrors.Case.StarterRequired;
         }
 
-        if (context.Client is { } client && access?.Clients is { } clients && !clients.Contains(client))
+        if (context.Client is { } client && !definition.OwnedBy(client))
         {
             return WorkflowErrors.Client.NotOwner;
         }

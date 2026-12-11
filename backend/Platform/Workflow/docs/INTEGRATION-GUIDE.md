@@ -34,6 +34,18 @@ client (`ClientPackageTests` holds that).
    `owner` of the system's definitions (lowercase, 2 to 30 characters). `MayActForPeople` lets its commands name
    the acting person; `MayWriteDirectory` lets it push people. The system's Kafka user gets Write on
    `workflow.commands.v1` and Read on the event topics.
+
+   The service applies a command only when its `Client` is registered and owns what the command names: the
+   definition's `owner` is the client, or the definition lists it under `access.clients`. A case named by its id
+   is judged on the definition of the root of its tree; a job on the definition of the case it belongs to. A
+   client without `MayActForPeople` is heard without the person it names; one without `MayWriteDirectory`
+   writes no people. Everything else is answered with `CommandRejected` (`Workflow.Client.Unknown`,
+   `Workflow.Client.NotOwner`).
+
+   What the service cannot do yet is prove who wrote a command: the client name is what the producer wrote in
+   it. Until the platform issues an identity to each service, the commands topic is one shared privileged door,
+   and the rule above protects against a mistake, not against a producer that lies about its name. Give Write on
+   the topic only to systems that are trusted with every case.
 2. **Register the client** in the host: `services.AddWorkflowClient("<code>")`.
 3. **Push people** the processes need (groups, managers) with `IWorkflowCommands.UpsertPerson`, and absences with
    `SetAvailability`.

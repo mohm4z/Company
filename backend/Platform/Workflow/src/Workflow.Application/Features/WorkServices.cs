@@ -201,7 +201,7 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
 
     private async Task<Result> RunAsync(Guid jobId, string? client, Func<EngineContext, CaseWork, Result> command, CancellationToken cancellationToken) =>
         await store.CaseIdOfJobAsync(jobId, cancellationToken) is { } caseId
-            ? await runner.RunAsync(caseId, client, null, command, cancellationToken)
+            ? await runner.RunForJobAsync(caseId, client, command, cancellationToken)
             : Result.Failure(WorkflowErrors.Job.NotFound);
 }
 

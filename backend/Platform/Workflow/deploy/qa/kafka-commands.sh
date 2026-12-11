@@ -6,6 +6,8 @@
 #   kafka-commands.sh cancel <business-key> [definition-key]     CancelCase of the open case of that business key
 #   kafka-commands.sh down                                       delete the pod and the user
 # The answer is in the service: the case (GET /v1/cases), or a CommandRejected event on workflow.cases.v1.
+# The commands name the client "qa": the service applies them only when that client is registered
+# (Workflow__Clients__qa__MayActForPeople in the release's values) and owns the definition (its owner is "qa").
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows: keep the pod's /paths as they are
 K=${KUBECTL:-kubectl}

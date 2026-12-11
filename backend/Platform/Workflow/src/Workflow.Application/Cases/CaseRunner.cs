@@ -232,11 +232,39 @@ public sealed class CaseRunner(
         return (work, await ContextAsync(definition, work.Case.Scope, client, [.. people.OfType<Guid>().Distinct()], others, cancellationToken));
     }
 
-    public async Task<Result<(CaseWork Work, EngineContext Context)>> RunAsync(
+    /// <summary>True when the client system owns the definition: it is its <c>owner</c>, or <c>access.clients</c> lists it.</summary>
+    public bool Owns(string client, Definition definition) => definitions.Compile(definition).OwnedBy(client);
+
+    /// <summary>
+    /// Runs a command on a case. A command of a client system is applied only when that client owns the definition
+    /// of the root of the case's tree (docs/WORKFLOW-PLAN.md §6.5); a caller with no client is a person or the
+    /// service itself, and is judged by the rules of the engine.
+    /// </summary>
+    public Task<Result<(CaseWork Work, EngineContext Context)>> RunAsync(
         Guid caseId,
         string? client,
         Actor? actor,
         Func<EngineContext, CaseWork, Result> command,
+        CancellationToken cancellationToken) =>
+        RunAsync(caseId, client, actor, command, judgedOnRoot: true, cancellationToken);
+
+    /// <summary>
+    /// Runs the answer to a job. A client system is heard only when it owns the definition of the case the job
+    /// belongs to: the workers of a called process are those of its own owner, not of the process that called it.
+    /// </summary>
+    public Task<Result<(CaseWork Work, EngineContext Context)>> RunForJobAsync(
+        Guid caseId,
+        string? client,
+        Func<EngineContext, CaseWork, Result> command,
+        CancellationToken cancellationToken) =>
+        RunAsync(caseId, client, null, command, judgedOnRoot: false, cancellationToken);
+
+    private async Task<Result<(CaseWork Work, EngineContext Context)>> RunAsync(
+        Guid caseId,
+        string? client,
+        Actor? actor,
+        Func<EngineContext, CaseWork, Result> command,
+        bool judgedOnRoot,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -244,6 +272,16 @@ public sealed class CaseRunner(
         if (loaded is not { } found)
         {
             return WorkflowErrors.Case.NotFound;
+        }
+
+        if (client is not null)
+        {
+            var judged = judgedOnRoot ? found.Work.Root.Case.DefinitionId : found.Work.Case.DefinitionId;
+            var definition = judged == found.Context.DefinitionId ? found.Context.Definition : found.Context.Pinned[judged].Compiled;
+            if (!definition.OwnedBy(client))
+            {
+                return WorkflowErrors.Client.NotOwner;
+            }
         }
 
         var result = command(found.Context, found.Work);

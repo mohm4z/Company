@@ -97,6 +97,11 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
             return WorkflowErrors.Definition.NotFound;
         }
 
+        if (input.Client is { } client && !runner.Owns(client, definition))
+        {
+            return WorkflowErrors.Client.NotOwner;
+        }
+
         var sender = input.Sender is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
         var engine = await runner.ContextAsync(definition, scope, input.Client, sender is null ? [] : [sender.Id], [], cancellationToken);
         var problems = CaseEngine.Problems(engine.Definition, message, out var declaration);
