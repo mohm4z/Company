@@ -310,6 +310,48 @@ public sealed class OperationsFlowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_job_a_worker_took_is_reported_with_its_lease_and_a_suspended_case_gives_out_none()
+    {
+        var id = await ToPay("ST-7");
+        var jobId = await JobId(id);
+
+        // While the case is suspended its job is not given out.
+        Assert.True((await In(services => services.GetRequiredService<CaseService>().SuspendAsync(id, "audit", Requester, null, default))).IsSuccess);
+        Assert.Empty((await Activate("worker-a", 120)).Jobs);
+        Assert.True((await In(services => services.GetRequiredService<CaseService>().ResumeAsync(id, null, Requester, null, default))).IsSuccess);
+        var mine = Assert.Single((await Activate("worker-a", 120)).Jobs);
+        Assert.Equal((jobId, "Leased"), (mine.Id, mine.Status));
+
+        // Over the pull API nobody reports a taken job without its token.
+        var jobs = (Func<IServiceProvider, JobService>)(services => services.GetRequiredService<JobService>());
+        Assert.Equal(WorkflowErrors.Job.LeaseLost, Assert.Single((await In(services => jobs(services).CompleteAsync(jobId, Receipt, (Guid?)null, null, default))).Errors));
+        Assert.Equal(WorkflowErrors.Job.LeaseLost, Assert.Single((await Fail(jobId, new JobFailure("BANK_DOWN", null, true, 1))).Errors));
+        Assert.Equal(WorkflowErrors.Job.LeaseLost, Assert.Single((await In(services => jobs(services).CompleteAsync(jobId, Receipt, Guid.NewGuid(), null, default))).Errors));
+
+        // The lease runs out. It cannot be brought back, and a failure of the worker that lost it is not heard:
+        // the attempt is free for another worker.
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        Assert.Equal(WorkflowErrors.Job.LeaseLost, Assert.Single((await In(services => jobs(services).ExtendAsync(jobId, mine.LeaseToken!.Value, 120, default))).Errors));
+        Assert.Equal(WorkflowErrors.Job.LeaseLost, Assert.Single((await Fail(jobId, new JobFailure("BANK_DOWN", null, true, 1, mine.LeaseToken))).Errors));
+        Assert.Equal(("Running", "PAY"), ((await Case(id)).Status, (await Case(id)).Step));
+
+        // Its result is: nobody else took the job, and work done is work done.
+        Assert.True((await In(services => jobs(services).CompleteAsync(jobId, Receipt, mine.LeaseToken, null, default))).IsSuccess);
+        Assert.Equal("PAID", (await Case(id)).Outcome);
+    }
+
+    [Fact]
+    public async Task The_client_system_reports_a_job_over_Kafka_whoever_took_it()
+    {
+        var id = await ToPay("ST-8");
+        var jobId = await JobId(id);
+        Assert.Single((await Activate("worker-a", 120)).Jobs);
+
+        Assert.True((await In(services => services.GetRequiredService<JobService>().CompleteAsync(jobId, Receipt, "buying", default))).IsSuccess);
+        Assert.Equal("PAID", (await Case(id)).Outcome);
+    }
+
+    [Fact]
     public async Task A_message_one_case_cannot_take_is_kept_for_it_while_the_others_take_it()
     {
         var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
@@ -391,7 +433,7 @@ public sealed class OperationsFlowTests : IAsyncLifetime
     }
 
     private Task<BB.Domain.Result> Fail(Guid jobId, JobFailure failure) =>
-        In(services => services.GetRequiredService<JobService>().FailAsync(jobId, failure, null, default));
+        In(services => services.GetRequiredService<JobService>().FailAsync(jobId, failure, null, pull: true, default));
 
     private Task<IReadOnlyList<IncidentDto>> Incidents(bool all) =>
         In(services => services.GetRequiredService<OperationsService>().IncidentsAsync(null, all, null, default));

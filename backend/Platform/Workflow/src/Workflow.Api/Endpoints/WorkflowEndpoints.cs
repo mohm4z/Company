@@ -247,24 +247,26 @@ public static class WorkflowEndpoints
                 Ok(await service.ActivateAsync(request.Types, request.Max, request.LeaseSeconds, request.Worker, ct)))
             .WithIdempotency()
             .WithName("ActivateJobs").WithSummary("A worker takes jobs of the types it serves, each for a while")
-            .WithDescription("Each job comes with a lease token. A lease that runs out frees the job for another worker.")
+            .WithDescription("Each job comes with a lease token; only the jobs this call took are returned. A lease that runs out frees the job for another worker. A suspended case gives out no job until it is resumed.")
             .RequirePermission(WorkflowPermissions.JobsWork);
         jobs.MapPost("/{id:guid}/extend", async (Guid id, ExtendJobRequest request, JobService service, CancellationToken ct) =>
                 Done(await service.ExtendAsync(id, request.LeaseToken, request.LeaseSeconds, ct)))
             .WithIdempotency()
             .WithName("ExtendJob").WithSummary("Keep a job longer; only the worker that holds the lease may")
+            .WithDescription("409 Workflow.Job.LeaseLost when the token is not the one of the lease or the lease has run out.")
             .RequirePermission(WorkflowPermissions.JobsWork);
         jobs.MapPost("/{id:guid}/complete", async (Guid id, CompleteJobRequest? request, JobService service, CancellationToken ct) =>
                 Done(await service.CompleteAsync(id, Raw(request?.Result), request?.LeaseToken, null, ct)))
             .WithIdempotency()
             .WithName("CompleteJob").WithSummary("Report the result of a job; the case leaves the job step")
+            .WithDescription("A job taken with activate is reported with its lease token: without it, or with another worker's, 409 Workflow.Job.LeaseLost. A result reported after the lease ran out is accepted while no other worker took the job.")
             .RequirePermission(WorkflowPermissions.JobsWork);
         jobs.MapPost("/{id:guid}/fail", async (Guid id, FailJobRequest request, JobService service, CancellationToken ct) =>
                 Done(await service.FailAsync(
-                    id, new JobFailure(request.ErrorCode ?? "FAILED", request.Message, request.Retry ?? false, request.Attempt, request.LeaseToken), null, ct)))
+                    id, new JobFailure(request.ErrorCode ?? "FAILED", request.Message, request.Retry ?? false, request.Attempt, request.LeaseToken), null, pull: true, ct)))
             .WithIdempotency()
             .WithName("FailJob").WithSummary("Report that an attempt of a job failed")
-            .WithDescription("The transition of this error code is taken; else, with retry, another attempt is offered after a growing wait; else the transition of any failure; else the job stops as an incident.")
+            .WithDescription("The transition of this error code is taken; else, with retry, another attempt is offered after a growing wait; else the transition of any failure; else the job stops as an incident. A job taken with activate is failed with its lease token while the lease runs: otherwise 409 Workflow.Job.LeaseLost.")
             .RequirePermission(WorkflowPermissions.JobsWork);
 
         v1.MapPost("/messages", async (MessageRequest request, MessageService service, ICurrentUser user, CancellationToken ct) =>

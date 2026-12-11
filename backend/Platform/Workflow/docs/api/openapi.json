@@ -2338,7 +2338,7 @@
           "Jobs"
         ],
         "summary": "A worker takes jobs of the types it serves, each for a while",
-        "description": "Each job comes with a lease token. A lease that runs out frees the job for another worker.",
+        "description": "Each job comes with a lease token; only the jobs this call took are returned. A lease that runs out frees the job for another worker. A suspended case gives out no job until it is resumed.",
         "operationId": "ActivateJobs",
         "parameters": [
           {
@@ -2411,6 +2411,7 @@
           "Jobs"
         ],
         "summary": "Keep a job longer; only the worker that holds the lease may",
+        "description": "409 Workflow.Job.LeaseLost when the token is not the one of the lease or the lease has run out.",
         "operationId": "ExtendJob",
         "parameters": [
           {
@@ -2485,6 +2486,7 @@
           "Jobs"
         ],
         "summary": "Report the result of a job; the case leaves the job step",
+        "description": "A job taken with activate is reported with its lease token: without it, or with another worker's, 409 Workflow.Job.LeaseLost. A result reported after the lease ran out is accepted while no other worker took the job.",
         "operationId": "CompleteJob",
         "parameters": [
           {
@@ -2565,7 +2567,7 @@
           "Jobs"
         ],
         "summary": "Report that an attempt of a job failed",
-        "description": "The transition of this error code is taken; else, with retry, another attempt is offered after a growing wait; else the transition of any failure; else the job stops as an incident.",
+        "description": "The transition of this error code is taken; else, with retry, another attempt is offered after a growing wait; else the transition of any failure; else the job stops as an incident. A job taken with activate is failed with its lease token while the lease runs: otherwise 409 Workflow.Job.LeaseLost.",
         "operationId": "FailJob",
         "parameters": [
           {

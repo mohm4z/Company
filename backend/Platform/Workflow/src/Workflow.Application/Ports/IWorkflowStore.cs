@@ -65,10 +65,10 @@ public interface IWorkflowStore
     /// A worker takes jobs of one type for a while: the ones that are offered, and the ones whose lease ran out.
     /// Of several workers that ask at the same moment, one gets each job.
     /// </summary>
-    Task<IReadOnlyList<WorkJob>> ActivateJobsAsync(string jobType, string worker, DateTime now, DateTime until, int max, CancellationToken cancellationToken);
+    Task<IReadOnlyList<WorkJob>> ActivateJobsAsync(string jobType, string worker, Func<DateTime> clock, TimeSpan lease, int max, CancellationToken cancellationToken);
 
     /// <summary>The worker that holds the lease keeps the job longer. False when the lease is no longer its own.</summary>
-    Task<bool> ExtendJobAsync(Guid jobId, Guid leaseToken, DateTime until, CancellationToken cancellationToken);
+    Task<bool> ExtendJobAsync(Guid jobId, Guid leaseToken, DateTime now, DateTime until, CancellationToken cancellationToken);
 
     /// <summary>Hands over what the engine made in one command: a new case, new tasks and jobs, history lines.</summary>
     void Track(CaseWork work, bool isNew);

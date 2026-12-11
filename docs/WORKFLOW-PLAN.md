@@ -990,13 +990,17 @@ create (enter)   ATTEMPT = 1, OFFERED_ATTEMPT = 1, Ready, RETRIES_LEFT = retries
 complete(jobId, attempt?, leaseToken?, result)   under the tree's guard:
                  Completed already → NoChange (idempotent); Cancelled or Failed (its step was left) → accepted,
                  nothing applied; an unknown job → Job.NotFound; a result that is not a JSON object → Job.ResultInvalid;
-                 a token, when given, must equal the live lease (else Job.LeaseLost);
+                 a token, when given, must equal the lease as it stands (else Job.LeaseLost); over the pull API a
+                 Leased job is reported with its token and by nobody else (no token → Job.LeaseLost), also after
+                 LEASE_UNTIL while no other worker took it; over Kafka the owning client system reports without one;
                  accepted from any attempt while the job is Ready, Waiting, Leased or Incident (work done is work done)
                  → Completed, result under vars.<resultInto>, timers cancelled, an open JobRetriesExhausted incident
                  repaired → the jobCompleted transition (5.2)
 fail(jobId, attempt, leaseToken?, errorCode, message, retry)   under the tree's guard:
-                 a finished or unknown job: as complete; a token, when given, must equal the live lease (else
-                 Job.LeaseLost); attempt ≠ ATTEMPT → refuse Job.StaleAttempt. A refusal writes nothing.
+                 a finished or unknown job: as complete; a token, when given, must equal the lease as it stands, and
+                 over the pull API a Leased job is failed only with its token and while LEASE_UNTIL >= now (else
+                 Job.LeaseLost: the attempt is free for another worker); attempt ≠ ATTEMPT → refuse Job.StaleAttempt.
+                 A refusal writes nothing.
                  1 a jobFailed transition whose errorCode equals the reported code and whose condition holds → take it
                    (job → Failed), whatever `retry` says
                  2 else retry asked and RETRIES_LEFT > 0 → Waiting, RETRIES_LEFT − 1, ATTEMPT + 1, lease cleared,
@@ -1021,9 +1025,12 @@ watchdog         every Jobs:WatchdogSeconds on every pod, each job through 5.1 (
                  nothing); Leased with LEASE_UNTIL < now → Ready, same attempt (the attempt's timeout bounds a worker
                  that keeps dying)
 activate(types, max, lease, worker)   the pull path: one conditional UPDATE per job, like the timer claim: Ready rows
-                 of the asked types with NEXT_ATTEMPT_AT <= now and no parked outcome → Leased, a new LEASE_TOKEN,
-                 LEASE_UNTIL, ROW_VERSION + 1; ATTEMPT does not change. extend moves LEASE_UNTIL for the live token,
-                 also with ROW_VERSION + 1 (a watchdog that read the old lease then restarts).
+                 of the asked types with NEXT_ATTEMPT_AT <= now and no parked outcome, whose case is Running (a
+                 suspended tree gives out no new work) → Leased, a new LEASE_TOKEN, LEASE_UNTIL = the time of that
+                 UPDATE + lease, ROW_VERSION + 1; ATTEMPT does not change. Only a row that still carries the token this
+                 call wrote is answered. extend moves LEASE_UNTIL for the token of a lease that still runs
+                 (LEASE_UNTIL >= now, else Job.LeaseLost), also with ROW_VERSION + 1 (a watchdog that read the old
+                 lease then restarts).
 lost race: two completions → the second finds Completed. Completion against JobTimeout → whichever commits first; the
            other finds the attempt closed. activate against fail → the pipeline's save meets the job's new ROW_VERSION
            and restarts.
@@ -1218,7 +1225,7 @@ BB.Domain's (`Concurrency.ConflictCode` = `Concurrency.Conflict`, `Concurrency.V
 | 400 | malformed, inputs invalid, comment or reason missing | `Action.InputsInvalid`, `Case.VariablesInvalid`, `Case.BusinessKeyRequired`, `Definition.Invalid`, `Message.PayloadInvalid`, `Message.Unknown`, `Job.ResultInvalid`, `Concurrency.VersionRequired` (platform) |
 | 403 | a rule of the definition refuses this person | `Action.NotPermitted`, `Task.NotCandidate`, `Task.NotHolder`, `Case.StartNotPermitted` |
 | 404 | unknown or not readable by this caller | `Case.NotFound`, `Task.NotFound`, `Definition.NotFound`, `Job.NotFound`, `Incident.NotFound`, `Migration.NotFound`, `Person.NotFound`, `Calendar.NotFound`, `Queue.NotFound` |
-| 409 | conflict with the current state | `Concurrency.Conflict` (platform), `Action.StepMoved`, `Action.NotOffered`, `Action.ConditionFalse`, `Action.DataError`, `Action.TaskRequired`, `Case.Closed`, `Case.Suspended`, `Case.NotSuspended`, `Case.Faulted`, `Case.NotRoot`, `Case.StarterRequired`, `Task.ClaimedByOther`, `Task.CapacityReached`, `Task.Closed`, `Definition.NotDraft`, `Definition.NotPublished`, `Definition.PublishConflict`, `Definition.OwnerMismatch`, `Job.LeaseLost`, `Job.StaleAttempt`, `Message.NotAwaited`, `Incident.StillFailing`, `Migration.AlreadyRunning` |
+| 409 | conflict with the current state | `Concurrency.Conflict` (platform), `Action.StepMoved`, `Action.NotOffered`, `Action.ConditionFalse`, `Action.DataError`, `Action.TaskRequired`, `Case.Closed`, `Case.Suspended`, `Case.NotSuspended`, `Case.Faulted`, `Case.NotRoot`, `Case.StarterRequired`, `Task.ClaimedByOther`, `Task.CapacityReached`, `Task.OneVoteEach`, `Task.Closed`, `Definition.NotDraft`, `Definition.NotPublished`, `Definition.PublishConflict`, `Definition.OwnerMismatch`, `Job.LeaseLost`, `Job.StaleAttempt`, `Message.NotAwaited`, `Incident.StillFailing`, `Migration.AlreadyRunning` |
 | — | Kafka only, answered by `CommandRejected` | `Client.Unknown`, `Client.NotOwner` |
 
 `Action.DataError` is the one code of every data error (5.2b); the cause (`IncidentCause`) and the incident id

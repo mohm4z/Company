@@ -97,7 +97,7 @@ public sealed class CommandDoor(
             ? await OnceAsync(
                 command.Client,
                 command.CommandId,
-                async () => await jobs.FailAsync(command.JobId, failure, command.Client, cancellationToken),
+                async () => await jobs.FailAsync(command.JobId, failure, command.Client, pull: false, cancellationToken),
                 cancellationToken)
             : Result.Failure(WorkflowErrors.Client.Unknown);
     }

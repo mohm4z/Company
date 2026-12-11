@@ -132,11 +132,18 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
     public const int MaxActivation = 100;
     public const int MaxLeaseSeconds = 3600;
 
+    /// <summary>The result of a job as its client system reports it over Kafka, from whichever attempt.</summary>
     public Task<Result> CompleteAsync(Guid jobId, string? resultJson, string? client, CancellationToken cancellationToken) =>
-        CompleteAsync(jobId, resultJson, null, client, cancellationToken);
+        CompleteAsync(jobId, resultJson, null, client, pull: false, cancellationToken);
 
-    /// <summary>The result of a job, from whichever attempt. With a lease token, only the worker that holds the lease is heard.</summary>
-    public async Task<Result> CompleteAsync(Guid jobId, string? resultJson, Guid? leaseToken, string? client, CancellationToken cancellationToken)
+    /// <summary>
+    /// The result of a job over the pull API. A job a worker took is reported with the token of its lease, and only
+    /// by the worker that holds it; a job nobody took needs none.
+    /// </summary>
+    public Task<Result> CompleteAsync(Guid jobId, string? resultJson, Guid? leaseToken, string? client, CancellationToken cancellationToken) =>
+        CompleteAsync(jobId, resultJson, leaseToken, client, pull: true, cancellationToken);
+
+    private async Task<Result> CompleteAsync(Guid jobId, string? resultJson, Guid? leaseToken, string? client, bool pull, CancellationToken cancellationToken)
     {
         DataValue? result = DataValue.Null;
         if (!runner.Fits(resultJson) || (!string.IsNullOrWhiteSpace(resultJson) && !DataValue.TryParse(resultJson, out result)))
@@ -147,22 +154,26 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
         return await RunAsync(
             jobId,
             client,
-            (context, work) => CaseEngine.CompleteJob(context, work, jobId, result, leaseToken),
+            (context, work) => CaseEngine.CompleteJob(context, work, jobId, result, leaseToken, pull),
             (context, work) => CaseEngine.ParkOutcome(context, work, jobId, WorkJob.ParkedCompleted, result.ToJson(), null, null),
             cancellationToken);
     }
 
     public Task<Result> FailAsync(Guid jobId, string errorCode, string? message, string? client, CancellationToken cancellationToken) =>
-        FailAsync(jobId, new JobFailure(errorCode, message), client, cancellationToken);
+        FailAsync(jobId, new JobFailure(errorCode, message), client, pull: false, cancellationToken);
 
-    /// <summary>An attempt failed: a transition takes the failure, another attempt is planned, or the job stops as an incident.</summary>
-    public Task<Result> FailAsync(Guid jobId, JobFailure failure, string? client, CancellationToken cancellationToken)
+    /// <summary>
+    /// An attempt failed: a transition takes the failure, another attempt is planned, or the job stops as an incident.
+    /// With <paramref name="pull"/> the report comes over the pull API: a job a worker took is failed only by the
+    /// worker whose lease still runs.
+    /// </summary>
+    public Task<Result> FailAsync(Guid jobId, JobFailure failure, string? client, bool pull, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(failure);
         return RunAsync(
             jobId,
             client,
-            (context, work) => CaseEngine.FailJob(context, work, jobId, failure.ErrorCode, failure.Message, failure.Retry, failure.Attempt, failure.LeaseToken),
+            (context, work) => CaseEngine.FailJob(context, work, jobId, failure.ErrorCode, failure.Message, failure.Retry, failure.Attempt, failure.LeaseToken, pull),
             (context, work) => CaseEngine.ParkOutcome(
                 context, work, jobId, failure.Retry ? WorkJob.ParkedFailedRetry : WorkJob.ParkedFailedFinal, null, failure.ErrorCode, failure.Message),
             cancellationToken);
@@ -180,8 +191,7 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
             return WorkflowErrors.Action.InputsInvalid with { Field = "types" };
         }
 
-        var now = runner.Now;
-        var until = now.AddSeconds(Math.Clamp(leaseSeconds ?? options.Jobs.DefaultLeaseSeconds, 1, MaxLeaseSeconds));
+        var lease = TimeSpan.FromSeconds(Math.Clamp(leaseSeconds ?? options.Jobs.DefaultLeaseSeconds, 1, MaxLeaseSeconds));
         var left = Math.Clamp(max ?? 10, 1, MaxActivation);
         var owner = string.IsNullOrWhiteSpace(worker) ? "worker" : worker.Length > 200 ? worker[..200] : worker;
         var taken = new List<JobDto>();
@@ -192,7 +202,7 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
                 break;
             }
 
-            var jobs = await store.ActivateJobsAsync(type, owner, now, until, left, cancellationToken);
+            var jobs = await store.ActivateJobsAsync(type, owner, () => runner.Now, lease, left, cancellationToken);
             taken.AddRange(jobs.Select(JobDto.Of));
             left -= jobs.Count;
         }
@@ -200,11 +210,12 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
         return new JobBatchDto(taken);
     }
 
-    /// <summary>The worker that holds the lease keeps the job longer.</summary>
+    /// <summary>The worker that holds the lease keeps the job longer. A lease that ran out is not brought back: the job is free for another worker.</summary>
     public async Task<Result> ExtendAsync(Guid jobId, Guid leaseToken, int? leaseSeconds, CancellationToken cancellationToken)
     {
-        var until = runner.Now.AddSeconds(Math.Clamp(leaseSeconds ?? options.Jobs.DefaultLeaseSeconds, 1, MaxLeaseSeconds));
-        return await store.ExtendJobAsync(jobId, leaseToken, until, cancellationToken) ? Result.Success() : Result.Failure(WorkflowErrors.Job.LeaseLost);
+        var now = runner.Now;
+        var until = now.AddSeconds(Math.Clamp(leaseSeconds ?? options.Jobs.DefaultLeaseSeconds, 1, MaxLeaseSeconds));
+        return await store.ExtendJobAsync(jobId, leaseToken, now, until, cancellationToken) ? Result.Success() : Result.Failure(WorkflowErrors.Job.LeaseLost);
     }
 
     /// <summary>

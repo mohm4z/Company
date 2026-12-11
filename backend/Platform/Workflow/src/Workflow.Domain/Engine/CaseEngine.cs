@@ -773,7 +773,7 @@ public static class CaseEngine
     /// A client system reports the result of a job, from whichever attempt: work done is work done. The case leaves
     /// the job step. On a suspended tree the result waits on the job until the tree is resumed.
     /// </summary>
-    public static Result CompleteJob(EngineContext context, CaseWork work, Guid jobId, DataValue result, Guid? leaseToken = null) =>
+    public static Result CompleteJob(EngineContext context, CaseWork work, Guid jobId, DataValue result, Guid? leaseToken = null, bool pull = false) =>
         new Run(context, work, null).Guarded(run =>
         {
             var job = work.Jobs.FirstOrDefault(candidate => candidate.Id == jobId);
@@ -787,7 +787,10 @@ public static class CaseEngine
                 return WorkflowErrors.Job.StaleAttempt;
             }
 
-            if (leaseToken is { } token && token != job.LeaseToken)
+            // A token must be the one of the lease as it stands. Over the pull API a leased job is reported with its
+            // token and by nobody else. A lease that ran out and that no other worker took still reports its result:
+            // work done is work done.
+            if (leaseToken is { } token ? token != job.LeaseToken : pull && job.Status == WorkJobStatus.Leased)
             {
                 return WorkflowErrors.Job.LeaseLost;
             }
@@ -814,7 +817,8 @@ public static class CaseEngine
     /// transition of any error; else the job stops as an incident and the case waits for a person.
     /// </summary>
     public static Result FailJob(
-        EngineContext context, CaseWork work, Guid jobId, string errorCode, string? message, bool retry = false, int? attempt = null, Guid? leaseToken = null) =>
+        EngineContext context, CaseWork work, Guid jobId, string errorCode, string? message, bool retry = false, int? attempt = null, Guid? leaseToken = null,
+        bool pull = false) =>
         new Run(context, work, null).Guarded(run =>
         {
             var job = work.Jobs.FirstOrDefault(candidate => candidate.Id == jobId);
@@ -828,7 +832,11 @@ public static class CaseEngine
                 return WorkflowErrors.Job.StaleAttempt;
             }
 
-            if (leaseToken is { } token && token != job.LeaseToken)
+            // Over the pull API a failure is the word of the worker that holds the lease now: a worker whose lease
+            // ran out is not heard, since the same attempt is free for another worker.
+            if (leaseToken is { } token
+                ? token != job.LeaseToken || (pull && job.LeaseUntil < context.Now)
+                : pull && job.Status == WorkJobStatus.Leased)
             {
                 return WorkflowErrors.Job.LeaseLost;
             }

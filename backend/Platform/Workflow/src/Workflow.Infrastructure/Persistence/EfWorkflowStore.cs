@@ -119,11 +119,16 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             .Take(take)
             .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<WorkJob>> ActivateJobsAsync(string jobType, string worker, DateTime now, DateTime until, int max, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<WorkJob>> ActivateJobsAsync(string jobType, string worker, Func<DateTime> clock, TimeSpan lease, int max, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(clock);
+        var seen = clock();
+
+        // A suspended tree gives out no new work: its job waits for the resume.
         var open = await db.Jobs.AsNoTracking()
             .Where(job => job.JobType == jobType && job.Parked == null
-                && (job.Status == WorkJobStatus.Ready || (job.Status == WorkJobStatus.Leased && job.LeaseUntil < now)))
+                && (job.Status == WorkJobStatus.Ready || (job.Status == WorkJobStatus.Leased && job.LeaseUntil < seen))
+                && db.Cases.Any(held => held.Id == job.CaseId && held.Status == CaseStatus.Running))
             .OrderBy(job => job.CreatedAt)
             .Take(max)
             .Select(job => job.Id)
@@ -131,11 +136,15 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         var taken = new List<WorkJob>(open.Count);
         foreach (var id in open)
         {
-            // The eligibility is repeated on the row itself: of several workers that saw the job, one takes it.
+            // The eligibility is repeated on the row itself: of several workers that saw the job, one takes it. Each
+            // lease counts from the moment it is written, so the last job of a long batch gets its full time.
             var token = Guid.NewGuid();
+            var now = clock();
+            var until = now + lease;
             var rows = await db.Jobs
                 .Where(row => row.Id == id && row.Parked == null
-                    && (row.Status == WorkJobStatus.Ready || (row.Status == WorkJobStatus.Leased && row.LeaseUntil < now)))
+                    && (row.Status == WorkJobStatus.Ready || (row.Status == WorkJobStatus.Leased && row.LeaseUntil < now))
+                    && db.Cases.Any(held => held.Id == row.CaseId && held.Status == CaseStatus.Running))
                 .ExecuteUpdateAsync(
                     set => set
                         .SetProperty(row => row.Status, WorkJobStatus.Leased)
@@ -144,7 +153,11 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
                         .SetProperty(row => row.LeaseUntil, (DateTime?)until)
                         .SetProperty(row => row.Version, row => row.Version + 1),
                     cancellationToken);
-            if (rows == 1 && await db.Jobs.AsNoTracking().FirstOrDefaultAsync(row => row.Id == id, cancellationToken) is { } job)
+
+            // Only the lease this request wrote is answered: a row another worker took since is that worker's.
+            if (rows == 1
+                && await db.Jobs.AsNoTracking().FirstOrDefaultAsync(
+                    row => row.Id == id && row.Status == WorkJobStatus.Leased && row.LeaseToken == token, cancellationToken) is { } job)
             {
                 taken.Add(job);
             }
@@ -153,9 +166,9 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         return taken;
     }
 
-    public async Task<bool> ExtendJobAsync(Guid jobId, Guid leaseToken, DateTime until, CancellationToken cancellationToken) =>
+    public async Task<bool> ExtendJobAsync(Guid jobId, Guid leaseToken, DateTime now, DateTime until, CancellationToken cancellationToken) =>
         await db.Jobs
-            .Where(row => row.Id == jobId && row.Status == WorkJobStatus.Leased && row.LeaseToken == leaseToken)
+            .Where(row => row.Id == jobId && row.Status == WorkJobStatus.Leased && row.LeaseToken == leaseToken && row.LeaseUntil >= now)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(row => row.LeaseUntil, (DateTime?)until).SetProperty(row => row.Version, row => row.Version + 1),
                 cancellationToken) == 1;
