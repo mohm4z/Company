@@ -1109,6 +1109,23 @@ public static class CaseEngine
             }
         }
 
+        /// <summary>The sensitive variable a reference reads: a variable of the case, or the output of one of its branches.</summary>
+        private string? Secret(FieldPath field) => field switch
+        {
+            { Root: FieldRoot.Vars, First: { } key } when _definition.FindVariable(key) is { EffectiveSensitive: true } => key,
+            { Root: FieldRoot.Branches, Segments: { Count: >= 2 } segments } when _definition.FindVariable(segments[1]) is { EffectiveSensitive: true } => segments[1],
+            _ => null,
+        };
+
+        /// <summary>
+        /// A value on its way out of the service, in the input of a job or the payload of a signal. The validator
+        /// refuses a sensitive variable there (WF013); for a version published before that rule this is the last door.
+        /// </summary>
+        private DataValue Leaving(Value value, RuleScope scope) =>
+            value is ReferenceValue reference && Secret(reference.Path) is { } key
+                ? throw new EngineDataException($"The sensitive variable '{key}' never leaves the service.")
+                : RuleEvaluator.Resolve(value, scope);
+
         /// <summary>
         /// Data that leaves in an event is measured as the event will carry it: an event larger than the broker takes
         /// would stay at the head of the outbox and hold back the events of every other case.
@@ -1793,7 +1810,7 @@ public static class CaseEngine
         {
             var scope = Scope();
             var input = block.Input.OrEmpty()
-                .Select(entry => KeyValuePair.Create(entry.Key, RuleEvaluator.Resolve(entry.Value, scope)))
+                .Select(entry => KeyValuePair.Create(entry.Key, Leaving(entry.Value, scope)))
                 .ToOrderedMap();
             var job = new WorkJob
             {
@@ -1858,6 +1875,8 @@ public static class CaseEngine
             return string.Concat(template.Parts.Select(part => part switch
             {
                 TitleText plain => plain.Text,
+                // The validator refuses such a title (WF010); a version published before that rule is masked here.
+                TitlePlaceholder placeholder when Secret(placeholder.Path) is not null => "***",
                 TitlePlaceholder placeholder => RuleEvaluator.Read(placeholder.Path, scope) switch
                 {
                     DataText value => value.Value,
@@ -1930,7 +1949,7 @@ public static class CaseEngine
                         break;
                     case RaiseSignalEffect signal:
                         var payload = signal.Payload
-                            .Select(entry => KeyValuePair.Create(entry.Key, RuleEvaluator.Resolve(entry.Value, scope)))
+                            .Select(entry => KeyValuePair.Create(entry.Key, Leaving(entry.Value, scope)))
                             .ToOrderedMap();
                         var carried = Carried(new DataMap(payload).ToJson(), $"The payload of signal '{signal.Type}'");
                         Tell(FactKind.SignalRaised, fact => fact with { SignalType = signal.Type, PayloadJson = carried });

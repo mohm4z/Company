@@ -86,6 +86,16 @@ public sealed record ValidationCatalog
     public bool HasPublishedDefinition(string key) => PublishedDefinitionKeys.Contains(key, StringComparer.Ordinal);
 
     /// <summary>
+    /// The variables the definitions this document calls declare <c>sensitive</c> (WF013): what a call hands over, and
+    /// what it hands back, keeps its secrecy across the two definitions. Read through <see cref="IsSensitive"/>.
+    /// </summary>
+    public ValueList<CatalogSensitive> SensitiveVariables { get; init; } = [];
+
+    /// <summary>True when the called definition <paramref name="definitionKey"/> declares <paramref name="variable"/> sensitive.</summary>
+    public bool IsSensitive(string definitionKey, string variable) =>
+        SensitiveVariables.Any(entry => entry.DefinitionKey == definitionKey && entry.Variable == variable);
+
+    /// <summary>
     /// The number of members of the group <paramref name="code"/> of <paramref name="source"/>; 0 for a group the
     /// directory does not know.
     /// </summary>
@@ -101,6 +111,9 @@ public sealed record CatalogCalendar(string Owner, string Code);
 
 /// <summary>One setting row: its owner (a client code or <c>*</c>), its key, its scope (<c>*</c> for the default scope) and its value.</summary>
 public sealed record CatalogSetting(string Owner, string Key, string Scope, DataValue Value);
+
+/// <summary>A variable that a called definition declares sensitive.</summary>
+public sealed record CatalogSensitive(string DefinitionKey, string Variable);
 
 /// <summary>A directory group: the source that wrote it (a client code), its code and how many people are members, at any scope.</summary>
 public sealed record CatalogGroup(string Source, string Code, int MemberCount);

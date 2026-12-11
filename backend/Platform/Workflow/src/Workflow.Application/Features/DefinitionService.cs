@@ -110,8 +110,26 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
             return parsed.Findings;
         }
 
+        // What the definitions this one calls keep sensitive: a value keeps its secrecy across a call.
+        var sensitive = new List<CatalogSensitive>();
+        foreach (var call in parsed.Document.Steps.Select(step => step.Call).OfType<CallBlock>().DistinctBy(call => (call.Definition, call.EffectiveVersion.Number)))
+        {
+            var called = call.EffectiveVersion.Number is { } number
+                ? await store.FindDefinitionVersionAsync(call.Definition, definition.Scope, number, cancellationToken)
+                    ?? await store.FindDefinitionVersionAsync(call.Definition, Definition.DefaultScope, number, cancellationToken)
+                : await store.FindLiveDefinitionAsync(call.Definition, definition.Scope, cancellationToken)
+                    ?? await store.FindLiveDefinitionAsync(call.Definition, Definition.DefaultScope, cancellationToken);
+            if (called is not null && DefinitionParser.Parse(called.Document) is { IsSuccess: true, Document: { } other })
+            {
+                sensitive.AddRange(other.Variables.OrEmpty()
+                    .Where(variable => variable.Value.EffectiveSensitive)
+                    .Select(variable => new CatalogSensitive(call.Definition, variable.Key)));
+            }
+        }
+
         var catalog = new ValidationCatalog
         {
+            SensitiveVariables = sensitive.Distinct().ToValueList(),
             Calendars = (await store.ListCalendarsAsync(cancellationToken)).Select(calendar => new CatalogCalendar(calendar.Owner, calendar.Code)).ToValueList(),
             Settings = (await store.ListSettingsAsync(cancellationToken))
                 .Select(setting => new CatalogSetting(setting.Owner, setting.Key, setting.Scope, DataValue.Parse(setting.Value)))

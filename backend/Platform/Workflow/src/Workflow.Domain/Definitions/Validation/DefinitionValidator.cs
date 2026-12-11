@@ -52,6 +52,7 @@ public static class DefinitionValidator
                 Error(ValidationCodes.WF001, DefinitionPath.Root.Property("key"), $"The key must start with the owner: '{document.Owner}.'.");
             }
 
+            Title(document.CaseTitle, DefinitionPath.Root.Property("caseTitle"));
             Duplicates(document.Steps.Select(step => step.Code), StepsPath, "step");
             Duplicates(document.Queues.OrEmpty().Select(queue => queue.Code), DefinitionPath.Root.Property("queues"), "queue");
             Duplicates(document.Decisions.OrEmpty().Select(decision => decision.Code), DefinitionPath.Root.Property("decisions"), "decision");
@@ -177,6 +178,7 @@ public static class DefinitionValidator
             }
 
             var taskPath = path.Property("task");
+            Title(task.Title, taskPath.Property("title"));
             var queue = task.Queue is null ? null : document.Queues.OrEmpty().FirstOrDefault(candidate => candidate.Code == task.Queue);
             if (task.Queue is not null && queue is null)
             {
@@ -305,6 +307,12 @@ public static class DefinitionValidator
                 Error(ValidationCodes.WF007, path.Property("job").Property("resultInto"), $"Variable '{job.ResultInto}' is not declared.");
             }
 
+            // The input leaves the service inside the JobCreated event, which every reader of the jobs topic sees.
+            foreach (var entry in job.Input.OrEmpty())
+            {
+                Value(entry.Value, path.Property("job").Property("input").Property(entry.Key), sensitiveAllowed: false);
+            }
+
             var completed = Ordered(exits.Where(exit => exit.Trigger == TransitionTrigger.JobCompleted));
             if (completed.Count == 0 || completed[^1].Condition is not null)
             {
@@ -364,6 +372,13 @@ public static class DefinitionValidator
             else if (!catalog.HasPublishedDefinition(call.Definition))
             {
                 Error(ValidationCodes.WF014, path.Property("call").Property("definition"), $"Definition '{call.Definition}' has no published version.");
+            }
+
+            // A sensitive value goes into a called case only as a variable that case keeps sensitive too.
+            foreach (var entry in call.Input.OrEmpty())
+            {
+                var keptSecret = call.Definition == document.Key ? IsSensitive(entry.Key) : catalog.IsSensitive(call.Definition, entry.Key);
+                Value(entry.Value, path.Property("call").Property("input").Property(entry.Key), sensitiveAllowed: keptSecret);
             }
 
             Outputs(call.Outputs, path.Property("call").Property("outputs"), declared: false);
@@ -671,7 +686,9 @@ public static class DefinitionValidator
                         foreach (var entry in set.Set)
                         {
                             Variable(entry.Key, effectPath.Property("set"));
-                            Value(entry.Value, effectPath.Property("set").Property(entry.Key));
+                            // A sensitive value is copied only into a variable that is sensitive too: a copy in a
+                            // plain variable would leave by every door the plain one may use.
+                            Value(entry.Value, effectPath.Property("set").Property(entry.Key), sensitiveAllowed: IsSensitive(entry.Key));
                         }
 
                         break;
@@ -744,9 +761,53 @@ public static class DefinitionValidator
             }
 
             Field(reference.Path, path);
-            if (!sensitiveAllowed && reference.Path is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is { EffectiveSensitive: true })
+            if (!sensitiveAllowed && SensitiveRead(reference.Path) is { } key)
             {
                 Error(ValidationCodes.WF013, path, $"The sensitive variable '{key}' never leaves the service.");
+            }
+        }
+
+        private bool IsSensitive(string variable) => document.Variables?.Find(variable) is { EffectiveSensitive: true };
+
+        /// <summary>
+        /// The sensitive variable a reference reads, or null: a variable of this definition, the output of a branch
+        /// (a branch runs on this definition), or the output of a call (the called definition says).
+        /// </summary>
+        private string? SensitiveRead(FieldPath field) => field switch
+        {
+            { Root: FieldRoot.Vars, First: { } key } when IsSensitive(key) => key,
+            { Root: FieldRoot.Branches, Segments: { Count: >= 2 } segments } when IsSensitive(segments[1]) => segments[1],
+            { Root: FieldRoot.Calls, Segments: { Count: >= 2 } segments }
+                when _steps.GetValueOrDefault(segments[0])?.Call is { } call
+                    && (call.Definition == document.Key ? IsSensitive(segments[1]) : catalog.IsSensitive(call.Definition, segments[1])) => segments[1],
+            _ => null,
+        };
+
+        /// <summary>WF010: a title shows only what anyone who sees the task or the case may see.</summary>
+        private void Title(BilingualText? title, DefinitionPath path)
+        {
+            if (title is null)
+            {
+                return;
+            }
+
+            foreach (var (language, text) in new[] { ("en", title.En), ("ar", title.Ar) })
+            {
+                // A title that cannot be read was refused when the document was read.
+                if (!TitleTemplate.TryParse(text, out var template))
+                {
+                    continue;
+                }
+
+                foreach (var field in template.Placeholders)
+                {
+                    var allowed = field is { Root: FieldRoot.Case, Tail: "businessKey" }
+                        || (field is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is { EffectiveSensitive: false });
+                    if (!allowed)
+                    {
+                        Error(ValidationCodes.WF010, path.Property(language), $"The placeholder '{{{field}}}' is not a declared variable that is not sensitive, nor case.businessKey.");
+                    }
+                }
             }
         }
 
