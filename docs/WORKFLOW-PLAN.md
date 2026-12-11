@@ -813,7 +813,8 @@ one match (`DecisionNotUnique`), a duration that does not resolve to a positive 
 (`DeadlineUnresolved`), a call input the called definition refuses (`CallInputInvalid`), a called definition
 with no live version (`CalledDefinitionNotLive`) or one that uses the starter in a tree that has none
 (`StarterMissing`), a value an effect writes that does not fit the type or a constraint of its declared
-variable (`ValueInvalid`), a write that leaves `DATA` larger than `Engine:MaxDataBytes` (`DataTooLarge`),
+variable (`ValueInvalid`), a write that leaves `DATA` larger than `Engine:MaxDataBytes`, or data for an event
+(a job input, a signal payload) larger than `Engine:MaxEventDataBytes` as the event carries it (`DataTooLarge`),
 `AutoCapReached`, `TreeTooDeep`, `NoEligibleTransition`. The engine never throws for these and never drops them.
 
 - **A trigger is applied whole or not at all.** A data error anywhere in its run — its first move, a later move
@@ -1427,7 +1428,8 @@ pods run without a leader.
 
 Configuration (`Workflow:` section, every key with a default):
 `Engine:MaxAutomaticSteps` 64 · `Engine:MaxTreeDepth` 8 · `Engine:CommandRetries` 3 (retries after the first
-attempt) · `Engine:RootLockWaitSeconds` 10 · `Engine:MaxDataBytes` 262144 · `Workers:Enabled` true ·
+attempt) · `Engine:RootLockWaitSeconds` 10 · `Engine:MaxDataBytes` 262144 ·
+`Engine:MaxEventDataBytes` 786432 · `Engine:MaxDefinitionBytes` 1048576 · `Workers:Enabled` true ·
 `Workers:TimerPollSeconds` 5 · `Workers:TimerBatch` 50 · `Workers:LeaseSeconds` 60 · `Workers:MaxTimerAttempts` 5 ·
 `Workers:TimerBackoffSeconds` 30 · `Workers:TimerMaxBackoffSeconds` 900 · `Workers:RoundBudgetSeconds` 30 ·
 `Workers:MigrationPassSeconds` 60 · `Jobs:DefaultLeaseSeconds` 300 · `Jobs:DefaultRetries` 3 ·

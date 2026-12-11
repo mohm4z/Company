@@ -52,6 +52,18 @@ public sealed class EngineContext
     /// <summary>How deep a tree of forks and calls may grow.</summary>
     public int MaxDepth { get; init; } = 8;
 
+    /// <summary>Bytes the data of one case may take when a command has written it. More is the data error <c>DataTooLarge</c>.</summary>
+    public int MaxDataBytes { get; init; } = 262144;
+
+    /// <summary>
+    /// Bytes the data one event carries (the input of a job, the payload of a signal) may take as it is written
+    /// inside the event. More is the data error <c>DataTooLarge</c>, so no event is stored that a broker would refuse.
+    /// </summary>
+    public int MaxEventDataBytes { get; init; } = 786432;
+
+    /// <summary>The bytes a text takes inside an event on the wire. The host gives the measure of its own serializer.</summary>
+    public Func<string, int> WireSize { get; init; } = System.Text.Encoding.UTF8.GetByteCount;
+
     /// <summary>How many more attempts a failing job gets when its step does not say, and how long it waits between them.</summary>
     public int JobRetries { get; init; } = 3;
 

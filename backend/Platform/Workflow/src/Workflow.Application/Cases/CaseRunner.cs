@@ -167,6 +167,10 @@ public sealed class CaseRunner(
             DefinitionVersion = definition.Version,
             Now = Now,
             MaxAutomaticSteps = options.Engine.MaxAutomaticSteps,
+            MaxDepth = options.Engine.MaxTreeDepth,
+            MaxDataBytes = options.Engine.MaxDataBytes,
+            MaxEventDataBytes = options.Engine.MaxEventDataBytes,
+            WireSize = WireSize,
             JobTimeout = options.Jobs.GetDefaultTimeout(),
             JobRetries = options.Jobs.DefaultRetries,
             JobBackoff = options.Jobs.GetDefaultBackoff(),
@@ -324,6 +328,15 @@ public sealed class CaseRunner(
     }
 
     public Task SaveAsync(CancellationToken cancellationToken) => DeferSave ? Task.CompletedTask : store.SaveAsync(cancellationToken);
+
+    /// <summary>
+    /// The bytes a text takes as a string inside an event. The outbox writes events with the web defaults of
+    /// System.Text.Json, whose encoder writes a quote, and every letter outside ASCII, as six bytes.
+    /// </summary>
+    public static int WireSize(string text) => System.Text.Json.JsonEncodedText.Encode(text).EncodedUtf8Bytes.Length;
+
+    /// <summary>True when a JSON text a caller sent is no larger than the data of one case may be. Null fits.</summary>
+    public bool Fits(string? json) => json is null || System.Text.Encoding.UTF8.GetByteCount(json) <= options.Engine.MaxDataBytes;
 
     /// <summary>A JSON object as a map of values; null or empty text is an empty map.</summary>
     public static bool TryReadMap(string? json, out OrderedMap<DataValue> map)

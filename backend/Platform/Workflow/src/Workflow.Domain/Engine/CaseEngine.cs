@@ -1032,11 +1032,26 @@ public static class CaseEngine
                 var result = command().Result;
                 if (result.IsSuccess)
                 {
-                    // Every case the command touched moves its row version: two commands that touch one case never both win.
-                    foreach (var run in _runs.Values)
+                    // The data of every case is measured before any of it is written: a command that leaves a case
+                    // larger than the limit is a data error, and nothing of it is kept.
+                    var written = _runs.Values
+                        .Select(run => (Run: run, Data: new DataMap(run._vars).ToJson(), Arrivals: new DataMap(run._arrivals).ToJson()))
+                        .ToList();
+                    foreach (var (run, data, arrivals) in written)
                     {
-                        run.Case.Data = new DataMap(run._vars).ToJson();
-                        run.Case.Arrivals = new DataMap(run._arrivals).ToJson();
+                        var bytes = System.Text.Encoding.UTF8.GetByteCount(data) + System.Text.Encoding.UTF8.GetByteCount(arrivals);
+                        if (bytes > _context.MaxDataBytes)
+                        {
+                            throw new EngineDataException(
+                                $"The data of case {run.Case.Id:D} would take {bytes} bytes; a case holds at most {_context.MaxDataBytes}.", "DataTooLarge");
+                        }
+                    }
+
+                    // Every case the command touched moves its row version: two commands that touch one case never both win.
+                    foreach (var (run, data, arrivals) in written)
+                    {
+                        run.Case.Data = data;
+                        run.Case.Arrivals = arrivals;
                         run.Case.Version++;
                     }
                 }
@@ -1092,6 +1107,18 @@ public static class CaseEngine
 
                 Move(next, null, null);
             }
+        }
+
+        /// <summary>
+        /// Data that leaves in an event is measured as the event will carry it: an event larger than the broker takes
+        /// would stay at the head of the outbox and hold back the events of every other case.
+        /// </summary>
+        private string Carried(string json, string what)
+        {
+            var bytes = _context.WireSize(json);
+            return bytes <= _context.MaxEventDataBytes
+                ? json
+                : throw new EngineDataException($"{what} would take {bytes} bytes in its event; an event carries at most {_context.MaxEventDataBytes}.", "DataTooLarge");
         }
 
         /// <summary>
@@ -1775,7 +1802,7 @@ public static class CaseEngine
                 Step = step.Code,
                 StepVisit = Case.StepVisit,
                 JobType = block.Type,
-                Input = new DataMap(input).ToJson(),
+                Input = Carried(new DataMap(input).ToJson(), $"The input of job '{step.Code}'"),
                 Status = WorkJobStatus.Ready,
                 Attempt = 1,
                 RetriesLeft = block.Retries ?? _context.JobRetries,
@@ -1905,7 +1932,8 @@ public static class CaseEngine
                         var payload = signal.Payload
                             .Select(entry => KeyValuePair.Create(entry.Key, RuleEvaluator.Resolve(entry.Value, scope)))
                             .ToOrderedMap();
-                        Tell(FactKind.SignalRaised, fact => fact with { SignalType = signal.Type, PayloadJson = new DataMap(payload).ToJson() });
+                        var carried = Carried(new DataMap(payload).ToJson(), $"The payload of signal '{signal.Type}'");
+                        Tell(FactKind.SignalRaised, fact => fact with { SignalType = signal.Type, PayloadJson = carried });
                         break;
                     case NotifyEffect notify:
                         var about = _acted;

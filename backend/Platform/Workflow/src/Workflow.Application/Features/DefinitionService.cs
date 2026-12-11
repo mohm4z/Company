@@ -31,6 +31,12 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
     /// <summary>Stores a document as a new draft version of its key.</summary>
     public async Task<Result<DefinitionDetailDto>> ImportAsync(string documentJson, string? scope, Guid? by, CancellationToken cancellationToken)
     {
+        // Before the text is read: a document has a size the service agrees to parse, keep and compile.
+        if (documentJson is not null && System.Text.Encoding.UTF8.GetByteCount(documentJson) > options.Engine.MaxDefinitionBytes)
+        {
+            return WorkflowErrors.Definition.Invalid with { Message = $"The document is larger than {options.Engine.MaxDefinitionBytes} bytes." };
+        }
+
         var parsed = DefinitionParser.Parse(documentJson);
         if (!parsed.IsSuccess)
         {

@@ -39,7 +39,7 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
             return new DeliveryDto(DeliveryDto.Duplicate, null);
         }
 
-        if (input.MessageId == Guid.Empty || !CaseRunner.TryReadMap(input.PayloadJson, out var payload))
+        if (input.MessageId == Guid.Empty || !runner.Fits(input.PayloadJson) || !CaseRunner.TryReadMap(input.PayloadJson, out var payload))
         {
             return WorkflowErrors.Message.PayloadInvalid;
         }

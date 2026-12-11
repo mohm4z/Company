@@ -88,7 +88,7 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
     public Task<Result<TaskDto>> CompleteAsync(Guid taskId, Guid subject, ActionInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!CaseRunner.TryReadMap(input.InputsJson, out var inputs))
+        if (!runner.Fits(input.InputsJson) || !CaseRunner.TryReadMap(input.InputsJson, out var inputs))
         {
             return Task.FromResult<Result<TaskDto>>(WorkflowErrors.Action.InputsInvalid);
         }
@@ -138,7 +138,7 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
     public async Task<Result> CompleteAsync(Guid jobId, string? resultJson, Guid? leaseToken, string? client, CancellationToken cancellationToken)
     {
         DataValue? result = DataValue.Null;
-        if (!string.IsNullOrWhiteSpace(resultJson) && !DataValue.TryParse(resultJson, out result))
+        if (!runner.Fits(resultJson) || (!string.IsNullOrWhiteSpace(resultJson) && !DataValue.TryParse(resultJson, out result)))
         {
             return Result.Failure(WorkflowErrors.Job.ResultInvalid);
         }

@@ -63,7 +63,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
             return WorkflowErrors.Case.BusinessKeyRequired;
         }
 
-        if (!CaseRunner.TryReadMap(input.VariablesJson, out var variables))
+        if (!runner.Fits(input.VariablesJson) || !CaseRunner.TryReadMap(input.VariablesJson, out var variables))
         {
             return WorkflowErrors.Case.VariablesInvalid;
         }
@@ -154,7 +154,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
     public async Task<Result<CaseDto>> ActAsync(Guid id, Guid subject, ActionInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!CaseRunner.TryReadMap(input.InputsJson, out var inputs))
+        if (!runner.Fits(input.InputsJson) || !CaseRunner.TryReadMap(input.InputsJson, out var inputs))
         {
             return WorkflowErrors.Action.InputsInvalid;
         }
@@ -194,7 +194,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
 
     public async Task<Result<CaseDto>> SetVariablesAsync(Guid id, string? variablesJson, Guid? by, string? client, CancellationToken cancellationToken)
     {
-        if (!CaseRunner.TryReadMap(variablesJson, out var values))
+        if (!runner.Fits(variablesJson) || !CaseRunner.TryReadMap(variablesJson, out var values))
         {
             return WorkflowErrors.Case.VariablesInvalid;
         }
