@@ -341,6 +341,14 @@ public sealed class CaseWork(
     private int _told;
 
     private int NextOrder() => ++_told;
+
+    private int _moves;
+
+    /// <summary>
+    /// Counts one move made without waiting, for the whole tree and for the life of this work, which is one
+    /// command. False when the command has made more of them than <paramref name="budget"/>.
+    /// </summary>
+    internal bool Spend(int budget) => ++Root._moves <= budget;
 }
 
 /// <summary>The checks of one value against its declaration.</summary>

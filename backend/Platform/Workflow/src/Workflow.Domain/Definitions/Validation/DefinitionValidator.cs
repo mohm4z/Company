@@ -622,9 +622,15 @@ public static class DefinitionValidator
 
         private void AutomaticCycle()
         {
-            // A loop made only of unconditional automatic transitions never stops.
+            // A loop made only of moves that never wait never stops: unconditional automatic transitions, and the
+            // joined transition of a fork that waits for no branch.
+            var unwaited = document.Steps
+                .Where(step => step is { Kind: StepKind.Fork, Join.Kind: JoinKind.None })
+                .Select(step => step.Code)
+                .ToHashSet(StringComparer.Ordinal);
             var next = document.Transitions
-                .Where(transition => transition is { Trigger: TransitionTrigger.Automatic, Condition: null })
+                .Where(transition => transition is { Trigger: TransitionTrigger.Automatic, Condition: null }
+                    || (transition.Trigger == TransitionTrigger.Joined && unwaited.Contains(transition.From)))
                 .ToLookup(transition => transition.From, transition => transition.To, StringComparer.Ordinal);
             var state = new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -645,7 +651,7 @@ public static class DefinitionValidator
             {
                 if (Visit(step.Code))
                 {
-                    Error(ValidationCodes.WF006, StepsPath, $"A cycle of unconditional automatic transitions passes through '{step.Code}'.");
+                    Error(ValidationCodes.WF006, StepsPath, $"A cycle of moves that never wait (unconditional automatic transitions, joined transitions of forks that wait for no branch) passes through '{step.Code}'.");
                     return;
                 }
             }

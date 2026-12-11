@@ -1080,7 +1080,7 @@ public static class CaseEngine
         /// <summary>Takes automatic transitions until none holds or the case closes.</summary>
         public void Advance()
         {
-            for (var steps = 0; Case.Status == CaseStatus.Running; steps++)
+            while (Case.Status == CaseStatus.Running)
             {
                 var scope = Scope();
                 var next = _definition.ExitsOf(Case.Step)
@@ -1090,17 +1090,31 @@ public static class CaseEngine
                     return;
                 }
 
-                if (steps >= _context.MaxAutomaticSteps)
-                {
-                    throw new EngineDataException($"More than {_context.MaxAutomaticSteps} automatic steps in a row.", "AutoCapReached");
-                }
-
                 Move(next, null, null);
+            }
+        }
+
+        /// <summary>
+        /// One counter per command, shared by the whole tree, counts every move made without waiting: an automatic, a
+        /// joined or a deadlock transition, and every child entered (docs/WORKFLOW-PLAN.md §5.2). A join is taken from
+        /// inside the entry of its step, so a definition whose forks or calls join back at once would otherwise never
+        /// return; with the counter it ends as a data error, and nothing of the command is kept.
+        /// </summary>
+        private void Charge()
+        {
+            if (!_work.Spend(_context.MaxAutomaticSteps))
+            {
+                throw new EngineDataException($"More than {_context.MaxAutomaticSteps} moves without waiting in one command.", "AutoCapReached");
             }
         }
 
         public void Move(Transition transition, Guid? taskId, ManualAction? action)
         {
+            if (transition.Trigger is TransitionTrigger.Automatic or TransitionTrigger.Joined or TransitionTrigger.Deadlock)
+            {
+                Charge();
+            }
+
             var from = _definition.StepOf(Case.Step);
             var to = _definition.StepOf(transition.To);
             _acted = taskId is { } acted ? TaskOf(acted) : null;
@@ -1300,6 +1314,7 @@ public static class CaseEngine
             {
                 foreach (var child in children)
                 {
+                    Charge();
                     child.Line(HistoryKind.CaseOpened, line => line.ToStep = child.Case.Step);
                     child.Tell(FactKind.CaseStarted, fact => fact with { ToStep = child.Case.Step });
                     child.Enter(child._definition.StepOf(child.Case.Step));
