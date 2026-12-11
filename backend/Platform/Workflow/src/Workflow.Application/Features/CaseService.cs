@@ -33,7 +33,10 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
     /// <summary>The permission that lets its holder read every case.</summary>
     public const string ReadAllPermission = "Workflow.Cases.ReadAll";
 
-    /// <summary>Starts a case. A business key that already has an open case answers that case instead of a second one.</summary>
+    /// <summary>
+    /// Starts a case. A business key that already has an open case answers that case instead of a second one, to a
+    /// caller who passes the start rule and may read it; one who may not read it learns only that the key is taken.
+    /// </summary>
     public async Task<Result<StartedCaseDto>> StartAsync(StartCaseInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -69,14 +72,26 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
         }
 
         var starter = input.Starter is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
+        var context = await runner.ContextAsync(definition, scope, input.Client, starter is null ? [] : [starter.Id], [], cancellationToken);
         if (input.BusinessKey is not null
             && await store.FindOpenCaseIdAsync($"{definition.Key}|{scope}|{input.BusinessKey}", cancellationToken) is { } open
             && await runner.LoadAsync(open, input.Client, starter, cancellationToken) is { } existing)
         {
-            return new StartedCaseDto(Describe(existing.Context, existing.Work, starter), Created: false);
+            // A repeat is judged like a first start, so it is never a way around the rule of who may start.
+            var allowed = CaseEngine.MayStart(context, new StartRequest(input.BusinessKey, scope, variables, starter));
+            if (allowed.IsFailure)
+            {
+                store.Discard();
+                return Result.Failure<StartedCaseDto>([.. allowed.Errors]);
+            }
+
+            // The case is shown to a caller who may read it, and to the client system that owns it. Anyone else
+            // learns only that the business key is taken.
+            return input.Client is not null || MayRead(existing.Context, existing.Work, starter)
+                ? new StartedCaseDto(Describe(existing.Context, existing.Work, starter), Created: false)
+                : WorkflowErrors.Case.AlreadyOpen;
         }
 
-        var context = await runner.ContextAsync(definition, scope, input.Client, starter is null ? [] : [starter.Id], [], cancellationToken);
         var kept = input.BusinessKey is null ? [] : await store.KeptForKeyAsync(definition.Key, scope, input.BusinessKey, cancellationToken);
         var started = CaseEngine.Start(context, new StartRequest(input.BusinessKey, scope, variables, starter) { Kept = kept });
         if (started.IsFailure)

@@ -93,7 +93,7 @@ public static class WorkflowEndpoints
         cases.MapPost("/", StartCase)
             .WithIdempotency()
             .WithName("StartCase").WithSummary("Start a case of a published definition")
-            .WithDescription("201 for a new case. A business key that already has an open case answers that case with 200.")
+            .WithDescription("201 for a new case. A business key that already has an open case answers that case with 200 when the caller may read it, and 409 Workflow.Case.AlreadyOpen when not. A repeat passes the same start rule as a first start.")
             .RequirePermission(WorkflowPermissions.CasesStart);
         cases.MapGet("/", async (
                 [Description("true: only the cases the caller started.")] bool? mine,

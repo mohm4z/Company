@@ -19,6 +19,38 @@ public static class CaseEngine
 {
     public static Result<CaseWork> Start(EngineContext context, StartRequest request)
     {
+        var opened = Open(context, request);
+        if (opened.IsFailure)
+        {
+            return Result.Failure<CaseWork>([.. opened.Errors]);
+        }
+
+        var (work, run) = opened.Value;
+        var result = run.Guarded(() =>
+        {
+            run.Line(HistoryKind.CaseOpened, line => line.ToStep = work.Case.Step);
+            run.Tell(FactKind.CaseStarted, fact => fact with { ToStep = work.Case.Step });
+            run.Enter(context.Definition.Start);
+            run.Advance();
+            return Result.Success();
+        });
+        return result.IsSuccess ? work : Result.Failure<CaseWork>([.. result.Errors]);
+    }
+
+    /// <summary>
+    /// Whether this start would be let in: the rights and the checks of <see cref="Start"/>, and nothing is opened.
+    /// A start that finds a case already open for its business key is judged by this first, so that a repeat is
+    /// never a way around the rule of who may start.
+    /// </summary>
+    public static Result MayStart(EngineContext context, StartRequest request)
+    {
+        var opened = Open(context, request);
+        return opened.IsSuccess ? Result.Success() : Result.Failure([.. opened.Errors]);
+    }
+
+    /// <summary>The checks of a start, and the case it would open: not entered yet, and stored by nobody.</summary>
+    private static Result<(CaseWork Work, Run Run)> Open(EngineContext context, StartRequest request)
+    {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(request);
         var definition = context.Definition;
@@ -36,7 +68,7 @@ public static class CaseEngine
         var problems = VariableRules.Check(definition.Document.Variables, request.Variables, whole: true);
         if (problems.Count > 0)
         {
-            return Result.Failure<CaseWork>([.. problems.Select(key => WorkflowErrors.Case.VariablesInvalid with { Field = key })]);
+            return Result.Failure<(CaseWork, Run)>([.. problems.Select(key => WorkflowErrors.Case.VariablesInvalid with { Field = key })]);
         }
 
         var @case = new WorkflowCase
@@ -72,15 +104,7 @@ public static class CaseEngine
             return WorkflowErrors.Case.StartNotPermitted;
         }
 
-        var result = run.Guarded(() =>
-        {
-            run.Line(HistoryKind.CaseOpened, line => line.ToStep = @case.Step);
-            run.Tell(FactKind.CaseStarted, fact => fact with { ToStep = @case.Step });
-            run.Enter(definition.Start);
-            run.Advance();
-            return Result.Success();
-        });
-        return result.IsSuccess ? work : Result.Failure<CaseWork>([.. result.Errors]);
+        return (work, run);
     }
 
     /// <summary>A candidate takes a Ready task.</summary>

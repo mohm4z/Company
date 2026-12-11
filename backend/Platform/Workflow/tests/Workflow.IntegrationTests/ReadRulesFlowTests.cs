@@ -40,6 +40,26 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
         }
         """;
 
+    /// <summary>An order only the clerks may open.</summary>
+    private const string Guarded = """
+        {
+          "schemaVersion": 1,
+          "key": "buying.guarded",
+          "owner": "buying",
+          "name": { "en": "Guarded order", "ar": "طلب محمي" },
+          "access": { "start": { "groups": ["CLERKS"] } },
+          "steps": [
+            { "code": "START", "kind": "start", "name": { "en": "Start", "ar": "البداية" } },
+            { "code": "HOLD", "kind": "wait", "name": { "en": "Hold", "ar": "انتظار" } },
+            { "code": "DONE", "kind": "end", "name": { "en": "Done", "ar": "تم" }, "outcome": "DONE" }
+          ],
+          "transitions": [
+            { "code": "BEGIN", "from": "START", "to": "HOLD", "trigger": "automatic", "order": 1 },
+            { "code": "RELEASE", "from": "HOLD", "to": "DONE", "trigger": "timer", "order": 1, "wait": "P1D" }
+          ]
+        }
+        """;
+
     private static readonly Guid Requester = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid Clerk = Guid.Parse("c1111111-1111-1111-1111-111111111111");
     private static readonly Guid Auditor = Guid.Parse("a1111111-1111-1111-1111-111111111111");
@@ -77,7 +97,7 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
             Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(record, default))).IsSuccess);
         }
 
-        foreach (var document in new[] { Checked, SampleDocuments.SignOff })
+        foreach (var document in new[] { Checked, Guarded, SampleDocuments.SignOff })
         {
             var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
             Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
@@ -117,6 +137,43 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
         Assert.Equal("Completed", (await Case(id, Clerk)).Value.Status);
         Assert.True((await History(id, Clerk)).IsSuccess);
         Assert.False(await Reads(id, Stranger));
+    }
+
+    [Fact]
+    public async Task A_second_start_on_a_business_key_shows_the_case_only_to_who_may_read_it()
+    {
+        var id = await Start("buying.checked", "C-1");
+
+        // The starter and a candidate of its task may read the case: a repeat answers it.
+        foreach (var reader in new[] { Requester, Clerk })
+        {
+            var again = await Again("buying.checked", "C-1", reader);
+            Assert.True(again.IsSuccess, string.Join("; ", again.Errors));
+            Assert.Equal((id, false), (again.Value.Case.Id, again.Value.Created));
+        }
+
+        // A stranger learns that the key is taken, and nothing of the case.
+        Assert.Equal(WorkflowErrors.Case.AlreadyOpen, Assert.Single((await Again("buying.checked", "C-1", Stranger)).Errors));
+        Assert.Equal(1, await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.CountAsync()));
+
+        _permissions.Set(CaseService.ReadAllPermission);
+        Assert.Equal(id, (await Again("buying.checked", "C-1", Stranger)).Value.Case.Id);
+    }
+
+    [Fact]
+    public async Task A_second_start_passes_the_start_rule_before_anything_is_answered()
+    {
+        Assert.Equal(WorkflowErrors.Case.StartNotPermitted, Assert.Single((await Again("buying.guarded", "G-1", Requester)).Errors));
+        var opened = await Again("buying.guarded", "G-1", Clerk);
+        Assert.True(opened.IsSuccess && opened.Value.Created, string.Join("; ", opened.Errors));
+
+        // The case is open now. Who may not start is told so, exactly as before it was open.
+        foreach (var person in new[] { Requester, Auditor, Stranger })
+        {
+            Assert.Equal(WorkflowErrors.Case.StartNotPermitted, Assert.Single((await Again("buying.guarded", "G-1", person)).Errors));
+        }
+
+        Assert.False((await Again("buying.guarded", "G-1", Clerk)).Value.Created);
     }
 
     [Fact]
@@ -168,6 +225,10 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
 
     private async Task<List<Guid>> Listed(Guid? reader, bool mine) =>
         [.. (await In(services => services.GetRequiredService<CaseService>().ListAsync(reader, mine, 50, default))).Select(@case => @case.Id)];
+
+    private Task<BB.Domain.Result<Workflow.Application.Models.StartedCaseDto>> Again(string definitionKey, string businessKey, Guid person) =>
+        In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput(definitionKey, businessKey, null, null, null, person, null), default));
 
     private async Task<Guid> Start(string definitionKey, string businessKey)
     {

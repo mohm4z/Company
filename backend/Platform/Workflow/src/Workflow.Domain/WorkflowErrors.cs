@@ -60,6 +60,7 @@ public static class WorkflowErrors
         public static readonly Error VariablesInvalid = Error.Validation("Workflow.Case.VariablesInvalid", "The variables are not valid.");
         public static readonly Error BusinessKeyRequired = Error.Validation("Workflow.Case.BusinessKeyRequired", "A business key is required.");
         public static readonly Error StartNotPermitted = Error.Conflict("Workflow.Case.StartNotPermitted", "The caller may not start a case of this definition.");
+        public static readonly Error AlreadyOpen = Error.Conflict("Workflow.Case.AlreadyOpen", "A case is already open for this business key.");
         public static readonly Error NotFound = Error.NotFound("Workflow.Case.NotFound", "The case was not found.");
         public static readonly Error Closed = Error.Conflict("Workflow.Case.Closed", "The case is closed.");
         public static readonly Error Suspended = Error.Conflict("Workflow.Case.Suspended", "The case is suspended.");

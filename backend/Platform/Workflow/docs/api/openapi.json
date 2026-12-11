@@ -249,7 +249,7 @@
           "Cases"
         ],
         "summary": "Start a case of a published definition",
-        "description": "201 for a new case. A business key that already has an open case answers that case with 200.",
+        "description": "201 for a new case. A business key that already has an open case answers that case with 200 when the caller may read it, and 409 Workflow.Case.AlreadyOpen when not. A repeat passes the same start rule as a first start.",
         "operationId": "StartCase",
         "parameters": [
           {
