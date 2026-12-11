@@ -522,7 +522,10 @@ public static class CaseEngine
     /// <summary>
     /// Why the tree of a case cannot follow a version move as it stands; empty when it can. A case moves when its
     /// step, the steps of its open tasks and jobs, its queues and the transitions its timers wait for all exist in
-    /// the other version, each of the same kind.
+    /// the other version, each of the same kind, and when what it holds and waits for means the same there: its
+    /// variables fit the declarations of the other version, the fork it waits in joins the same branches the same
+    /// way, the call it waits in calls the same definition, its open ballots are counted the same way, and the
+    /// messages that wait for it are still declared. Nothing is converted on the way: a case that differs stays.
     /// </summary>
     public static IReadOnlyList<string> VersionMoveProblems(EngineContext context, CaseWork work, VersionMove move)
     {
@@ -551,13 +554,35 @@ public static class CaseEngine
             {
                 problems.Add($"Step '{member.Case.Step}' is a {from.Kind} and step '{step}' of version {move.Target.Version} is a {to.Kind}.");
             }
+            else if (source.FindStep(member.Case.Step) is { Kind: StepKind.Fork } fork && !SameJoin(fork, to))
+            {
+                // The case counts the arrivals of the branches it opened: another join or other branches would be counted wrong.
+                problems.Add($"Step '{step}' joins its branches in another way in version {move.Target.Version}: a case that waits for its branches cannot follow.");
+            }
+            else if (source.FindStep(member.Case.Step) is { Kind: StepKind.Call } call && call.Call?.Definition != to.Call?.Definition)
+            {
+                problems.Add($"Step '{step}' calls another definition in version {move.Target.Version}: a case that waits for its call cannot follow.");
+            }
 
-            if (member.Case is { BranchCode: { } branch, ParentStep: { } fork }
+            var data = DataValue.Parse(member.Case.Data).AsMap() ?? OrderedMap<DataValue>.Empty;
+            foreach (var key in VariableRules.Check(target.Document.Variables, data, whole: true).Distinct(StringComparer.Ordinal))
+            {
+                problems.Add(data.Find(key) is null or DataNull
+                    ? $"Variable '{key}' is required in version {move.Target.Version} and the case has no value for it."
+                    : $"The value the case holds for variable '{key}' does not fit version {move.Target.Version}.");
+            }
+
+            foreach (var name in member.Messages.Select(row => row.Name).Distinct(StringComparer.Ordinal).Where(name => target.FindMessage(name) is null))
+            {
+                problems.Add($"Message '{name}' waits for the case and is not declared in version {move.Target.Version}.");
+            }
+
+            if (member.Case is { BranchCode: { } branch, ParentStep: { } forked }
                 && member.Parent is { } parent
                 && parent.Case.DefinitionId == member.Case.DefinitionId
-                && !(target.FindStep(move.StepOf(fork))?.Branches.OrEmpty().Any(known => known.Code == branch) ?? false))
+                && !(target.FindStep(move.StepOf(forked))?.Branches.OrEmpty().Any(known => known.Code == branch) ?? false))
             {
-                problems.Add($"Branch '{branch}' of step '{move.StepOf(fork)}' is not in version {move.Target.Version}.");
+                problems.Add($"Branch '{branch}' of step '{move.StepOf(forked)}' is not in version {move.Target.Version}.");
             }
 
             foreach (var task in member.Tasks.Where(task => task.IsOpen))
@@ -569,6 +594,11 @@ public static class CaseEngine
                 else if (task.QueueCode is { } queue && target.FindQueue(queue) is null)
                 {
                     problems.Add($"Queue '{queue}' of an open task is not in version {move.Target.Version}.");
+                }
+
+                if (target.FindStep(move.StepOf(task.Step))?.Task is { } block && !Equals(source.FindStep(task.Step)?.Task?.Multi, block.Multi))
+                {
+                    problems.Add($"Step '{task.Step}' counts its votes in another way in version {move.Target.Version}: its open ballots cannot follow.");
                 }
             }
 
@@ -597,8 +627,14 @@ public static class CaseEngine
             }
         }
 
-        return problems;
+        return [.. problems.Distinct(StringComparer.Ordinal)];
     }
+
+    /// <summary>True when two versions of a fork open the same branches and wait for them the same way.</summary>
+    private static bool SameJoin(Step from, Step to) =>
+        Equals(from.Join ?? Join.All, to.Join ?? Join.All)
+        && from.Branches.OrEmpty().Select(branch => branch.Code).ToHashSet(StringComparer.Ordinal).SetEquals(to.Branches.OrEmpty().Select(branch => branch.Code))
+        && from.EndEarlyOn.OrEmpty().ToHashSet(StringComparer.Ordinal).SetEquals(to.EndEarlyOn.OrEmpty());
 
     /// <summary>
     /// Moves the open cases of a tree that are on one version of a definition to another version of it. The cases
