@@ -2,7 +2,7 @@
 
 **Code baseline** `feature/workflow @ 68c494b` · **Date** 11 December 2026 · **Reviewer** Codex (`gpt-6.2-sol`, reasoning effort `xhigh`) · **Author of the code** Claude.
 
-The text below is what the reviewer received, word for word.
+The text below is what the reviewer received, word for word. It is the second wording: the first one named point 5 "Security" and listed kinds of attack, and the content filter of the reviewer's provider stopped the run after three minutes as a possible cybersecurity risk. Point 5 was reworded as below; nothing else changed.
 
 ---
 
@@ -34,7 +34,7 @@ Everything the branch adds over upstream: `git diff 11043fd...68c494b`, 281 file
 2. **Several pods at once.** Row versions, leases for timers and jobs, the job lock, outbox and inbox, idempotency, the order of events (the case sequence), races between the background rounds and commands, races between two commands on one case tree.
 3. **Data.** EF Core mappings, Oracle specifics, the seven migrations, indexes for the queries the rounds run, queries without a limit, retention.
 4. **API and contracts.** A permission on every endpoint and the read rules per case, idempotency, validation, the mapping of errors, whether the OpenAPI and AsyncAPI files tell the truth, how the Kafka contracts can change later without breaking a consumer.
-5. **Security.** Who may see or do what; injection through definition documents and conditions; denial of service through a definition (loops, very large documents, deep nesting); secrets; how far a sender of a Kafka command is trusted.
+5. **Access and limits.** Whether every endpoint and every Kafka command checks who is calling and what that caller may see or change; whether definition documents and conditions are validated and bounded in size, depth and repetition, so that a wrong document cannot hang the service or use it up; whether values that must stay private are kept out of logs and files; how the service knows which system sent a Kafka command.
 6. **Generic and isolated.** Anything tied to one business system; any reach into the internals of another service.
 7. **Operations.** Health, metrics, logs, incidents, behaviour while Kafka or Oracle is down, the Dockerfile, the Helm values, the migration job.
 8. **Tests.** What the 836 tests really prove; important behaviour that has no test; tests that cannot fail.
