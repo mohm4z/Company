@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Workflow.Api;
+using Workflow.Application.Cases;
 using Workflow.Application.Features;
 using Workflow.Contracts;
 using Workflow.Contracts.Commands;
@@ -175,7 +176,8 @@ public sealed class CommandDoorFlowTests : IAsyncLifetime
         Assert.All(refusals, refusal => Assert.Equal(WorkflowErrors.Client.NotOwner, Assert.Single(refusal.Errors)));
         var untouched = await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.SingleAsync());
         Assert.Equal((CaseStatus.Running, "RESERVE", "{}"), (untouched.Status, untouched.Step, untouched.Data));
-        Assert.Equal(0, await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.CountAsync()));
+        // The only receipt is the one of the owner's start: a refusal leaves none.
+        Assert.StartsWith("cmd:stores:", (await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.SingleAsync())).RequestKey, StringComparison.Ordinal);
 
         // The owner is heard, and so is a client the definition lists.
         Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.CompleteJob("stores", key, jobId, 1, "{}"), default))).IsSuccess);
@@ -233,6 +235,62 @@ public sealed class CommandDoorFlowTests : IAsyncLifetime
         var membership = await In(services => services.GetRequiredService<WorkflowDbContext>().Memberships.SingleAsync());
         Assert.Equal(("people", Clerk, "CLERKS"), (membership.Source, membership.Subject, membership.GroupCode));
     }
+
+    [Fact]
+    public async Task A_command_sent_again_with_its_id_is_applied_once()
+    {
+        var first = Guid.NewGuid();
+        Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.StartCase("stores", "stores.pick", "P-1", "{}", commandId: first), default))).IsSuccess);
+        Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.CancelCase("stores", "stores.pick", "P-1", "closed"), default))).IsSuccess);
+
+        // The business key is free again, and the same command comes back in a new envelope: nothing starts.
+        Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.StartCase("stores", "stores.pick", "P-1", "{}", commandId: first), default))).IsSuccess);
+        Assert.Equal(1, await Cases());
+
+        // The same id from another client is another command, and so is a new id.
+        Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.StartCase("selling", "stores.pick", "P-2", "{}", commandId: first), default))).IsSuccess);
+        Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.StartCase("stores", "stores.pick", "P-1", "{}"), default))).IsSuccess);
+        Assert.Equal(3, await Cases());
+        Assert.True(await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.AnyAsync(row => row.RequestKey == $"cmd:stores:{first:D}")));
+    }
+
+    [Fact]
+    public async Task A_refused_command_leaves_no_receipt_and_is_judged_again()
+    {
+        var id = Guid.NewGuid();
+        Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.StartCase("stores", "stores.pick", "P-1", "not json", commandId: id), default))).IsFailure);
+        Assert.Equal(0, await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.CountAsync()));
+
+        Assert.True((await Door(door => door.ApplyAsync(WorkflowCommands.StartCase("stores", "stores.pick", "P-1", "{}", commandId: id), default))).IsSuccess);
+        Assert.Equal(1, await Cases());
+
+        var nameless = WorkflowCommands.StartCase("stores", "stores.pick", "P-7", "{}") with { CommandId = Guid.Empty };
+        Assert.Equal(WorkflowErrors.Client.CommandIdRequired, Assert.Single((await Door(door => door.ApplyAsync(nameless, default))).Errors));
+    }
+
+    [Fact]
+    public async Task The_receipt_and_what_the_command_changed_are_one_save()
+    {
+        var id = Guid.NewGuid();
+        await In(async services =>
+        {
+            // As the Kafka consumer does: it saves once, together with its inbox row.
+            services.GetRequiredService<CaseRunner>().DeferSave = true;
+            var started = await services.GetRequiredService<CommandDoor>().ApplyAsync(WorkflowCommands.StartCase("stores", "stores.pick", "P-1", "{}", commandId: id), default);
+            Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+            Assert.Equal(0, await Cases());
+
+            var db = services.GetRequiredService<WorkflowDbContext>();
+            Assert.Contains(db.ChangeTracker.Entries<AppliedRequest>(), entry => entry.State == EntityState.Added);
+            await db.SaveChangesAsync();
+            return true;
+        });
+
+        Assert.Equal(1, await Cases());
+        Assert.Equal(1, await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.CountAsync()));
+    }
+
+    private Task<int> Cases() => In(services => services.GetRequiredService<WorkflowDbContext>().Cases.CountAsync());
 
     private Task<Result> Door(Func<CommandDoor, Task<Result>> command) => In(services => command(services.GetRequiredService<CommandDoor>()));
 

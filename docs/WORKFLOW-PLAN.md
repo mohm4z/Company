@@ -533,7 +533,7 @@ is `NOT NULL`.
 | `HISTORY` | `ID` PK · `CASE_ID` FK, `ROOT_CASE_ID` · `SEQ` · `KIND` · `TRANSITION`, `FROM_STEP`, `TO_STEP`, `TRIGGER_KIND` · `ACTOR_ID`, `ACTOR_KIND` (User/Service/System), `CLIENT`, `ON_BEHALF_OF`, `ACTED_AS` (Candidate/Holder/Deputy/Administrator/Operator/Starter/Service/System), `AUTHORITY` (the rule part that matched) · `TASK_ID` · `REF_ID` RAW(16) (the other row the line is about) · `SUBJECT` VARCHAR2(36) (the other person of the line) · `COMMENT_TEXT`, `REASON_CODE` · `INPUTS` CLOB (sensitive masked), `EFFECTS` CLOB, `DETAILS` CLOB (the kind's own values, one flat JSON object) · `DEFINITION_ID`, `DEF_VERSION` · `TRACE_PARENT` · `AT` · `DWELL_SECONDS` | **UQ (`CASE_ID`,`SEQ`)** — order by `SEQ`, never by time (AO-01) · (`ROOT_CASE_ID`,`AT`) · (`AT`) |
 | `INCIDENTS` | `ID` PK · `CASE_ID`, `ROOT_CASE_ID` · `KIND`, `CAUSE` · `STEP`, `STEP_VISIT`, `TRANSITION` · `TRIGGER_KIND` (what was being applied) · `MESSAGE`, `DETAILS` CLOB (the case, step, transition and value where the error occurred) · `REF_ID` (timer, job or task; part of the open incident's key, 5.2b) · `OCCURRENCES`, `LAST_SEEN_AT` · `OPENED_AT`, `RESOLVED_AT`, `RESOLVED_BY`, `RESOLUTION` | (`RESOLVED_AT`,`OPENED_AT`) · (`CASE_ID`) |
 | `PENDING_MESSAGES` | `ID` PK · `MESSAGE_ID` · `PARKED_FOR` RAW(16) NOT NULL (the case a parked row waits for; the all-zero id for a kept row) · `NAME` · `ROOT_CASE_ID` (NULL before a case exists) · `DEF_KEY`, `SCOPE`, `BUSINESS_KEY` · `PAYLOAD` CLOB · `RECEIVED_AT`, `EXPIRES_AT` (NULL for a parked row) | **UQ (`MESSAGE_ID`,`PARKED_FOR`)** · (`ROOT_CASE_ID`,`NAME`) · (`PARKED_FOR`) · (`DEF_KEY`,`SCOPE`,`BUSINESS_KEY`) |
-| `APPLIED_REQUESTS` | `REQUEST_KEY` PK VARCHAR2(150) (`cmd:<CommandId>` or `msg:<MessageId>`) · `APPLIED_AT` — written by every attempt that saved something for a Kafka command or for a message (from either door) and was not refused; purged after `Retention:MessagingDays` | — |
+| `APPLIED_REQUESTS` | `REQUEST_KEY` PK VARCHAR2(150) (`cmd:<Client>:<CommandId>` or `msg:<MessageId>`) · `APPLIED_AT` — written by every attempt that saved something for a Kafka command or for a message (from either door) and was not refused; purged after `Retention:MessagingDays` | — |
 | `PEOPLE` | `SUBJECT` PK VARCHAR2(36) · `DISPLAY_NAME` · `ACTIVE` · `AWAY_FROM`, `AWAY_UNTIL`, `DEPUTY` · `UPDATED_AT` · `ROW_VERSION` | — |
 | `PERSON_GROUPS` | PK (`SOURCE`,`SUBJECT`,`GROUP_CODE`,`SCOPE`) — `SOURCE` = the client that wrote the row | (`SOURCE`,`GROUP_CODE`,`SCOPE`) · (`SUBJECT`) |
 | `PERSON_MANAGERS` | PK (`SOURCE`,`SUBJECT`,`RELATION`) · `MANAGER` | (`SOURCE`,`MANAGER`) |
@@ -1333,7 +1333,8 @@ before it. The consumer's handler is not given the Kafka key, which is why the c
 **Consumption.** `CommandId` is a GUID set once when the command is created (`WorkflowCommands.*` factories in
 `Workflow.Contracts`), so it survives redelivery. `WorkflowCommandsConsumer : KafkaInboxConsumer<WorkflowDbContext>`
 (Workflow.Infrastructure/Messaging) decodes the record, checks the client (6.5) and calls the pipeline (5.1) with
-`requestKey = cmd:<CommandId>` (`msg:<MessageId>` for `DeliverMessage`).
+`requestKey = cmd:<Client>:<CommandId>` (`msg:<MessageId>` for `DeliverMessage`). A command without a `CommandId`
+is refused (`Workflow.Client.CommandIdRequired`).
 
 - *Applied* (also deferred, kept, duplicate, no change). The pipeline works in its own scope and commits itself:
   whenever it saved something for the command, the `APPLIED_REQUESTS` row is in that transaction, which is the

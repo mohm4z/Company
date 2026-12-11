@@ -59,7 +59,12 @@ client (`ClientPackageTests` holds that).
    ```
 
    `businessKey` is the system's own identifier of the record: a second start with the same key while the first
-   case is open is refused, so a redelivery starts nothing twice.
+   case is open starts nothing. `commandId` is the identity of the command: the service keeps a receipt for it
+   (per client system) in the same transaction as what the command changed, so the same command sent again, in a
+   new envelope and even after the case closed, changes nothing. To retry a command, send it with the same
+   `commandId`; a new one is a new command. A command with an empty `CommandId` is refused
+   (`Workflow.Client.CommandIdRequired`). Receipts are kept as long as the technical rows
+   (`Workflow:Retention`), which is longer than the topic keeps a command.
 6. **Show the work.** The screens list `GET /v1/tasks?view=mine` and `view=available`, show each task's offered
    actions, and post `claim`, `complete`, `release`, `delegate`. What is offered is what is accepted.
 7. **Do jobs.** One `IWorkflowJobHandler` per job type; the system's consumer on `workflow.jobs.v1` hands each
@@ -85,7 +90,9 @@ client (`ClientPackageTests` holds that).
 
 ## Rules that keep it correct
 
-- Delivery is at least once in both directions. Commands are idempotent by `CommandId`; events are dropped by
+- Delivery is at least once in both directions. Commands are idempotent by `CommandId` (a stored receipt per
+  client system, not only the envelope's `message-id`); a refused command leaves no receipt and is judged again
+  when it is sent again; a message is idempotent by its `MessageId`. Events are dropped by
   `message-id` (the platform inbox) or by `CaseSeq`.
 - The Kafka key of every command of one case is `WorkflowKeys.Case(definitionKey, businessKey)`: the commands of
   one case keep their order. Events echo it as `CommandKey`.

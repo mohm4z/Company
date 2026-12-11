@@ -157,6 +157,7 @@ public static class WorkflowErrors
     {
         public static readonly Error Unknown = Error.Validation("Workflow.Client.Unknown", "The client system of the command is not registered.");
         public static readonly Error NotOwner = Error.Conflict("Workflow.Client.NotOwner", "The client system does not own what the command names.");
+        public static readonly Error CommandIdRequired = Error.Validation("Workflow.Client.CommandIdRequired", "A command carries its own CommandId.");
     }
 
     /// <summary>The background rounds of the service.</summary>
