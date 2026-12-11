@@ -13,6 +13,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<DefinitionCache>();
         services.TryAddScoped<ICallerPermissions, NoCallerPermissions>();
+        services.AddScoped<RequestReceipt>();
         services.AddScoped<CaseRunner>();
         services.AddScoped<DefinitionService>();
         services.AddScoped<CaseService>();

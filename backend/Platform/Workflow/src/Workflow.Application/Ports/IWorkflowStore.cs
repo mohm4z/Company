@@ -80,6 +80,12 @@ public interface IWorkflowStore
 
     void Add(AppliedRequest request);
 
+    /// <summary>Adds a receipt unless this unit of work holds one of its key already.</summary>
+    void Keep(AppliedRequest request);
+
+    /// <summary>The receipt of a request that was applied before, or null.</summary>
+    Task<AppliedRequest?> FindAppliedAsync(string requestKey, CancellationToken cancellationToken);
+
     /// <summary>Whether a request of this key was applied before: a second delivery changes nothing.</summary>
     Task<bool> WasAppliedAsync(string requestKey, CancellationToken cancellationToken);
 

@@ -1,4 +1,7 @@
 using System.ComponentModel;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using BB.Application.Security;
 using BB.Domain;
@@ -8,6 +11,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Platform.Authorization.Client.Enforcement;
 using Workflow.Api.Permissions;
+using Workflow.Application.Cases;
 using Workflow.Application.Features;
 using Workflow.Application.Models;
 using Workflow.Application.Ports;
@@ -70,6 +74,23 @@ public static class WorkflowEndpoints
     public static IEndpointRouteBuilder MapWorkflowEndpoints(this IEndpointRouteBuilder app)
     {
         var v1 = app.MapGroup("/v1");
+
+        // A request that carries an Idempotency-Key leaves a receipt in the save that applies it, so a repeat is
+        // recognised even when the first answer was never kept (a pod lost after the save, an answer too large to keep).
+        v1.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            if (!HttpMethods.IsGet(http.Request.Method)
+                && http.Request.Headers.TryGetValue(IdempotencyEndpointExtensions.HeaderName, out var keys)
+                && keys is [{ Length: > 0 and <= 128 } key])
+            {
+                var caller = http.User.FindFirst("sub")?.Value ?? http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                var text = $"{caller}\n{http.Request.Method}\n{http.Request.PathBase}{http.Request.Path}\n{key}";
+                http.RequestServices.GetRequiredService<RequestReceipt>().Use("http:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
+            }
+
+            return await next(context);
+        });
 
         var definitions = v1.MapGroup("/definitions").WithTags("Definitions");
         definitions.MapGet("/", async (DefinitionService service, CancellationToken ct) => TypedResults.Ok(await service.ListAsync(ct)))

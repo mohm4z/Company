@@ -423,12 +423,18 @@ public sealed class KeptMessage
     };
 }
 
-/// <summary>A request that was applied once (`msg:&lt;message id&gt;`): a second delivery of it changes nothing.</summary>
+/// <summary>
+/// A request that was applied once (`msg:&lt;message id&gt;`, `cmd:&lt;client&gt;:&lt;command id&gt;`,
+/// `http:&lt;hash&gt;`): a second delivery of it changes nothing.
+/// </summary>
 public sealed class AppliedRequest(string requestKey, DateTime appliedAt)
 {
     public string RequestKey { get; private set; } = requestKey;
 
     public DateTime AppliedAt { get; private set; } = appliedAt;
+
+    /// <summary>The case the request was applied to, when a repeat is answered with that case as it stands.</summary>
+    public Guid? CaseId { get; init; }
 }
 
 public enum IncidentKind

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Workflow.Api;
+using Workflow.Application.Cases;
 using Workflow.Application.Features;
 using Workflow.Application.Models;
 using Workflow.Application.Ports;
@@ -392,6 +393,75 @@ public sealed class OperationsFlowTests : IAsyncLifetime
         Assert.Equal(0, await In(services => services.GetRequiredService<WorkflowDbContext>().KeptMessages.CountAsync()));
         Assert.Empty(await Incidents(all: false));
     }
+
+    [Fact]
+    public async Task A_request_repeated_with_its_key_changes_nothing_whatever_became_of_the_first_answer()
+    {
+        // A start without a business key: only the receipt tells a repeat from a new request.
+        var input = new StartCaseInput("buying.settlement", null, null, null, null, Requester, null);
+        var first = await With("http:start-1", services => services.GetRequiredService<CaseService>().StartAsync(input, default));
+        var again = await With("http:start-1", services => services.GetRequiredService<CaseService>().StartAsync(input, default));
+        Assert.True(first.Value.Created);
+        Assert.Equal((first.Value.Case.Id, false), (again.Value.Case.Id, again.Value.Created));
+        Assert.Equal(1, await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.CountAsync()));
+        var receipt = await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.AsNoTracking().SingleAsync());
+        Assert.Equal(("http:start-1", first.Value.Case.Id), (receipt.RequestKey, receipt.CaseId));
+
+        // Another key is another request.
+        var other = await With("http:start-2", services => services.GetRequiredService<CaseService>().StartAsync(input, default));
+        Assert.NotEqual(first.Value.Case.Id, other.Value.Case.Id);
+
+        // A refused action leaves no receipt: the same request, sent again, is judged again.
+        var id = first.Value.Case.Id;
+        var taskId = Assert.Single((await Case(id)).Tasks).Id;
+        Assert.True((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(taskId, Clerk, default))).IsSuccess);
+        Task<BB.Domain.Result<TaskDto>> Act(string? key, string action) => key is null
+            ? In(services => services.GetRequiredService<TaskService>().CompleteAsync(taskId, Clerk, new ActionInput(action, null, null, null), default))
+            : With(key, services => services.GetRequiredService<TaskService>().CompleteAsync(taskId, Clerk, new ActionInput(action, null, null, null), default));
+        Assert.True((await Act("http:act-1", "NOT_OFFERED")).IsFailure);
+        Assert.False(await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.AnyAsync(known => known.RequestKey == "http:act-1")));
+
+        // The action is applied once. Its repeat is answered with the case as it stands, one step on, and applies nothing.
+        Assert.True((await Act("http:act-1", "OK")).IsSuccess);
+        var repeat = await Act("http:act-1", "OK");
+        Assert.True(repeat.IsSuccess, string.Join("; ", repeat.Errors));
+        Assert.Equal(("Completed", "PAY"), (repeat.Value.Status, (await Case(id)).Step));
+        Assert.Single(await In(services => services.GetRequiredService<WorkflowDbContext>().Jobs.Where(job => job.CaseId == id).ToListAsync()));
+
+        // The same call with no key is a new request: the task is done, so it is refused.
+        Assert.True((await Act(null, "OK")).IsFailure);
+    }
+
+    [Fact]
+    public async Task A_request_that_saves_more_than_once_is_not_a_repeat_of_itself()
+    {
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.pair", "PR-3", null, null, null, Requester, null), default));
+        var id = started.Value.Case.Id;
+        Assert.True((await In(services => services.GetRequiredService<CaseService>().SuspendAsync(id, "audit", Requester, null, default))).IsSuccess);
+        Assert.True((await In(services => services.GetRequiredService<MessageService>().DeliverAsync(
+            new MessageInput(Guid.NewGuid(), "go", null, "buying.pair", "PR-3", null, "{\"level\":\"high\"}", null, null), default))).IsSuccess);
+
+        // The resume saves, then each case goes on in a command of its own: those commands belong to the same request.
+        var resumed = await With("http:resume-1", services => services.GetRequiredService<CaseService>().ResumeAsync(id, null, Requester, null, default));
+        Assert.True(resumed.IsSuccess, string.Join("; ", resumed.Errors));
+        var branch = await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.AsNoTracking().SingleAsync(@case => @case.ParentCaseId == id && @case.BranchCode == "B"));
+        Assert.Equal(CaseStatus.Completed, branch.Status);
+        Assert.Equal(1, await In(services => services.GetRequiredService<WorkflowDbContext>().AppliedRequests.CountAsync(known => known.RequestKey == "http:resume-1")));
+
+        // Its repeat is no error, though the case is no longer suspended.
+        var again = await With("http:resume-1", services => services.GetRequiredService<CaseService>().ResumeAsync(id, null, Requester, null, default));
+        Assert.True(again.IsSuccess, string.Join("; ", again.Errors));
+        Assert.Equal("Running", again.Value.Status);
+    }
+
+    /// <summary>Serves a call as an HTTP request that carries an Idempotency-Key.</summary>
+    private Task<T> With<T>(string receipt, Func<IServiceProvider, Task<T>> body) =>
+        In(services =>
+        {
+            services.GetRequiredService<RequestReceipt>().Use(receipt);
+            return body(services);
+        });
 
     private WorkerRounds Rounds() => _app.Services.GetRequiredService<WorkerRounds>();
 

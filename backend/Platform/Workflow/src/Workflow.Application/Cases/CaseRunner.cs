@@ -49,7 +49,8 @@ public sealed class CaseRunner(
     IOutbox outbox,
     ICallerPermissions permissions,
     TimeProvider time,
-    WorkflowOptions options)
+    WorkflowOptions options,
+    RequestReceipt receipt)
 {
     /// <summary>True when someone else saves the unit of work (the Kafka consumer saves with its inbox row).</summary>
     /// <summary>How many called definitions one command reads at most.</summary>
@@ -333,6 +334,12 @@ public sealed class CaseRunner(
             }
         }
 
+        // An earlier delivery of this request was applied: nothing runs again, and the case is answered as it stands.
+        if (await IsRepeatAsync(cancellationToken))
+        {
+            return found;
+        }
+
         var result = command(found.Context, found.Work);
         if (result.IsFailure)
         {
@@ -371,16 +378,60 @@ public sealed class CaseRunner(
             return null;
         }
 
-        await CommitAsync(fresh.Work, isNew: false, cancellationToken);
+        // A refusal leaves no receipt: the same request, sent again after the repair, is judged again.
+        await CommitAsync(fresh.Work, isNew: false, applied: parked, cancellationToken);
         return parked ? fresh : null;
     }
 
-    public async Task CommitAsync(CaseWork work, bool isNew, CancellationToken cancellationToken)
+    public Task CommitAsync(CaseWork work, bool isNew, CancellationToken cancellationToken) =>
+        CommitAsync(work, isNew, applied: true, cancellationToken);
+
+    /// <summary>
+    /// Saves what a command did. With <paramref name="applied"/> the receipt of the HTTP request goes into the same
+    /// save, once for a request: the change and the proof that it was made cannot part.
+    /// </summary>
+    private async Task CommitAsync(CaseWork work, bool isNew, bool applied, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(work);
         store.Track(work, isNew);
         FactPublisher.Publish(outbox, work);
+        var marks = applied && !DeferSave && receipt is { Key: not null, Saved: false, Repeat: false };
+        if (marks)
+        {
+            store.Keep(new AppliedRequest(receipt.Key!, Now) { CaseId = work.Case.Id });
+        }
+
         await SaveAsync(cancellationToken);
+        receipt.Saved |= marks;
     }
+
+    /// <summary>
+    /// True when an earlier delivery of the HTTP request being served was applied. The store is asked once, before
+    /// the request writes anything: a request that saves more than once is not a repeat of itself.
+    /// </summary>
+    public async Task<bool> IsRepeatAsync(CancellationToken cancellationToken)
+    {
+        if (receipt.Key is not { } key || DeferSave)
+        {
+            return false;
+        }
+
+        if (!receipt.Asked)
+        {
+            receipt.Asked = true;
+            if (await store.FindAppliedAsync(key, cancellationToken) is { } before)
+            {
+                receipt.Repeat = true;
+                receipt.RepeatCase = before.CaseId;
+            }
+        }
+
+        return receipt.Repeat;
+    }
+
+    /// <summary>The case an earlier delivery of the HTTP request being served was applied to, or null when the request is new.</summary>
+    public async Task<Guid?> RepeatedCaseAsync(CancellationToken cancellationToken) =>
+        await IsRepeatAsync(cancellationToken) ? receipt.RepeatCase : null;
 
     public Task SaveAsync(CancellationToken cancellationToken) => DeferSave ? Task.CompletedTask : store.SaveAsync(cancellationToken);
 

@@ -205,6 +205,18 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
 
     public void Add(AppliedRequest request) => db.AppliedRequests.Add(request);
 
+    public void Keep(AppliedRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (db.AppliedRequests.Local.All(known => known.RequestKey != request.RequestKey))
+        {
+            db.AppliedRequests.Add(request);
+        }
+    }
+
+    public Task<AppliedRequest?> FindAppliedAsync(string requestKey, CancellationToken cancellationToken) =>
+        db.AppliedRequests.AsNoTracking().FirstOrDefaultAsync(request => request.RequestKey == requestKey, cancellationToken);
+
     public Task<bool> WasAppliedAsync(string requestKey, CancellationToken cancellationToken) =>
         db.AppliedRequests.AnyAsync(request => request.RequestKey == requestKey, cancellationToken);
 

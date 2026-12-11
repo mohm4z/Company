@@ -533,7 +533,7 @@ is `NOT NULL`.
 | `HISTORY` | `ID` PK · `CASE_ID` FK, `ROOT_CASE_ID` · `SEQ` · `KIND` · `TRANSITION`, `FROM_STEP`, `TO_STEP`, `TRIGGER_KIND` · `ACTOR_ID`, `ACTOR_KIND` (User/Service/System), `CLIENT`, `ON_BEHALF_OF`, `ACTED_AS` (Candidate/Holder/Deputy/Administrator/Operator/Starter/Service/System), `AUTHORITY` (the rule part that matched) · `TASK_ID` · `REF_ID` RAW(16) (the other row the line is about) · `SUBJECT` VARCHAR2(36) (the other person of the line) · `COMMENT_TEXT`, `REASON_CODE` · `INPUTS` CLOB (sensitive masked), `EFFECTS` CLOB, `DETAILS` CLOB (the kind's own values, one flat JSON object) · `DEFINITION_ID`, `DEF_VERSION` · `TRACE_PARENT` · `AT` · `DWELL_SECONDS` | **UQ (`CASE_ID`,`SEQ`)** — order by `SEQ`, never by time (AO-01) · (`ROOT_CASE_ID`,`AT`) · (`AT`) |
 | `INCIDENTS` | `ID` PK · `CASE_ID`, `ROOT_CASE_ID` · `KIND`, `CAUSE` · `STEP`, `STEP_VISIT`, `TRANSITION` · `TRIGGER_KIND` (what was being applied) · `MESSAGE`, `DETAILS` CLOB (the case, step, transition and value where the error occurred) · `REF_ID` (timer, job or task; part of the open incident's key, 5.2b) · `OCCURRENCES`, `LAST_SEEN_AT` · `OPENED_AT`, `RESOLVED_AT`, `RESOLVED_BY`, `RESOLUTION` | (`RESOLVED_AT`,`OPENED_AT`) · (`CASE_ID`) |
 | `PENDING_MESSAGES` | `ID` PK · `MESSAGE_ID` · `PARKED_FOR` RAW(16) NOT NULL (the case a parked row waits for; the all-zero id for a kept row) · `NAME` · `ROOT_CASE_ID` (NULL before a case exists) · `DEF_KEY`, `SCOPE`, `BUSINESS_KEY` · `PAYLOAD` CLOB · `RECEIVED_AT`, `EXPIRES_AT` (NULL for a parked row) | **UQ (`MESSAGE_ID`,`PARKED_FOR`)** · (`ROOT_CASE_ID`,`NAME`) · (`PARKED_FOR`) · (`DEF_KEY`,`SCOPE`,`BUSINESS_KEY`) |
-| `APPLIED_REQUESTS` | `REQUEST_KEY` PK VARCHAR2(150) (`cmd:<Client>:<CommandId>` or `msg:<MessageId>`) · `APPLIED_AT` — written by every attempt that saved something for a Kafka command or for a message (from either door) and was not refused; purged after `Retention:MessagingDays` | — |
+| `APPLIED_REQUESTS` | `REQUEST_KEY` PK VARCHAR2(150) (`cmd:<Client>:<CommandId>`, `msg:<MessageId>` or `http:<hash>`, 6.1) · `APPLIED_AT` · `CASE_ID` RAW(16) NULL (the case an HTTP request was applied to) — written by every attempt that saved something for a Kafka command, for a message (from either door) or for an HTTP request with an `Idempotency-Key`, and was not refused; purged after `Retention:MessagingDays` | — |
 | `PEOPLE` | `SUBJECT` PK VARCHAR2(36) · `DISPLAY_NAME` · `ACTIVE` · `AWAY_FROM`, `AWAY_UNTIL`, `DEPUTY` · `UPDATED_AT` · `ROW_VERSION` | — |
 | `PERSON_GROUPS` | PK (`SOURCE`,`SUBJECT`,`GROUP_CODE`,`SCOPE`) — `SOURCE` = the client that wrote the row | (`SOURCE`,`GROUP_CODE`,`SCOPE`) · (`SUBJECT`) |
 | `PERSON_MANAGERS` | PK (`SOURCE`,`SUBJECT`,`RELATION`) · `MANAGER` | (`SOURCE`,`MANAGER`) |
@@ -1180,6 +1180,15 @@ Every endpoint chains exactly one `.RequirePermission(...)`; every POST chains `
 platform's optional `Idempotency-Key`: replay of the first answer, 409 while in flight, 422 for another body).
 A key is repeated only to resend a request whose answer never arrived; after any received answer, 2xx or 4xx,
 the next attempt carries a new key (the filter would otherwise replay a refusal that is no longer true).
+
+The kept answer is a shortcut, not the guarantee: a pod can be lost after the save and before the answer is
+kept, and an answer over 64 KB is never kept. So a request that carries a key and changes a case also writes a
+receipt, `http:<SHA-256 of caller, method, path and key>` with the case id, into `APPLIED_REQUESTS` in the save
+that applies it. A repeat that finds the receipt runs no command: it is answered 200 with the case (or the
+task) as it stands, so a start opens no second case and an action is never applied to the step after its own.
+A refusal writes no receipt. A request that saves more than once (a resume, then each case going on) writes the
+receipt with its first save and is not a repeat of itself. Two deliveries of one key at the same moment: the
+second loses on the primary key, saves nothing, and its repeat is answered from the receipt.
 Commands on an existing definition, case or task carry `version` in the body (§ 4 Versions). Lists are
 `CursorPage<T>`, page size ≤ 200.
 

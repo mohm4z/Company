@@ -465,6 +465,10 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("APPLIED_AT");
 
+                    b.Property<Guid?>("CaseId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("CASE_ID");
+
                     b.HasKey("RequestKey")
                         .HasName("PK_APPLIED_REQUESTS");
 

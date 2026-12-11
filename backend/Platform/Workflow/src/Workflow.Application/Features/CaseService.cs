@@ -72,6 +72,13 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
         }
 
         var starter = input.Starter is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
+
+        // An earlier delivery of this request started the case: it is answered as it stands, and nothing starts twice.
+        if (await runner.RepeatedCaseAsync(cancellationToken) is { } before && await runner.LoadAsync(before, input.Client, starter, cancellationToken) is { } known)
+        {
+            return new StartedCaseDto(Describe(known.Context, known.Work, starter), Created: false);
+        }
+
         var context = await runner.ContextAsync(definition, scope, input.Client, starter is null ? [] : [starter.Id], [], cancellationToken);
         if (input.BusinessKey is not null
             && await store.FindOpenCaseIdAsync($"{definition.Key}|{scope}|{input.BusinessKey}", cancellationToken) is { } open

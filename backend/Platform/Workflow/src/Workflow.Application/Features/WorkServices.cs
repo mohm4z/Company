@@ -120,8 +120,15 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
             return Result.Failure<TaskDto>([.. result.Errors]);
         }
 
+        // A repeat of a request that was applied before finds the task closed: it is read as it stands.
         var (done, engine) = result.Value;
-        var task = done.Tasks.First(candidate => candidate.Id == taskId);
+        var task = done.Tasks.FirstOrDefault(candidate => candidate.Id == taskId)
+            ?? (await store.TasksOfCaseAsync(caseId, cancellationToken)).FirstOrDefault(candidate => candidate.Id == taskId);
+        if (task is null)
+        {
+            return WorkflowErrors.Task.NotFound;
+        }
+
         return TaskDto.Of(task, CaseService.MayWork(task, actor) ? [.. CaseEngine.Offered(engine, done, actor, onTask: true).Select(ActionDto.Of)] : []);
     }
 }
