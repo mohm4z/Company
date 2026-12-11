@@ -114,9 +114,11 @@ public interface IWorkflowStore
 
     /// <summary>
     /// The root cases a person may read without a rule that needs the case itself: the ones they started, the ones
-    /// with a task they hold, may take or did anywhere in the tree, and the ones of these definitions.
+    /// with a task they hold, may take or did anywhere in the tree, the ones of these definitions, and the ones of
+    /// <paramref name="scoped"/>: a definition at one scope (a rule that is `scoped`).
     /// </summary>
-    Task<IReadOnlyList<WorkflowCase>> ListReadableCasesAsync(Actor actor, IReadOnlyCollection<Guid> definitions, int take, CancellationToken cancellationToken);
+    Task<IReadOnlyList<WorkflowCase>> ListReadableCasesAsync(
+        Actor actor, IReadOnlyCollection<Guid> definitions, IReadOnlyCollection<(Guid Definition, string Scope)> scoped, int take, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<HistoryEntry>> HistoryAsync(Guid caseId, CancellationToken cancellationToken);
 
@@ -157,8 +159,8 @@ public interface IWorkflowStore
     /// <summary>How many tasks wait in each queue and how many are held, by definition key and queue code.</summary>
     Task<IReadOnlyList<(string DefinitionKey, string QueueCode, int Ready, int Held)>> QueueCountsAsync(CancellationToken cancellationToken);
 
-    /// <summary>The groups (`source:CODE`) of a person.</summary>
-    Task<IReadOnlySet<string>> GroupsOfAsync(Guid subject, CancellationToken cancellationToken);
+    /// <summary>The groups (`source:CODE`) of a person, each with the scope of the membership.</summary>
+    Task<IReadOnlyList<(string Group, string Scope)>> GroupsOfAsync(Guid subject, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ManagerLink>> ManagersOfAsync(IReadOnlyCollection<Guid> subjects, CancellationToken cancellationToken);
 
@@ -182,8 +184,8 @@ public interface IWorkflowStore
 
     void Add(CalendarRecord calendar);
 
-    /// <summary>The active people of each of these groups (`source:CODE`).</summary>
-    Task<IReadOnlyDictionary<string, IReadOnlyList<Guid>>> MembersOfAsync(IReadOnlyCollection<string> groups, CancellationToken cancellationToken);
+    /// <summary>The active people of these groups (`source:CODE`), each with the scope of the membership.</summary>
+    Task<IReadOnlyList<(string Group, string Scope, Guid Subject)>> MembersOfAsync(IReadOnlyCollection<string> groups, CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes what is no longer kept, a bounded part for each call: the closed trees that closed before

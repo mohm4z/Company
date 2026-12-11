@@ -51,6 +51,7 @@ public sealed class CompiledDefinition
         Start = document.Steps.FirstOrDefault(step => step.Kind == StepKind.Start)
             ?? throw new ArgumentException("The document has no start step.", nameof(document));
         UsesStarter = ReadsStarter(document);
+        ManagerRules = [.. Rules(document).Where(rule => rule.ManagerOf?.Of is ReferenceSubject)];
         CallTargets = [.. document.Steps
             .Where(step => step.Call is not null)
             .Select(step => (step.Call!.Definition, step.Call.EffectiveVersion.Number))
@@ -152,6 +153,9 @@ public sealed class CompiledDefinition
     /// <summary>True when a rule of the document needs the person who started the case.</summary>
     public bool UsesStarter { get; }
 
+    /// <summary>The rules that ask for the manager of a person the data of the case names.</summary>
+    public IReadOnlyList<ActorRule> ManagerRules { get; }
+
     public Step? FindStep(string code) => _steps.GetValueOrDefault(code);
 
     public Step StepOf(string code) =>
@@ -170,6 +174,22 @@ public sealed class CompiledDefinition
     public MessageDeclaration? FindMessage(string name) => _messages.GetValueOrDefault(name);
 
     public VariableDeclaration? FindVariable(string key) => Document.Variables?.Find(key);
+
+    /// <summary>Every actor rule the document writes.</summary>
+    private static IEnumerable<ActorRule> Rules(DefinitionDocument document)
+    {
+        IEnumerable<ActorRule?> rules =
+        [
+            document.Access?.Start, document.Access?.Read, document.Access?.Administer,
+            .. document.Queues.OrEmpty().Select(queue => queue.Audience),
+            .. document.Steps.SelectMany(step => new[] { step.Task?.Actors, step.Task?.Fallback }),
+            .. document.Steps.SelectMany(step => (step.Task?.Escalation).OrEmpty().Select(entry => entry.To)),
+            .. document.Steps.SelectMany(step => step.OnEnter.OrEmpty().Concat(step.OnExit.OrEmpty())).OfType<NotifyEffect>().Select(notify => notify.To),
+            .. document.Transitions.Select(transition => transition.Rights?.Allow),
+            .. document.Transitions.SelectMany(transition => transition.Effects.OrEmpty()).OfType<NotifyEffect>().Select(notify => notify.To),
+        ];
+        return rules.OfType<ActorRule>();
+    }
 
     private static bool ReadsStarter(DefinitionDocument document)
     {

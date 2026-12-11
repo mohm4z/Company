@@ -216,8 +216,9 @@ internal sealed class WorkTaskConfiguration : IEntityTypeConfiguration<WorkTask>
             candidate.Property<Guid>("TaskId").HasColumnName("TASK_ID");
             candidate.Property(c => c.Kind).HasColumnName("KIND").HasConversion<string>().HasMaxLength(20);
             candidate.Property(c => c.Value).HasColumnName("VALUE").HasMaxLength(Columns.Key);
-            candidate.HasKey("TaskId", nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value)).HasName("PK_TASK_CANDIDATES");
-            candidate.HasIndex(nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value), "TaskId").HasDatabaseName("IX_TASK_CANDIDATES_VALUE");
+            candidate.Property(c => c.Scope).HasColumnName("SCOPE").HasMaxLength(Columns.Code).IsRequired();
+            candidate.HasKey("TaskId", nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value), nameof(TaskCandidate.Scope)).HasName("PK_TASK_CANDIDATES");
+            candidate.HasIndex(nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value), nameof(TaskCandidate.Scope), "TaskId").HasDatabaseName("IX_TASK_CANDIDATES_VALUE");
         });
     }
 }

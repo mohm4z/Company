@@ -290,6 +290,13 @@ mean the root's starter; `notActorOf` and `retainFrom` search the tree's actor l
   "starter": true }                                     // the person who started the root case
 ```
 
+`scoped: true` holds on every path that reads the rule: a task candidate row carries the scope of the case
+(`TASK_CANDIDATES.SCOPE`), so the task list, the case list, a claim, a read and the people a group is expanded
+to (ballots, `notify`, a push queue) all take a membership at the scope of the case or at `*` only.
+`managerOf` with `{ "$": … }` names a person through the data of the case: the service loads the manager links
+of the people that data names before the rule is judged; when the command itself wrote the data (a form field,
+a message, a job result), it loads them and runs the command again on the case as it was stored.
+
 A rule is the **union** of its parts. `permission` can only test a caller (it cannot list people). A rule is
 **enumerable** when it has at least one of `users`, `groups`, `managerOf`, `starter` — or, in an escalation
 `to` and in a `notify` effect of a task action, `holder`. A push queue's audience, the `actors` of a `multi` step and of a

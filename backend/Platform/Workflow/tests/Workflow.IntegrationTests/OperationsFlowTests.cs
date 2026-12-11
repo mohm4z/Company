@@ -84,7 +84,7 @@ public sealed class OperationsFlowTests : IAsyncLifetime
 
         var clerk = new PersonRecord("buying", Clerk, null, [("CLERKS", "*")], []);
         Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(clerk, default))).IsSuccess);
-        foreach (var document in new[] { SampleDocuments.Settlement, Pair, SampleDocuments.Signing })
+        foreach (var document in new[] { SampleDocuments.Settlement, Pair, SampleDocuments.Signing, Scoped, SampleDocuments.Leave })
         {
             var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
             Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
@@ -453,6 +453,74 @@ public sealed class OperationsFlowTests : IAsyncLifetime
         var again = await With("http:resume-1", services => services.GetRequiredService<CaseService>().ResumeAsync(id, null, Requester, null, default));
         Assert.True(again.IsSuccess, string.Join("; ", again.Errors));
         Assert.Equal("Running", again.Value.Status);
+    }
+
+    /// <summary>A settlement whose clerks, and whose readers, are the ones of the unit of the case.</summary>
+    private static readonly string Scoped = SampleDocuments.Settlement
+        .Replace("\"key\": \"buying.settlement\",", "\"key\": \"buying.scoped\", \"access\": { \"read\": { \"groups\": [\"CLERKS\"], \"scoped\": true } },", StringComparison.Ordinal)
+        .Replace("\"actors\": { \"groups\": [\"CLERKS\"] }", "\"actors\": { \"groups\": [\"CLERKS\"], \"scoped\": true }", StringComparison.Ordinal);
+
+    [Fact]
+    public async Task A_scoped_group_means_its_members_of_the_unit_of_the_case_on_every_path()
+    {
+        var north = Guid.Parse("a1111111-1111-1111-1111-111111111111");
+        var south = Guid.Parse("a2222222-2222-2222-2222-222222222222");
+        foreach (var (person, unit) in new[] { (north, "NORTH"), (south, "SOUTH") })
+        {
+            var record = new PersonRecord("buying", person, null, [("CLERKS", unit)], []);
+            Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(record, default))).IsSuccess);
+        }
+
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.scoped", null, "NORTH", null, null, Requester, null), default));
+        Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+        var id = started.Value.Case.Id;
+        var taskId = await In(services => services.GetRequiredService<WorkflowDbContext>().Tasks.Where(task => task.CaseId == id).Select(task => task.Id).SingleAsync());
+
+        // The task list: the clerk of the north and the clerk of every unit (the fixture's), not the clerk of the south.
+        async Task<bool> Offered(Guid person) =>
+            (await In(services => services.GetRequiredService<TaskService>().ListAsync(TaskView.Available, person, 50, default))).Any(task => task.Id == taskId);
+        Assert.Equal((true, false, true), (await Offered(north), await Offered(south), await Offered(Clerk)));
+
+        // The case, alone and in the list.
+        async Task<bool> Reads(Guid person) =>
+            (await In(services => services.GetRequiredService<CaseService>().GetAsync(id, person, default))).IsSuccess;
+        async Task<bool> Lists(Guid person) =>
+            (await In(services => services.GetRequiredService<CaseService>().ListAsync(person, false, 50, default))).Any(found => found.Id == id);
+        Assert.Equal((true, false, true), (await Reads(north), await Reads(south), await Reads(Clerk)));
+        Assert.Equal((true, false, true), (await Lists(north), await Lists(south), await Lists(Clerk)));
+
+        // Taking the task.
+        Task<BB.Domain.Result<TaskDto>> Claim(Guid person) => In(services => services.GetRequiredService<TaskService>().ClaimAsync(taskId, person, default));
+        Assert.True((await Claim(south)).IsFailure);
+        Assert.True((await Claim(north)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task A_task_goes_to_the_manager_of_a_person_the_form_names()
+    {
+        var employee = Guid.Parse("e1111111-1111-1111-1111-111111111111");
+        var boss = Guid.Parse("b1111111-1111-1111-1111-111111111111");
+        var record = new PersonRecord("buying", employee, null, [], [("line", boss)]);
+        Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(record, default))).IsSuccess);
+
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.leave", null, null, null, null, Requester, null), default));
+        Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+        var id = started.Value.Case.Id;
+        var fill = Assert.Single(started.Value.Case.Tasks).Id;
+
+        // The employee is named in the same command that opens the manager's task: nobody could load their links before.
+        var sent = await In(services => services.GetRequiredService<TaskService>().CompleteAsync(
+            fill, Requester, new ActionInput("SEND", "{\"employee\":\"" + employee.ToString("D") + "\"}", null, null), default));
+        Assert.True(sent.IsSuccess, string.Join("; ", sent.Errors));
+        var ask = await In(services => services.GetRequiredService<WorkflowDbContext>().Tasks.AsNoTracking().SingleAsync(task => task.CaseId == id && task.Step == "ASK"));
+        var candidate = Assert.Single(ask.Candidates);
+        Assert.Equal((CandidateKind.User, boss.ToString("D")), (candidate.Kind, candidate.Value));
+
+        // Read later, the manager is still a candidate and the requester is not.
+        Assert.Contains(await In(services => services.GetRequiredService<TaskService>().ListAsync(TaskView.Available, boss, 50, default)), task => task.Id == ask.Id);
+        Assert.True((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(ask.Id, boss, default))).IsSuccess);
     }
 
     [Fact]

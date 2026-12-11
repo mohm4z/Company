@@ -402,6 +402,31 @@ public static class CaseEngine
             return Result.Success();
         });
 
+    /// <summary>
+    /// Asks, on the data as it stands, for every manager a rule of the tree names through that data
+    /// (`managerOf: { of: { $: … } }`). It changes nothing: the people whose links the context lacks are then in
+    /// <see cref="EngineContext.ManagersMissing"/>.
+    /// </summary>
+    public static void AskManagers(EngineContext context, CaseWork work)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(work);
+        foreach (var member in work.Root.Tree())
+        {
+            var rules = context.Of(member.Case).Compiled.ManagerRules;
+            if (rules.Count == 0)
+            {
+                continue;
+            }
+
+            var run = new Run(context, member, null);
+            foreach (var rule in rules)
+            {
+                run.Subjects(rule.ManagerOf!);
+            }
+        }
+    }
+
     /// <summary>Changes variables from outside; the conditions of the current step are evaluated again.</summary>
     public static Result SetVariables(EngineContext context, CaseWork work, OrderedMap<DataValue> values, Actor? actor) =>
         new Run(context, work, actor).Guarded(run =>
@@ -1893,7 +1918,7 @@ public static class CaseEngine
             Guid? holder = assignment switch
             {
                 TaskAssignment.Starter => Case.StartedBy,
-                TaskAssignment.Direct when candidates is [(CandidateKind.User, var only)] => Guid.Parse(only),
+                TaskAssignment.Direct when candidates is [(CandidateKind.User, var only, _)] => Guid.Parse(only),
                 // The person who did the earlier work gets this one too, unless the queue says they hold enough.
                 TaskAssignment.Retain when Retained(block) is { } last && Admits(task, last) => last,
                 _ => null,
@@ -1931,7 +1956,7 @@ public static class CaseEngine
             SaveBallot(people, issued, OrderedMap<DataValue>.Empty);
             foreach (var person in people.Take(issued))
             {
-                Assign(AddTask(step, block, [(CandidateKind.User, person.ToString("D"))]), person, HistoryKind.TaskAllocated, "Allocated");
+                Assign(AddTask(step, block, [(CandidateKind.User, person.ToString("D"), TaskCandidate.AnyScope)]), person, HistoryKind.TaskAllocated, "Allocated");
             }
         }
 
@@ -2019,7 +2044,7 @@ public static class CaseEngine
         }
 
         /// <summary>One task of the step with its candidates, its due time and the timers of its escalation chain.</summary>
-        private WorkTask AddTask(Step step, TaskBlock block, List<(CandidateKind Kind, string Value)> candidates)
+        private WorkTask AddTask(Step step, TaskBlock block, List<(CandidateKind Kind, string Value, string Scope)> candidates)
         {
             var task = new WorkTask
             {
@@ -2037,9 +2062,9 @@ public static class CaseEngine
                 Priority = Case.Priority,
                 CreatedAt = _context.Now,
             };
-            foreach (var (kind, value) in candidates)
+            foreach (var (kind, value, at) in candidates)
             {
-                task.Candidates.Add(new TaskCandidate { Kind = kind, Value = value });
+                task.Candidates.Add(new TaskCandidate { Kind = kind, Value = value, Scope = at });
             }
 
             _work.Add(task);
@@ -2332,7 +2357,7 @@ public static class CaseEngine
             {
                 var next = people[issued];
                 SaveBallot(people, issued + 1, votes);
-                Assign(AddTask(step, block, [(CandidateKind.User, next.ToString("D"))]), next, HistoryKind.TaskAllocated, "Allocated");
+                Assign(AddTask(step, block, [(CandidateKind.User, next.ToString("D"), TaskCandidate.AnyScope)]), next, HistoryKind.TaskAllocated, "Allocated");
             }
 
             return Result.Success();
@@ -2418,7 +2443,7 @@ public static class CaseEngine
                         // A ballot goes to people, never to a group: everyone who may take it is named, and none of them votes twice.
                         candidates = [.. (entry.To is { } others ? People(others, task, members: true) : [])
                             .Where(person => !HasOtherBallot(person, task))
-                            .Select(person => (CandidateKind.User, person.ToString("D")))];
+                            .Select(person => (CandidateKind.User, person.ToString("D"), TaskCandidate.AnyScope))];
                     }
 
                     candidates.RemoveAll(candidate => candidate.Kind == CandidateKind.User && voters.Contains(Guid.Parse(candidate.Value)));
@@ -2429,14 +2454,14 @@ public static class CaseEngine
                     }
 
                     var previous = task.Assignee;
-                    foreach (var gone in task.Candidates.Where(old => !candidates.Contains((old.Kind, old.Value))).ToList())
+                    foreach (var gone in task.Candidates.Where(old => !candidates.Contains((old.Kind, old.Value, old.Scope))).ToList())
                     {
                         task.Candidates.Remove(gone);
                     }
 
-                    foreach (var (kind, value) in candidates.Where(added => !task.Candidates.Any(old => old.Kind == added.Kind && old.Value == added.Value)).ToList())
+                    foreach (var (kind, value, at) in candidates.Where(added => !task.Candidates.Any(old => old.Kind == added.Kind && old.Value == added.Value && old.Scope == added.Scope)).ToList())
                     {
-                        task.Candidates.Add(new TaskCandidate { Kind = kind, Value = value });
+                        task.Candidates.Add(new TaskCandidate { Kind = kind, Value = value, Scope = at });
                     }
 
                     task.Status = WorkTaskStatus.Ready;
@@ -2445,7 +2470,7 @@ public static class CaseEngine
                     task.DelegatedBy = null;
                     task.Version++;
                     Escalated();
-                    if (candidates is [(CandidateKind.User, var only)])
+                    if (candidates is [(CandidateKind.User, var only, _)])
                     {
                         Hand(task, Guid.Parse(only), HistoryKind.TaskReassigned, "Reassigned", null);
                     }
@@ -2958,9 +2983,9 @@ public static class CaseEngine
                         return Result.Failure(WorkflowErrors.Incident.StillFailing);
                     }
 
-                    foreach (var (kind, value) in candidates.Where(added => !task.Candidates.Any(old => old.Kind == added.Kind && old.Value == added.Value)).ToList())
+                    foreach (var (kind, value, at) in candidates.Where(added => !task.Candidates.Any(old => old.Kind == added.Kind && old.Value == added.Value && old.Scope == added.Scope)).ToList())
                     {
-                        task.Candidates.Add(new TaskCandidate { Kind = kind, Value = value });
+                        task.Candidates.Add(new TaskCandidate { Kind = kind, Value = value, Scope = at });
                     }
 
                     task.Version++;
@@ -3001,15 +3026,32 @@ public static class CaseEngine
             return task.Candidates.Any(candidate => candidate.Kind switch
             {
                 CandidateKind.User => candidate.Value == id,
-                CandidateKind.Group => actor.Groups.Contains(candidate.Value),
+                CandidateKind.Group => actor.In(candidate.Value, candidate.Scope),
                 CandidateKind.Permission => actor.Permissions.Contains(candidate.Value),
                 _ => false,
             });
         }
 
+        /// <summary>The scope a group of the rule is matched at: the case's own when the rule is `scoped`.</summary>
+        private string ScopeOf(ActorRule rule) => rule.EffectiveScoped ? Case.Scope : TaskCandidate.AnyScope;
+
+        /// <summary>The people of a group of a rule: for a rule that is `scoped`, the members at the case's scope or at `*`.</summary>
+        private IEnumerable<Guid> MembersOf(ActorRule rule, string group)
+        {
+            if (!rule.EffectiveScoped || _context.MembersAt is not { } byScope)
+            {
+                return _context.Members.GetValueOrDefault(group) ?? [];
+            }
+
+            IEnumerable<Guid> here = byScope.GetValueOrDefault(group + "|" + Case.Scope) ?? [];
+            return Case.Scope == Definition.DefaultScope
+                ? here
+                : here.Concat(byScope.GetValueOrDefault(group + "|" + Definition.DefaultScope) ?? []).Distinct().Order();
+        }
+
         public bool Matches(ActorRule rule, Actor actor) =>
             People(rule).Contains(actor.Id)
-            || rule.Groups.OrEmpty().Any(group => actor.Groups.Contains(group.Qualified(_definition.Owner)))
+            || rule.Groups.OrEmpty().Any(group => actor.In(group.Qualified(_definition.Owner), ScopeOf(rule)))
             || (rule.Permission is { } permission && actor.Permissions.Contains(permission));
 
         public bool Permitted(Transition transition, Actor actor)
@@ -3099,22 +3141,55 @@ public static class CaseEngine
             _ => true,
         };
 
-        private List<(CandidateKind Kind, string Value)> Candidates(ActorRule? rule, WorkTask? task = null)
+        private List<(CandidateKind Kind, string Value, string Scope)> Candidates(ActorRule? rule, WorkTask? task = null)
         {
-            var candidates = new List<(CandidateKind, string)>();
+            var candidates = new List<(CandidateKind, string, string)>();
             if (rule is null)
             {
                 return candidates;
             }
 
-            candidates.AddRange(People(rule, task).Select(person => (CandidateKind.User, person.ToString("D"))));
-            candidates.AddRange(rule.Groups.OrEmpty().Select(group => (CandidateKind.Group, group.Qualified(_definition.Owner))));
+            candidates.AddRange(People(rule, task).Select(person => (CandidateKind.User, person.ToString("D"), TaskCandidate.AnyScope)));
+            candidates.AddRange(rule.Groups.OrEmpty().Select(group => (CandidateKind.Group, group.Qualified(_definition.Owner), ScopeOf(rule))));
             if (rule.Permission is { } permission)
             {
-                candidates.Add((CandidateKind.Permission, permission));
+                candidates.Add((CandidateKind.Permission, permission, TaskCandidate.AnyScope));
             }
 
             return candidates;
+        }
+
+        private static void Add(List<Guid> into, DataValue? value)
+        {
+            foreach (var item in value is DataList list ? list.Items : [value ?? DataValue.Null])
+            {
+                if (item is DataText text && Guid.TryParse(text.Value, out var id) && !into.Contains(id))
+                {
+                    into.Add(id);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The people whose manager a rule asks for. One whose links the context does not hold is noted there: the
+        /// caller loads them and asks again (a rule can name a person through the data of the case).
+        /// </summary>
+        public List<Guid> Subjects(ManagerOf managerOf, WorkTask? task = null)
+        {
+            var subjects = new List<Guid>();
+            Add(subjects, managerOf.Of switch
+            {
+                StarterSubject when Case.StartedBy is { } starter => DataValue.Of(starter.ToString("D")),
+                HolderSubject when task?.Assignee is { } held => DataValue.Of(held.ToString("D")),
+                ReferenceSubject reference => RuleEvaluator.Read(reference.Path, Scope()),
+                _ => null,
+            });
+            foreach (var subject in subjects)
+            {
+                _context.MissManagersOf(subject);
+            }
+
+            return subjects;
         }
 
         /// <summary>
@@ -3125,17 +3200,6 @@ public static class CaseEngine
         {
             var people = new List<Guid>();
             var scope = Scope();
-
-            static void Add(List<Guid> into, DataValue? value)
-            {
-                foreach (var item in value is DataList list ? list.Items : [value ?? DataValue.Null])
-                {
-                    if (item is DataText text && Guid.TryParse(text.Value, out var id) && !into.Contains(id))
-                    {
-                        into.Add(id);
-                    }
-                }
-            }
 
             foreach (var user in rule.Users.OrEmpty())
             {
@@ -3149,14 +3213,7 @@ public static class CaseEngine
 
             if (rule.ManagerOf is { } managerOf)
             {
-                var subjects = new List<Guid>();
-                Add(subjects, managerOf.Of switch
-                {
-                    StarterSubject when Case.StartedBy is { } starter => DataValue.Of(starter.ToString("D")),
-                    HolderSubject when task?.Assignee is { } held => DataValue.Of(held.ToString("D")),
-                    ReferenceSubject reference => RuleEvaluator.Read(reference.Path, scope),
-                    _ => null,
-                });
+                var subjects = Subjects(managerOf, task);
                 var source = managerOf.EffectiveSource(_definition.Owner);
                 var managers = _context.Managers
                     .Where(link => subjects.Contains(link.Subject) && link.Source == source && link.Relation == managerOf.EffectiveRelation)
@@ -3176,7 +3233,7 @@ public static class CaseEngine
             if (members)
             {
                 foreach (var member in rule.Groups.OrEmpty()
-                    .SelectMany(group => _context.Members.GetValueOrDefault(group.Qualified(_definition.Owner)) ?? [])
+                    .SelectMany(group => MembersOf(rule, group.Qualified(_definition.Owner)))
                     .Where(member => !people.Contains(member))
                     .ToList())
                 {

@@ -306,14 +306,15 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             .Take(take)
             .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<WorkflowCase>> ListReadableCasesAsync(Actor actor, IReadOnlyCollection<Guid> definitions, int take, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<WorkflowCase>> ListReadableCasesAsync(
+        Actor actor, IReadOnlyCollection<Guid> definitions, IReadOnlyCollection<(Guid Definition, string Scope)> scoped, int take, CancellationToken cancellationToken)
     {
         var id = actor.Id.ToString("D");
-        var groups = actor.Groups.ToList();
+        var (groups, everywhere, memberships) = GroupsOf(actor);
         var permissions = actor.Permissions.ToList();
         var open = definitions.ToList();
         var person = actor.Id;
-        return await db.Cases.AsNoTracking()
+        var rows = await db.Cases.AsNoTracking()
             .Where(root => root.ParentCaseId == null
                 && (root.StartedBy == person
                     || open.Contains(root.DefinitionId)
@@ -323,11 +324,46 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
                             || task.CompletedBy == person
                             || task.Candidates.Any(candidate =>
                                 (candidate.Kind == CandidateKind.User && candidate.Value == id)
-                                || (candidate.Kind == CandidateKind.Group && groups.Contains(candidate.Value))
+                                || (candidate.Kind == CandidateKind.Group
+                                    && ((candidate.Scope == TaskCandidate.AnyScope && groups.Contains(candidate.Value))
+                                        || everywhere.Contains(candidate.Value)
+                                        || memberships.Contains(candidate.Value + "|" + candidate.Scope)))
                                 || (candidate.Kind == CandidateKind.Permission && permissions.Contains(candidate.Value)))))))
             .OrderByDescending(root => root.StartedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
+        if (scoped.Count == 0)
+        {
+            return rows;
+        }
+
+        // A rule that is `scoped` opens a definition at the scopes of the person's memberships only.
+        foreach (var at in scoped.GroupBy(pair => pair.Scope, StringComparer.Ordinal))
+        {
+            var scope = at.Key;
+            var ids = at.Select(pair => pair.Definition).Distinct().ToList();
+            rows.AddRange(await db.Cases.AsNoTracking()
+                .Where(root => root.ParentCaseId == null && root.Scope == scope && ids.Contains(root.DefinitionId))
+                .OrderByDescending(root => root.StartedAt)
+                .Take(take)
+                .ToListAsync(cancellationToken));
+        }
+
+        return [.. rows.DistinctBy(root => root.Id).OrderByDescending(root => root.StartedAt).Take(take)];
+    }
+
+    /// <summary>
+    /// The groups of a person as a candidate row is matched against them: every group, the groups held at `*`, and
+    /// each membership as `group|scope`. A row whose scope is `~` matches any membership; another one matches a
+    /// membership at its scope or at `*`.
+    /// </summary>
+    private static (List<string> Groups, List<string> Everywhere, List<string> Memberships) GroupsOf(Actor actor)
+    {
+        const string wide = "|" + Definition.DefaultScope;
+        return (
+            [.. actor.Groups],
+            [.. actor.Memberships.Where(membership => membership.EndsWith(wide, StringComparison.Ordinal)).Select(membership => membership[..^wide.Length])],
+            [.. actor.Memberships]);
     }
 
     public async Task<IReadOnlyList<HistoryEntry>> HistoryAsync(Guid caseId, CancellationToken cancellationToken) =>
@@ -339,13 +375,16 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
     public async Task<IReadOnlyList<WorkTask>> ListTasksAsync(TaskView view, Actor actor, int take, CancellationToken cancellationToken)
     {
         var id = actor.Id.ToString("D");
-        var groups = actor.Groups.ToList();
+        var (groups, everywhere, memberships) = GroupsOf(actor);
         var permissions = actor.Permissions.ToList();
         var tasks = view == TaskView.Mine
             ? db.Tasks.Where(task => task.Status == WorkTaskStatus.Reserved && task.Assignee == actor.Id)
             : db.Tasks.Where(task => task.Status == WorkTaskStatus.Ready && task.Candidates.Any(candidate =>
                 (candidate.Kind == CandidateKind.User && candidate.Value == id)
-                || (candidate.Kind == CandidateKind.Group && groups.Contains(candidate.Value))
+                || (candidate.Kind == CandidateKind.Group
+                    && ((candidate.Scope == TaskCandidate.AnyScope && groups.Contains(candidate.Value))
+                        || everywhere.Contains(candidate.Value)
+                        || memberships.Contains(candidate.Value + "|" + candidate.Scope)))
                 || (candidate.Kind == CandidateKind.Permission && permissions.Contains(candidate.Value))));
         return await tasks.AsNoTracking()
             .OrderByDescending(task => task.Priority).ThenBy(task => task.CreatedAt)
@@ -430,10 +469,9 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             })
             .ToListAsync(cancellationToken)).Select(row => (row.DefinitionKey, row.QueueCode!, row.Ready, row.Held))];
 
-    public async Task<IReadOnlySet<string>> GroupsOfAsync(Guid subject, CancellationToken cancellationToken) =>
-        (await db.Memberships.AsNoTracking().Where(membership => membership.Subject == subject).ToListAsync(cancellationToken))
-            .Select(membership => membership.Qualified)
-            .ToFrozenSet(StringComparer.Ordinal);
+    public async Task<IReadOnlyList<(string Group, string Scope)>> GroupsOfAsync(Guid subject, CancellationToken cancellationToken) =>
+        [.. (await db.Memberships.AsNoTracking().Where(membership => membership.Subject == subject).ToListAsync(cancellationToken))
+            .Select(membership => (membership.Qualified, membership.Scope))];
 
     public async Task<IReadOnlyList<ManagerLink>> ManagersOfAsync(IReadOnlyCollection<Guid> subjects, CancellationToken cancellationToken)
     {
@@ -506,11 +544,11 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
 
     public void Add(CalendarRecord calendar) => db.Calendars.Add(calendar);
 
-    public async Task<IReadOnlyDictionary<string, IReadOnlyList<Guid>>> MembersOfAsync(IReadOnlyCollection<string> groups, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<(string Group, string Scope, Guid Subject)>> MembersOfAsync(IReadOnlyCollection<string> groups, CancellationToken cancellationToken)
     {
         if (groups.Count == 0)
         {
-            return new Dictionary<string, IReadOnlyList<Guid>>();
+            return [];
         }
 
         var codes = groups.Select(group => group[(group.IndexOf(':', StringComparison.Ordinal) + 1)..]).Distinct().ToList();
@@ -518,10 +556,9 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             .Where(membership => codes.Contains(membership.GroupCode)
                 && db.People.Any(person => person.Subject == membership.Subject && person.Active))
             .ToListAsync(cancellationToken);
-        return rows
+        return [.. rows
             .Where(membership => groups.Contains(membership.Qualified))
-            .GroupBy(membership => membership.Qualified, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, IReadOnlyList<Guid> (group) => [.. group.Select(membership => membership.Subject).Distinct().Order()], StringComparer.Ordinal);
+            .Select(membership => (membership.Qualified, membership.Scope, membership.Subject))];
     }
 
     public async Task<RetentionSwept> DeleteExpiredAsync(DateTime historyBefore, DateTime technicalBefore, DateTime incidentsBefore, int trees, CancellationToken cancellationToken)

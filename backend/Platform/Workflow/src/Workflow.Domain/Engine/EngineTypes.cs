@@ -14,8 +14,35 @@ namespace Workflow.Domain.Engine;
 /// <summary>The person who acts, with the groups (`source:CODE`) and permission codes the rules may ask for.</summary>
 public sealed record Actor(Guid Id, IReadOnlySet<string> Groups, IReadOnlySet<string> Permissions)
 {
+    /// <summary>The memberships with their scope, as `source:CODE|scope`. Unless given, every group counts at `*`.</summary>
+    public IReadOnlySet<string> Memberships { get; init; } = Groups.Select(group => group + "|" + Definition.DefaultScope).ToFrozenSet(StringComparer.Ordinal);
+
     public static Actor Of(Guid id, params string[] groups) =>
         new(id, groups.ToFrozenSet(StringComparer.Ordinal), FrozenSet<string>.Empty);
+
+    /// <summary>A person with the memberships the directory holds, each at its scope.</summary>
+    public static Actor Of(Guid id, IEnumerable<(string Group, string Scope)> memberships, IReadOnlySet<string> permissions)
+    {
+        ArgumentNullException.ThrowIfNull(memberships);
+        var rows = memberships.ToList();
+        return new(id, rows.Select(row => row.Group).ToFrozenSet(StringComparer.Ordinal), permissions)
+        {
+            Memberships = rows.Select(row => row.Group + "|" + row.Scope).ToFrozenSet(StringComparer.Ordinal),
+        };
+    }
+
+    /// <summary>
+    /// True when the person is in the group. With a scope (a rule that is `scoped`) only a membership at that scope
+    /// or at `*` counts; with none, or <see cref="TaskCandidate.AnyScope"/>, any membership does.
+    /// </summary>
+    public bool In(string group, string? scope = null) =>
+        scope is null or TaskCandidate.AnyScope
+            ? Groups.Contains(group)
+            : Memberships.Contains(group + "|" + scope) || Memberships.Contains(group + "|" + Definition.DefaultScope);
+
+    /// <summary>The scopes at which the person is in the group.</summary>
+    public IEnumerable<string> ScopesOf(string group) =>
+        Memberships.Where(membership => membership.StartsWith(group + "|", StringComparison.Ordinal)).Select(membership => membership[(group.Length + 1)..]);
 }
 
 /// <summary>One row of the directory: the manager of a person for a relation, as a client system wrote it.</summary>
@@ -39,7 +66,45 @@ public sealed class EngineContext
     /// <summary>How long a kept message waits when its declaration gives no `keepFor`.</summary>
     public TimeSpan KeepMessagesFor { get; init; } = TimeSpan.FromDays(7);
 
-    public IReadOnlyList<ManagerLink> Managers { get; init; } = [];
+    private readonly List<ManagerLink> _managers = [];
+    private readonly HashSet<Guid> _managersMissing = [];
+    private HashSet<Guid>? _managersOf;
+
+    /// <summary>The manager links the rules read; see <see cref="ManagersOf"/>.</summary>
+    public IReadOnlyList<ManagerLink> Managers
+    {
+        get => _managers;
+        init => _managers = [.. value];
+    }
+
+    /// <summary>The people whose links <see cref="Managers"/> holds. Null: it holds every link a rule can ask for.</summary>
+    public IReadOnlySet<Guid>? ManagersOf
+    {
+        get => _managersOf;
+        init => _managersOf = value is null ? null : [.. value];
+    }
+
+    /// <summary>
+    /// The people whose manager a rule asked for while their links were not loaded: a rule can name a person through
+    /// the data of the case. The caller loads their links (<see cref="AddManagers"/>) and asks again.
+    /// </summary>
+    public IReadOnlyCollection<Guid> ManagersMissing => _managersMissing;
+
+    public void AddManagers(IReadOnlyCollection<Guid> subjects, IEnumerable<ManagerLink> links)
+    {
+        ArgumentNullException.ThrowIfNull(subjects);
+        _managers.AddRange(links);
+        (_managersOf ??= []).UnionWith(subjects);
+        _managersMissing.ExceptWith(subjects);
+    }
+
+    internal void MissManagersOf(Guid subject)
+    {
+        if (_managersOf is { } known && !known.Contains(subject))
+        {
+            _managersMissing.Add(subject);
+        }
+    }
 
     /// <summary>The other definitions the cases of the tree are pinned to, by id.</summary>
     public IReadOnlyDictionary<Guid, PinnedDefinition> Pinned { get; init; } = new Dictionary<Guid, PinnedDefinition>();
@@ -108,6 +173,12 @@ public sealed class EngineContext
 
     /// <summary>The people of the groups (`source:CODE`) that a rule of the tree has to list one by one.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<Guid>> Members { get; init; } = new Dictionary<string, IReadOnlyList<Guid>>();
+
+    /// <summary>
+    /// The same people by the scope of their membership (`source:CODE|scope`), for a rule that is `scoped`.
+    /// Null: every membership counts at every scope.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<Guid>>? MembersAt { get; init; }
 }
 
 /// <summary>A stored definition version, read and indexed.</summary>

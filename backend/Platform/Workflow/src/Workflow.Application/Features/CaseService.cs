@@ -102,6 +102,15 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
 
         var kept = input.BusinessKey is null ? [] : await store.KeptForKeyAsync(definition.Key, scope, input.BusinessKey, cancellationToken);
         var started = CaseEngine.Start(context, new StartRequest(input.BusinessKey, scope, variables, starter) { Kept = kept });
+
+        // A rule asked for the manager of a person the variables name: their links are loaded, and the case starts again.
+        for (var round = 0; round < 2 && await runner.LearnManagersAsync(context, cancellationToken); round++)
+        {
+            store.Discard();
+            kept = input.BusinessKey is null ? [] : await store.KeptForKeyAsync(definition.Key, scope, input.BusinessKey, cancellationToken);
+            started = CaseEngine.Start(context, new StartRequest(input.BusinessKey, scope, variables, starter) { Kept = kept });
+        }
+
         if (started.IsFailure)
         {
             store.Discard();
@@ -146,17 +155,27 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
 
         var actor = await runner.ActorAsync(subject, cancellationToken);
         var open = new List<Guid>();
+        var scoped = new List<(Guid Definition, string Scope)>();
         foreach (var definition in await store.ListDefinitionsAsync(cancellationToken))
         {
-            if (definition.Status != DefinitionStatus.Draft
-                && definitions.Compile(definition).Document is { Access: { } access } document
-                && (Lets(access.Read, document.Owner, actor) || Lets(access.Administer, document.Owner, actor)))
+            if (definition.Status == DefinitionStatus.Draft || definitions.Compile(definition).Document is not { Access: { } access } document)
+            {
+                continue;
+            }
+
+            var read = Lets(access.Read, document.Owner, actor);
+            var administer = Lets(access.Administer, document.Owner, actor);
+            if (read.Everywhere || administer.Everywhere)
             {
                 open.Add(definition.Id);
             }
+            else
+            {
+                scoped.AddRange(read.Scopes.Concat(administer.Scopes).Distinct(StringComparer.Ordinal).Select(scope => (definition.Id, scope)));
+            }
         }
 
-        return [.. (await store.ListReadableCasesAsync(actor, open, take, cancellationToken)).Select(CaseSummaryDto.Of)];
+        return [.. (await store.ListReadableCasesAsync(actor, open, scoped, take, cancellationToken)).Select(CaseSummaryDto.Of)];
     }
 
     public async Task<Result<IReadOnlyList<HistoryDto>>> HistoryAsync(Guid id, Guid? reader, CancellationToken cancellationToken)
@@ -290,11 +309,36 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
     private bool MayRead(EngineContext context, CaseWork work, Actor? actor) =>
         permissions.Current.Contains(ReadAllPermission) || (actor is not null && CaseEngine.MayRead(context, work, actor));
 
-    /// <summary>The part of an access rule that needs no case to be asked: the groups and the permission.</summary>
-    private static bool Lets(ActorRule? rule, string owner, Actor actor) =>
-        rule is not null
-        && (rule.Groups.OrEmpty().Any(group => actor.Groups.Contains(group.Qualified(owner)))
-            || (rule.Permission is { } permission && actor.Permissions.Contains(permission)));
+    /// <summary>
+    /// The part of an access rule that needs no case to be asked: the groups and the permission. It lets the person
+    /// in at every scope, or — a rule that is `scoped`, a membership at one scope — at the scopes it names.
+    /// </summary>
+    private static (bool Everywhere, IReadOnlyList<string> Scopes) Lets(ActorRule? rule, string owner, Actor actor)
+    {
+        if (rule is null)
+        {
+            return (false, []);
+        }
+
+        if (rule.Permission is { } permission && actor.Permissions.Contains(permission))
+        {
+            return (true, []);
+        }
+
+        var scopes = new List<string>();
+        foreach (var group in rule.Groups.OrEmpty().Select(group => group.Qualified(owner)))
+        {
+            var held = actor.ScopesOf(group).ToList();
+            if (held.Count > 0 && (!rule.EffectiveScoped || held.Contains(Definition.DefaultScope)))
+            {
+                return (true, []);
+            }
+
+            scopes.AddRange(held);
+        }
+
+        return (false, scopes);
+    }
 
     /// <summary>True when the person holds the task, or may take it because it is Ready and they are a candidate.</summary>
     internal static bool MayWork(WorkTask task, Actor? actor) =>
@@ -306,7 +350,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
         return task.Candidates.Any(candidate => candidate.Kind switch
         {
             CandidateKind.User => candidate.Value == id,
-            CandidateKind.Group => actor.Groups.Contains(candidate.Value),
+            CandidateKind.Group => actor.In(candidate.Value, candidate.Scope),
             CandidateKind.Permission => actor.Permissions.Contains(candidate.Value),
             _ => false,
         });

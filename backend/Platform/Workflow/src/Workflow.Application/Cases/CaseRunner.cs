@@ -61,7 +61,7 @@ public sealed class CaseRunner(
     public DateTime Now => time.GetUtcNow().UtcDateTime;
 
     public async Task<Actor> ActorAsync(Guid subject, CancellationToken cancellationToken) =>
-        new(subject, await store.GroupsOfAsync(subject, cancellationToken), permissions.Current);
+        Actor.Of(subject, await store.GroupsOfAsync(subject, cancellationToken), permissions.Current);
 
     /// <summary>
     /// What the engine needs for a command on a case of this definition: the definition, the other definitions the
@@ -146,8 +146,14 @@ public sealed class CaseRunner(
             }
         }
 
-        var members = await store.MembersOfAsync(
+        var memberships = await store.MembersOfAsync(
             [.. tree.Values.SelectMany(compiled => compiled.RecipientGroups).Distinct(StringComparer.Ordinal)], cancellationToken);
+        var members = memberships
+            .GroupBy(row => row.Group, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, IReadOnlyList<Guid> (group) => [.. group.Select(row => row.Subject).Distinct().Order()], StringComparer.Ordinal);
+        var membersAt = memberships
+            .GroupBy(row => row.Group + "|" + row.Scope, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, IReadOnlyList<Guid> (group) => [.. group.Select(row => row.Subject).Distinct().Order()], StringComparer.Ordinal);
 
         var workload = new Dictionary<string, IReadOnlyDictionary<Guid, QueueLoad>>(StringComparer.Ordinal);
         foreach (var compiled in tree.Values)
@@ -179,12 +185,14 @@ public sealed class CaseRunner(
             JobMaxBackoff = options.Jobs.GetMaxBackoff(),
             KeepMessagesFor = options.Messages.GetKeepFor(),
             Managers = await store.ManagersOfAsync(people, cancellationToken),
+            ManagersOf = new HashSet<Guid>(people),
             Client = client,
             Pinned = pinned,
             Callable = callable,
             Settings = settings,
             Calendars = calendars,
             Members = members,
+            MembersAt = membersAt,
             Workload = workload,
         };
     }
@@ -221,8 +229,30 @@ public sealed class CaseRunner(
             ? store.FindDefinitionVersionAsync(key, scope, number, cancellationToken)
             : store.FindLiveDefinitionAsync(key, scope, cancellationToken);
 
+    /// <summary>
+    /// Loads the manager links of the people a rule asked for and the context did not hold: a rule can name a person
+    /// through the data of the case. True when there were any: what was judged without them is judged again.
+    /// </summary>
+    public async Task<bool> LearnManagersAsync(EngineContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.ManagersMissing.Count == 0)
+        {
+            return false;
+        }
+
+        Guid[] subjects = [.. context.ManagersMissing];
+        context.AddManagers(subjects, await store.ManagersOfAsync(subjects, cancellationToken));
+        return true;
+    }
+
     /// <summary>The case with the context of its pinned definition version.</summary>
-    public async Task<(CaseWork Work, EngineContext Context)?> LoadAsync(Guid caseId, string? client, Actor? actor, CancellationToken cancellationToken)
+    public Task<(CaseWork Work, EngineContext Context)?> LoadAsync(Guid caseId, string? client, Actor? actor, CancellationToken cancellationToken) =>
+        LoadAsync(caseId, client, actor, [], cancellationToken);
+
+    /// <summary><paramref name="named"/>: people whose manager links are loaded besides the ones the case itself names.</summary>
+    private async Task<(CaseWork Work, EngineContext Context)?> LoadAsync(
+        Guid caseId, string? client, Actor? actor, IReadOnlyCollection<Guid> named, CancellationToken cancellationToken)
     {
         var work = await store.LoadCaseAsync(caseId, cancellationToken);
         if (work is null)
@@ -235,7 +265,12 @@ public sealed class CaseRunner(
         // The holders of the open tasks too: an escalation entry may ask for the manager of the holder.
         Guid?[] people = [work.Case.StartedBy, actor?.Id, .. work.Root.Tree().SelectMany(member => member.Tasks).Select(task => task.Assignee)];
         Guid[] others = [.. work.Root.Tree().Select(member => member.Case.DefinitionId).Distinct()];
-        return (work, await ContextAsync(definition, work.Case.Scope, client, [.. people.OfType<Guid>().Distinct()], others, cancellationToken));
+        var context = await ContextAsync(definition, work.Case.Scope, client, [.. people.OfType<Guid>().Concat(named).Distinct()], others, cancellationToken);
+
+        // The people the data of the case names, whose manager a rule asks for.
+        CaseEngine.AskManagers(context, work);
+        await LearnManagersAsync(context, cancellationToken);
+        return (work, context);
     }
 
     /// <summary>True when the client system owns the definition: it is its <c>owner</c>, or <c>access.clients</c> lists it.</summary>
@@ -341,6 +376,23 @@ public sealed class CaseRunner(
         }
 
         var result = command(found.Context, found.Work);
+
+        // The command asked for the manager of a person its own data named (an input, a message, a job result):
+        // their links are loaded, and the command runs again on the case as it was stored.
+        var named = new HashSet<Guid>();
+        for (var round = 0; round < 2 && found.Context.ManagersMissing.Count > 0; round++)
+        {
+            named.UnionWith(found.Context.ManagersMissing);
+            store.Discard();
+            if (await LoadAsync(caseId, client, actor, named, cancellationToken) is not { } again)
+            {
+                return WorkflowErrors.Case.NotFound;
+            }
+
+            found = again;
+            result = command(found.Context, found.Work);
+        }
+
         if (result.IsFailure)
         {
             store.Discard();

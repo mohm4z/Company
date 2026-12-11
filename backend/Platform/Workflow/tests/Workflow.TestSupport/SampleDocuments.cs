@@ -281,6 +281,32 @@ public static class SampleDocuments
         }
         """;
 
+    /// <summary>A leave request: the requester names the employee, then the manager of that employee answers.</summary>
+    public const string Leave = """
+        {
+          "schemaVersion": 1,
+          "key": "buying.leave",
+          "owner": "buying",
+          "name": { "en": "Leave", "ar": "إجازة" },
+          "variables": { "employee": { "type": "string" } },
+          "steps": [
+            { "code": "START", "kind": "start", "name": { "en": "Start", "ar": "البداية" } },
+            { "code": "FILL", "kind": "task", "name": { "en": "Fill", "ar": "تعبئة" },
+              "task": { "title": { "en": "Name the employee", "ar": "حدد الموظف" }, "actors": { "starter": true }, "fallback": { "groups": ["CLERKS"] } } },
+            { "code": "ASK", "kind": "task", "name": { "en": "Ask", "ar": "سؤال" },
+              "task": { "title": { "en": "Answer the request", "ar": "أجب عن الطلب" },
+                "actors": { "managerOf": { "of": { "$": "vars.employee" } } }, "fallback": { "groups": ["CLERKS"] } } },
+            { "code": "ANSWERED", "kind": "end", "name": { "en": "Answered", "ar": "تمت الإجابة" }, "outcome": "ANSWERED" }
+          ],
+          "transitions": [
+            { "code": "BEGIN", "from": "START", "to": "FILL", "trigger": "automatic", "order": 1 },
+            { "code": "SEND", "from": "FILL", "to": "ASK", "trigger": "manual", "order": 1, "name": { "en": "Send", "ar": "إرسال" },
+              "form": [ { "key": "employee", "label": { "en": "Employee", "ar": "الموظف" }, "type": "text" } ] },
+            { "code": "DONE", "from": "ASK", "to": "ANSWERED", "trigger": "manual", "order": 1, "name": { "en": "Answer", "ar": "إجابة" } }
+          ]
+        }
+        """;
+
     /// <summary>Two signatures, one after the other: each step waits for a case action, and both actions have the same code.</summary>
     public const string Signing = """
         {

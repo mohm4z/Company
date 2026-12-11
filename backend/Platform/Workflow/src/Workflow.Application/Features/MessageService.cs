@@ -63,7 +63,6 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
         {
             var outcome = DeliveryOutcome.Applied;
             var faulted = false;
-            store.Add(applied);
             var run = await runner.RunFactAsync(
                 open,
                 input.Client,
@@ -75,6 +74,8 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
                         return Result.Failure([.. delivered.Errors]);
                     }
 
+                    // With its receipt, in the same save: a redelivery is a duplicate.
+                    store.Keep(applied);
                     outcome = delivered.Value;
                     return Result.Success();
                 },
@@ -134,6 +135,15 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
         {
             var kept = await store.KeptForKeyAsync(definition.Key, scope, input.BusinessKey!, cancellationToken);
             var started = CaseEngine.StartByMessage(engine, message, new StartRequest(input.BusinessKey, scope, OrderedMap<DataValue>.Empty, sender) { Kept = kept });
+
+            // A rule asked for the manager of a person the message names: their links are loaded, and the case starts again.
+            for (var round = 0; round < 2 && await runner.LearnManagersAsync(engine, cancellationToken); round++)
+            {
+                store.Discard();
+                kept = await store.KeptForKeyAsync(definition.Key, scope, input.BusinessKey!, cancellationToken);
+                started = CaseEngine.StartByMessage(engine, message, new StartRequest(input.BusinessKey, scope, OrderedMap<DataValue>.Empty, sender) { Kept = kept });
+            }
+
             if (started.IsFailure)
             {
                 store.Discard();

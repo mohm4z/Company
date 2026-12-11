@@ -1506,10 +1506,15 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                                 .HasColumnType("NVARCHAR2(200)")
                                 .HasColumnName("VALUE");
 
-                            b1.HasKey("TaskId", "Kind", "Value")
+                            b1.Property<string>("Scope")
+                                .HasMaxLength(100)
+                                .HasColumnType("NVARCHAR2(100)")
+                                .HasColumnName("SCOPE");
+
+                            b1.HasKey("TaskId", "Kind", "Value", "Scope")
                                 .HasName("PK_TASK_CANDIDATES");
 
-                            b1.HasIndex("Kind", "Value", "TaskId")
+                            b1.HasIndex("Kind", "Value", "Scope", "TaskId")
                                 .HasDatabaseName("IX_TASK_CANDIDATES_VALUE");
 
                             b1.ToTable("TASK_CANDIDATES", "WORKFLOW");

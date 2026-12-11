@@ -90,9 +90,18 @@ public sealed class TaskCandidate
     {
     }
 
+    /// <summary>The scope of a candidate any membership of the group matches: outside the grammar of a scope.</summary>
+    public const string AnyScope = "~";
+
     public CandidateKind Kind { get; internal set; }
 
     public string Value { get; internal set; } = string.Empty;
+
+    /// <summary>
+    /// For a group of a rule that is `scoped`: the scope of the case, and a membership matches at that scope or at
+    /// `*` only. <see cref="AnyScope"/> otherwise: every membership matches.
+    /// </summary>
+    public string Scope { get; internal set; } = AnyScope;
 }
 
 public enum WorkJobStatus
