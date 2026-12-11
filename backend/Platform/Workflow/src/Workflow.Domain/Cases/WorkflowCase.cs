@@ -67,8 +67,14 @@ public sealed class WorkflowCase
     /// <summary>The sequence of the last history line.</summary>
     public long LastSeq { get; internal set; }
 
-    /// <summary>The sequence of the last published event.</summary>
+    /// <summary>The number of the last event of this case on the cases topic. Each topic counts on its own.</summary>
     public long EventSeq { get; internal set; }
+
+    /// <summary>The number of the last event of this case on the tasks topic.</summary>
+    public long TaskEventSeq { get; internal set; }
+
+    /// <summary>The number of the last event of this case on the jobs topic.</summary>
+    public long JobEventSeq { get; internal set; }
 
     /// <summary>The row's concurrency token: grows on every engine write.</summary>
     public long Version { get; internal set; }

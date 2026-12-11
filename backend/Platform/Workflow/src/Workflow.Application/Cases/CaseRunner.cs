@@ -383,98 +383,105 @@ public static class FactPublisher
         {
             var task = fact.Task;
             var job = fact.Job;
+            // The topic is the one whose counter numbered the fact (FactStreams): CaseSeq has no gap on its topic.
+            var topic = FactStreams.Of(fact.Kind) switch
+            {
+                FactStream.Tasks => WorkflowTopics.Tasks,
+                FactStream.Jobs => WorkflowTopics.Jobs,
+                _ => WorkflowTopics.Cases,
+            };
             switch (fact.Kind)
             {
                 case FactKind.CaseStarted when !c.IsRoot:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new ChildCaseStarted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new ChildCaseStarted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, c.Scope, fact.ToStep ?? c.Step, c.StartedBy, c.StartedByClient));
                     break;
                 case FactKind.CaseStarted:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseStarted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseStarted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, c.Scope, fact.ToStep ?? c.Step, c.StartedBy, c.StartedByClient));
                     break;
                 case FactKind.StepChanged:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseStepChanged(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseStepChanged(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.FromStep ?? string.Empty, fact.ToStep ?? string.Empty, fact.Transition, fact.Trigger ?? string.Empty));
                     break;
                 case FactKind.CaseCompleted when !c.IsRoot:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new ChildCaseCompleted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new ChildCaseCompleted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.Outcome ?? string.Empty));
                     break;
                 case FactKind.CaseCompleted:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseCompleted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseCompleted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.Outcome ?? string.Empty));
                     break;
                 case FactKind.CaseCancelled when !c.IsRoot:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new ChildCaseCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new ChildCaseCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.Reason ?? string.Empty));
                     break;
                 case FactKind.CaseCancelled:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.Reason ?? string.Empty));
                     break;
                 case FactKind.SignalRaised:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseSignalRaised(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseSignalRaised(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.SignalType ?? string.Empty, fact.PayloadJson ?? "{}"));
                     break;
                 case FactKind.TaskCreated when task is not null:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskCreated(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskCreated(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task.Id, task.Step, task.QueueCode, task.DueAt));
                     break;
                 case FactKind.TaskAssigned when task is not null && fact.Subject is { } assignee:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskAssigned(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskAssigned(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task.Id, assignee, null, fact.Cause ?? string.Empty));
                     break;
                 case FactKind.TaskReleased when task is not null && fact.Subject is { } previous:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskReleased(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskReleased(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task.Id, previous, fact.Cause ?? string.Empty));
                     break;
                 case FactKind.TaskCompleted when task is not null && fact.Subject is { } completedBy:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskCompleted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskCompleted(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task.Id, fact.Outcome ?? string.Empty, completedBy, null));
                     break;
                 case FactKind.TaskCancelled when task is not null:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task.Id));
                     break;
                 case FactKind.TaskOverdue when task is not null:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskOverdue(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskOverdue(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task.Id, task.DueAt ?? fact.At));
                     break;
                 case FactKind.TaskEscalated when task is not null:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskEscalated(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskEscalated(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task.Id, fact.Entry ?? 0, fact.Action ?? string.Empty));
                     break;
                 case FactKind.NotificationRequested when fact.Template is { } template:
-                    outbox.Enqueue(WorkflowTopics.Tasks, key, new TaskNotificationRequested(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new TaskNotificationRequested(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, task?.Id, template, [.. fact.Recipients.Select(person => new NotificationRecipient(person))]));
                     break;
                 case FactKind.JobCreated when job is not null:
-                    outbox.Enqueue(WorkflowTopics.Jobs, key, new JobCreated(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new JobCreated(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, job.Id, job.JobType, job.Attempt, job.Input, job.DeadlineAt));
                     break;
                 case FactKind.CaseSuspended:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseSuspended(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseSuspended(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.Reason ?? string.Empty));
                     break;
                 case FactKind.CaseVersionChanged:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseVersionChanged(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseVersionChanged(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, fact.FromVersion ?? c.DefinitionVersion, c.DefinitionVersion, fact.Subject ?? Guid.Empty));
                     break;
                 case FactKind.CaseResumed:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseResumed(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseResumed(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At));
                     break;
                 case FactKind.IncidentRaised when fact.Incident is { } raised:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseIncidentRaised(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseIncidentRaised(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, raised.Id, raised.Kind.ToString(), raised.Cause));
                     break;
                 case FactKind.IncidentResolved when fact.Incident is { } settled:
-                    outbox.Enqueue(WorkflowTopics.Cases, key, new CaseIncidentResolved(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new CaseIncidentResolved(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, settled.Id, fact.Resolution ?? string.Empty));
                     break;
                 case FactKind.JobCancelled when job is not null:
-                    outbox.Enqueue(WorkflowTopics.Jobs, key, new JobCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
+                    outbox.Enqueue(topic, key, new JobCancelled(c.Id, c.RootCaseId, c.ParentCaseId, c.BranchCode, c.DefinitionKey, c.DefinitionVersion, c.BusinessKey,
                         c.CommandKey, fact.Seq, fact.At, job.Id));
                     break;
                 default:

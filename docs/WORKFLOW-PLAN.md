@@ -1248,7 +1248,9 @@ DefinitionKey, DefinitionVersion, BusinessKey?, CommandKey, CaseSeq, OccurredAtU
   can therefore see a missing event. `CaseSeqGuard.Check(mark, caseSeq)` in the client package is a pure
   function: `Apply` (the number is the mark + 1), `Drop` (at or below the mark), `Gap` (further ahead: applied
   and reported — it never waits). The client system keeps the mark per case and topic on its own record and
-  writes it in its consumer's single save.
+  writes it in its consumer's single save. A record whose business key is used again follows one case at a
+  time: `CaseSeqGuard.Follows` says when a `CaseStarted` makes its case the one followed, and
+  `Check(followedCaseId, mark, caseId, caseSeq)` drops the events of any other case.
 - `CommandKey` is what a client system uses as the Kafka key of its next command for this case tree (6.3):
   `WorkflowKeys.Case(definitionKey, businessKey)` of the **root**, on child events too; for a root started
   without a business key, `WorkflowKeys.Case(definitionKey, <the root case id, "D" format>)`. Never null or empty.

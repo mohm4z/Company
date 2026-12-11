@@ -2900,7 +2900,16 @@ public static class CaseEngine
             _work.Add(line);
         }
 
-        public void Tell(FactKind kind, Func<EngineFact, EngineFact> fill) =>
-            _work.Add(fill(new EngineFact(kind, ++Case.EventSeq, _context.Now)));
+        /// <summary>A fact takes the next number of its own topic, so a reader of one topic sees no gap (§6.2).</summary>
+        public void Tell(FactKind kind, Func<EngineFact, EngineFact> fill)
+        {
+            var seq = FactStreams.Of(kind) switch
+            {
+                FactStream.Tasks => ++Case.TaskEventSeq,
+                FactStream.Jobs => ++Case.JobEventSeq,
+                _ => ++Case.EventSeq,
+            };
+            _work.Add(fill(new EngineFact(kind, seq, _context.Now)));
+        }
     }
 }

@@ -44,7 +44,9 @@ public sealed class CaseEngineTests
         Assert.Equal(WorkTaskStatus.Ready, task.Status);
         Assert.Equal("buying:FINANCE", Assert.Single(task.Candidates).Value);
         Assert.Equal([FactKind.CaseStarted, FactKind.StepChanged, FactKind.StepChanged, FactKind.TaskCreated], work.Facts.Select(fact => fact.Kind));
-        Assert.Equal([1L, 2L, 3L, 4L], work.Facts.Select(fact => fact.Seq));
+        // Each topic counts on its own: three events on the cases topic, the first one on the tasks topic.
+        Assert.Equal([1L, 2L, 3L, 1L], work.Facts.Select(fact => fact.Seq));
+        Assert.Equal((3L, 1L, 0L), (work.Case.EventSeq, work.Case.TaskEventSeq, work.Case.JobEventSeq));
     }
 
     [Fact]

@@ -103,7 +103,7 @@ public class AsyncApiFileTests
             {
                 ["title"] = "Workflow service: messages",
                 ["version"] = "1.0.0",
-                ["description"] = "The Kafka topics of the Workflow service. Values are JSON (camelCase). Delivery is at least once: a reader drops what it has seen (message-id, or CaseSeq with CaseSeqGuard). A reader skips an event-type it does not know.",
+                ["description"] = "The Kafka topics of the Workflow service. Values are JSON (camelCase). Delivery is at least once: a reader drops what it has seen (message-id, or CaseSeq with CaseSeqGuard). CaseSeq counts the events of one case on one topic, from 1 and without a gap; each topic counts on its own. A reader skips an event-type it does not know.",
             },
             ["defaultContentType"] = "application/json",
             ["channels"] = channels,

@@ -22,6 +22,26 @@ public class ClientTypesTests
         Assert.Equal(expected, CaseSeqGuard.Check(mark, caseSeq));
 
     [Fact]
+    public void A_record_follows_one_case_and_drops_the_events_of_any_other()
+    {
+        var old = Guid.NewGuid();
+        var fresh = Guid.NewGuid();
+        var oldStart = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+
+        // A record that follows no case takes the first one that starts for it.
+        Assert.True(CaseSeqGuard.Follows(null, null, old, oldStart));
+
+        // The old case closed at event 9; the business key is used again and the new case counts from 1.
+        Assert.True(CaseSeqGuard.Follows(old, oldStart, fresh, oldStart.AddDays(3)));
+        Assert.Equal(CaseSeqVerdict.Apply, CaseSeqGuard.Check(fresh, 1, fresh, 2));
+
+        // A late event of the old case never overwrites the new one, and a late start of it is not followed.
+        Assert.Equal(CaseSeqVerdict.Drop, CaseSeqGuard.Check(fresh, 2, old, 10));
+        Assert.False(CaseSeqGuard.Follows(fresh, oldStart.AddDays(3), old, oldStart));
+        Assert.False(CaseSeqGuard.Follows(fresh, oldStart.AddDays(3), fresh, oldStart.AddDays(3)));
+    }
+
+    [Fact]
     public void A_command_goes_to_the_outbox_under_the_key_of_its_case_with_the_code_of_the_system()
     {
         var outbox = new RecordingOutbox();

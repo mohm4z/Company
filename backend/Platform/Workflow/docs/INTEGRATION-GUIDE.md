@@ -76,13 +76,28 @@ client (`ClientPackageTests` holds that).
    system's record, for example from `CaseCompleted.Outcome`:
 
    ```csharp
-   if (WorkflowEventReader.TryRead<CaseCompleted>(eventType, payload, out var completed)
-       && CaseSeqGuard.Check(order.WorkflowMark, completed.CaseSeq) != CaseSeqVerdict.Drop)
+   if (WorkflowEventReader.TryRead<CaseStarted>(eventType, payload, out var started)
+       && CaseSeqGuard.Follows(order.WorkflowCaseId, order.WorkflowStartedAt, started.CaseId, started.OccurredAtUtc))
+   {
+       // The record follows this case from now on: its business key may be used again after a case closed.
+       order.WorkflowCaseId = started.CaseId;
+       order.WorkflowStartedAt = started.OccurredAtUtc;
+       order.WorkflowMark = started.CaseSeq;
+   }
+   else if (WorkflowEventReader.TryRead<CaseCompleted>(eventType, payload, out var completed)
+       && order.WorkflowCaseId is { } followed
+       && CaseSeqGuard.Check(followed, order.WorkflowMark, completed.CaseId, completed.CaseSeq) != CaseSeqVerdict.Drop)
    {
        order.Close(completed.Outcome);
        order.WorkflowMark = completed.CaseSeq;
    }
    ```
+
+   `CaseSeq` counts the events of one case on one topic, from 1 and without a gap: the three topics count
+   separately, so a reader of `workflow.cases.v1` sees no gap because a task or a job event happened in between.
+   The mark belongs to a case, not to a business key: the record keeps the id of the case it follows, the time
+   that case started and one mark for each topic it reads. An event of any other case is dropped, so the result
+   of an older case never overwrites a newer one, and a new case is never discarded for its low numbers.
 
    `CommandRejected` carries the `CommandId` of a command the service refused, with the codes of the reasons.
 9. **Operate.** The system's owner watches the incidents of its definitions (`GET /v1/incidents`), and plans
@@ -93,7 +108,7 @@ client (`ClientPackageTests` holds that).
 - Delivery is at least once in both directions. Commands are idempotent by `CommandId` (a stored receipt per
   client system, not only the envelope's `message-id`); a refused command leaves no receipt and is judged again
   when it is sent again; a message is idempotent by its `MessageId`. Events are dropped by
-  `message-id` (the platform inbox) or by `CaseSeq`.
+  `message-id` (the platform inbox) or by `CaseSeq`, which is kept per case and topic.
 - The Kafka key of every command of one case is `WorkflowKeys.Case(definitionKey, businessKey)`: the commands of
   one case keep their order. Events echo it as `CommandKey`.
 - A reader skips an `event-type` it does not know: a newer service may send more.

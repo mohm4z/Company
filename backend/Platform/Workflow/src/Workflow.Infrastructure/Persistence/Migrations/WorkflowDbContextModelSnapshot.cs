@@ -1097,6 +1097,10 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("NUMBER(19)")
                         .HasColumnName("EVENT_SEQ");
 
+                    b.Property<long>("JobEventSeq")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("JOB_EVENT_SEQ");
+
                     b.Property<int>("JoinArrived")
                         .HasColumnType("NUMBER(10)")
                         .HasColumnName("JOIN_ARRIVED");
@@ -1199,6 +1203,10 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                     b.Property<int>("StepVisit")
                         .HasColumnType("NUMBER(10)")
                         .HasColumnName("STEP_VISIT");
+
+                    b.Property<long>("TaskEventSeq")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("TASK_EVENT_SEQ");
 
                     b.Property<string>("TreeKey")
                         .HasMaxLength(450)

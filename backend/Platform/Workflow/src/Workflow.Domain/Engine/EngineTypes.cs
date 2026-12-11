@@ -158,6 +158,25 @@ public enum FactKind
     CaseVersionChanged,
 }
 
+/// <summary>The topic a fact leaves on. Each one numbers the facts of a case on its own, without a gap.</summary>
+public enum FactStream
+{
+    Cases,
+    Tasks,
+    Jobs,
+}
+
+public static class FactStreams
+{
+    public static FactStream Of(FactKind kind) => kind switch
+    {
+        FactKind.TaskCreated or FactKind.TaskAssigned or FactKind.TaskReleased or FactKind.TaskCompleted or FactKind.TaskCancelled
+            or FactKind.TaskOverdue or FactKind.TaskEscalated or FactKind.NotificationRequested => FactStream.Tasks,
+        FactKind.JobCreated or FactKind.JobCancelled => FactStream.Jobs,
+        _ => FactStream.Cases,
+    };
+}
+
 /// <summary>Something that happened to the case and that other systems are told about.</summary>
 public sealed record EngineFact(FactKind Kind, long Seq, DateTime At)
 {
