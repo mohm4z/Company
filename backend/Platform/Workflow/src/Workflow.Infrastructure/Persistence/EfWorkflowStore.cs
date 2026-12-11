@@ -234,17 +234,30 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
                     .SetProperty(row => row.Version, row => row.Version + 1),
                 cancellationToken);
 
-    public async Task<bool> PostponeTimerAsync(Guid timerId, DateTime now, TimeSpan backoff, TimeSpan maxBackoff, int maxAttempts, string error, CancellationToken cancellationToken)
+    public async Task<TimerPostponement> PostponeTimerAsync(Guid timerId, string owner, DateTime now, TimeSpan backoff, TimeSpan maxBackoff, int maxAttempts, string error, CancellationToken cancellationToken)
     {
-        var timer = await db.Timers.FirstOrDefaultAsync(row => row.Id == timerId && row.Status == TimerStatus.Pending, cancellationToken);
+        var timer = await db.Timers.FirstOrDefaultAsync(row => row.Id == timerId && row.Status == TimerStatus.Pending && row.LeaseOwner == owner, cancellationToken);
         if (timer is null)
         {
-            return false;
+            return TimerPostponement.NotHeld;
         }
 
-        timer.Postpone(now, backoff, maxBackoff, maxAttempts, error);
-        await db.SaveChangesAsync(cancellationToken);
-        return timer.Status == TimerStatus.Failed;
+        if (timer.IsLastAttempt(maxAttempts))
+        {
+            return TimerPostponement.LastAttempt;
+        }
+
+        timer.Postpone(now, backoff, maxBackoff, error);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return TimerPostponement.Postponed;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another round took the timer between the read and the write: it is theirs now.
+            return TimerPostponement.NotHeld;
+        }
     }
 
     public async Task<IReadOnlyList<(string DefinitionKey, string Scope, string BusinessKey)>> KeysWithKeptMessagesAsync(int take, CancellationToken cancellationToken)

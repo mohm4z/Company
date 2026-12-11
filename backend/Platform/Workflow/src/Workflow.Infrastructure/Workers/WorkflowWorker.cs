@@ -50,7 +50,10 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
     {
         var workers = options.Workers;
         var now = time.GetUtcNow().UtcDateTime;
-        var claimed = await InScopeAsync(store => store.ClaimDueTimersAsync(_owner, now, now.AddSeconds(workers.LeaseSeconds), workers.TimerBatch, cancellationToken));
+        // One claim for this round only: a round that ran past its lease, of this pod or another, never passes for
+        // the round that took the timer after it. Fire, release, postpone and give up are all asked with the claim.
+        var claim = $"{_owner}:{Guid.NewGuid():N}";
+        var claimed = await InScopeAsync(store => store.ClaimDueTimersAsync(claim, now, now.AddSeconds(workers.LeaseSeconds), workers.TimerBatch, cancellationToken));
         var fired = 0;
         foreach (var (timerId, caseId) in claimed)
         {
@@ -59,7 +62,7 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                var result = await scope.ServiceProvider.GetRequiredService<TimerService>().FireAsync(caseId, timerId, cancellationToken);
+                var result = await scope.ServiceProvider.GetRequiredService<TimerService>().FireAsync(caseId, timerId, claim, cancellationToken);
                 if (result.IsSuccess)
                 {
                     fired++;
@@ -74,7 +77,7 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
                 // Someone changed the case at the same moment: the timer is free again and the next round tries it.
                 await InScopeAsync(async store =>
                 {
-                    await store.ReleaseTimerAsync(timerId, _owner, cancellationToken);
+                    await store.ReleaseTimerAsync(timerId, claim, cancellationToken);
                     return true;
                 });
             }
@@ -86,17 +89,18 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
 
             if (failure is { } error)
             {
-                var givenUp = await InScopeAsync(store => store.PostponeTimerAsync(
+                var outcome = await InScopeAsync(store => store.PostponeTimerAsync(
                     timerId,
+                    claim,
                     time.GetUtcNow().UtcDateTime,
                     TimeSpan.FromSeconds(workers.TimerBackoffSeconds),
                     TimeSpan.FromSeconds(workers.TimerMaxBackoffSeconds),
                     workers.MaxTimerAttempts,
                     error,
                     cancellationToken));
-                if (givenUp)
+                if (outcome == TimerPostponement.LastAttempt)
                 {
-                    await GiveUpAsync(caseId, timerId, error, cancellationToken);
+                    await GiveUpAsync(caseId, timerId, claim, error, cancellationToken);
                 }
             }
         }
@@ -254,17 +258,24 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
         return swept;
     }
 
-    /// <summary>A timer that failed too many times stops being tried; an incident on its case says so.</summary>
-    private async Task GiveUpAsync(Guid caseId, Guid timerId, string error, CancellationToken cancellationToken)
+    /// <summary>
+    /// A timer that failed too many times stops being tried; an incident on its case says so. The two are one save:
+    /// when it does not go through, the timer is still pending, and the round that claims it next gives it up again.
+    /// </summary>
+    private async Task GiveUpAsync(Guid caseId, Guid timerId, string claim, string error, CancellationToken cancellationToken)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<TimerService>().GiveUpAsync(caseId, timerId, error, cancellationToken);
+            var result = await scope.ServiceProvider.GetRequiredService<TimerService>().GiveUpAsync(caseId, timerId, claim, error, cancellationToken);
+            if (result.IsFailure)
+            {
+                logger.LogError("Timer {TimerId} of case {CaseId} could not be given up ({Codes}); a later round tries again", timerId, caseId, string.Join(", ", result.Errors.Select(problem => problem.Code)));
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogError(exception, "The incident of timer {TimerId} of case {CaseId} could not be written", timerId, caseId);
+            logger.LogError(exception, "Timer {TimerId} of case {CaseId} could not be given up; a later round tries again", timerId, caseId);
         }
     }
 

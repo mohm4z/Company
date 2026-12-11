@@ -89,10 +89,15 @@ public interface IWorkflowStore
     /// </summary>
     Task<IReadOnlyList<(Guid TimerId, Guid CaseId)>> ClaimDueTimersAsync(string owner, DateTime now, DateTime until, int batch, CancellationToken cancellationToken);
 
+    /// <summary>Frees a timer for the next round. Only the claim that holds it frees it.</summary>
     Task ReleaseTimerAsync(Guid timerId, string owner, CancellationToken cancellationToken);
 
-    /// <summary>Counts a failed attempt: the timer waits longer each time and is given up after the last allowed one.</summary>
-    Task<bool> PostponeTimerAsync(Guid timerId, DateTime now, TimeSpan backoff, TimeSpan maxBackoff, int maxAttempts, string error, CancellationToken cancellationToken);
+    /// <summary>
+    /// Counts a failed attempt of the round that holds the timer: it waits longer each time. The last allowed attempt
+    /// is not written here: the caller gives the timer up through the engine, which writes the failure and its
+    /// incident together. A claim that no longer holds the timer changes nothing.
+    /// </summary>
+    Task<TimerPostponement> PostponeTimerAsync(Guid timerId, string owner, DateTime now, TimeSpan backoff, TimeSpan maxBackoff, int maxAttempts, string error, CancellationToken cancellationToken);
 
     /// <summary>The business keys that have kept messages and no case yet.</summary>
     Task<IReadOnlyList<(string DefinitionKey, string Scope, string BusinessKey)>> KeysWithKeptMessagesAsync(int take, CancellationToken cancellationToken);
@@ -198,4 +203,17 @@ public sealed record RetentionSwept(int Cases, int TechnicalRows, int Incidents)
 public interface ICallerPermissions
 {
     IReadOnlySet<string> Current { get; }
+}
+
+/// <summary>What became of a failed attempt of a timer.</summary>
+public enum TimerPostponement
+{
+    /// <summary>The claim no longer holds the timer: nothing was written.</summary>
+    NotHeld,
+
+    /// <summary>The timer waits and is tried again.</summary>
+    Postponed,
+
+    /// <summary>This was the last allowed attempt: nothing was written, and the caller gives the timer up.</summary>
+    LastAttempt,
 }

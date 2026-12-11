@@ -639,11 +639,22 @@ public static class CaseEngine
             return Result.Success();
         });
 
-    /// <summary>A timer failed too many times and was given up: an incident says so, and the case goes on.</summary>
-    public static Result GiveUpTimer(EngineContext context, CaseWork work, Guid timerId, string? error) =>
+    /// <summary>
+    /// The last allowed attempt of a timer failed: the timer is tried no more and an incident says so, both in this
+    /// one command, and the case goes on. With a <paramref name="claim"/>, only the worker round that holds the timer
+    /// gives it up; a round that lost its claim changes nothing.
+    /// </summary>
+    public static Result GiveUpTimer(EngineContext context, CaseWork work, Guid timerId, string? error, string? claim = null) =>
         new Run(context, work, null).Guarded(run =>
         {
-            if (work.Case.IsOpen && work.Timers.FirstOrDefault(candidate => candidate.Id == timerId) is { Status: TimerStatus.Failed })
+            var timer = work.Timers.FirstOrDefault(candidate => candidate.Id == timerId);
+            if (timer is null || !timer.IsPending || (claim is not null && !timer.IsHeldBy(claim, context.Now)))
+            {
+                return Result.Success();
+            }
+
+            timer.GiveUp(error);
+            if (work.Case.IsOpen)
             {
                 run.Raise(IncidentKind.TimerFailing, null, timerId, error);
             }
@@ -740,14 +751,16 @@ public static class CaseEngine
 
     /// <summary>
     /// A due timer fires: its transition is taken, or its task is marked overdue. A timer of a step visit the case has
-    /// left is cancelled instead; one that is not pending or not due yet is left alone.
+    /// left is cancelled instead; one that is not pending or not due yet is left alone. With a
+    /// <paramref name="claim"/>, the timer fires only for the worker round that holds it: a round whose claim ran
+    /// out, or was taken by another round, fires nothing.
     /// </summary>
-    public static Result FireTimer(EngineContext context, CaseWork work, Guid timerId)
+    public static Result FireTimer(EngineContext context, CaseWork work, Guid timerId, string? claim = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(work);
         var timer = work.Timers.FirstOrDefault(candidate => candidate.Id == timerId);
-        if (timer is null || !timer.IsPending || timer.DueAt > context.Now)
+        if (timer is null || !timer.IsPending || timer.DueAt > context.Now || (claim is not null && !timer.IsHeldBy(claim, context.Now)))
         {
             return Result.Success();
         }

@@ -141,16 +141,25 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
 /// <summary>What the background rounds do to one case, each in its own unit of work.</summary>
 public sealed class TimerService(IWorkflowStore store, CaseRunner runner)
 {
-    /// <summary>Fires one due timer of a case. A timer that is no longer pending is left alone.</summary>
-    public async Task<Result> FireAsync(Guid caseId, Guid timerId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Fires one due timer of a case for the worker round that claimed it. A timer that is no longer pending, or
+    /// that this claim no longer holds, is left alone.
+    /// </summary>
+    public async Task<Result> FireAsync(Guid caseId, Guid timerId, string claim, CancellationToken cancellationToken)
     {
-        var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.FireTimer(context, work, timerId), cancellationToken);
+        var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.FireTimer(context, work, timerId, claim), cancellationToken);
         return run.IsSuccess ? Result.Success() : Result.Failure([.. run.Errors]);
     }
 
-    /// <summary>A timer was given up after too many failures: an incident on its case says so.</summary>
-    public async Task GiveUpAsync(Guid caseId, Guid timerId, string? error, CancellationToken cancellationToken) =>
-        await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.GiveUpTimer(context, work, timerId, error), cancellationToken);
+    /// <summary>
+    /// The last allowed attempt of a timer failed: the timer stops being tried and an incident on its case says so,
+    /// in one save. Only the round that holds the timer gives it up.
+    /// </summary>
+    public async Task<Result> GiveUpAsync(Guid caseId, Guid timerId, string claim, string? error, CancellationToken cancellationToken)
+    {
+        var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.GiveUpTimer(context, work, timerId, error, claim), cancellationToken);
+        return run.IsSuccess ? Result.Success() : Result.Failure([.. run.Errors]);
+    }
 
     /// <summary>
     /// Messages kept for a business key before its case existed come under the case that is open for the key now.

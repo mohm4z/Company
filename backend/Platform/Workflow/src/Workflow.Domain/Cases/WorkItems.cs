@@ -327,21 +327,36 @@ public sealed class WorkTimer
 
     public bool IsHeld => Status == TimerStatus.Held;
 
-    /// <summary>After a failed attempt: try again later, or give up after the last allowed attempt.</summary>
-    public void Postpone(DateTime now, TimeSpan backoff, TimeSpan maxBackoff, int maxAttempts, string error)
+    /// <summary>
+    /// True while the worker round of this claim holds the timer: the claim is the one written on the row, and its
+    /// lease has not run out. A round that lost its claim, to time or to another round, changes nothing.
+    /// </summary>
+    public bool IsHeldBy(string claim, DateTime now) => LeaseOwner == claim && LeaseUntil >= now;
+
+    /// <summary>True when one more failed attempt is the last one allowed.</summary>
+    public bool IsLastAttempt(int maxAttempts) => Attempts + 1 >= maxAttempts;
+
+    /// <summary>After a failed attempt that is not the last allowed one: try again later, each time after a longer wait.</summary>
+    public void Postpone(DateTime now, TimeSpan backoff, TimeSpan maxBackoff, string error)
     {
         Attempts++;
         LastError = error is { Length: > 2000 } ? error[..2000] : error;
-        if (Attempts >= maxAttempts)
-        {
-            Status = TimerStatus.Failed;
-        }
-        else
-        {
-            var wait = backoff * Math.Pow(2, Math.Min(Attempts - 1, 20));
-            DueAt = now + (wait < maxBackoff ? wait : maxBackoff);
-        }
+        var wait = backoff * Math.Pow(2, Math.Min(Attempts - 1, 20));
+        DueAt = now + (wait < maxBackoff ? wait : maxBackoff);
+        LeaseOwner = null;
+        LeaseUntil = null;
+        Version++;
+    }
 
+    /// <summary>
+    /// The last allowed attempt failed: the timer is tried no more. Only the engine calls this, in the command that
+    /// also opens the incident, so a failed timer always has the incident an operator resolves.
+    /// </summary>
+    internal void GiveUp(string? error)
+    {
+        Attempts++;
+        LastError = error is { Length: > 2000 } ? error[..2000] : error;
+        Status = TimerStatus.Failed;
         LeaseOwner = null;
         LeaseUntil = null;
         Version++;

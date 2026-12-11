@@ -294,10 +294,11 @@ public sealed class OperationsTests
         var settlement = Compile(SampleDocuments.Settlement);
         var work = Start(settlement);
         var timer = Assert.Single(work.Timers);
-        timer.Postpone(Now, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(15), maxAttempts: 1, "boom");
-        Assert.Equal(TimerStatus.Failed, timer.Status);
+        Assert.True(timer.IsLastAttempt(maxAttempts: 1));
 
+        // The failure and its incident are one command: a failed timer is never without the incident that mends it.
         Assert.True(CaseEngine.GiveUpTimer(At(settlement), work, timer.Id, "boom").IsSuccess);
+        Assert.Equal((TimerStatus.Failed, 1, "boom"), (timer.Status, timer.Attempts, timer.LastError));
         var incident = Assert.Single(work.Incidents);
         Assert.Equal((IncidentKind.TimerFailing, timer.Id, "boom"), (incident.Kind, incident.RefId, incident.Details));
 

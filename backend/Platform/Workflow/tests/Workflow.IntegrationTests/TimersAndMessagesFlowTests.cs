@@ -122,17 +122,66 @@ public sealed class TimersAndMessagesFlowTests : IAsyncLifetime
         var later = now.AddSeconds(61);
         Assert.Single(await In(services => services.GetRequiredService<IWorkflowStore>().ClaimDueTimersAsync("pod-b", later, later.AddSeconds(60), 50, default)));
 
-        foreach (var attempt in Enumerable.Range(1, 3))
+        var caseId = Assert.Single(first).CaseId;
+        Task<WorkTimer> Row() => In(services => services.GetRequiredService<WorkflowDbContext>().Timers.AsNoTracking().SingleAsync(candidate => candidate.Id == timerId));
+        Task<TimerPostponement> Postpone(string claim, DateTime at) => In(services => services.GetRequiredService<IWorkflowStore>()
+            .PostponeTimerAsync(timerId, claim, at, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(15), 3, "boom", default));
+
+        // The round that lost the timer comes back late: it fires nothing, frees nothing and postpones nothing.
+        _clock.Advance(TimeSpan.FromSeconds(61));
+        Assert.True((await In(services => services.GetRequiredService<TimerService>().FireAsync(caseId, timerId, "pod-a", default))).IsSuccess);
+        await In(async services =>
         {
-            await In(async services =>
-            {
-                await services.GetRequiredService<IWorkflowStore>().PostponeTimerAsync(timerId, later, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(15), 3, "boom", default);
-                return true;
-            });
-            var row = await In(services => services.GetRequiredService<WorkflowDbContext>().Timers.AsNoTracking().SingleAsync(candidate => candidate.Id == timerId));
-            Assert.Equal((attempt, attempt < 3 ? TimerStatus.Pending : TimerStatus.Failed), (row.Attempts, row.Status));
+            await services.GetRequiredService<IWorkflowStore>().ReleaseTimerAsync(timerId, "pod-a", default);
+            return true;
+        });
+        Assert.Equal(TimerPostponement.NotHeld, await Postpone("pod-a", later));
+        var held = await Row();
+        Assert.Equal((TimerStatus.Pending, 0, "pod-b"), (held.Status, held.Attempts, held.LeaseOwner));
+        Assert.DoesNotContain("workflow.tasks.v1:TaskOverdue", await Events());
+
+        // Two failed attempts of the round that holds it: the timer waits longer and is free for the next round.
+        foreach (var attempt in Enumerable.Range(1, 2))
+        {
+            Assert.Equal(TimerPostponement.Postponed, await Postpone(attempt == 1 ? "pod-b" : "pod-c", Now));
+            var row = await Row();
+            Assert.Equal((attempt, TimerStatus.Pending), (row.Attempts, row.Status));
             Assert.Null(row.LeaseOwner);
+            _clock.Advance(TimeSpan.FromMinutes(16));
+            Assert.Single(await In(services => services.GetRequiredService<IWorkflowStore>().ClaimDueTimersAsync(attempt == 1 ? "pod-c" : "pod-d", Now, Now.AddSeconds(60), 50, default)));
         }
+
+        // The third is the last allowed one. Nothing is written for it alone: the failure and its incident are one save.
+        Assert.Equal(TimerPostponement.LastAttempt, await Postpone("pod-d", Now));
+        Assert.Equal((2, TimerStatus.Pending), ((await Row()).Attempts, (await Row()).Status));
+        Assert.True((await In(services => services.GetRequiredService<TimerService>().GiveUpAsync(caseId, timerId, "pod-b", "boom", default))).IsSuccess);
+        Assert.Equal(TimerStatus.Pending, (await Row()).Status);
+        Assert.Equal(0, await In(services => services.GetRequiredService<WorkflowDbContext>().Incidents.CountAsync()));
+
+        Assert.True((await In(services => services.GetRequiredService<TimerService>().GiveUpAsync(caseId, timerId, "pod-d", "boom", default))).IsSuccess);
+        var failed = await Row();
+        Assert.Equal((3, TimerStatus.Failed, "boom"), (failed.Attempts, failed.Status, failed.LastError));
+        Assert.Null(failed.LeaseOwner);
+        var incident = await In(services => services.GetRequiredService<WorkflowDbContext>().Incidents.AsNoTracking().SingleAsync());
+        Assert.Equal((IncidentKind.TimerFailing, (Guid?)timerId, IncidentStatus.Open), (incident.Kind, incident.RefId, incident.Status));
+    }
+
+    [Fact]
+    public async Task A_round_whose_claim_ran_out_fires_nothing_and_the_next_round_fires_once()
+    {
+        var caseId = await Start("ORD-9");
+        _clock.Advance(TimeSpan.FromHours(5));
+        var timerId = Assert.Single(await In(services => services.GetRequiredService<IWorkflowStore>().ClaimDueTimersAsync("round-1", Now, Now.AddSeconds(60), 50, default))).TimerId;
+
+        // The round was slow: its lease ran out before it came to this timer, though nobody else took it yet.
+        _clock.Advance(TimeSpan.FromSeconds(61));
+        Assert.True((await In(services => services.GetRequiredService<TimerService>().FireAsync(caseId, timerId, "round-1", default))).IsSuccess);
+        Assert.DoesNotContain("workflow.tasks.v1:TaskOverdue", await Events());
+
+        // The next round claims it and fires it, once.
+        Assert.Equal(1, await Rounds().FireDueTimersAsync(default));
+        Assert.Equal(0, await Rounds().FireDueTimersAsync(default));
+        Assert.Single(await Events(), name => name == "workflow.tasks.v1:TaskOverdue");
     }
 
     [Fact]
