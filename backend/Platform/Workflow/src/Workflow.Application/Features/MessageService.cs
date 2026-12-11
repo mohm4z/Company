@@ -62,11 +62,11 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
         if (caseId is { } open)
         {
             var outcome = DeliveryOutcome.Applied;
+            var faulted = false;
             store.Add(applied);
-            var run = await runner.RunAsync(
+            var run = await runner.RunFactAsync(
                 open,
                 input.Client,
-                null,
                 (context, work) =>
                 {
                     var delivered = CaseEngine.Deliver(context, work, message);
@@ -78,12 +78,32 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
                     outcome = delivered.Value;
                     return Result.Success();
                 },
+                (context, work) =>
+                {
+                    // A data error of the case does not refuse the message: it is parked for every case that waits
+                    // for it, with its receipt, so a redelivery is a duplicate and nothing is applied twice.
+                    var parked = CaseEngine.ParkDelivery(context, work, message);
+                    if (parked.IsSuccess)
+                    {
+                        store.Add(applied);
+                        outcome = DeliveryOutcome.Kept;
+                        faulted = true;
+                    }
+
+                    return parked;
+                },
                 cancellationToken);
             if (run.IsFailure)
             {
                 // A refusal writes nothing, so a refused message can be sent again with the same id.
                 store.Discard();
                 return Result.Failure<DeliveryDto>([.. run.Errors]);
+            }
+
+            if (faulted && !runner.DeferSave)
+            {
+                // The cases that can take it do so now; the one that cannot keeps its row, with an incident on itself.
+                await runner.ContinueAsync(run.Value.Work, cancellationToken);
             }
 
             return new DeliveryDto(outcome.ToString(), open);

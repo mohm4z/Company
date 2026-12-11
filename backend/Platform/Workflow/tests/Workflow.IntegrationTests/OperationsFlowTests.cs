@@ -224,24 +224,32 @@ public sealed class OperationsFlowTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_data_error_refuses_the_command_and_leaves_one_incident_that_counts_the_repeats()
+    public async Task A_job_outcome_the_case_cannot_take_is_kept_beside_one_incident_and_a_repair_tries_it_again()
     {
         var id = await ToPay("ST-5");
         var jobId = await JobId(id);
 
-        // The result is not the receipt the definition declares.
+        // The result is not the receipt the definition declares. The worker did its work: it is heard, both times.
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var refused = await In(services => services.GetRequiredService<JobService>().CompleteAsync(jobId, "5", null, default));
-            Assert.Equal(WorkflowErrors.Action.DataError.Code, Assert.Single(refused.Errors).Code);
+            var heard = await In(services => services.GetRequiredService<JobService>().CompleteAsync(jobId, "5", null, default));
+            Assert.True(heard.IsSuccess, string.Join("; ", heard.Errors));
         }
 
         var stuck = await Case(id);
         Assert.Equal(("Running", "PAY"), (stuck.Status, stuck.Step));
         var incident = Assert.Single(stuck.Incidents);
         Assert.Equal(("MoveFailed", "ValueInvalid", 2), (incident.Kind, incident.Cause, incident.Occurrences));
+        var waiting = await In(services => services.GetRequiredService<WorkflowDbContext>().Jobs.AsNoTracking().SingleAsync(job => job.Id == jobId));
+        Assert.Equal((WorkJob.ParkedCompleted, "5", true), (waiting.Parked, waiting.Result, waiting.IsOpen));
 
-        // The right result goes through, and leaving the step closes the incident.
+        // The operator says it is repaired while the cause is still there: the outcome is tried again, and the incident stays.
+        var still = await In(services => services.GetRequiredService<OperationsService>().ResolveIncidentAsync(incident.Id, Requester, default));
+        Assert.Equal(WorkflowErrors.Action.DataError.Code, Assert.Single(still.Errors).Code);
+        var open = Assert.Single(await Incidents(all: false));
+        Assert.Equal((incident.Id, 3), (open.Id, open.Occurrences));
+
+        // The right result replaces the one that waits, and leaving the step closes the incident.
         Assert.True((await In(services => services.GetRequiredService<JobService>().CompleteAsync(jobId, Receipt, null, default))).IsSuccess);
         Assert.Equal("PAID", (await Case(id)).Outcome);
         Assert.Equal("StepLeft", Assert.Single(await Incidents(all: true)).Resolution);
@@ -299,6 +307,48 @@ public sealed class OperationsFlowTests : IAsyncLifetime
             .AnyAsync(timer => timer.CaseId == left.ParkedFor && timer.Kind == TimerKind.Continue && timer.Status == TimerStatus.Pending)));
         var incident = await In(services => services.GetRequiredService<WorkflowDbContext>().Incidents.AsNoTracking().SingleAsync());
         Assert.Equal((IncidentKind.MoveFailed, branches["A"].Id, IncidentStatus.Open), (incident.Kind, incident.CaseId, incident.Status));
+    }
+
+    [Fact]
+    public async Task A_message_one_case_cannot_take_is_kept_for_it_while_the_others_take_it()
+    {
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.pair", "PR-2", null, null, null, Requester, null), default));
+        Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+        var id = started.Value.Case.Id;
+
+        // Both branches wait for it and the tree runs. Branch A cannot take it: its level is no number.
+        var message = new MessageInput(Guid.NewGuid(), "go", null, "buying.pair", "PR-2", null, "{\"level\":\"high\"}", null, null);
+        var delivered = await In(services => services.GetRequiredService<MessageService>().DeliverAsync(message, default));
+        Assert.True(delivered.IsSuccess, string.Join("; ", delivered.Errors));
+        Assert.Equal("Kept", delivered.Value.Outcome);
+
+        var branches = await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.AsNoTracking()
+            .Where(@case => @case.ParentCaseId == id).ToDictionaryAsync(@case => @case.BranchCode!));
+        Assert.Equal((CaseStatus.Completed, "B_END"), (branches["B"].Status, branches["B"].Step));
+        Assert.Equal((CaseStatus.Running, "A_WAIT"), (branches["A"].Status, branches["A"].Step));
+
+        // The message waits for branch A alone, and the incident is on branch A alone.
+        var parked = await In(services => services.GetRequiredService<WorkflowDbContext>().KeptMessages.AsNoTracking().SingleAsync());
+        Assert.Equal((branches["A"].Id, message.MessageId, (DateTime?)null), (parked.ParkedFor, parked.MessageId, parked.ExpiresAt));
+        var incident = Assert.Single(await Incidents(all: true));
+        Assert.Equal(("MoveFailed", branches["A"].Id, "Open"), (incident.Kind, incident.CaseId, incident.Status));
+
+        // The sender delivers it again: it was accepted once, and nothing is applied or kept twice.
+        var again = await In(services => services.GetRequiredService<MessageService>().DeliverAsync(message, default));
+        Assert.Equal(DeliveryDto.Duplicate, again.Value.Outcome);
+        Assert.Equal(1, await In(services => services.GetRequiredService<WorkflowDbContext>().KeptMessages.CountAsync()));
+
+        // "Repaired" while the message still cannot be taken: the incident stays open.
+        var still = await In(services => services.GetRequiredService<OperationsService>().ResolveIncidentAsync(incident.Id, Requester, default));
+        Assert.Equal(WorkflowErrors.Action.DataError.Code, Assert.Single(still.Errors).Code);
+
+        // The operator closes the branch by hand: the tree ends and keeps nothing.
+        var moved = await In(services => services.GetRequiredService<CaseService>().MoveAsync(branches["A"].Id, "A_END", "closed by hand", Requester, null, default));
+        Assert.True(moved.IsSuccess, string.Join("; ", moved.Errors));
+        Assert.Equal(("Completed", "DONE"), ((await Case(id)).Status, (await Case(id)).Step));
+        Assert.Equal(0, await In(services => services.GetRequiredService<WorkflowDbContext>().KeptMessages.CountAsync()));
+        Assert.Empty(await Incidents(all: false));
     }
 
     private WorkerRounds Rounds() => _app.Services.GetRequiredService<WorkerRounds>();

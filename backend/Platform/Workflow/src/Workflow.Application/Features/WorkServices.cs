@@ -4,6 +4,7 @@ using Workflow.Application.Configuration;
 using Workflow.Application.Models;
 using Workflow.Application.Ports;
 using Workflow.Domain;
+using Workflow.Domain.Cases;
 using Workflow.Domain.Data;
 using Workflow.Domain.Definitions;
 using Workflow.Domain.Definitions.Model;
@@ -143,7 +144,12 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
             return Result.Failure(WorkflowErrors.Job.ResultInvalid);
         }
 
-        return await RunAsync(jobId, client, (context, work) => CaseEngine.CompleteJob(context, work, jobId, result, leaseToken), cancellationToken);
+        return await RunAsync(
+            jobId,
+            client,
+            (context, work) => CaseEngine.CompleteJob(context, work, jobId, result, leaseToken),
+            (context, work) => CaseEngine.ParkOutcome(context, work, jobId, WorkJob.ParkedCompleted, result.ToJson(), null, null),
+            cancellationToken);
     }
 
     public Task<Result> FailAsync(Guid jobId, string errorCode, string? message, string? client, CancellationToken cancellationToken) =>
@@ -157,6 +163,8 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
             jobId,
             client,
             (context, work) => CaseEngine.FailJob(context, work, jobId, failure.ErrorCode, failure.Message, failure.Retry, failure.Attempt, failure.LeaseToken),
+            (context, work) => CaseEngine.ParkOutcome(
+                context, work, jobId, failure.Retry ? WorkJob.ParkedFailedRetry : WorkJob.ParkedFailedFinal, null, failure.ErrorCode, failure.Message),
             cancellationToken);
     }
 
@@ -199,9 +207,14 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
         return await store.ExtendJobAsync(jobId, leaseToken, until, cancellationToken) ? Result.Success() : Result.Failure(WorkflowErrors.Job.LeaseLost);
     }
 
-    private async Task<Result> RunAsync(Guid jobId, string? client, Func<EngineContext, CaseWork, Result> command, CancellationToken cancellationToken) =>
+    /// <summary>
+    /// The outcome of a job is a fact: when applying it meets a data error of the case, <paramref name="park"/> keeps
+    /// it on the job beside the incident, and the worker is answered that it was heard.
+    /// </summary>
+    private async Task<Result> RunAsync(
+        Guid jobId, string? client, Func<EngineContext, CaseWork, Result> command, Func<EngineContext, CaseWork, Result>? park, CancellationToken cancellationToken) =>
         await store.CaseIdOfJobAsync(jobId, cancellationToken) is { } caseId
-            ? await runner.RunForJobAsync(caseId, client, command, cancellationToken)
+            ? await runner.RunForJobAsync(caseId, client, command, park, cancellationToken)
             : Result.Failure(WorkflowErrors.Job.NotFound);
 }
 

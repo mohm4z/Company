@@ -8,6 +8,7 @@ using Workflow.Contracts;
 using Workflow.Contracts.Events;
 using Workflow.Domain;
 using Workflow.Domain.Administration;
+using Workflow.Domain.Cases;
 using Workflow.Domain.Data;
 using Workflow.Domain.Definitions;
 using Workflow.Domain.Definitions.Graph;
@@ -250,7 +251,48 @@ public sealed class CaseRunner(
         Actor? actor,
         Func<EngineContext, CaseWork, Result> command,
         CancellationToken cancellationToken) =>
-        RunAsync(caseId, client, actor, command, judgedOnRoot: true, cancellationToken);
+        RunAsync(caseId, client, actor, command, park: null, faultOnReceivers: false, judgedOnRoot: true, cancellationToken);
+
+    /// <summary>
+    /// Runs a fact on a case: something that happened outside and cannot be refused for a data error of the case — a
+    /// message. When the engine meets such an error, <paramref name="park"/> keeps the fact beside the incident and
+    /// the answer is a success: the fact is applied when the incident is resolved (docs/WORKFLOW-PLAN.md §5.2b).
+    /// </summary>
+    public Task<Result<(CaseWork Work, EngineContext Context)>> RunFactAsync(
+        Guid caseId,
+        string? client,
+        Func<EngineContext, CaseWork, Result> command,
+        Func<EngineContext, CaseWork, Result> park,
+        CancellationToken cancellationToken) =>
+        RunAsync(caseId, client, null, command, park, faultOnReceivers: true, judgedOnRoot: true, cancellationToken);
+
+    /// <summary>
+    /// Each case of a saved tree that has a Continue timer goes on now, in a command of its own, the root first. One
+    /// whose waiting work cannot be applied leaves an incident on that case alone; its timer stays for the timer
+    /// round, as does the timer of a case somebody changed at the same moment.
+    /// </summary>
+    public async Task ContinueAsync(CaseWork tree, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        var continues = tree.Root.Tree()
+            .SelectMany(member => member.Timers.Where(timer => timer.Kind == TimerKind.Continue && timer.IsPending))
+            .Select(timer => (timer.CaseId, timer.Id))
+            .ToList();
+        foreach (var (caseId, timerId) in continues)
+        {
+            store.Discard();
+            try
+            {
+                await RunAsync(caseId, null, null, (context, work) => CaseEngine.FireTimer(context, work, timerId), cancellationToken);
+            }
+            catch (Exception exception) when (store.IsConflict(exception))
+            {
+                // The timer round fires it.
+            }
+        }
+
+        store.Discard();
+    }
 
     /// <summary>
     /// Runs the answer to a job. A client system is heard only when it owns the definition of the case the job
@@ -260,14 +302,17 @@ public sealed class CaseRunner(
         Guid caseId,
         string? client,
         Func<EngineContext, CaseWork, Result> command,
+        Func<EngineContext, CaseWork, Result>? park,
         CancellationToken cancellationToken) =>
-        RunAsync(caseId, client, null, command, judgedOnRoot: false, cancellationToken);
+        RunAsync(caseId, client, null, command, park, faultOnReceivers: false, judgedOnRoot: false, cancellationToken);
 
     private async Task<Result<(CaseWork Work, EngineContext Context)>> RunAsync(
         Guid caseId,
         string? client,
         Actor? actor,
         Func<EngineContext, CaseWork, Result> command,
+        Func<EngineContext, CaseWork, Result>? park,
+        bool faultOnReceivers,
         bool judgedOnRoot,
         CancellationToken cancellationToken)
     {
@@ -292,8 +337,9 @@ public sealed class CaseRunner(
         if (result.IsFailure)
         {
             store.Discard();
-            await RecordFaultAsync(caseId, client, result, cancellationToken);
-            return Result.Failure<(CaseWork, EngineContext)>([.. result.Errors]);
+            return await RecordFaultAsync(caseId, client, result, park, faultOnReceivers, cancellationToken) is { } kept
+                ? kept
+                : Result.Failure<(CaseWork, EngineContext)>([.. result.Errors]);
         }
 
         await CommitAsync(found.Work, isNew: false, cancellationToken);
@@ -302,22 +348,31 @@ public sealed class CaseRunner(
 
     /// <summary>
     /// A data error refused the command. Nothing of the command was kept; an incident on the case, as it is read
-    /// again, says what happened, and counts the repeats while it stays open.
+    /// again, says what happened, and counts the repeats while it stays open. A fact is kept beside it by
+    /// <paramref name="park"/>, in the same save: the case as it then stands is answered, and null otherwise.
+    /// With <paramref name="faultOnReceivers"/> a kept fact writes no incident here: each case it was kept for takes
+    /// it in a command of its own, and the one that cannot gets the incident, on itself.
     /// </summary>
-    private async Task RecordFaultAsync(Guid caseId, string? client, Result refused, CancellationToken cancellationToken)
+    private async Task<(CaseWork Work, EngineContext Context)?> RecordFaultAsync(
+        Guid caseId, string? client, Result refused, Func<EngineContext, CaseWork, Result>? park, bool faultOnReceivers, CancellationToken cancellationToken)
     {
         var fault = refused.Errors.FirstOrDefault(error => error.Code == WorkflowErrors.Action.DataError.Code);
         if (fault is null || await LoadAsync(caseId, client, null, cancellationToken) is not { } fresh)
         {
-            return;
+            return null;
         }
 
         var cut = fault.Message.IndexOf(": ", StringComparison.Ordinal);
         var cause = cut > 0 ? fault.Message[..cut] : "ValueInvalid";
-        if (CaseEngine.RecordFault(fresh.Context, fresh.Work, cause, fault.Message).IsSuccess)
+        var parked = park is not null && park(fresh.Context, fresh.Work).IsSuccess;
+        if (!(parked && faultOnReceivers) && CaseEngine.RecordFault(fresh.Context, fresh.Work, cause, fault.Message).IsFailure)
         {
-            await CommitAsync(fresh.Work, isNew: false, cancellationToken);
+            store.Discard();
+            return null;
         }
+
+        await CommitAsync(fresh.Work, isNew: false, cancellationToken);
+        return parked ? fresh : null;
     }
 
     public async Task CommitAsync(CaseWork work, bool isNew, CancellationToken cancellationToken)

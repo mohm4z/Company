@@ -131,6 +131,42 @@ public sealed class SuspendedDeliveryTests
     }
 
     [Fact]
+    public void a_message_that_met_a_data_error_is_parked_for_every_running_case_that_waits_and_each_takes_it_by_itself()
+    {
+        var root = Start();
+        var message = Go();
+
+        Assert.True(CaseEngine.ParkDelivery(At(), root, message).IsSuccess);
+
+        Assert.Empty(root.Messages);
+        Assert.DoesNotContain(root.Timers, timer => timer.Kind == TimerKind.Continue);
+        Assert.All(root.Children, child =>
+        {
+            Assert.Equal((child.Case.Id, message.MessageId), (Assert.Single(child.Messages).ParkedFor, Assert.Single(child.Messages).MessageId));
+            Assert.Single(child.Timers, timer => timer.Kind == TimerKind.Continue && timer.IsPending && timer.DueAt == Now);
+        });
+
+        // Parked twice, it is still one row for each case.
+        Assert.True(CaseEngine.ParkDelivery(At(), root, message).IsSuccess);
+        Assert.All(root.Children, child => Assert.Single(child.Messages));
+
+        Continue(root, TimeSpan.FromMinutes(1));
+        Assert.Equal((CaseStatus.Completed, "DONE"), (root.Case.Status, root.Case.Step));
+    }
+
+    [Fact]
+    public void a_message_no_case_waits_for_cannot_be_parked()
+    {
+        var root = Start();
+        Assert.Equal(DeliveryOutcome.Applied, CaseEngine.Deliver(At(), root, Go()).Value);
+
+        var fresh = Start();
+        var other = new IncomingMessage(Guid.NewGuid(), "stop", new DataMap(OrderedMap<DataValue>.Empty));
+        Assert.Equal(WorkflowErrors.Message.NotAwaited, Assert.Single(CaseEngine.ParkDelivery(At(), fresh, other).Errors));
+        Assert.Empty(fresh.Tree().SelectMany(member => member.Messages));
+    }
+
+    [Fact]
     public void a_parked_message_its_case_no_longer_waits_for_is_kept_for_the_tree_once()
     {
         var root = Start();

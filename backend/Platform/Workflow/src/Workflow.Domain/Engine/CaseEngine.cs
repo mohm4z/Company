@@ -641,6 +641,57 @@ public static class CaseEngine
         });
 
     /// <summary>
+    /// The outcome of a job met a data error while it was applied. It is accepted all the same: it waits on the job,
+    /// beside the incident, and is applied when the incident is resolved (§5.2b). A later answer of the worker
+    /// replaces it.
+    /// </summary>
+    public static Result ParkOutcome(EngineContext context, CaseWork work, Guid jobId, string outcome, string? result, string? errorCode, string? message) =>
+        new Run(context, work, null).Guarded(run =>
+        {
+            if (work.Jobs.FirstOrDefault(candidate => candidate.Id == jobId) is not { IsOpen: true } job)
+            {
+                return WorkflowErrors.Job.StaleAttempt;
+            }
+
+            run.Park(job, outcome, result, errorCode, message);
+            return Result.Success();
+        });
+
+    /// <summary>
+    /// A message met a data error while a case took it. It is accepted all the same: every case that waits for it
+    /// gets its own parked row and its Continue timer, so each takes it in a command of its own. The one that still
+    /// cannot keeps its row; resolving its incident tries again (§5.2b).
+    /// </summary>
+    public static Result ParkDelivery(EngineContext context, CaseWork work, IncomingMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(work);
+        ArgumentNullException.ThrowIfNull(message);
+        var root = work.Root;
+        return new Run(context, root, null).Guarded(run =>
+        {
+            var parked = false;
+            foreach (var member in root.Tree().Where(member => member.Case.IsOpen))
+            {
+                var receiver = run.For(member);
+                if (Problems(context.Of(member.Case).Compiled, message, out var declared).Length > 0 || declared is null || !receiver.Awaits(message.Name))
+                {
+                    continue;
+                }
+
+                receiver.Park(message);
+                parked = true;
+                if (member.Case.Status == CaseStatus.Running)
+                {
+                    receiver.ArmContinue();
+                }
+            }
+
+            return parked ? Result.Success() : WorkflowErrors.Message.NotAwaited;
+        });
+    }
+
+    /// <summary>
     /// The last allowed attempt of a timer failed: the timer is tried no more and an incident says so, both in this
     /// one command, and the case goes on. With a <paramref name="claim"/>, only the worker round that holds the timer
     /// gives it up; a round that lost its claim changes nothing.
@@ -694,17 +745,18 @@ public static class CaseEngine
                 return WorkflowErrors.Job.LeaseLost;
             }
 
-            if (job.Parked == WorkJob.ParkedCompleted)
-            {
-                return Result.Success();
-            }
-
             if (run.Suspended)
             {
-                run.Park(job, WorkJob.ParkedCompleted, result.ToJson(), null, null);
+                // One outcome waits for the resume; a repeat of it changes nothing.
+                if (job.Parked != WorkJob.ParkedCompleted)
+                {
+                    run.Park(job, WorkJob.ParkedCompleted, result.ToJson(), null, null);
+                }
+
                 return Result.Success();
             }
 
+            // An outcome that waits on a running case met a data error before: this answer replaces it and is applied now.
             run.Finish(job, result);
             return Result.Success();
         });
@@ -734,17 +786,24 @@ public static class CaseEngine
                 return WorkflowErrors.Job.LeaseLost;
             }
 
-            // Nothing is being attempted, or an outcome waits already: one more failure changes nothing.
-            if (job.Status is WorkJobStatus.Incident or WorkJobStatus.Waiting || job.Parked is not null)
+            // Nothing is being attempted: one more failure changes nothing.
+            if (job.Status is WorkJobStatus.Incident or WorkJobStatus.Waiting)
             {
                 return Result.Success();
             }
 
             if (run.Suspended)
             {
-                run.Park(job, retry ? WorkJob.ParkedFailedRetry : WorkJob.ParkedFailedFinal, null, errorCode, message);
+                // One outcome waits for the resume; another changes nothing.
+                if (job.Parked is null)
+                {
+                    run.Park(job, retry ? WorkJob.ParkedFailedRetry : WorkJob.ParkedFailedFinal, null, errorCode, message);
+                }
+
                 return Result.Success();
             }
+
+            // An outcome that waits on a running case met a data error before: this answer replaces it and is applied now.
 
             run.Fail(job, errorCode, message, retry);
             return Result.Success();
@@ -2797,6 +2856,14 @@ public static class CaseEngine
             }
 
             Settle(incident, "Resolved");
+            if (incident.Kind == IncidentKind.MoveFailed && Case.Status == CaseStatus.Running)
+            {
+                // What the data error stopped is tried again: the outcome that waits on the job, the messages parked
+                // for the case, then whatever is automatic. A cause that is still there refuses the repair, and the
+                // incident stays open.
+                Continue();
+            }
+
             return Result.Success();
         }
 
