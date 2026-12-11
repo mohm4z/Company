@@ -266,6 +266,12 @@ public enum TimerKind
 
     /// <summary>The wait before the next attempt of a job is over; the reference is the job and the attempt.</summary>
     JobRetry,
+
+    /// <summary>
+    /// The case goes on after its tree was resumed: what waited for it meanwhile is applied, in a command of its own.
+    /// It belongs to the case, not to a visit of a step, and a case has at most one that is pending or held.
+    /// </summary>
+    Continue,
 }
 
 public enum TimerStatus
@@ -391,7 +397,16 @@ public sealed class KeptMessage
 
     public DateTime ReceivedAt { get; internal set; }
 
-    public DateTime ExpiresAt { get; internal set; }
+    /// <summary>When a kept message is dropped. Null for a parked one: it waits for its case as long as it takes.</summary>
+    public DateTime? ExpiresAt { get; internal set; }
+
+    /// <summary>
+    /// The case a parked message waits for: it was accepted while that case was suspended at a step that waits for
+    /// it, and only that case takes it, when it goes on. Null for a kept message, which any case of the tree may take.
+    /// </summary>
+    public Guid? ParkedFor { get; internal set; }
+
+    public bool IsParked => ParkedFor is not null;
 
     /// <summary>A message kept for a business key that has no open case yet.</summary>
     public static KeptMessage ForKey(Guid messageId, string name, string definitionKey, string scope, string businessKey, string payload, DateTime now, TimeSpan keepFor) => new()

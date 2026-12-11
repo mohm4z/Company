@@ -673,7 +673,7 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("NVARCHAR2(200)")
                         .HasColumnName("DEFINITION_KEY");
 
-                    b.Property<DateTime>("ExpiresAt")
+                    b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("EXPIRES_AT");
 
@@ -686,6 +686,10 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("NVARCHAR2(100)")
                         .HasColumnName("NAME");
+
+                    b.Property<Guid?>("ParkedFor")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("PARKED_FOR");
 
                     b.Property<string>("Payload")
                         .IsRequired()

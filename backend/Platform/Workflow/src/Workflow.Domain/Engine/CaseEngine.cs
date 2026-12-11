@@ -479,10 +479,11 @@ public static class CaseEngine
                 run.For(member).Unhold(reason);
             }
 
-            // The root first, then its children in the order they were opened.
+            // Each case goes on in a command of its own (its Continue timer), the root first, then its children in
+            // the order they were opened: what waited for one case cannot undo the resume of the others.
             foreach (var member in members.Where(member => member.Case.Status == CaseStatus.Running))
             {
-                run.For(member).Continue();
+                run.For(member).ArmContinue();
             }
 
             return Result.Success();
@@ -768,6 +769,18 @@ public static class CaseEngine
         return new Run(context, work, null).Guarded(run =>
         {
             timer.Version++;
+            if (timer.Kind == TimerKind.Continue)
+            {
+                // It belongs to the case, whatever step the case stands at now.
+                timer.Status = work.Case.IsOpen ? TimerStatus.Fired : TimerStatus.Cancelled;
+                if (work.Case.IsOpen)
+                {
+                    run.Continue();
+                }
+
+                return Result.Success();
+            }
+
             var task = timer.TaskId is { } taskId ? run.TaskOf(taskId) : null;
             if (!work.Case.IsOpen || timer.StepVisit != work.Case.StepVisit || ((timer.Kind is TimerKind.TaskDue or TimerKind.Escalation) && task is not { IsOpen: true }))
             {
@@ -861,27 +874,44 @@ public static class CaseEngine
         var result = new Run(context, root, null).Guarded(run =>
         {
             var taken = false;
-            foreach (var (member, _) in run.Suspended ? [] : receivers)
+            var parked = false;
+            foreach (var (member, _) in receivers)
             {
                 var receiver = run.For(member);
-                if (member.Case.IsOpen && receiver.Receive(message.Name, message.MessageId, message.Payload, null))
+                if (!member.Case.IsOpen)
+                {
+                    continue;
+                }
+
+                if (member.Case.Status == CaseStatus.Suspended)
+                {
+                    // A suspended case that waits for the message gets its own row, which never expires: every
+                    // receiver takes the message when it goes on, however long the tree stays suspended.
+                    if (receiver.Awaits(message.Name))
+                    {
+                        receiver.Park(message);
+                        parked = true;
+                    }
+                }
+                else if (receiver.Receive(message.Name, message.MessageId, message.Payload, null))
                 {
                     receiver.Advance();
                     taken = true;
                 }
             }
 
-            if (taken)
+            if (taken || parked)
             {
+                outcome = taken ? DeliveryOutcome.Applied : DeliveryOutcome.Kept;
                 return Result.Success();
             }
 
-            if (!run.Suspended && declaration.EffectiveWhenNotAwaited == WhenNotAwaited.Refuse)
+            if (declaration.EffectiveWhenNotAwaited == WhenNotAwaited.Refuse)
             {
                 return WorkflowErrors.Message.NotAwaited;
             }
 
-            run.Keep(message, declaration);
+            run.Keep(message.MessageId, message.Name, message.Payload.ToJson(), declaration);
             outcome = DeliveryOutcome.Kept;
             return Result.Success();
         });
@@ -1549,7 +1579,8 @@ public static class CaseEngine
 
                 if (kept is not null)
                 {
-                    _work.Root.Remove(kept);
+                    // A parked row lies with its own case; a kept one with the root, for the whole tree.
+                    (kept.IsParked ? _work : _work.Root).Remove(kept);
                 }
 
                 Line(HistoryKind.MessageApplied, line =>
@@ -1567,26 +1598,75 @@ public static class CaseEngine
             }
         }
 
-        public void Keep(IncomingMessage message, MessageDeclaration declaration)
+        /// <summary>True when the step the case stands at has a message transition of this name.</summary>
+        public bool Awaits(string name) =>
+            _definition.ExitsOf(Case.Step).Any(exit => exit.Trigger == TransitionTrigger.Message && exit.Message == name);
+
+        /// <summary>Keeps a message for the tree: any of its cases may take it at a step that waits for it, until it expires.</summary>
+        public void Keep(Guid messageId, string name, string payload, MessageDeclaration declaration, DateTime? receivedAt = null) =>
+            Shelve(messageId, name, payload, receivedAt ?? _context.Now, _context.Now + (Period(declaration.KeepFor) ?? _context.KeepMessagesFor), parkedFor: null);
+
+        /// <summary>Parks a message for this case alone: it is taken when the case goes on, and it does not expire.</summary>
+        public void Park(IncomingMessage message)
+        {
+            if (!_work.Messages.Any(row => row.ParkedFor == Case.Id && row.MessageId == message.MessageId))
+            {
+                Shelve(message.MessageId, message.Name, message.Payload.ToJson(), _context.Now, expiresAt: null, parkedFor: Case.Id);
+            }
+        }
+
+        private void Shelve(Guid messageId, string name, string payload, DateTime receivedAt, DateTime? expiresAt, Guid? parkedFor)
         {
             _work.Add(new KeptMessage
             {
                 Id = Guid.NewGuid(),
-                MessageId = message.MessageId,
-                Name = message.Name,
+                MessageId = messageId,
+                Name = name,
                 CaseId = Case.Id,
                 DefinitionKey = Case.DefinitionKey,
                 Scope = Case.Scope,
                 BusinessKey = Case.BusinessKey,
-                Payload = message.Payload.ToJson(),
-                ReceivedAt = _context.Now,
-                ExpiresAt = _context.Now + (Period(declaration.KeepFor) ?? _context.KeepMessagesFor),
+                Payload = payload,
+                ReceivedAt = receivedAt,
+                ExpiresAt = expiresAt,
+                ParkedFor = parkedFor,
             });
             Line(HistoryKind.MessageKept, line =>
             {
-                line.RefId = message.MessageId;
-                line.Details = DataValue.MapOf(("name", message.Name)).ToJson();
+                line.RefId = messageId;
+                line.Details = DataValue.MapOf(("name", name)).ToJson();
             });
+        }
+
+        /// <summary>
+        /// The messages parked for this case, oldest first: the case takes its first eligible transition for each.
+        /// One it no longer waits for follows its declaration: kept for the tree like a message nobody awaited,
+        /// unless the tree keeps that message already, or dropped.
+        /// </summary>
+        public void OfferParked()
+        {
+            foreach (var parked in _work.Messages.Where(row => row.ParkedFor == Case.Id).OrderBy(row => row.ReceivedAt).ToList())
+            {
+                if (!Case.IsOpen)
+                {
+                    return;
+                }
+
+                if (Receive(parked.Name, parked.MessageId, DataValue.Parse(parked.Payload), parked))
+                {
+                    Advance();
+                    continue;
+                }
+
+                _work.Remove(parked);
+                var root = _work.Root;
+                if (_definition.FindMessage(parked.Name) is { } declaration
+                    && declaration.EffectiveWhenNotAwaited != WhenNotAwaited.Refuse
+                    && !root.Messages.Any(row => !row.IsParked && row.MessageId == parked.MessageId))
+                {
+                    For(root).Keep(parked.MessageId, parked.Name, parked.Payload, declaration, parked.ReceivedAt);
+                }
+            }
         }
 
         /// <summary>Offers the kept messages to the current step, oldest first; an expired one is dropped.</summary>
@@ -1599,14 +1679,14 @@ public static class CaseEngine
                 return;
             }
 
-            foreach (var kept in holder.Messages.OrderBy(message => message.ReceivedAt).ToList())
+            foreach (var kept in holder.Messages.Where(message => !message.IsParked).OrderBy(message => message.ReceivedAt).ToList())
             {
                 if (!Case.IsOpen)
                 {
                     return;
                 }
 
-                if (kept.ExpiresAt <= _context.Now)
+                if (kept.ExpiresAt is { } until && until <= _context.Now)
                 {
                     holder.Remove(kept);
                 }
@@ -1636,7 +1716,9 @@ public static class CaseEngine
                 Settle(incident, resolution);
             }
 
-            foreach (var timer in _work.Timers.Where(timer => timer.Status is TimerStatus.Pending or TimerStatus.Held or TimerStatus.Failed))
+            // The Continue timer belongs to the case, not to the step: it stays, and is cancelled when it fires on a closed case.
+            foreach (var timer in _work.Timers.Where(timer => timer.Status is TimerStatus.Pending or TimerStatus.Held or TimerStatus.Failed)
+                .Where(timer => timer.Kind != TimerKind.Continue || !Case.IsOpen))
             {
                 timer.Status = TimerStatus.Cancelled;
                 timer.Version++;
@@ -2475,7 +2557,28 @@ public static class CaseEngine
             Tell(FactKind.CaseResumed, fact => fact);
         }
 
-        /// <summary>After a resume: the outcome that waited on the job, the kept messages the step waits for, then whatever is automatic.</summary>
+        /// <summary>
+        /// Gives the case its Continue timer, due now: the case goes on in a command of its own. A case has at most
+        /// one that is pending or held, so asking twice changes nothing.
+        /// </summary>
+        public void ArmContinue()
+        {
+            if (_work.Timers.FirstOrDefault(timer => timer.Kind == TimerKind.Continue && (timer.IsPending || timer.IsHeld)) is { } armed)
+            {
+                armed.Status = TimerStatus.Pending;
+                armed.DueAt = _context.Now;
+                armed.RemainingSeconds = null;
+                armed.Version++;
+                return;
+            }
+
+            AddTimer(TimerKind.Continue, Guid.NewGuid().ToString("N"), null, _context.Now);
+        }
+
+        /// <summary>
+        /// The case goes on: the outcome that waited on its job, the messages parked for it, the kept messages its
+        /// step waits for, then whatever is automatic.
+        /// </summary>
         public void Continue()
         {
             if (_work.Jobs.FirstOrDefault(candidate => candidate.IsOpen && candidate.Parked is not null) is { } job)
@@ -2488,6 +2591,11 @@ public static class CaseEngine
                 {
                     Fail(job, job.ErrorCode ?? "FAILED", job.LastError, retry: job.Parked == WorkJob.ParkedFailedRetry);
                 }
+            }
+
+            if (Case.Status == CaseStatus.Running)
+            {
+                OfferParked();
             }
 
             if (Case.Status == CaseStatus.Running)

@@ -204,6 +204,12 @@ public sealed class OperationsTests
 
         Assert.True(CaseEngine.Resume(At(settlement, TimeSpan.FromHours(1)), work, null, Operator).IsSuccess);
 
+        // The resume itself moves nothing: the case goes on in a command of its own, its Continue timer.
+        Assert.Equal(("PAY", CaseStatus.Running, WorkJob.ParkedCompleted), (work.Case.Step, work.Case.Status, job.Parked));
+        var go = Assert.Single(work.Timers, timer => timer.Kind == TimerKind.Continue && timer.IsPending);
+        Assert.True(CaseEngine.FireTimer(At(settlement, TimeSpan.FromHours(1)), work, go.Id).IsSuccess);
+
+        Assert.Equal(TimerStatus.Fired, go.Status);
         Assert.Equal(("PAID", CaseStatus.Completed, WorkJobStatus.Completed), (work.Case.Step, work.Case.Status, job.Status));
         Assert.Null(job.Parked);
     }

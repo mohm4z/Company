@@ -189,6 +189,9 @@ public interface IWorkflowStore
 
     Task SaveAsync(CancellationToken cancellationToken);
 
+    /// <summary>True when a save failed because someone else changed the same rows first.</summary>
+    bool IsConflict(Exception exception);
+
     /// <summary>Forgets every unsaved change: a refused command leaves nothing behind.</summary>
     void Discard();
 }

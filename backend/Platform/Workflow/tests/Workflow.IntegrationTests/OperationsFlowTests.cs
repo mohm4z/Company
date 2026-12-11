@@ -11,6 +11,7 @@ using Workflow.Application.Features;
 using Workflow.Application.Models;
 using Workflow.Application.Ports;
 using Workflow.Domain;
+using Workflow.Domain.Cases;
 using Workflow.Domain.Engine;
 using Workflow.Infrastructure.Persistence;
 using Workflow.Infrastructure.Workers;
@@ -25,6 +26,34 @@ namespace Workflow.IntegrationTests;
 public sealed class OperationsFlowTests : IAsyncLifetime
 {
     private const string Receipt = """{"paid":true}""";
+    /// <summary>Two branches wait for the same message; branch A reads a number from it that the message may not hold.</summary>
+    private const string Pair = """
+        {
+          "schemaVersion": 1,
+          "key": "buying.pair",
+          "owner": "buying",
+          "name": { "en": "Pair", "ar": "زوج" },
+          "messages": [ { "name": "go", "payload": { "level": { "type": "string" } }, "whenNotAwaited": "keep", "keepFor": "P1D" } ],
+          "steps": [
+            { "code": "START", "kind": "start", "name": { "en": "Start", "ar": "البداية" } },
+            { "code": "BOTH", "kind": "fork", "name": { "en": "Both", "ar": "كلاهما" },
+              "branches": [ { "code": "A", "start": "A_WAIT" }, { "code": "B", "start": "B_WAIT" } ], "join": "all" },
+            { "code": "A_WAIT", "kind": "wait", "name": { "en": "A waits", "ar": "أ ينتظر" } },
+            { "code": "A_END", "kind": "end", "name": { "en": "A ends", "ar": "نهاية أ" }, "outcome": "DONE" },
+            { "code": "B_WAIT", "kind": "wait", "name": { "en": "B waits", "ar": "ب ينتظر" } },
+            { "code": "B_END", "kind": "end", "name": { "en": "B ends", "ar": "نهاية ب" }, "outcome": "DONE" },
+            { "code": "DONE", "kind": "end", "name": { "en": "Done", "ar": "تم" }, "outcome": "DONE" }
+          ],
+          "transitions": [
+            { "code": "BEGIN", "from": "START", "to": "BOTH", "trigger": "automatic", "order": 1 },
+            { "code": "A_GO", "from": "A_WAIT", "to": "A_END", "trigger": "message", "order": 1, "message": "go",
+              "effects": [ { "do": "setPriority", "value": { "$": "message.level" } } ] },
+            { "code": "B_GO", "from": "B_WAIT", "to": "B_END", "trigger": "message", "order": 1, "message": "go" },
+            { "code": "JOINED", "from": "BOTH", "to": "DONE", "trigger": "joined", "order": 1 }
+          ]
+        }
+        """;
+
     private static readonly Guid Requester = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid Clerk = Guid.Parse("c1111111-1111-1111-1111-111111111111");
 
@@ -54,11 +83,14 @@ public sealed class OperationsFlowTests : IAsyncLifetime
 
         var clerk = new PersonRecord("buying", Clerk, null, [("CLERKS", "*")], []);
         Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(clerk, default))).IsSuccess);
-        var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(SampleDocuments.Settlement, null, Requester, default));
-        Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
-        Assert.DoesNotContain(imported.Value.Findings, finding => finding.Severity == "Error");
-        var published = await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default));
-        Assert.True(published.IsSuccess, string.Join("; ", published.Errors));
+        foreach (var document in new[] { SampleDocuments.Settlement, Pair })
+        {
+            var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
+            Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
+            Assert.DoesNotContain(imported.Value.Findings, finding => finding.Severity == "Error");
+            var published = await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default));
+            Assert.True(published.IsSuccess, string.Join("; ", published.Errors));
+        }
     }
 
     public async Task DisposeAsync()
@@ -226,6 +258,47 @@ public sealed class OperationsFlowTests : IAsyncLifetime
             "/v1/incidents", "/v1/incidents/{id:guid}/resolve", "/v1/jobs/activate", "/v1/jobs/{id:guid}/extend",
         ];
         Assert.All(expected, route => Assert.Contains(route, routes));
+    }
+
+    [Fact]
+    public async Task What_waited_for_one_case_cannot_undo_the_resume_of_the_others()
+    {
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.pair", "PR-1", null, null, null, Requester, null), default));
+        Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+        var id = started.Value.Case.Id;
+        Assert.True((await In(services => services.GetRequiredService<CaseService>().SuspendAsync(id, "audit", Requester, null, default))).IsSuccess);
+
+        // The message is accepted for both branches. Branch A will not be able to take it: its level is no number.
+        var delivered = await In(services => services.GetRequiredService<MessageService>().DeliverAsync(
+            new MessageInput(Guid.NewGuid(), "go", null, "buying.pair", "PR-1", null, "{\"level\":\"high\"}", null, null), default));
+        Assert.True(delivered.IsSuccess, string.Join("; ", delivered.Errors));
+        Assert.Equal("Kept", delivered.Value.Outcome);
+
+        // A month passes, far beyond the day the definition keeps a message nobody awaited: the parked rows stay.
+        _clock.Advance(TimeSpan.FromDays(30));
+        await Rounds().OfferKeptMessagesAsync(default);
+        var parked = await In(services => services.GetRequiredService<WorkflowDbContext>().KeptMessages.AsNoTracking().ToListAsync());
+        Assert.Equal(2, parked.Count);
+        Assert.All(parked, row => Assert.True(row.IsParked && row.ExpiresAt is null));
+
+        // The resume is saved, and each case goes on by itself.
+        var resumed = await In(services => services.GetRequiredService<CaseService>().ResumeAsync(id, "audit over", Requester, null, default));
+        Assert.True(resumed.IsSuccess, string.Join("; ", resumed.Errors));
+        Assert.Equal(("Running", "BOTH"), (resumed.Value.Status, resumed.Value.Step));
+
+        var branches = await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.AsNoTracking()
+            .Where(@case => @case.ParentCaseId == id).ToDictionaryAsync(@case => @case.BranchCode!));
+        Assert.Equal((CaseStatus.Completed, "B_END"), (branches["B"].Status, branches["B"].Step));
+        Assert.Equal((CaseStatus.Running, "A_WAIT"), (branches["A"].Status, branches["A"].Step));
+
+        // Branch A keeps its message, the timer that will try again, and an incident that says why it stands.
+        var left = await In(services => services.GetRequiredService<WorkflowDbContext>().KeptMessages.AsNoTracking().SingleAsync());
+        Assert.Equal(branches["A"].Id, left.ParkedFor);
+        Assert.True(await In(services => services.GetRequiredService<WorkflowDbContext>().Timers.AsNoTracking()
+            .AnyAsync(timer => timer.CaseId == left.ParkedFor && timer.Kind == TimerKind.Continue && timer.Status == TimerStatus.Pending)));
+        var incident = await In(services => services.GetRequiredService<WorkflowDbContext>().Incidents.AsNoTracking().SingleAsync());
+        Assert.Equal((IncidentKind.MoveFailed, branches["A"].Id, IncidentStatus.Open), (incident.Kind, incident.CaseId, incident.Status));
     }
 
     private WorkerRounds Rounds() => _app.Services.GetRequiredService<WorkerRounds>();

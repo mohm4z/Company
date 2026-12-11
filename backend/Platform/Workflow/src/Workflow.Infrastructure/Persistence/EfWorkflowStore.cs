@@ -539,5 +539,7 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
 
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
+    public bool IsConflict(Exception exception) => exception is DbUpdateConcurrencyException;
+
     public void Discard() => db.ChangeTracker.Clear();
 }

@@ -196,7 +196,35 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
     public async Task<Result<CaseDto>> ResumeAsync(Guid id, string? reason, Guid? by, string? client, CancellationToken cancellationToken)
     {
         var actor = by is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
-        return Answer(await runner.RunAsync(id, client, actor, (context, work) => CaseEngine.Resume(context, work, reason, actor), cancellationToken), actor);
+        var resumed = await runner.RunAsync(id, client, actor, (context, work) => CaseEngine.Resume(context, work, reason, actor), cancellationToken);
+        if (resumed.IsFailure || runner.DeferSave)
+        {
+            return Answer(resumed, actor);
+        }
+
+        // The resume is saved. Each case now goes on in a command of its own, the root first: one whose waiting work
+        // cannot be applied leaves an incident on that case alone, and the timer round tries its Continue again.
+        var continues = resumed.Value.Work.Root.Tree()
+            .SelectMany(member => member.Timers.Where(timer => timer.Kind == TimerKind.Continue && timer.IsPending))
+            .Select(timer => (timer.CaseId, timer.Id))
+            .ToList();
+        foreach (var (caseId, timerId) in continues)
+        {
+            store.Discard();
+            try
+            {
+                await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.FireTimer(context, work, timerId), cancellationToken);
+            }
+            catch (Exception exception) when (store.IsConflict(exception))
+            {
+                // Someone changed the case at the same moment: its Continue timer is still there for the timer round.
+            }
+        }
+
+        store.Discard();
+        return await runner.LoadAsync(id, client, actor, cancellationToken) is { } now
+            ? Describe(now.Context, now.Work, actor)
+            : Answer(resumed, actor);
     }
 
     /// <summary>An operator's repair: the case is put at another step of its own flow.</summary>
