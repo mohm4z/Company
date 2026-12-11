@@ -79,6 +79,7 @@ public static class WorkflowErrors
         public static readonly Error ClaimedByOther = Error.Conflict("Workflow.Task.ClaimedByOther", "Another person holds the task.");
         public static readonly Error CapacityReached = Error.Conflict("Workflow.Task.CapacityReached", "The person holds as many tasks of the queue as its capacity allows.");
         public static readonly Error Closed = Error.Conflict("Workflow.Task.Closed", "The task is closed.");
+        public static readonly Error OneVoteEach = Error.Conflict("Workflow.Task.OneVoteEach", "The person has a vote of their own at this step: one vote each.");
     }
 
     /// <summary>A definition and its versions.</summary>

@@ -132,6 +132,11 @@ public static class CaseEngine
                 return WorkflowErrors.Task.NotCandidate;
             }
 
+            if (run.Voting() is not null && run.HasOtherBallot(actor.Id, task))
+            {
+                return WorkflowErrors.Task.OneVoteEach;
+            }
+
             if (!run.Admits(task, actor.Id))
             {
                 return WorkflowErrors.Task.CapacityReached;
@@ -332,6 +337,12 @@ public static class CaseEngine
 
             if (run.Voting() is { } multi)
             {
+                // One vote each: a person who took the ballot of another has no second vote.
+                if (run.HasOtherBallot(actor.Id, task))
+                {
+                    return WorkflowErrors.Task.OneVoteEach;
+                }
+
                 return run.Vote(task, transition, multi, actor, action);
             }
 
@@ -1836,20 +1847,23 @@ public static class CaseEngine
 
         private void CreateTask(Step step, TaskBlock block)
         {
-            if (block.Multi is { } multi && block.Actors is { } voters && People(voters) is { Count: > 0 } people)
+            if (block.Multi is { } multi)
             {
-                // One task per voter, held by that person. A sequential step gives out one task at a time.
-                var issued = multi.Mode == MultiMode.Sequential ? 1 : people.Count;
-                SaveBallot(people, issued, OrderedMap<DataValue>.Empty);
-                foreach (var person in people.Take(issued))
+                // The voters are fixed when the step is entered. With nobody to vote the step waits for a repair:
+                // no single person decides in place of the people the step asks for.
+                if (Electorate(block) is { Count: > 0 } people)
                 {
-                    Assign(AddTask(step, block, [(CandidateKind.User, person.ToString("D"))]), person, HistoryKind.TaskAllocated, "Allocated");
+                    IssueBallots(step, block, multi, people);
+                }
+                else
+                {
+                    Raise(IncidentKind.NobodyResolved, null, null, null);
                 }
 
                 return;
             }
 
-            // One task. A multi-person step whose rule names nobody falls back to it too: completing it is no vote.
+            // One task.
             var queue = _definition.FindQueue(block.Queue);
             var candidates = Candidates(block.Actors ?? queue?.Audience);
             if (candidates.Count == 0)
@@ -1882,6 +1896,41 @@ public static class CaseEngine
                 Raise(IncidentKind.NobodyResolved, null, task.Id, null);
             }
         }
+
+        /// <summary>
+        /// The people who vote at a multi-person step, in order: everyone its rule names and the members of its groups,
+        /// one by one; the people of its fallback when the rule names nobody.
+        /// </summary>
+        private List<Guid> Electorate(TaskBlock block)
+        {
+            var people = block.Actors is { } voters ? People(voters, members: true) : [];
+            return people.Count == 0 && block.Fallback is { } fallback ? People(fallback, members: true) : people;
+        }
+
+        /// <summary>One task per voter, held by that person. A sequential step gives out one task at a time.</summary>
+        private void IssueBallots(Step step, TaskBlock block, MultiBlock multi, List<Guid> people)
+        {
+            var issued = multi.Mode == MultiMode.Sequential ? 1 : people.Count;
+            SaveBallot(people, issued, OrderedMap<DataValue>.Empty);
+            foreach (var person in people.Take(issued))
+            {
+                Assign(AddTask(step, block, [(CandidateKind.User, person.ToString("D"))]), person, HistoryKind.TaskAllocated, "Allocated");
+            }
+        }
+
+        /// <summary>True when the person voted in this visit of the step, or holds an open ballot of it other than <paramref name="except"/>.</summary>
+        private bool VotesElsewhere(Guid person, WorkTask? except) =>
+            _work.Tasks.Any(other => other.Id != except?.Id && other.Step == Case.Step && other.StepVisit == Case.StepVisit
+                && (other.Status == WorkTaskStatus.Completed ? other.CompletedBy == person : other.IsOpen && other.Assignee == person));
+
+        /// <summary>
+        /// One vote each. True when this ballot is not for the person: they voted in this visit already, they hold
+        /// another ballot of it, or they are one of its voters and this ballot was issued to somebody else.
+        /// </summary>
+        public bool HasOtherBallot(Guid person, WorkTask ballot) =>
+            VotesElsewhere(person, ballot)
+            || (Ballot().People.Contains(person)
+                && !ballot.Candidates.Any(candidate => candidate.Kind == CandidateKind.User && candidate.Value == person.ToString("D")));
 
         /// <summary>Gives a waiting task to the person its queue's strategy picks; false when nobody is free.</summary>
         public bool Distribute(WorkTask task)
@@ -2347,6 +2396,14 @@ public static class CaseEngine
                     // The voters of the visit keep their own votes: none of them takes the task of another.
                     var voters = Ballot().People;
                     var candidates = Candidates(entry.To, task);
+                    if (Voting() is not null)
+                    {
+                        // A ballot goes to people, never to a group: everyone who may take it is named, and none of them votes twice.
+                        candidates = [.. (entry.To is { } others ? People(others, task, members: true) : [])
+                            .Where(person => !HasOtherBallot(person, task))
+                            .Select(person => (CandidateKind.User, person.ToString("D")))];
+                    }
+
                     candidates.RemoveAll(candidate => candidate.Kind == CandidateKind.User && voters.Contains(Guid.Parse(candidate.Value)));
                     if (candidates.Count == 0)
                     {
@@ -2411,6 +2468,12 @@ public static class CaseEngine
         public bool Barred(Guid person)
         {
             if (Ballot().People.Contains(person))
+            {
+                return true;
+            }
+
+            // One vote each: a person who voted in this visit, or holds a ballot of it, takes no other.
+            if (Voting() is not null && VotesElsewhere(person, null))
             {
                 return true;
             }
@@ -2853,6 +2916,18 @@ public static class CaseEngine
         {
             switch (incident.Kind)
             {
+                case IncidentKind.NobodyResolved
+                    when incident.RefId is null && Case.IsOpen && _definition.StepOf(Case.Step) is { Task: { Multi: { } voting } ballots } stood && Ballot().People.Count == 0:
+                    // The step had nobody to vote when it was entered: its voters are looked for again.
+                    if (Electorate(ballots) is not { Count: > 0 } electorate)
+                    {
+                        return Result.Failure(WorkflowErrors.Incident.StillFailing);
+                    }
+
+                    IssueBallots(stood, ballots, voting, electorate);
+                    Settle(incident, "Repaired");
+                    return Result.Success();
+
                 case IncidentKind.NobodyResolved
                     when incident.RefId is { } taskId && TaskOf(taskId) is { IsOpen: true } task && _definition.StepOf(task.Step).Task is { } block:
                     var candidates = Candidates(block.Actors ?? _definition.FindQueue(block.Queue)?.Audience);

@@ -66,7 +66,7 @@ public sealed class CompiledDefinition
 
     /// <summary>
     /// The groups (`source:CODE`) whose people the engine has to know one by one: the recipients of a notify effect
-    /// or an escalation entry, and the people a push queue distributes its tasks among.
+    /// or an escalation entry, the voters of a multi-person step, and the people a push queue distributes its tasks among.
     /// </summary>
     public IReadOnlyList<string> RecipientGroups { get; }
 
@@ -83,6 +83,20 @@ public sealed class CompiledDefinition
             foreach (var notify in step.OnEnter.OrEmpty().Concat(step.OnExit.OrEmpty()).OfType<NotifyEffect>())
             {
                 yield return notify.To;
+            }
+
+            // The voters of a multi-person step are fixed one by one when the step is entered.
+            if (step.Task is { Multi: not null } ballots)
+            {
+                if (ballots.Actors is { } voters)
+                {
+                    yield return voters;
+                }
+
+                if (ballots.Fallback is { } fallback)
+                {
+                    yield return fallback;
+                }
             }
 
             foreach (var entry in (step.Task?.Escalation).OrEmpty())
