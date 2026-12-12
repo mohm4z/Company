@@ -8,7 +8,7 @@ namespace Identity.Infrastructure.Clients;
 
 /// <summary>
 /// Hashes and checks a client's <b>second</b> secret, so a machine client can rotate its secret without downtime
-/// (docs/INTEGRATION-PLAN.md §5.1): the new secret is added next to the old one, every caller moves to the new one,
+/// (docs/plans/INTEGRATION-PLAN.md §5.1): the new secret is added next to the old one, every caller moves to the new one,
 /// then the old one is removed.
 /// </summary>
 public interface ISecondaryClientSecrets

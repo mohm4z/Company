@@ -32,7 +32,7 @@ public enum JobSubmissionState
 }
 
 /// <summary>
-/// One operator action of the management API (JOB_SUBMISSIONS, docs/BACKGROUND-JOBS-PLAN.md §8, §11), written and
+/// One operator action of the management API (JOB_SUBMISSIONS, docs/plans/BACKGROUND-JOBS-PLAN.md §8, §11), written and
 /// committed before anything is handed to Hangfire. It is both
 /// <list type="bullet">
 /// <item>the durable idempotency record of the action: one row per caller, action and <c>Idempotency-Key</c>, with the

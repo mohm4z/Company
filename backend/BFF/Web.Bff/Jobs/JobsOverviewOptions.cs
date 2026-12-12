@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Web.Bff.Jobs;
 
 /// <summary>
-/// The <c>Jobs</c> configuration section (docs/BACKGROUND-JOBS-PLAN.md §9): the job workers behind the gateway, for
+/// The <c>Jobs</c> configuration section (docs/plans/BACKGROUND-JOBS-PLAN.md §9): the job workers behind the gateway, for
 /// <c>GET /api/jobs/overview</c>. Each worker is also reachable through its own YARP routes
 /// (<c>/api/jobs/&lt;service&gt;/...</c>); the overview calls the same cluster.
 /// </summary>

@@ -5,7 +5,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 namespace Identity.Api.OpenIdConnect;
 
 /// <summary>
-/// The OpenID Connect server (OpenIddict) with the settings proven by the phase 0 spike (docs/AUTH-PLAN.md §13), and
+/// The OpenID Connect server (OpenIddict) with the settings proven by the phase 0 spike (docs/plans/AUTH-PLAN.md §13), and
 /// token validation for Identity's own admin API.
 /// </summary>
 public static class OpenIdConnectServerExtensions
@@ -34,7 +34,7 @@ public static class OpenIdConnectServerExtensions
                 server.AllowAuthorizationCodeFlow().RequireProofKeyForCodeExchange();
                 server.Configure(o => o.CodeChallengeMethods.Remove(CodeChallengeMethods.Plain)); // S256 only
                 server.AllowRefreshTokenFlow();
-                // Service tokens for machine clients (docs/INTEGRATION-PLAN.md §5.1, D10).
+                // Service tokens for machine clients (docs/plans/INTEGRATION-PLAN.md §5.1, D10).
                 server.AllowClientCredentialsFlow();
 
                 server.SetAccessTokenLifetime(options.Tokens.AccessTokenLifetime);
@@ -80,7 +80,7 @@ public static class OpenIdConnectServerExtensions
         return services;
     }
 
-    /// <summary>Stops the start when the machine clients or service scopes are inconsistent (docs/INTEGRATION-PLAN.md §5.1).</summary>
+    /// <summary>Stops the start when the machine clients or service scopes are inconsistent (docs/plans/INTEGRATION-PLAN.md §5.1).</summary>
     internal static void ValidateMachineClients(IdentityServerOptions options)
     {
         foreach (var (scope, audience) in options.ServiceScopes)

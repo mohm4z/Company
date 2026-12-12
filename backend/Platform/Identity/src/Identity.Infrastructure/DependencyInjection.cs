@@ -50,7 +50,7 @@ public static class DependencyInjection
             .AddCore(options =>
             {
                 options.UseEntityFrameworkCore().UseDbContext<IdentityDbContext>();
-                // A machine client may hold two secrets at once, for rotation (docs/INTEGRATION-PLAN.md §5.1).
+                // A machine client may hold two secrets at once, for rotation (docs/plans/INTEGRATION-PLAN.md §5.1).
                 options.ReplaceApplicationManager(typeof(RotatingSecretApplicationManager<>));
             });
 
@@ -66,7 +66,7 @@ public static class DependencyInjection
         services.AddKafkaMessaging(configuration);
         services.AddKafkaOutbox<IdentityDbContext>();
 
-        // Changes of users (profile, status, external logins) → audit.entries.v1, through the outbox (docs/AUDIT-PLAN.md §5).
+        // Changes of users (profile, status, external logins) → audit.entries.v1, through the outbox (docs/plans/AUDIT-PLAN.md §5).
         services.AddPlatformAudit(configuration, serviceName: "Identity");
         return services;
     }

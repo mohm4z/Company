@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Integration.IntegrationTests.Live;
 
 /// <summary>
-/// Phase I9 (docs/INTEGRATION-PLAN.md §10 "Retention"): the purge use cases of Integration.Worker's jobs against the real
+/// Phase I9 (docs/plans/INTEGRATION-PLAN.md §10 "Retention"): the purge use cases of Integration.Worker's jobs against the real
 /// INTEGRATION schema (EfIntegrationRetention). Rows are stamped 400 days back and the purge asks for 365, so nothing of
 /// other tests or of the development data is ever in reach; young rows (300 days) and unfinished ones stay.
 /// </summary>

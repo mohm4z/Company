@@ -5,7 +5,7 @@
 namespace Audit.Infrastructure.Persistence.Migrations
 {
     /// <summary>
-    /// Phase D volume check (docs/AUDIT-PLAN.md): the filter indexes end with SEQ, the last key of the paging order, so a
+    /// Phase D volume check (docs/plans/AUDIT-PLAN.md): the filter indexes end with SEQ, the last key of the paging order, so a
     /// page is read in order from the index instead of sorting every matching record.
     /// </summary>
     public partial class AuditIndexesEndWithSeq : Migration

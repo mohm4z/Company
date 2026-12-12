@@ -7,7 +7,7 @@ using Platform.Audit.Client.Configuration;
 
 namespace Integration.Infrastructure.Persistence.Configurations;
 
-/// <summary>INT_CONNECTIONS and INT_CONNECTION_POLICIES (docs/INTEGRATION-PLAN.md §10). Audited, with the policies as children.</summary>
+/// <summary>INT_CONNECTIONS and INT_CONNECTION_POLICIES (docs/plans/INTEGRATION-PLAN.md §10). Audited, with the policies as children.</summary>
 internal sealed class ConnectionConfiguration : IEntityTypeConfiguration<Connection>
 {
     public void Configure(EntityTypeBuilder<Connection> builder)

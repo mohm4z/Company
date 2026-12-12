@@ -5,7 +5,7 @@ import { browserNavigation } from './browserNavigation';
 
 /**
  * Calls to the Web.Bff auth endpoints and to Identity's sign-in form endpoints (both through the gateway, same origin).
- * Flow: docs/AUTH-PLAN.md §6.1.
+ * Flow: docs/plans/AUTH-PLAN.md §6.1.
  *
  *   GET  {auth}/login?returnUrl=&state=   browser redirect: Web.Bff starts code + PKCE, Identity shows /login when needed,
  *                                         and the browser comes back to /auth/callback?code=&state=&iss=

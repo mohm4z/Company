@@ -13,7 +13,7 @@ using Inventory.Worker.Jobs;
 namespace Inventory.Worker.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md §6, §7, D12, D13: what Inventory.Worker runs and what it must not. The container is the
+/// docs/plans/BACKGROUND-JOBS-PLAN.md §6, §7, D12, D13: what Inventory.Worker runs and what it must not. The container is the
 /// real one (<see cref="InventoryWorkerHost.AddInventoryWorker"/>), validated on build.
 /// </summary>
 public sealed class JobWiringTests

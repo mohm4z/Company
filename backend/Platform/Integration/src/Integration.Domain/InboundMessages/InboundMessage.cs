@@ -4,7 +4,7 @@ using Integration.Domain.InboundMessages.Enums;
 namespace Integration.Domain.InboundMessages;
 
 /// <summary>
-/// A partner webhook as received by the Gateway (docs/INTEGRATION-PLAN.md D14, §9 <c>INT_INBOUND_MESSAGES</c>): stored
+/// A partner webhook as received by the Gateway (docs/plans/INTEGRATION-PLAN.md D14, §9 <c>INT_INBOUND_MESSAGES</c>): stored
 /// before it is processed, the partner's event id unique per partner. Phase I2 creates the table; I5 fills it.
 /// </summary>
 public sealed class InboundMessage
@@ -72,7 +72,7 @@ public sealed class InboundMessage
         UpdatedAtUtc = nowUtc;
     }
 
-    /// <summary>Mapping failed: <c>Failed</c> until an operator replays it (docs/INTEGRATION-PLAN.md §9 step 5).</summary>
+    /// <summary>Mapping failed: <c>Failed</c> until an operator replays it (docs/plans/INTEGRATION-PLAN.md §9 step 5).</summary>
     public void Fail(string errorId, string? detail, DateTime nowUtc)
     {
         Attempts++;

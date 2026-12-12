@@ -21,7 +21,7 @@ using Platform.Authorization.Client.Enforcement;
 const string ApiTitle = "Authorization";
 
 var builder = WebApplication.CreateBuilder(args);
-// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/LOGGING-PLAN.md.
+// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/plans/LOGGING-PLAN.md.
 builder.AddPlatformObservability("authorization");
 
 // Strict numbers: the OpenAPI document then types ints as `integer` (not `integer | string`) for the generated TS client.

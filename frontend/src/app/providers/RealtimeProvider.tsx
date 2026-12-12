@@ -10,7 +10,7 @@ function logSubscribeResult(topic: string, status: TopicStatus) {
 }
 
 /**
- * The realtime connection to the Notification hub (docs/CACHING-REALTIME-PLAN.md §7). Inside the auth and query
+ * The realtime connection to the Notification hub (docs/plans/CACHING-REALTIME-PLAN.md §7). Inside the auth and query
  * providers: connected only while a user is signed in, closed on sign-out; after a reconnect or a `resync` every
  * active query refetches (changes sent meanwhile were lost). Screens use `useRealtimeTopic`.
  */

@@ -151,7 +151,7 @@ jobs:
           name: backend-oracle-test-results
           path: backend/TestResults/oracle
 
-  # docs/INTEGRATION-PLAN.md §5.4: the internal gRPC contracts (.proto) follow the lint rules, and a pull request may not
+  # docs/plans/INTEGRATION-PLAN.md §5.4: the internal gRPC contracts (.proto) follow the lint rules, and a pull request may not
   # break them against main (renumbered or removed fields, changed types, removed methods: a new package version instead).
   protos:
     runs-on: ubuntu-latest
@@ -178,7 +178,7 @@ jobs:
             echo "main has no backend/buf.yaml yet: breaking check skipped"
           fi
 
-  # Round-3 A-08: the Prometheus alert rules parse and fire as their unit tests expect (docs/METRICS.md).
+  # Round-3 A-08: the Prometheus alert rules parse and fire as their unit tests expect (docs/reference/METRICS.md).
   alert-rules:
     runs-on: ubuntu-latest
     steps:

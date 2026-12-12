@@ -3,7 +3,7 @@ using Google.Protobuf;
 namespace Integration.Application.Features.Invoke;
 
 /// <summary>
-/// The shared invoke pipeline behind every capability gRPC service (docs/INTEGRATION-PLAN.md §7 "Inside Integration"):
+/// The shared invoke pipeline behind every capability gRPC service (docs/plans/INTEGRATION-PLAN.md §7 "Inside Integration"):
 /// caller allowed for the capability → binding and connection from the config cache → request validation → deadline
 /// budget → the connector's sync handler inside the connection's sync resilience (timeout, circuit breaker, one retry
 /// for idempotent operations, concurrency and rate limits) → idempotency of writes → calls-log row, metrics, one log line.

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Jobs.Execution;
 
 /// <summary>
-/// The single method Hangfire stores for every job (D7, docs/BACKGROUND-JOBS-PLAN.md §3 "Flow of one run"). For one
+/// The single method Hangfire stores for every job (D7, docs/plans/BACKGROUND-JOBS-PLAN.md §3 "Flow of one run"). For one
 /// attempt it:
 /// <list type="number">
 /// <item>starts a <see cref="BackgroundRun"/> (own trace, <c>labels.job</c> = definition id, <c>labels.job_run_id</c>);</item>

@@ -1,7 +1,7 @@
 namespace BB.Application.Realtime;
 
 /// <summary>
-/// Tells connected clients that something changed, so they refetch it through the API (docs/CACHING-REALTIME-PLAN.md
+/// Tells connected clients that something changed, so they refetch it through the API (docs/plans/CACHING-REALTIME-PLAN.md
 /// §6, decisions D5 and D6). The message is thin: a topic, the entity and the kind of change, never business fields.
 /// <para>
 /// Call it in a command handler (or a projection handler) <b>before</b> the unit of work saves: the message is written to

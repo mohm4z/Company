@@ -1,6 +1,6 @@
 import type { JobDefinitionDto, JobRunDetailsDto, JobRunDto } from '@shared/api/generated/jobs/model';
 
-/** Jobs API objects for tests (docs/BACKGROUND-JOBS-PLAN.md §14, J5 DTOs). Override what a test needs. */
+/** Jobs API objects for tests (docs/plans/BACKGROUND-JOBS-PLAN.md §14, J5 DTOs). Override what a test needs. */
 
 export const purgeDefinition = (overrides: Partial<JobDefinitionDto> = {}): JobDefinitionDto => ({
   id: 'sales.messaging.purge',

@@ -8,7 +8,7 @@ namespace Integration.Application.Features.Secrets.Commands.ReEncryptSecrets;
 public sealed record ReEncryptSecretsResult(string ActiveKeyId, int SecretsReEncrypted, int PartnerKeysReEncrypted, int AlreadyCurrent);
 
 /// <summary>
-/// Key rotation (docs/INTEGRATION-PLAN.md D16, §10): after a new active key is added to <c>Integration:Secrets:Keys</c>,
+/// Key rotation (docs/plans/INTEGRATION-PLAN.md D16, §10): after a new active key is added to <c>Integration:Secrets:Keys</c>,
 /// re-encrypts every connection secret and partner key that still uses an older key, in one transaction. Values do not
 /// change, so no cache needs dropping. The old key can be removed from the configuration once this reports zero left.
 /// </summary>

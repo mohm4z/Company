@@ -10,7 +10,7 @@ using Sales.Application.Permissions;
 namespace Sales.Worker.Tests;
 
 /// <summary>
-/// The job management API as Sales.Worker serves it (docs/BACKGROUND-JOBS-PLAN.md §8): its routes and permissions, the
+/// The job management API as Sales.Worker serves it (docs/plans/BACKGROUND-JOBS-PLAN.md §8): its routes and permissions, the
 /// OpenAPI document the frontend generates its client from, and 401 without a token through the real JWT setup. The
 /// API's behaviour (Oracle, Hangfire) is tested in BB.Jobs.Tests.
 /// </summary>

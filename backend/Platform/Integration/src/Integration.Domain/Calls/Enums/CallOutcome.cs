@@ -1,6 +1,6 @@
 namespace Integration.Domain.Calls.Enums;
 
-/// <summary>The outcome of a call as Integration decided it (docs/INTEGRATION-PLAN.md D7, §7).</summary>
+/// <summary>The outcome of a call as Integration decided it (docs/plans/INTEGRATION-PLAN.md D7, §7).</summary>
 public enum CallOutcome
 {
     Success = 1,

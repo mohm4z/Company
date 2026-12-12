@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1832" viewBox="0 0 1700 1832" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1852" viewBox="0 0 1700 1852" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
   <title id="title">Company: full platform architecture</title>
-  <desc id="desc">Browser and operator tools on top; the edge (ingress and the Web.Bff gateway) below them; the business services (Sales, Inventory, each with a background-jobs worker) and platform services (Identity, Authorization, Audit, Notification) in the middle; Kafka with every topic, its producers and consumers below the services; the Integration service (Api, Worker, Gateway, connectors to third parties) below Kafka; Oracle, Redis (Valkey) and Elasticsearch with Kibana at the bottom; Prometheus and Grafana scraping every service's /metrics below them.</desc>
+  <desc id="desc">Browser and operator tools on top; the edge (ingress and the Web.Bff gateway) below them; the business services (Sales, Inventory, each with a background-jobs worker) and platform services (Identity, Authorization, Audit, Notification) in the middle; Kafka with every topic, its producers and consumers below the services; the Integration service (Api, Worker, Gateway, connectors to third parties) below Kafka; Oracle, Redis (Valkey) and Elasticsearch with Kibana at the bottom; Prometheus and Grafana scraping every service's /metrics below them. Workflow has no box of its own: it appears as the /api/workflow gateway route, the WORKFLOW schema and a producer of the audit and notification topics.</desc>
   <defs>
     <marker id="a-http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
@@ -12,7 +12,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/>
     </marker>
   </defs>
-  <rect x="0.5" y="0.5" width="1699" height="1831" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="1699" height="1851" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
   <text x="40" y="46" font-size="22" font-weight="700" fill="#0f172a">Company · full platform architecture</text>
   <text x="40" y="70" font-size="13" fill="#475569">Synchronous HTTP through one gateway · asynchronous integration through Kafka · shared state in Redis · logs in Elasticsearch · metrics in Prometheus · one Oracle schema per service</text>
   <line x1="40" y1="102" x2="76" y2="102" stroke="#475569" stroke-width="2" marker-end="url(#a-http)"/>
@@ -72,7 +72,7 @@
   <text x="418" y="442" font-size="11.5" fill="#5b21b6">• Routes /api/&lt;service&gt;/* (prefix stripped)</text>
   <text x="418" y="461" font-size="11.5" fill="#5b21b6">• Checks the access token on every /api/*</text>
   <text x="418" y="480" font-size="11.5" fill="#5b21b6">• Sign-in endpoints /bff/auth/* (login, token, refresh, me)</text>
-  <text x="790" y="442" font-size="11.5" fill="#5b21b6">• Per-IP sign-in rate limits, shared across pods</text>
+  <text x="790" y="442" font-size="11.5" fill="#5b21b6">• Sign-in limits per account / sign-in / session</text>
   <text x="790" y="461" font-size="11.5" fill="#5b21b6">• Refresh single-flight across pods</text>
   <text x="790" y="480" font-size="11.5" fill="#5b21b6">• /bff/client-errors → browser errors in ES</text>
   <rect x="418" y="492" width="126" height="20" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
@@ -98,7 +98,7 @@
   <line x1="713.5" y1="590" x2="713.5" y2="624" stroke="#475569" stroke-width="2" marker-end="url(#a-http)"/>
   <line x1="986.5" y1="590" x2="986.5" y2="624" stroke="#475569" stroke-width="2" marker-end="url(#a-http)"/>
   <line x1="1259.5" y1="590" x2="1259.5" y2="624" stroke="#475569" stroke-width="2" marker-end="url(#a-http)"/>
-  <text x="179.5" y="564" font-size="11.5" font-weight="600" fill="#334155">HTTP · YARP routes /api/sales  /api/inventory  /api/identity  /api/authz  /api/audit  /api/integration  /api/jobs/{service}</text>
+  <text x="179.5" y="564" font-size="11.5" font-weight="600" fill="#334155">HTTP · YARP routes /api/{sales, inventory, identity, authz, audit, workflow, integration}  /api/jobs/{service}</text>
   <text x="179.5" y="581" font-size="11" font-style="italic" fill="#64748b">each service checks the token again (BB.Security) and the endpoint's permission</text>
   <line x1="1532" y1="520" x2="1532" y2="624" stroke="#0891b2" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a-ws)"/>
   <rect x="40" y="626" width="255" height="282" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
@@ -224,7 +224,7 @@
   <text x="890" y="1078" font-size="11.2" font-weight="600" fill="#7c2d12">to: Audit</text>
   <rect x="1285" y="1012" width="391" height="28" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
   <text x="1299" y="1031" font-size="12.5" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">audit.entries.v1</text>
-  <text x="1299" y="1060" font-size="11.2" fill="#9a3412">from: Sales, Inventory, Identity, AuthZ</text>
+  <text x="1299" y="1060" font-size="11.2" fill="#9a3412">from: Sales, Inventory, Identity, AuthZ, Workflow, Integration</text>
   <text x="1299" y="1078" font-size="11.2" font-weight="600" fill="#7c2d12">to: Audit</text>
   <rect x="58" y="1094" width="391" height="28" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
   <text x="72" y="1113" font-size="12.5" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">authz.permission-manifests.v1</text>
@@ -239,12 +239,12 @@
   <rect x="876" y="1094" width="391" height="28" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
   <text x="890" y="1113" font-size="12.5" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">notification.realtime.v1</text>
   <text x="1253" y="1113" font-size="10.5" text-anchor="end" font-style="italic" fill="#9a3412">retention 1 h</text>
-  <text x="890" y="1142" font-size="11.2" fill="#9a3412">from: Sales, Inventory</text>
+  <text x="890" y="1142" font-size="11.2" fill="#9a3412">from: Sales, Inventory, Workflow</text>
   <text x="890" y="1160" font-size="11.2" font-weight="600" fill="#7c2d12">to: Notification → browsers</text>
   <rect x="1285" y="1094" width="391" height="28" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
   <text x="1299" y="1113" font-size="12.5" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">notification.realtime-topics.v1</text>
   <text x="1662" y="1113" font-size="10.5" text-anchor="end" font-style="italic" fill="#9a3412">compacted</text>
-  <text x="1299" y="1142" font-size="11.2" fill="#9a3412">from: Sales, Inventory</text>
+  <text x="1299" y="1142" font-size="11.2" fill="#9a3412">from: Sales, Inventory, Workflow</text>
   <text x="1299" y="1160" font-size="11.2" font-weight="600" fill="#7c2d12">to: Notification (topic manifests)</text>
   <rect x="58" y="1176" width="391" height="28" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
   <text x="72" y="1195" font-size="12.5" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">integration.requests.v1</text>
@@ -256,12 +256,12 @@
   <text x="481" y="1224" font-size="11.2" fill="#9a3412">from: Integration.Worker</text>
   <text x="481" y="1242" font-size="11.2" font-weight="600" fill="#7c2d12">to: the caller (Sales: CRM id)</text>
   <rect x="876" y="1176" width="391" height="28" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
-  <text x="890" y="1195" font-size="12.5" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">integration.inbound.&lt;partner&gt;.v1</text>
-  <text x="890" y="1224" font-size="11.2" fill="#9a3412">from: Integration.Worker (mapped webhooks)</text>
-  <text x="890" y="1242" font-size="11.2" font-weight="600" fill="#7c2d12">to: Sales (tax number revoked)</text>
+  <text x="890" y="1195" font-size="12.5" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">integration.inbound.&lt;capability&gt;.v1</text>
+  <text x="890" y="1224" font-size="11.2" fill="#9a3412">from: Integration.Worker (mapped webhooks), one topic per capability</text>
+  <text x="890" y="1242" font-size="11.2" font-weight="600" fill="#7c2d12">to: Sales on …party-verification.v1 (tax number revoked)</text>
   <rect x="40" y="1290" width="1620" height="236" rx="14" fill="#fbfef5" stroke="#bef264" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="58" y="1316" font-size="15" font-weight="700" fill="#365314">Integration service · third parties</text>
-  <text x="330" y="1316" font-size="11.5" fill="#4d7c0f">One hub for every vendor and partner: sync over gRPC, async over Kafka, inbound webhooks and queries · Oracle INTEGRATION · config cache in Redis · docs/INTEGRATION-PLAN.md</text>
+  <text x="330" y="1316" font-size="11.5" fill="#4d7c0f">One hub for every vendor and partner: sync over gRPC, async over Kafka, inbound webhooks and queries · Oracle INTEGRATION · config cache in Redis · docs/plans/INTEGRATION-PLAN.md</text>
   <rect x="58" y="1334" width="384" height="178" rx="12" fill="#f7fee7" stroke="#65a30d" stroke-width="2"/>
   <rect x="367" y="1344" width="65" height="18" rx="9" fill="#ffffff" stroke="#65a30d" stroke-width="1"/>
   <text x="399.5" y="1357" font-size="9.5" font-weight="700" text-anchor="middle" fill="#4d7c0f">PLATFORM</text>
@@ -327,6 +327,10 @@
   <text x="279.0" y="1604" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Consolas, Menlo, monospace" fill="#312e81">AUTHZ</text>
   <rect x="308" y="1590" width="65" height="20" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
   <text x="340.5" y="1604" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Consolas, Menlo, monospace" fill="#312e81">AUDITLOG</text>
+  <rect x="379" y="1590" width="74" height="20" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
+  <text x="416.0" y="1604" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Consolas, Menlo, monospace" fill="#312e81">WORKFLOW</text>
+  <rect x="459" y="1590" width="92" height="20" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
+  <text x="505.0" y="1604" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Consolas, Menlo, monospace" fill="#312e81">INTEGRATION</text>
   <text x="56" y="1634" font-size="11.2" fill="#3730a3">• One schema per service: no service reads another's tables</text>
   <text x="56" y="1652" font-size="11.2" fill="#3730a3">• Outbox, inbox, Idempotency-Key and job-lock tables per schema</text>
   <text x="56" y="1670" font-size="11.2" fill="#3730a3">• EF Core migrations per service, applied on start in dev</text>
@@ -354,6 +358,7 @@
   <text x="1644" y="1728" font-size="12.5" font-weight="700" text-anchor="end" font-family="Consolas, Menlo, monospace" fill="#115e59">:9090  :3000</text>
   <text x="56" y="1752" font-size="11.2" fill="#115e59">• Every service and Web.Bff serve /metrics (OpenTelemetry), only to direct requests: never through the ingress or Web.Bff · k8s: one ServiceMonitor per service</text>
   <text x="56" y="1768" font-size="11.2" fill="#115e59">• Requests per route, runtime, Oracle pool vs max, outbox backlog and age, Kafka consumer lag, permission cache age, cache hit ratio · alerts: backlog or lag growing 5 min</text>
-  <text x="40" y="1798" font-size="11" fill="#64748b">Shared building blocks in every service: BB.Domain · BB.Application · BB.Web · BB.Messaging (outbox / inbox) · BB.Security (JWT) · BB.Observability · BB.Redis · BB.Caching · Platform.Authorization / Audit / Notification clients</text>
-  <text x="40" y="1817" font-size="11" fill="#64748b">Workflow.Api :5067 serves cases, tasks, timers and jobs. Also in the repo: Payments.Api (scaffold); Files, MasterData, Scheduler (folders reserved).</text>
+  <text x="40" y="1798" font-size="11" fill="#64748b">Shared building blocks in every service: BB.Domain · BB.Application · BB.Web · BB.Messaging (outbox / inbox) · BB.Security (JWT) · BB.Observability · BB.Redis · BB.Caching · BB.Grpc · BB.Jobs (workers) · Platform.Authorization / Audit / Notification clients</text>
+  <text x="40" y="1817" font-size="11" fill="#64748b">Workflow.Api :5067 (cases, tasks, timers, jobs) has no box: it is drawn only as the /api/workflow route, the WORKFLOW schema and a producer of audit.entries.v1 and the notification topics.</text>
+  <text x="40" y="1836" font-size="11" fill="#64748b">Not drawn: its own topics workflow.cases / tasks / jobs / definitions / commands.v1 (see WORKFLOW-STATUS.md). Also in the repo: Payments.Api (scaffold); Files, MasterData, Scheduler (reserved).</text>
 </svg>

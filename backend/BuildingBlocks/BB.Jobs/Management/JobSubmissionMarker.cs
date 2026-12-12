@@ -8,7 +8,7 @@ namespace BB.Jobs.Management;
 /// What Hangfire itself says about a submission: a hash <c>bb-jobs:submission:{id}</c> (HF_HASH) that
 /// <see cref="JobSubmissionStateFilter"/> writes in the very transaction that commits the job's new state. So the marker
 /// exists if and only if Hangfire accepted the action, and an interrupted dispatch is reconciled by reading it, never
-/// by guessing (docs/BACKGROUND-JOBS-PLAN.md §8).
+/// by guessing (docs/plans/BACKGROUND-JOBS-PLAN.md §8).
 /// <para>
 /// The dispatching code opens a <see cref="Begin"/> scope around its Hangfire call; Hangfire applies the state
 /// synchronously in that call, so the filter sees the scope (an <see cref="AsyncLocal{T}"/>).

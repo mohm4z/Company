@@ -14,7 +14,7 @@ public sealed record PutPartnerCommand(
     IReadOnlyList<string> IpAllowList, int RateLimitPerMinute, long? Version);
 
 /// <summary>
-/// <c>PUT /integration/partners/{id}</c> (docs/INTEGRATION-PLAN.md §9, §11): a missing partner is created (disabled, no
+/// <c>PUT /integration/partners/{id}</c> (docs/plans/INTEGRATION-PLAN.md §9, §11): a missing partner is created (disabled, no
 /// keys) when no If-Match is sent; an existing one needs its version. Allowed events and queries must be ones the
 /// connector declares. Audited; every Gateway pod sees the change within about a second.
 /// </summary>

@@ -7,7 +7,7 @@
 | Branch | `feature/background-jobs` (from `main` @ `11043fd`) |
 | Scope | Business background jobs with **Hangfire on Oracle**: one **`<Service>.Worker`** deployable per business service, Hangfire tables inside the service's own schema with the `HF_` prefix, a shared **`BB.Jobs`** building block, a job management API in every worker, routing and a cross-service overview in **`Web.Bff`**, and a **Jobs** screen in React (no Hangfire Dashboard) |
 | Target | Kubernetes, **several pods** of every worker |
-| Related | [CACHING-REALTIME-PLAN.md](CACHING-REALTIME-PLAN.md), [LOGGING-PLAN.md](LOGGING-PLAN.md) (§7 `BackgroundRun`), [METRICS.md](METRICS.md), [EVENT-COMPATIBILITY.md](EVENT-COMPATIBILITY.md), [AUDIT-PLAN.md](AUDIT-PLAN.md), [AUTH-PLAN.md](AUTH-PLAN.md), [ROUND3-FIXES.md](ROUND3-FIXES.md) (A-02 `IJobLock`) |
+| Related | [CACHING-REALTIME-PLAN.md](CACHING-REALTIME-PLAN.md), [LOGGING-PLAN.md](LOGGING-PLAN.md) (§7 `BackgroundRun`), [METRICS.md](../reference/METRICS.md), [EVENT-COMPATIBILITY.md](../reference/EVENT-COMPATIBILITY.md), [AUDIT-PLAN.md](AUDIT-PLAN.md), [AUTH-PLAN.md](AUTH-PLAN.md), [ROUND3-FIXES.md](../reviews/readiness/ROUND3-FIXES.md) (A-02 `IJobLock`) |
 
 The plan in one paragraph: every business service that needs jobs gets a second deployable, **`Sales.Worker`** next
 to `Sales.Api`. The worker is an ASP.NET Core app that hosts the **Hangfire Server** and the service's **job management
@@ -474,7 +474,7 @@ What J2 and J3 must know (status after J2 in brackets):
 
 Projects (all in `Company.sln`):
 
-- `backend/BuildingBlocks/BB.Jobs.OracleStorage`: the fork. [README.md](../backend/BuildingBlocks/BB.Jobs.OracleStorage/README.md)
+- `backend/BuildingBlocks/BB.Jobs.OracleStorage`: the fork. [README.md](../../backend/BuildingBlocks/BB.Jobs.OracleStorage/README.md)
   is the authoritative list of changes (26 bugs, the 1.8 features, schema version 3, the rule for returning to the
   package).
 - `backend/Tests/BB.Jobs.OracleStorage.Tests`: 75 tests, all against Oracle. Each test (or test class) works on its own
@@ -700,7 +700,7 @@ until J4 adds `Sales.Worker` to `Sales.slnf`):
 Deviations from the plan, and why:
 
 - Metric names are `company.jobs.*` (Prometheus `company_jobs_runs_total`, ...) instead of `jobs_*` in §12, following
-  [METRICS.md](METRICS.md): every meter of the repo is `Company.*` with `company.` instruments.
+  [METRICS.md](../reference/METRICS.md): every meter of the repo is `Company.*` with `company.` instruments.
 - `BB.Jobs` does not reference `BB.Web`, `Platform.Authorization.Client` or `Platform.Audit.Client` yet: they serve
   only the management endpoints (J5), which add them.
 - `AddPlatformJobs` extends `IHostApplicationBuilder` (works for `WebApplicationBuilder` and test hosts).
@@ -1398,7 +1398,7 @@ What was built:
   (attempts by outcome, p95 duration, queued / failed / servers). `prometheus.local.yml` scrapes both workers.
   `MetricsDeployRulesTests` now accepts the exporter's `_total` and histogram suffixes. METRICS.md documents it.
 - **Docs.** README (services table, full diagram text), HOW-TO-RUN (ports, run commands, diagnostic job, images,
-  migrations, many pods), backend README, `docs/architecture-full.svg` (each business service box now shows its worker,
+  migrations, many pods), backend README, `docs/architecture/architecture-full.svg` (each business service box now shows its worker,
   `/api/jobs/{service}` on the gateway line), METRICS.md.
 
 Tests (totals after J8): Inventory.Worker.Tests 21 (new: wiring, crons, `JOB_LOCK` seed, hosted services, endpoint
@@ -1493,7 +1493,7 @@ Seen during the checks (also in §15):
 
 #### As built (PR 9 review R2, 2026-12-11)
 
-Findings 2, 8 and 5 of `docs/PR-9-BACKGROUND-JOBS-REVIEW.md`.
+Findings 2, 8 and 5 of `docs/reviews/pull-requests/PR-9-BACKGROUND-JOBS-REVIEW.md`.
 
 - **Durable submissions (finding 2).** `JOB_SUBMISSIONS` (`BB.Jobs/Management/JobSubmission.cs`, applied by `ApplyJobHistory()`), migration `AddJobSubmissions` in Sales and Inventory (also adds `IX_JOB_RUNS_OPERATION`); `EfJobSubmissionStore` (record, `FOR UPDATE NOWAIT` lock, complete), `JobSubmissionMarker` + `JobSubmissionStateFilter` (the Hangfire hash written in the job's state transaction), `JobSubmissionProcessor` (§8 steps), `JobSubmissionReconciler` (hosted, `Jobs:Submissions`). `StartRun`, `Retry` and `Cancel` use the processor; `AuditDoneAsync` is gone. Retry and cancel are submissions too: a retry creates work, and a replayed cancel or retry should get its first answer, not a 409 about the state it caused.
 - **Audit intent (finding 8).** The submission row is the intent; the entry is written with the completion, under the submission's ID. `AuditRecorder.Record` takes an optional `entryId`, `actor` and `correlationId`; `AuditRecorder.CurrentActor()` is public.
@@ -1503,7 +1503,7 @@ Findings 2, 8 and 5 of `docs/PR-9-BACKGROUND-JOBS-REVIEW.md`.
 
 #### As built (PR 9 review R3, 2026-12-11)
 
-Findings 3, 6 and 7 of `docs/PR-9-BACKGROUND-JOBS-REVIEW.md`. No migration: the new behaviour uses the existing tables (`JOB_SCHEDULES` rows are created on first use).
+Findings 3, 6 and 7 of `docs/reviews/pull-requests/PR-9-BACKGROUND-JOBS-REVIEW.md`. No migration: the new behaviour uses the existing tables (`JOB_SCHEDULES` rows are created on first use).
 
 - **History in Hangfire's commit (finding 7).** Vendored storage: `OracleWriteOnlyTransaction.AddCommand(jobId, description, Action<OracleCommitContext>)` and `OracleCommitContext` (connection, transaction, `AddToSet`); README "Extension for BB.Jobs". `JobHistoryStateFilter` queues the history write there when the storage is the fork and `IJobHistoryStore.SharesHangfireDatabase`; a failed write is undone to the savepoint `BB_JOBS_HISTORY` and marks the run in `bb-jobs:history-repair`. The attempt is always Hangfire's `Jobs.Attempt` parameter. `JobHistoryReconciler` (`BB.Jobs/History/JobHistoryReconciler.cs`, hosted; `Jobs:History:ReconcileInterval` 30 s, `ReconcileBatchSize` 100) repairs marked runs inside a Hangfire commit of the same job; `CommittedJob` reads the committed job (`History/CommittedJob.cs`); `IJobHistoryStore.Repair` / `JobRun.Repair` fix the row and events idempotently. `JobHistoryHooks` are test seams (before/after a history write).
 - **Terminal-only retention (finding 3).** `PurgeBatchAsync` deletes finished runs by finish time; `JobHistoryPurgeJob` first reconciles unfinished rows untouched for `Days` (`StaleRunsAsync` → `JobHistoryReconciler.Repair`): updated and kept, or deleted when Hangfire no longer has the job (log event "Reconciled").

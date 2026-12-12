@@ -7,7 +7,7 @@ using Sales.Domain.Customers;
 namespace Sales.Application.Tests;
 
 /// <summary>
-/// Phase I6 (docs/INTEGRATION-PLAN.md §16 flow 4): what Sales tells a partner about a tax number through
+/// Phase I6 (docs/plans/INTEGRATION-PLAN.md §16 flow 4): what Sales tells a partner about a tax number through
 /// <c>SalesInternal/GetCustomerStatusByTaxNumber</c>: exists + the strongest status, nothing else.
 /// </summary>
 public sealed class TaxNumberStatusQueryTests

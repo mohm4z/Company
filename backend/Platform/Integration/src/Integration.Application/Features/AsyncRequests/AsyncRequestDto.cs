@@ -4,7 +4,7 @@ using Integration.Domain.AsyncRequests.Enums;
 
 namespace Integration.Application.Features.AsyncRequests;
 
-/// <summary>One async request (docs/INTEGRATION-PLAN.md §8, §10 <c>INT_ASYNC_REQUESTS</c>, §11) without its bodies.</summary>
+/// <summary>One async request (docs/plans/INTEGRATION-PLAN.md §8, §10 <c>INT_ASYNC_REQUESTS</c>, §11) without its bodies.</summary>
 /// <param name="Attempts">Vendor attempts so far, replays included.</param>
 /// <param name="NextAttemptAtUtc">When the worker tries it next (WaitingRetry), or checks the connection again (Paused).</param>
 /// <param name="LastOutcome">The last attempt's outcome (Success, Unavailable, Timeout, Rejected, ...).</param>

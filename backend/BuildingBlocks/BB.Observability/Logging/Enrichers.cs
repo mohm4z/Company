@@ -43,7 +43,7 @@ internal sealed class TraceEnricher : ILogEventEnricher
 
 /// <summary>
 /// <c>user.id</c>: the <c>sub</c> claim of the signed-in user of the current request. Nothing for anonymous calls and
-/// work outside a request. Never the user's name or email (docs/LOGGING-PLAN.md §11).
+/// work outside a request. Never the user's name or email (docs/plans/LOGGING-PLAN.md §11).
 /// </summary>
 internal sealed class UserEnricher(IHttpContextAccessor accessor) : ILogEventEnricher
 {

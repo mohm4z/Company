@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Integration.Application.Tests;
 
-/// <summary>docs/INTEGRATION-PLAN.md D16: "re-encrypt all secrets" moves every row to the active key, values unchanged.</summary>
+/// <summary>docs/plans/INTEGRATION-PLAN.md D16: "re-encrypt all secrets" moves every row to the active key, values unchanged.</summary>
 public sealed class ReEncryptSecretsTests
 {
     private static readonly DateTime Now = new(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc);

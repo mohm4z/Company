@@ -7,7 +7,7 @@ using Sales.Contracts.Internal.V1;
 namespace Integration.Infrastructure.Inbound.Queries;
 
 /// <summary>
-/// <see cref="ICustomerDirectory"/> over Sales' internal gRPC API (docs/INTEGRATION-PLAN.md D15, §9 "Query"):
+/// <see cref="ICustomerDirectory"/> over Sales' internal gRPC API (docs/plans/INTEGRATION-PLAN.md D15, §9 "Query"):
 /// <c>sales.internal.v1.SalesInternal/GetCustomerStatusByTaxNumber</c> through BB.Grpc (target <c>sales</c>,
 /// <c>dns:///</c> round-robin over every Sales pod, the Gateway's service token with the scope <c>sales.internal</c>).
 /// The partner's deadline goes with the call, so Sales stops working on it when the partner's budget is spent.

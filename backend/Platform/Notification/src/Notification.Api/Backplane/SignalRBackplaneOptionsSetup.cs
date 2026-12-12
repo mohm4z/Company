@@ -5,7 +5,7 @@ using SignalRRedisOptions = Microsoft.AspNetCore.SignalR.StackExchangeRedis.Redi
 namespace Notification.Api.Backplane;
 
 /// <summary>
-/// The SignalR Redis backplane on the <b>Coordination</b> role (docs/CACHING-REALTIME-PLAN.md §6): its own multiplexer
+/// The SignalR Redis backplane on the <b>Coordination</b> role (docs/plans/CACHING-REALTIME-PLAN.md §6): its own multiplexer
 /// (SignalR owns and disposes it) made by BB.Redis from the Coordination connection string, with every channel prefixed
 /// <c>{env}:signalr:</c> (pub/sub ignores database numbers, so the prefix is the only isolation between environments).
 /// The multiplexer is created on the first use of the hub and followed by <see cref="BackplaneResync"/>.

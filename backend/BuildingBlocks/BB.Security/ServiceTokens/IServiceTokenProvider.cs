@@ -2,7 +2,7 @@ namespace BB.Security.ServiceTokens;
 
 /// <summary>
 /// Service tokens (OAuth <c>client_credentials</c>) of this deployable's machine client, for calls to other services
-/// (docs/INTEGRATION-PLAN.md §5.1, D10). One token per (client, audience, scope), cached and renewed at 80 % of its
+/// (docs/plans/INTEGRATION-PLAN.md §5.1, D10). One token per (client, audience, scope), cached and renewed at 80 % of its
 /// lifetime; one request to Identity at a time per key, so a burst of calls never makes a burst of token requests.
 /// </summary>
 public interface IServiceTokenProvider

@@ -6,7 +6,7 @@ using Integration.Contracts.V1;
 namespace Integration.Connectors.MockPartner;
 
 /// <summary>
-/// The connector of the development mock partner (backend/Tools/MockPartner, docs/INTEGRATION-PLAN.md §16). Phase I2
+/// The connector of the development mock partner (backend/Tools/MockPartner, docs/plans/INTEGRATION-PLAN.md §16). Phase I2
 /// registers its connection tester, I3 the sync handler of <c>party-verification.verify</c>, I4 the async handler of
 /// <c>crm.upsert-customer</c>, I5 the inbound event <c>party-verification.revoked</c>, I6 the inbound query <c>customer-status</c>.
 /// </summary>

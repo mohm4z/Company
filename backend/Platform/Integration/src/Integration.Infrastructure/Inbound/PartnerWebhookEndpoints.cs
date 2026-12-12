@@ -18,7 +18,7 @@ namespace Integration.Infrastructure.Inbound;
 public sealed record WebhookReceipt(Guid ReceiptId);
 
 /// <summary>
-/// <c>POST /partners/v1/events/{eventType}</c> on Integration.Gateway (docs/INTEGRATION-PLAN.md D12-D14, §9): body limit,
+/// <c>POST /partners/v1/events/{eventType}</c> on Integration.Gateway (docs/plans/INTEGRATION-PLAN.md D12-D14, §9): body limit,
 /// partner checks and signature (<see cref="WebhookAuthenticator"/>), then the message is stored and answered at once:
 /// <b>202</b> <c>{ receiptId }</c>, or <b>200</b> with the original receipt for an event id already received. No connector
 /// code runs here: Integration.Worker maps the message later. Every refusal is a bare 401 (the reason is only logged),
@@ -148,7 +148,7 @@ public static partial class PartnerWebhookEndpoints
 public static class GatewayExtensions
 {
     /// <summary>
-    /// Integration.Gateway only (docs/INTEGRATION-PLAN.md D12): the partner checks, the per-partner rate limit and the
+    /// Integration.Gateway only (docs/plans/INTEGRATION-PLAN.md D12): the partner checks, the per-partner rate limit and the
     /// inbound store; from I6 the partner queries, which reach Sales' internal gRPC API (D15) with the Gateway's service
     /// token (<c>ServiceClient</c>, scope <c>sales.internal</c>; address in <c>Grpc:Clients:sales</c>). Call after
     /// <c>AddIntegrationInfrastructure</c>; map with <see cref="PartnerWebhookEndpoints.MapPartnerWebhooks"/> and

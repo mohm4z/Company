@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Notification.Contracts;
 
 /// <summary>
-/// Shape of a realtime topic and of a service name (docs/CACHING-REALTIME-PLAN.md §6): <c>{service}.{entities}</c>, lower
+/// Shape of a realtime topic and of a service name (docs/plans/CACHING-REALTIME-PLAN.md §6): <c>{service}.{entities}</c>, lower
 /// case letters, digits and hyphens, e.g. <c>inventory.warehouses</c>. The topic is also the hub group name.
 /// </summary>
 public static partial class RealtimeTopicName

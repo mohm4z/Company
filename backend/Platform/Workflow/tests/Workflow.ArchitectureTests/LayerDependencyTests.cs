@@ -3,7 +3,7 @@ using System.Reflection;
 namespace Workflow.ArchitectureTests;
 
 /// <summary>
-/// The layering rules of backend/README.md and of docs/WORKFLOW-PLAN.md §12.1, checked on the compiled assemblies and on
+/// The layering rules of backend/README.md and of docs/plans/WORKFLOW-PLAN.md §12.1, checked on the compiled assemblies and on
 /// the project files: what each Workflow layer, and the client library the other services use, may reference. The
 /// first test carries the name the plan gives it in §9 (invariant 15); the others are the rules every service has.
 /// </summary>

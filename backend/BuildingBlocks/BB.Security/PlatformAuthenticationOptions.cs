@@ -16,7 +16,7 @@ public sealed class PlatformAuthenticationOptions
 
     /// <summary>
     /// The audience of <b>service tokens</b> this service accepts on its internal gRPC services: its own short name, e.g.
-    /// <c>sales</c> (docs/INTEGRATION-PLAN.md §5.1). Empty: the service accepts no service token.
+    /// <c>sales</c> (docs/plans/INTEGRATION-PLAN.md §5.1). Empty: the service accepts no service token.
     /// </summary>
     public string ServiceAudience { get; set; } = string.Empty;
 

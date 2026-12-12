@@ -9,7 +9,7 @@ using ZiggyCreatures.Caching.Fusion;
 namespace Inventory.IntegrationTests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §5: warehouse reads by id and list pages are cached under <c>inventory:warehouses</c>;
+/// docs/plans/CACHING-REALTIME-PLAN.md §5: warehouse reads by id and list pages are cached under <c>inventory:warehouses</c>;
 /// searches are not. A memory-only FusionCache stands in for the platform cache (the Redis side is BB.Caching.Tests').
 /// </summary>
 public sealed class CachedWarehouseReadStoreTests : IDisposable

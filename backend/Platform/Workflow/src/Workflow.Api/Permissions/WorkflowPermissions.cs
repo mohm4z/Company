@@ -4,7 +4,7 @@ namespace Workflow.Api.Permissions;
 
 /// <summary>
 /// The sixteen permission codes declared by the Workflow service (<c>Module.Resource.Action</c>), same strings as the
-/// frontend (docs/WORKFLOW-PLAN.md §6.1). A code bounds what a caller may ever ask; the actor rule of the definition
+/// frontend (docs/plans/WORKFLOW-PLAN.md §6.1). A code bounds what a caller may ever ask; the actor rule of the definition
 /// then decides each case, task and action. Fifteen are required by endpoints; <see cref="CasesReadAll"/> is tested
 /// inside the read rule and by no endpoint.
 /// </summary>

@@ -8,7 +8,7 @@ namespace Platform.Audit.Client.Capture;
 
 /// <summary>
 /// Reads the change tracker of a context that is about to save and builds one <see cref="ExtractedChange"/> per audited
-/// aggregate that changed (docs/AUDIT-PLAN.md §5):
+/// aggregate that changed (docs/plans/AUDIT-PLAN.md §5):
 /// <list type="bullet">
 /// <item>Created: every audited property with its new value. Deleted: every audited property with its old value.
 /// Updated: only the properties whose value really changed (compared as recorded, so setting the same value is no change).</item>

@@ -1,6 +1,6 @@
 /**
  * Shapes the module's shared code accepts. They match the jobs API's DTOs structurally (the worker's
- * `JobManagementDtos`, J5); module-shared code may not import the generated client (FRONTEND-STRUCTURE.md §7), so the
+ * `JobManagementDtos`, J5); module-shared code may not import the generated client (docs/knowledge-base/06-FRONTEND.md §4), so the
  * features pass the generated objects in as these.
  */
 export type RunState = 'Scheduled' | 'Queued' | 'Running' | 'Succeeded' | 'Skipped' | 'Failed' | 'Cancelled';

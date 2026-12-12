@@ -8,7 +8,7 @@ using Integration.Connectors.MockPartner;
 
 namespace Integration.Application.Tests;
 
-/// <summary>docs/INTEGRATION-PLAN.md §6, §10, §14: one settings record gives the JSON Schema and the server-side checks.</summary>
+/// <summary>docs/plans/INTEGRATION-PLAN.md §6, §10, §14: one settings record gives the JSON Schema and the server-side checks.</summary>
 public sealed class ConnectorSettingsTests
 {
     public enum Region

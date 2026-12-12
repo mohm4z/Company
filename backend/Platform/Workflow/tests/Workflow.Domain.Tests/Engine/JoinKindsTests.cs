@@ -10,7 +10,7 @@ using Workflow.Domain.Engine;
 namespace Workflow.Domain.Tests.Engine;
 
 /// <summary>
-/// The joins that do not wait for every branch (docs/WORKFLOW-PLAN.md §5.5): three suppliers are asked for a quote at
+/// The joins that do not wait for every branch (docs/plans/WORKFLOW-PLAN.md §5.5): three suppliers are asked for a quote at
 /// the same time, and the fork goes on after the first, after two, or at once.
 /// </summary>
 public sealed class JoinKindsTests

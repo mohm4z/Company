@@ -10,7 +10,7 @@ using Integration.Domain.Partners;
 namespace Integration.Application.Features.Access;
 
 /// <summary>
-/// What the caller may do in the management API, from their permissions (docs/INTEGRATION-PLAN.md §14). The DTOs'
+/// What the caller may do in the management API, from their permissions (docs/plans/INTEGRATION-PLAN.md §14). The DTOs'
 /// <c>actions</c> come from it, so the React module shows only the buttons that will work; the server still checks every
 /// change on its own.
 /// </summary>

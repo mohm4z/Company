@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Audit.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Maps <see cref="AuditRecord"/> to AUDIT_RECORDS (docs/AUDIT-PLAN.md §7). The entity and the actor are flattened into
+/// Maps <see cref="AuditRecord"/> to AUDIT_RECORDS (docs/plans/AUDIT-PLAN.md §7). The entity and the actor are flattened into
 /// columns; the changes and details are JSON text in CLOB columns checked with <c>IS JSON</c> (shown, never searched).
 /// SEQ is a growing number given by the database: the tie-breaker of the paging order when two records have the same time.
 /// </summary>

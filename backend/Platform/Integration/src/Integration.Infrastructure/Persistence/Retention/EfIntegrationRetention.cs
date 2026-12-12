@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Integration.Infrastructure.Persistence.Retention;
 
 /// <summary>
-/// <see cref="IIntegrationRetention"/> on <see cref="IntegrationDbContext"/> (docs/INTEGRATION-PLAN.md §10, phase I9).
+/// <see cref="IIntegrationRetention"/> on <see cref="IntegrationDbContext"/> (docs/plans/INTEGRATION-PLAN.md §10, phase I9).
 /// Calls: one <c>DELETE … FETCH FIRST n</c> per batch on <c>IX_INT_CALLS_AT</c>. Async requests and inbound messages:
 /// the batch's ids are read first, then their actions and the rows go in one transaction, so a crash never leaves
 /// actions without their row (or the reverse) and a retried run simply finds fewer rows. A row replayed between the

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §3 and §4: business code reaches Redis only through BB.Caching. Only BB.Caching,
+/// docs/plans/CACHING-REALTIME-PLAN.md §3 and §4: business code reaches Redis only through BB.Caching. Only BB.Caching,
 /// Notification, Web.Bff and Identity may reference BB.Redis or StackExchange.Redis; Domain and Application layers see
 /// only the <c>ICacheInvalidator</c> port (BB.Application), never BB.Caching or FusionCache. Projects are found on disk,
 /// so a new service is checked without changing this file.

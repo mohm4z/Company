@@ -5,7 +5,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Identity.Api.OpenIdConnect;
 
-/// <summary>Builds the claims of our tokens (docs/AUTH-PLAN.md §5) from the user's current profile. No permissions here, on purpose.</summary>
+/// <summary>Builds the claims of our tokens (docs/plans/AUTH-PLAN.md §5) from the user's current profile. No permissions here, on purpose.</summary>
 public static class TokenClaims
 {
     /// <summary>Audience (<c>aud</c>) of access tokens: what every service checks.</summary>
@@ -22,7 +22,7 @@ public static class TokenClaims
     public const string ServiceTokenUse = "service";
 
     /// <summary>
-    /// The claims of a service token (<c>client_credentials</c>, docs/INTEGRATION-PLAN.md §5.1): <c>sub</c> =
+    /// The claims of a service token (<c>client_credentials</c>, docs/plans/INTEGRATION-PLAN.md §5.1): <c>sub</c> =
     /// <c>client_id</c> = the calling deployable, <c>token_use = service</c>, the granted scopes and, as audiences, the
     /// services those scopes give access to. Access token only: a machine client gets no identity token.
     /// </summary>

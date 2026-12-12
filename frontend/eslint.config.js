@@ -7,7 +7,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 /**
- * Folder boundaries (FRONTEND-STRUCTURE.md §7), enforced with eslint-plugin-boundaries.
+ * Folder boundaries (docs/knowledge-base/06-FRONTEND.md §4), enforced with eslint-plugin-boundaries.
  * Elements are folders; a file belongs to the closest (first listed) matching folder.
  * "Only through index.ts" is expressed with fileInternalPath: 'index.ts' on the target.
  */
@@ -88,7 +88,7 @@ export default tseslint.config(
         {
           default: 'disallow',
           policies,
-          message: '{{ from.element.types.[0] }} may not import {{ to.element.types.[0] }} here (FRONTEND-STRUCTURE.md §7).',
+          message: '{{ from.element.types.[0] }} may not import {{ to.element.types.[0] }} here (docs/knowledge-base/06-FRONTEND.md §4).',
         },
       ],
       'no-restricted-imports': [

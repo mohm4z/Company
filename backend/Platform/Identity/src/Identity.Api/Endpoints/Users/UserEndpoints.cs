@@ -26,7 +26,7 @@ namespace Identity.Api.Endpoints.Users;
 /// <summary>Users admin API (used by the admin console in phase 4). Thin: binds input, calls the handler, maps the result.</summary>
 public static class UserEndpoints
 {
-    // Access token from this server (AdminApiPolicy) plus a permission per endpoint (docs/AUTH-PLAN.md §7):
+    // Access token from this server (AdminApiPolicy) plus a permission per endpoint (docs/plans/AUTH-PLAN.md §7):
     // reads need Identity.Users.View (or Manage, or Sessions.Manage to find a user), changes Identity.Users.Manage,
     // sessions Identity.Sessions.Manage.
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder app)

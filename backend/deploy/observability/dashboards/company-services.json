@@ -1,7 +1,7 @@
 {
   "uid": "company-services",
   "title": "Company services",
-  "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches, background jobs and integration per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
+  "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches, background jobs and integration per service (round-3 A-08, docs/reference/METRICS.md). Generated; edit the generator, not this file.",
   "tags": [
     "company"
   ],
@@ -1200,7 +1200,7 @@
       "type": "timeseries",
       "title": "gRPC calls / s per answering pod",
       "id": 28,
-      "description": "grpc_server_calls_total per pod of each gRPC target: callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md \u00a75.3), so the lines of one service should be close. Alert: GrpcPodImbalance (a pod above twice its peers' average for 15 min).",
+      "description": "grpc_server_calls_total per pod of each gRPC target: callers balance per call over every ready pod (docs/plans/INTEGRATION-PLAN.md \u00a75.3), so the lines of one service should be close. Alert: GrpcPodImbalance (a pod above twice its peers' average for 15 min).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

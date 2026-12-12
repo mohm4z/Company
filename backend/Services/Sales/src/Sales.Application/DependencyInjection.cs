@@ -24,7 +24,7 @@ public static class DependencyInjection
         services.AddScoped<DeleteCustomerCommandHandler>();
         services.AddScoped<ListWarehousesQueryHandler>();
 
-        // Housekeeping, run by Sales.Worker's jobs (docs/BACKGROUND-JOBS-PLAN.md D17).
+        // Housekeeping, run by Sales.Worker's jobs (docs/plans/BACKGROUND-JOBS-PLAN.md D17).
         services.AddScoped<PurgeMessagesCommandHandler>();
 
         // Integration events from other services (called by the Kafka consumers in Infrastructure).

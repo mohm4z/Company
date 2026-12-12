@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A case moved from one step to another (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. Emitted
+/// A case moved from one step to another (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. Emitted
 /// for every case: a root, a branch, a called process. The first ten fields are those of every case, task and job
 /// event (<see cref="CaseStarted"/>).
 /// </summary>

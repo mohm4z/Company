@@ -34,7 +34,7 @@ public sealed class OutboxMessage
 
     /// <summary>
     /// W3C <c>traceparent</c> of the code that enqueued the message (the request, consumer or job), sent as the
-    /// <c>traceparent</c> header so consumers continue that trace (docs/LOGGING-PLAN.md §7). Null outside a trace.
+    /// <c>traceparent</c> header so consumers continue that trace (docs/plans/LOGGING-PLAN.md §7). Null outside a trace.
     /// </summary>
     public string? TraceParent { get; private set; }
 

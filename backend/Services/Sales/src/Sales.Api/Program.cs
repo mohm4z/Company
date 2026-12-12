@@ -20,7 +20,7 @@ using Sales.Infrastructure.Realtime;
 const string ApiTitle = "Sales";
 
 var builder = WebApplication.CreateBuilder(args);
-// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/LOGGING-PLAN.md.
+// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/plans/LOGGING-PLAN.md.
 builder.AddPlatformObservability("sales");
 
 // Strict numbers: the OpenAPI document then types ints as `integer` (not `integer | string`) for the generated TS client.
@@ -34,7 +34,7 @@ builder.Services.AddPlatformAuthentication(builder.Configuration);
 builder.Services.AddPlatformAuthorization(builder.Configuration, SalesPermissionManifest.Declare);
 // Thin "changed" messages through the outbox to Notification; topics and their permissions published at startup.
 builder.Services.AddPlatformRealtime(builder.Configuration, SalesRealtimeTopics.Service, SalesRealtimeTopics.Declare);
-// Internal gRPC API for other services (docs/INTEGRATION-PLAN.md §5): its own HTTP/2 port (Grpc:Port, 8081 in
+// Internal gRPC API for other services (docs/plans/INTEGRATION-PLAN.md §5): its own HTTP/2 port (Grpc:Port, 8081 in
 // containers), service tokens only (audience "sales").
 builder.AddPlatformGrpcServer();
 builder.Services.TryAddSingleton(TimeProvider.System);

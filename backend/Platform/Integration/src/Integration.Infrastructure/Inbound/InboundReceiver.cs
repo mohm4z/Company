@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Integration.Infrastructure.Inbound;
 
 /// <summary>
-/// Stores an authenticated webhook (docs/INTEGRATION-PLAN.md D14, §9 step 3) as <c>Received</c>, once per partner and
+/// Stores an authenticated webhook (docs/plans/INTEGRATION-PLAN.md D14, §9 step 3) as <c>Received</c>, once per partner and
 /// event id: a resent event gets the original receipt. Two pods storing the same event at once: the unique index lets one
 /// insert win; the other answers with the winner's receipt.
 /// </summary>

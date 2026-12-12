@@ -6,7 +6,7 @@ namespace Integration.Infrastructure.Inbound.Queries;
 
 /// <summary>
 /// Gets the Gateway's service token for Sales (<c>sales</c> / <c>sales.internal</c>) right after start, so the first
-/// partner query does not wait for Identity (phase I6 measured about 4 s for the very first one; docs/INTEGRATION-PLAN.md
+/// partner query does not wait for Identity (phase I6 measured about 4 s for the very first one; docs/plans/INTEGRATION-PLAN.md
 /// I7). It never holds up or fails the start: when Identity cannot answer yet it tries again a few times, then leaves it
 /// to the first query (which gets a token the normal way). The provider renews the token before it expires.
 /// </summary>

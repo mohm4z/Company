@@ -5,7 +5,7 @@ using System.Text;
 namespace Integration.Infrastructure.Inbound;
 
 /// <summary>
-/// The partner signature (docs/INTEGRATION-PLAN.md D13, §9; PARTNER-GUIDE.md): <c>X-Partner-Signature: sha256=&lt;hex&gt;</c>,
+/// The partner signature (docs/plans/INTEGRATION-PLAN.md D13, §9; PARTNER-GUIDE.md): <c>X-Partner-Signature: sha256=&lt;hex&gt;</c>,
 /// the lower-case hex of <c>HMAC-SHA256(key = UTF-8 bytes of the secret, message = timestamp + "." + raw body)</c>, where
 /// the timestamp is the <c>X-Partner-Timestamp</c> header as sent (Unix seconds).
 /// </summary>

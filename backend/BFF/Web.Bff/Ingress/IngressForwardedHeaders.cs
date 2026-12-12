@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 namespace Web.Bff.Ingress;
 
 /// <summary>
-/// Web.Bff behind the ingress (docs/CACHING-REALTIME-PLAN.md phase C6): the TCP connection comes from the ingress pod,
+/// Web.Bff behind the ingress (docs/plans/CACHING-REALTIME-PLAN.md phase C6): the TCP connection comes from the ingress pod,
 /// the browser's address, scheme and host arrive in <c>X-Forwarded-For</c> / <c>-Proto</c> / <c>-Host</c>.
 /// </summary>
 /// <remarks>

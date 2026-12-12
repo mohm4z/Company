@@ -1,4 +1,4 @@
-// Messages shared by every capability of the Integration service (docs/INTEGRATION-PLAN.md §6, §7, D7).
+// Messages shared by every capability of the Integration service (docs/plans/INTEGRATION-PLAN.md §6, §7, D7).
 // Compatibility: never reuse or renumber a field, `reserved` for removed ones; a breaking change is a new package
 // (integration.v2) served side by side. Checked by `buf breaking` in CI.
 syntax = "proto3";

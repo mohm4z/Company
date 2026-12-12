@@ -9,7 +9,7 @@ public static class BffAuthServiceCollectionExtensions
     /// <summary>
     /// Token validation for <c>/api/*</c> and <c>/bff/auth/me</c> (<c>BB.Security</c>, fail closed) plus the OIDC client
     /// side of <c>/bff/auth/*</c>. The cookie keys and the refresh coordination live in the Coordination Redis
-    /// (docs/CACHING-REALTIME-PLAN.md §8), so any pod reads any pod's cookies and a refresh token reaches Identity once.
+    /// (docs/plans/CACHING-REALTIME-PLAN.md §8), so any pod reads any pod's cookies and a refresh token reaches Identity once.
     /// </summary>
     public static IServiceCollection AddBffAuth(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {

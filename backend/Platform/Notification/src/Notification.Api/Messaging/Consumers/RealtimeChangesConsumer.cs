@@ -10,7 +10,7 @@ namespace Notification.Api.Messaging.Consumers;
 /// <summary>
 /// Reads <see cref="RealtimeTopics.Changes"/> as the one consumer group of every Notification pod
 /// (<see cref="NotificationOptions.ConsumerGroupId"/>, <c>notification-realtime</c>), so each message is forwarded once,
-/// and hands it to <see cref="RealtimeDispatcher"/> (docs/CACHING-REALTIME-PLAN.md §6 "Kafka → hub").
+/// and hands it to <see cref="RealtimeDispatcher"/> (docs/plans/CACHING-REALTIME-PLAN.md §6 "Kafka → hub").
 /// <list type="bullet">
 /// <item>No inbox table: a duplicate only makes clients refetch twice.</item>
 /// <item>The offset is stored <b>after</b> the message was sent and committed in the background, like

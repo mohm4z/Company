@@ -9,7 +9,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Notification.IntegrationTests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §6, decision D12: the topics come from the services' manifests, and a subscription is
+/// docs/plans/CACHING-REALTIME-PLAN.md §6, decision D12: the topics come from the services' manifests, and a subscription is
 /// ok / forbidden / unknown, failing closed while either source is still loading.
 /// </summary>
 public sealed class TopicCatalogAndPolicyTests

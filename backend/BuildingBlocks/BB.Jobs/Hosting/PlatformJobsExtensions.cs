@@ -25,7 +25,7 @@ namespace BB.Jobs.Hosting;
 public static class PlatformJobsExtensions
 {
     /// <summary>
-    /// Everything a <c>&lt;Service&gt;.Worker</c> needs to run its jobs (docs/BACKGROUND-JOBS-PLAN.md §5
+    /// Everything a <c>&lt;Service&gt;.Worker</c> needs to run its jobs (docs/plans/BACKGROUND-JOBS-PLAN.md §5
     /// <c>Hosting/</c>):
     /// <list type="bullet">
     /// <item>Hangfire on the service's schema (<c>HF_</c> objects, <c>Jobs:Storage</c>, §4 values, own pool), the

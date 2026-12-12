@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Observability;
 
 /// <summary>
-/// One run of a background job (docs/LOGGING-PLAN.md §7): a <b>new trace</b> (its own <see cref="Activity"/>, whatever
+/// One run of a background job (docs/plans/LOGGING-PLAN.md §7): a <b>new trace</b> (its own <see cref="Activity"/>, whatever
 /// was current before) and a logger scope with <c>labels.job</c>, so every line of the run, and the audit records and
 /// outbox messages it causes, share one <c>trace.id</c>. A failed run is logged once, at <c>Error</c>, with an
 /// <see cref="ErrorId"/>:

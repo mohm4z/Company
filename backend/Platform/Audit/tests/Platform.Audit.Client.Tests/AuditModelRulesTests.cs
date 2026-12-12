@@ -9,7 +9,7 @@ using Sales.Infrastructure.Persistence;
 namespace Platform.Audit.Client.Tests;
 
 /// <summary>
-/// The rules checked before anything is recorded (docs/AUDIT-PLAN.md §5, §12), on test models and on the real models of
+/// The rules checked before anything is recorded (docs/plans/AUDIT-PLAN.md §5, §12), on test models and on the real models of
 /// the services that adopt the client: what each one audits, and that no password, hash, secret or token is recorded.
 /// </summary>
 public sealed class AuditModelRulesTests

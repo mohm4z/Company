@@ -26,7 +26,7 @@ namespace Integration.Infrastructure.Inbound.Queries;
 internal sealed record QueryAnswer(CallOutcome Outcome, object? Value, string? Message, string? ErrorId, string? RejectionCode);
 
 /// <summary>
-/// Answers one authenticated partner query (docs/INTEGRATION-PLAN.md D15, §9 "Query"): the partner's connector's keyed
+/// Answers one authenticated partner query (docs/plans/INTEGRATION-PLAN.md D15, §9 "Query"): the partner's connector's keyed
 /// <see cref="IInboundQueryHandler"/>, with the connector's connection (settings and secrets, as the inbound mapper) and a
 /// budget of <see cref="GatewayOptions.QueryTimeout"/> (5 s) that is also the deadline of the internal call it makes.
 /// Success → the handler's answer; the partner's input refused → Invalid; anything that cannot answer now (the owning

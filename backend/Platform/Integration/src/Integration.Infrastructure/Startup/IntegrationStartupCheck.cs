@@ -14,7 +14,7 @@ namespace Integration.Infrastructure.Startup;
 /// <list type="bullet">
 /// <item>the connector registry has a problem (<see cref="ConnectorRegistry.Validate"/>);</item>
 /// <item>a stored secret or partner key uses a master key id that <c>Integration:Secrets:Keys</c> does not list
-/// (docs/INTEGRATION-PLAN.md §10) — it could never be decrypted;</item>
+/// (docs/plans/INTEGRATION-PLAN.md §10) — it could never be decrypted;</item>
 /// <item>a binding points to a connection whose connector is not part of this build (§6).</item>
 /// </list>
 /// When the database cannot be read (Oracle down, schema not migrated yet) the database checks are skipped with a

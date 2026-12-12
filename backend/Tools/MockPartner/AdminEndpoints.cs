@@ -1,7 +1,7 @@
 namespace MockPartner;
 
 /// <summary>
-/// Test controls (no API key: Development and CI only). <c>/admin/send-webhook</c> (docs/INTEGRATION-PLAN.md §16) sends a
+/// Test controls (no API key: Development and CI only). <c>/admin/send-webhook</c> (docs/plans/INTEGRATION-PLAN.md §16) sends a
 /// signed webhook to Integration.Gateway; <c>/admin/query-customer?taxNumber=</c> (phase I6) asks the Gateway's
 /// <c>customer-status</c> query, signed, and shows the answer.
 /// </summary>

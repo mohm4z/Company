@@ -1,9 +1,9 @@
 # Company — Frontend
 
-Built from `FRONTEND-STRUCTURE.md`. Modules: `sales` (customers), `inventory` (warehouses), and the admin console
+Rules: [`docs/knowledge-base/06-FRONTEND.md`](../docs/knowledge-base/06-FRONTEND.md). Modules: `sales` (customers), `inventory` (warehouses), and the admin console
 `authz-admin` (overview, roles, user roles, user permissions, permission catalog), `identity-admin` (users,
 sessions), `audit` (audit log, security events) and `jobs` (background jobs: overview, definitions, runs, run details;
-docs/BACKGROUND-JOBS-PLAN.md §10). These admin modules set `navSection: 'common:nav.administration'`, so the sidebar
+docs/plans/BACKGROUND-JOBS-PLAN.md §10). These admin modules set `navSection: 'common:nav.administration'`, so the sidebar
 shows them as one **Administration** section.
 
 ## Run
@@ -21,18 +21,19 @@ The dev server proxies `/api`, `/bff`, `/hubs` (WebSockets) and `/identity/` (an
 | `npm run build` | Typecheck + production build to `dist/` |
 | `npm test` | Vitest (jsdom + MSW) |
 | `npm run lint` | ESLint (incl. folder boundaries) + stylelint |
-| `npm run generate:api` | Orval: OpenAPI of Sales, Inventory, Identity, Authorization and the jobs API (through Web.Bff, which must run; the `jobs` client also needs `Sales.Worker`) → `src/shared/api/generated/<service>/` |
+| `npm run generate:api -- --project <name>` | Orval for one client (`sales`, `inventory`, `identity`, `authz`, `audit`, `jobs`, `integration`): needs Web.Bff and that service (`jobs`: `Sales.Worker`) → `src/shared/api/generated/<name>/`. Use this after an API change |
+| `npm run generate:api` | Orval for every client: needs Web.Bff, Sales.Api, Inventory.Api, Identity.Api, AuthZ.Api, Audit.Api, Integration.Api and Sales.Worker running |
 | `npm run generate:module -- <name>` | New business module |
 | `npm run generate:feature -- <module> <feature> [page\|action]` | New feature slice + route |
 
-## Browser errors (docs/LOGGING-PLAN.md §10)
+## Browser errors (docs/plans/LOGGING-PLAN.md §10)
 
 JavaScript errors of a **signed-in** user (error page, uncaught errors, unhandled rejections, failed chunk loads) are sent to Web.Bff (`POST /bff/client-errors`) by `src/shared/errors/clientErrors.ts` and stored in Elasticsearch as `web-frontend` logs. The error page shows the browser-made reference (`ErrorReference`), found in Kibana with **Error by id** or **Browser errors**. API and network errors, errors before sign-in and errors of browser extensions are not sent.
 
 - Development only: open **`/__dev/crash`** to see the error page with a reference (signed in) or without one (signed out). The route is not in production builds.
 - Production builds write **hidden source maps** (`dist/assets/*.js.map`, not referenced by the bundles). Do not deploy them: keep them with the build artifacts of each version, to read a minified stack of the version in `labels.app_version` (package version + git short hash, set in `vite.config.ts`).
 
-## Realtime (docs/CACHING-REALTIME-PLAN.md §7)
+## Realtime (docs/plans/CACHING-REALTIME-PLAN.md §7)
 
 Screens refresh themselves when another user (or tab) changes their data. The services send thin "X changed" messages
 through the **Notification** hub (`/hubs/notification`, SignalR); the browser only invalidates React Query queries and
@@ -63,7 +64,7 @@ refetches through the normal, permission-checked APIs. No data travels over the 
 - Tests: `RealtimeClient` and `RealtimeProvider` tests drive a fake connection (`src/test/realtime/fakeConnection.ts`);
   MSW does not proxy WebSockets. Feature tests render without the provider, so their queries just never get realtime.
 
-## Differences from FRONTEND-STRUCTURE.md (to agree with the team)
+## Differences from the original structure (decisions, part of docs/knowledge-base/06-FRONTEND.md)
 
 1. `usePermissions` and `<Can>` are in `src/shared/auth/permissions.tsx`, not `app/auth/`. Features need `<Can>`, and §7 forbids modules from importing `app/`. `AuthProvider` fills the permissions context.
 2. Route guards: modules can't import `RequirePermission` from `app/`, so a route declares `handle: { permission }` and `app/router/router.tsx` wraps it.
@@ -71,7 +72,7 @@ refetches through the normal, permission-checked APIs. No data travels over the 
 4. Added `app/layout/HomePage.tsx` (`/` redirects to the first menu item the user can open) and `app/errors/StatusPage.tsx` (shared layout for 404/403/error pages).
 5. Generated types (`import type`) may be used anywhere in a feature, for example in component props. Runtime imports from `shared/api/generated` are still allowed only in a feature's `/api` folder.
 6. Language and theme choices are not persisted. The rule "only tokenStorage touches localStorage" leaves no place to store them. Decide: a cookie, or a second allowed storage file.
-7. `src/test/msw/browser.ts` (dev mocks) is not in the tree. It is loaded only when `VITE_API_MOCKING=true` and is excluded from production builds.
+7. `src/test/msw/browser.ts` (dev mocks) starts the MSW worker from `main.tsx` only when `VITE_API_MOCKING=true`, and is excluded from production builds.
 8. Added `src/shared/errors/` (the browser error reporter): used by `app/` and by `shared/ui` (`errorReference()`), so it cannot live in `app/`.
 9. Added `src/shared/realtime/` (the realtime client and `useRealtimeTopic`, business-agnostic) and
    `modules/<m>/shared/api/realtimeTopics.ts`. Features call `useRealtimeTopic` from their `/api` query hooks; the

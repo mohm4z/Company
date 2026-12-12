@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Platform.Integration.Client;
 
-/// <summary>Writes async requests to the calling service's outbox (docs/INTEGRATION-PLAN.md §8 "Caller").</summary>
+/// <summary>Writes async requests to the calling service's outbox (docs/plans/INTEGRATION-PLAN.md §8 "Caller").</summary>
 internal sealed class AsyncEnqueuer(IServiceProvider services, IOptions<IntegrationClientOptions> options, TimeProvider time)
 {
     public Guid Enqueue<TRequest>(string operationId, TRequest request, EnqueueOptions enqueue)

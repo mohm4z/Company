@@ -14,7 +14,7 @@ using Xunit.Abstractions;
 namespace BB.Jobs.Tests.Oracle;
 
 /// <summary>
-/// PR 9 review findings 2 and 8 (docs/BACKGROUND-JOBS-PLAN.md §8, §11), on Oracle with the real Hangfire server: an
+/// PR 9 review findings 2 and 8 (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §11), on Oracle with the real Hangfire server: an
 /// operator action whose request stops half way (the pod dies after Hangfire took the job, or before; the audit write
 /// fails) ends with one run, one tracking id, one business effect and exactly one audit entry, whether its replay or the
 /// reconciler finishes it.

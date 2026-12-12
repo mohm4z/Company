@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Inventory.Infrastructure.Caching;
 
 /// <summary>
-/// Caches warehouse reads around the Oracle read store (docs/CACHING-REALTIME-PLAN.md §5): by id, and the list pages
+/// Caches warehouse reads around the Oracle read store (docs/plans/CACHING-REALTIME-PLAN.md §5): by id, and the list pages
 /// without a search term (warehouses are a small, bounded lookup). Searches are not cached (rule 4). Every entry carries
 /// <see cref="WarehouseCache.Tag"/>, which the command handlers invalidate after their commit.
 /// <para>

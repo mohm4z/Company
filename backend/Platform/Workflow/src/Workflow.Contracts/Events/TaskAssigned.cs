@@ -2,7 +2,7 @@ namespace Workflow.Contracts.Events;
 
 /// <summary>
 /// A task got a holder: by a claim, an allocation, a direct assignment, a delegation or a reassignment
-/// (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>. The first ten fields are those of every case,
+/// (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>. The first ten fields are those of every case,
 /// task and job event (<see cref="CaseStarted"/>).
 /// </summary>
 /// <param name="TaskId">The task.</param>

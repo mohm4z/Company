@@ -20,7 +20,7 @@ using Platform.Audit.Client.Capture;
 namespace Inventory.Infrastructure;
 
 /// <summary>
-/// Registers the Inventory infrastructure for its two hosts (docs/BACKGROUND-JOBS-PLAN.md §6, J8):
+/// Registers the Inventory infrastructure for its two hosts (docs/plans/BACKGROUND-JOBS-PLAN.md §6, J8):
 /// <list type="bullet">
 /// <item><see cref="AddInventoryPersistence"/>: what both <c>Inventory.Api</c> and <c>Inventory.Worker</c> need (Oracle
 /// persistence, repositories, cached reads, clock, idempotency store, the outbox with its Kafka publisher, audit capture,
@@ -74,10 +74,10 @@ public static class DependencyInjection
         services.AddKafkaMessaging(configuration);
         services.AddKafkaOutbox<InventoryDbContext>();
 
-        // Changes of warehouses → audit.entries.v1, through the outbox (docs/AUDIT-PLAN.md §5).
+        // Changes of warehouses → audit.entries.v1, through the outbox (docs/plans/AUDIT-PLAN.md §5).
         services.AddPlatformAudit(configuration, serviceName: "Inventory");
 
-        // Published outbox rows, deleted by inventory.messaging.purge (docs/BACKGROUND-JOBS-PLAN.md D17, J8).
+        // Published outbox rows, deleted by inventory.messaging.purge (docs/plans/BACKGROUND-JOBS-PLAN.md D17, J8).
         services.AddMessagePurge<InventoryDbContext>();
         return services;
     }

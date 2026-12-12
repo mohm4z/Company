@@ -7,7 +7,7 @@ using Notification.Contracts.Hub;
 namespace Notification.IntegrationTests.Support;
 
 /// <summary>
-/// A client of the hub as the browser will connect (docs/CACHING-REALTIME-PLAN.md §7): WebSockets only, no negotiation.
+/// A client of the hub as the browser will connect (docs/plans/CACHING-REALTIME-PLAN.md §7): WebSockets only, no negotiation.
 /// Keeps every <c>changed</c> and <c>resync</c> it receives.
 /// </summary>
 internal sealed class HubClient : IAsyncDisposable

@@ -34,7 +34,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasOne<Warehouse>().WithMany().HasForeignKey(c => c.DefaultWarehouseId)
             .HasConstraintName("FK_CUSTOMERS_DEFAULT_WAREHOUSE").OnDelete(DeleteBehavior.Restrict);
 
-        // Tax number and the registry's answer (docs/INTEGRATION-PLAN.md §16 flow 1). Indexed: I5 revokes and I6 answers
+        // Tax number and the registry's answer (docs/plans/INTEGRATION-PLAN.md §16 flow 1). Indexed: I5 revokes and I6 answers
         // partner queries by tax number.
         builder.Property(c => c.TaxNumber).HasColumnName("TAX_NUMBER").HasMaxLength(CustomerErrors.TaxNumberMaxLength);
         builder.Property(c => c.TaxNumberStatus).HasColumnName("TAX_NUMBER_STATUS").HasConversion<string>().HasMaxLength(20);

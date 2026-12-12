@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A root case reached an end step (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. A branch and a
+/// A root case reached an end step (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. A branch and a
 /// called process never emit it (theirs is <see cref="ChildCaseCompleted"/>), so a client system can set the status of
 /// its record from <paramref name="Outcome"/>. The first ten fields are those of every case, task and job event
 /// (<see cref="CaseStarted"/>).

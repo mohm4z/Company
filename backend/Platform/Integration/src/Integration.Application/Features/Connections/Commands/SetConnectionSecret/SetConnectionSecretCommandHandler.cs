@@ -9,7 +9,7 @@ using Integration.Domain.Secrets;
 namespace Integration.Application.Features.Connections.Commands.SetConnectionSecret;
 
 /// <summary>
-/// Encrypts the value with the active master key and stores it (docs/INTEGRATION-PLAN.md D16). Write-only: the response
+/// Encrypts the value with the active master key and stores it (docs/plans/INTEGRATION-PLAN.md D16). Write-only: the response
 /// is 204. The audit entry records that the secret changed (its name and key id), never the value.
 /// </summary>
 public sealed class SetConnectionSecretCommandHandler(

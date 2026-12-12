@@ -5,7 +5,7 @@ using Workflow.Domain.Rules;
 namespace Workflow.Domain.Definitions.Validation;
 
 /// <summary>
-/// The rules a parsed document must pass before it is published (docs/WORKFLOW-PLAN.md §3.5). Pure: everything from
+/// The rules a parsed document must pass before it is published (docs/plans/WORKFLOW-PLAN.md §3.5). Pure: everything from
 /// outside the document comes in with the catalog. Errors refuse the publish; warnings are reported and allowed.
 /// </summary>
 public static class DefinitionValidator

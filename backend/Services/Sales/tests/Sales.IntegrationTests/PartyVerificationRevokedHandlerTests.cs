@@ -11,7 +11,7 @@ using Sales.Infrastructure.AntiCorruptionLayer.Integration;
 namespace Sales.IntegrationTests;
 
 /// <summary>
-/// docs/INTEGRATION-PLAN.md phase I5, flow 3: a partner revoked a tax number. Every customer with it becomes Revoked with
+/// docs/plans/INTEGRATION-PLAN.md phase I5, flow 3: a partner revoked a tax number. Every customer with it becomes Revoked with
 /// one realtime change each, cached copies are dropped after the save, and a customer revoked already is left alone.
 /// </summary>
 public sealed class PartyVerificationRevokedHandlerTests

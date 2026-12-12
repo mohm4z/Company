@@ -2,7 +2,7 @@ using BB.Domain;
 
 namespace Integration.Domain.Partners;
 
-/// <summary>Errors and limits of partners and their keys (docs/INTEGRATION-PLAN.md §9).</summary>
+/// <summary>Errors and limits of partners and their keys (docs/plans/INTEGRATION-PLAN.md §9).</summary>
 public static class PartnerErrors
 {
     public const int NameMaxLength = 200;

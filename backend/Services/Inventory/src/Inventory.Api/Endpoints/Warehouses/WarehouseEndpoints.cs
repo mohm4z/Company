@@ -19,7 +19,7 @@ namespace Inventory.Api.Endpoints.Warehouses;
 /// <summary>HTTP surface of the Warehouses feature. Thin: binds input, calls the use-case handler, maps the result.</summary>
 public static class WarehouseEndpoints
 {
-    // Reads need Inventory.Warehouses.View (or Manage: who may change may also read), changes Inventory.Warehouses.Manage (docs/AUTH-PLAN.md §7).
+    // Reads need Inventory.Warehouses.View (or Manage: who may change may also read), changes Inventory.Warehouses.Manage (docs/plans/AUTH-PLAN.md §7).
     public static IEndpointRouteBuilder MapWarehouseEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/warehouses").WithTags("Warehouses");

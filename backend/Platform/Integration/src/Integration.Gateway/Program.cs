@@ -10,7 +10,7 @@ using Integration.Infrastructure.Inbound.Queries;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 
-// Integration.Gateway: the only public Integration host (docs/INTEGRATION-PLAN.md D12): partner webhooks (I5) and partner
+// Integration.Gateway: the only public Integration host (docs/plans/INTEGRATION-PLAN.md D12): partner webhooks (I5) and partner
 // queries (I6, answered through Sales' internal gRPC API with the Gateway's service token, D15), with API key + HMAC (D13).
 // No OpenAPI or Swagger at all; problem bodies carry no detail.
 var builder = WebApplication.CreateBuilder(args);

@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Audit.Infrastructure.Caching;
 
 /// <summary>
-/// Caches the filter values (<c>/facets</c>) around the Oracle read store (docs/CACHING-REALTIME-PLAN.md §5). They need
+/// Caches the filter values (<c>/facets</c>) around the Oracle read store (docs/plans/CACHING-REALTIME-PLAN.md §5). They need
 /// every distinct (category, service, entity type, action): a full scan of the largest table in the system (about
 /// 0.45 s at a million records in the phase D volume check). They change rarely, so they live
 /// <see cref="FacetsDuration"/> in Redis, shared by every Audit pod (before C2: in each pod's memory). Nothing invalidates

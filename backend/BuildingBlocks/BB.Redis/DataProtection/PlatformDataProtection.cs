@@ -13,7 +13,7 @@ namespace BB.Redis.DataProtection;
 
 /// <summary>
 /// Settings of the <c>DataProtection</c> section: the certificate that encrypts the key ring at rest
-/// (docs/CACHING-REALTIME-PLAN.md §8 "Data Protection key rings"). In Kubernetes the PFX comes from a secret mounted as a
+/// (docs/plans/CACHING-REALTIME-PLAN.md §8 "Data Protection key rings"). In Kubernetes the PFX comes from a secret mounted as a
 /// file. Required outside Development; optional in Development (keys are then stored unencrypted in the local Redis).
 /// </summary>
 public sealed class PlatformDataProtectionOptions

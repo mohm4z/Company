@@ -1,7 +1,7 @@
 namespace BB.Redis;
 
 /// <summary>
-/// The <c>Redis</c> section of appsettings (docs/CACHING-REALTIME-PLAN.md §4 "Configuration"):
+/// The <c>Redis</c> section of appsettings (docs/plans/CACHING-REALTIME-PLAN.md §4 "Configuration"):
 /// <code>
 /// "Redis": {
 ///   "Environment": "dev",

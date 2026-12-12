@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 namespace Platform.Authorization.Client.Cache;
 
 /// <summary>
-/// The permission cache for Prometheus (round-3 A-08, docs/METRICS.md), on the <c>Company.Authorization.Client</c> meter:
+/// The permission cache for Prometheus (round-3 A-08, docs/reference/METRICS.md), on the <c>Company.Authorization.Client</c> meter:
 /// <list type="bullet">
 /// <item><c>company.permission_cache.age</c>: seconds since the snapshot consumer was last confirmed caught up (nothing
 /// until the first time); readiness fails above <see cref="PermissionCacheOptions.StaleAfter"/>;</item>

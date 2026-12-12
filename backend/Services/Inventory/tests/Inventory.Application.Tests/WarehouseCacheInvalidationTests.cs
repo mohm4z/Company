@@ -12,7 +12,7 @@ using Inventory.Domain.Warehouses;
 namespace Inventory.Application.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §5 rule 2: every warehouse command invalidates <c>inventory:warehouses</c> after its
+/// docs/plans/CACHING-REALTIME-PLAN.md §5 rule 2: every warehouse command invalidates <c>inventory:warehouses</c> after its
 /// commit, never before, and not at all when nothing was committed (validation failure, not found, failed save).
 /// §6: it also queues an <c>inventory.warehouses</c> realtime change <b>before</b> the commit (it goes into the outbox of
 /// the same unit of work), and none for a rejected command.

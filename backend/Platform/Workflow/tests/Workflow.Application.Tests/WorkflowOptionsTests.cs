@@ -4,12 +4,12 @@ using Workflow.Application.Configuration;
 namespace Workflow.Application.Tests;
 
 /// <summary>
-/// The <c>Workflow</c> settings: the keys and the defaults are the ones of docs/WORKFLOW-PLAN.md §6.7, and a wrong value
+/// The <c>Workflow</c> settings: the keys and the defaults are the ones of docs/plans/WORKFLOW-PLAN.md §6.7, and a wrong value
 /// is named with its key so the service can refuse to start with a message an operator can act on.
 /// </summary>
 public class WorkflowOptionsTests
 {
-    /// <summary>docs/WORKFLOW-PLAN.md §6.7, key by key: no key more, no key less.</summary>
+    /// <summary>docs/plans/WORKFLOW-PLAN.md §6.7, key by key: no key more, no key less.</summary>
     private static readonly Dictionary<string, string> DefaultsOfThePlan = new(StringComparer.Ordinal)
     {
         ["Engine:MaxAutomaticSteps"] = "64",

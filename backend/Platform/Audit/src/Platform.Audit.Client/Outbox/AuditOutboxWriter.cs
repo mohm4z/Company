@@ -10,7 +10,7 @@ namespace Platform.Audit.Client.Outbox;
 /// <summary>
 /// Puts an <see cref="AuditEntryRecorded"/> into the service's outbox (OUTBOX_MESSAGES, the table behind
 /// <c>IOutbox</c>) through the very context that is saving, so the change and its audit entry commit or roll back
-/// together (docs/AUDIT-PLAN.md, decision A4). The service's outbox publisher sends it to <see cref="Topics.Entries"/>.
+/// together (docs/plans/AUDIT-PLAN.md, decision A4). The service's outbox publisher sends it to <see cref="Topics.Entries"/>.
 /// </summary>
 /// <remarks>
 /// It writes the row itself instead of resolving <c>IOutbox</c>: <c>IOutbox</c> is bound to the DbContext instance

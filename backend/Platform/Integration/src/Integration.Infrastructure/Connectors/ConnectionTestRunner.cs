@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 namespace Integration.Infrastructure.Connectors;
 
 /// <summary>
-/// "Test connection" (docs/INTEGRATION-PLAN.md §11): runs the connector's <see cref="IConnectionTester"/> with the
+/// "Test connection" (docs/plans/INTEGRATION-PLAN.md §11): runs the connector's <see cref="IConnectionTester"/> with the
 /// connection as the runtime sees it (config cache, secrets from the L1-only secret cache), the connector's HTTP client
 /// and a 10-second budget. Failures get an error id and one log line; no secret or payload is logged.
 /// </summary>

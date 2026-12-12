@@ -12,7 +12,7 @@ using Yarp.ReverseProxy;
 namespace Web.Bff.Jobs;
 
 /// <summary>
-/// <c>GET /api/jobs/overview</c> (docs/BACKGROUND-JOBS-PLAN.md §9, D15): one call for the Jobs landing page. For every
+/// <c>GET /api/jobs/overview</c> (docs/plans/BACKGROUND-JOBS-PLAN.md §9, D15): one call for the Jobs landing page. For every
 /// worker of <c>Jobs:Workers</c> that the user may read (this gateway's permission copy), the worker's
 /// <c>GET /jobs/{service}/summary</c>, all at once, each with the user's own access token and its own timeout. A worker
 /// that is down, slow or broken is <c>unavailable</c> in the list, never a 5xx for the whole page. The frontend also

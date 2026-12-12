@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Business background jobs (docs/BACKGROUND-JOBS-PLAN.md §5): Hangfire on the service's own Oracle schema (HF_ objects,
+    Business background jobs (docs/plans/BACKGROUND-JOBS-PLAN.md §5): Hangfire on the service's own Oracle schema (HF_ objects,
     BB.Jobs.OracleStorage), one stable dispatcher, job definitions with stable ids, run history in JOB_RUNS /
     JOB_RUN_EVENTS / JOB_SCHEDULES, progress, logs and metrics. Hangfire types stay inside this project and the workers
     (D6, checked by Solution.ArchitectureTests).

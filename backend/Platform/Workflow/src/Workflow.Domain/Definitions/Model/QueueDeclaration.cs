@@ -2,7 +2,7 @@ using Workflow.Domain.Rules;
 
 namespace Workflow.Domain.Definitions.Model;
 
-/// <summary>How the tasks of a queue reach people (docs/WORKFLOW-PLAN.md §3.1): offered (<see cref="Pull"/>) or distributed (the two push strategies).</summary>
+/// <summary>How the tasks of a queue reach people (docs/plans/WORKFLOW-PLAN.md §3.1): offered (<see cref="Pull"/>) or distributed (the two push strategies).</summary>
 public enum QueueDistribution
 {
     Pull,

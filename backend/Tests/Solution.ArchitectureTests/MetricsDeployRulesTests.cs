@@ -4,7 +4,7 @@ namespace Solution.ArchitectureTests;
 
 /// <summary>
 /// Round-3 A-08: the alert rules and the dashboard stay in step with each other and with the code: every platform
-/// (<c>company_*</c>) and Integration (<c>integration_*</c>, docs/INTEGRATION-PLAN.md §15) series they use is an instrument.
+/// (<c>company_*</c>) and Integration (<c>integration_*</c>, docs/plans/INTEGRATION-PLAN.md §15) series they use is an instrument.
 /// </summary>
 public sealed partial class MetricsDeployRulesTests
 {

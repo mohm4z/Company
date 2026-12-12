@@ -119,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return 'loading';
   })();
 
-  // Browser errors are reported only while a user is signed in (docs/LOGGING-PLAN.md §10, B1).
+  // Browser errors are reported only while a user is signed in (docs/plans/LOGGING-PLAN.md §10, B1).
   useEffect(() => setClientErrorSession(status === 'authenticated'), [status]);
 
   const value = useMemo<AuthContextValue>(

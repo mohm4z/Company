@@ -11,7 +11,7 @@ using Web.Bff.RateLimiting;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md phase C6: behind the ingress the connection comes from the proxy. Web.Bff applies
+/// docs/plans/CACHING-REALTIME-PLAN.md phase C6: behind the ingress the connection comes from the proxy. Web.Bff applies
 /// <c>X-Forwarded-*</c> only from loopback and the networks of the <c>ForwardedHeaders</c> section, so the per-IP sign-in
 /// limits count browsers, not the ingress; the services behind Web.Bff (BB.Web) do the same for Web.Bff's headers, so
 /// Identity builds its sign-in redirect for the browser's origin. TestServer requests set the connection's address.

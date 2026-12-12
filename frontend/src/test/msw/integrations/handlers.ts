@@ -14,7 +14,7 @@ import type {
 import { env } from '@shared/config/env';
 
 /**
- * A stateful mock of the Integration management API (docs/INTEGRATION-PLAN.md §11): the same rules as the backend
+ * A stateful mock of the Integration management API (docs/plans/INTEGRATION-PLAN.md §11): the same rules as the backend
  * for the screens' sake. Changes need `If-Match` with the current version (412 when stale, 428 when missing where the
  * API requires it); enable / disable / test / replay / cancel / revoke need an `Idempotency-Key` (400 without). Every
  * request is recorded in `requests` so tests can check headers and bodies.

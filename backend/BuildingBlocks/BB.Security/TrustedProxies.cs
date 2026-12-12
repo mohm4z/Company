@@ -15,7 +15,7 @@ namespace BB.Security;
 /// same machine) and wrong behind a real ingress, where the proxy is another pod: its headers would be ignored, every
 /// request would look as if it came from the proxy (one rate-limit bucket for all users) and services behind Web.Bff
 /// would see Web.Bff's host instead of the browser's. Production lists the ingress / pod network here
-/// (docs/CACHING-REALTIME-PLAN.md, phase C6). Loopback stays trusted.
+/// (docs/plans/CACHING-REALTIME-PLAN.md, phase C6). Loopback stays trusted.
 /// </remarks>
 public sealed class TrustedProxyOptions
 {

@@ -11,7 +11,7 @@ using ZiggyCreatures.Caching.Fusion.MicrosoftHybridCache;
 
 namespace BB.Caching.Tests;
 
-/// <summary>docs/CACHING-REALTIME-PLAN.md §5 "Defaults" and the registration.</summary>
+/// <summary>docs/plans/CACHING-REALTIME-PLAN.md §5 "Defaults" and the registration.</summary>
 public sealed class OptionsTests
 {
     private const string Unreachable = "127.0.0.1:1,connectTimeout=200";

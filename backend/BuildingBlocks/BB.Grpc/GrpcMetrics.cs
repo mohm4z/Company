@@ -5,11 +5,11 @@ using Grpc.Core;
 namespace BB.Grpc;
 
 /// <summary>
-/// gRPC metrics on the <c>Company.Grpc</c> meter, read by Prometheus through BB.Observability (docs/METRICS.md):
+/// gRPC metrics on the <c>Company.Grpc</c> meter, read by Prometheus through BB.Observability (docs/reference/METRICS.md):
 /// <list type="bullet">
 /// <item><c>grpc_server_calls_total{service,method,status,pod}</c>, <c>grpc_server_call_duration_seconds</c>: every call a
 /// pod answered. The <c>pod</c> label is the answering pod, so a dashboard shows how calls spread over the pods of a
-/// target (docs/INTEGRATION-PLAN.md §5.3, D23).</item>
+/// target (docs/plans/INTEGRATION-PLAN.md §5.3, D23).</item>
 /// <item><c>grpc_client_calls_total{target,method,status,pod}</c>, <c>grpc_client_call_duration_seconds</c>: every call
 /// this pod made (here <c>pod</c> is the caller).</item>
 /// </list>

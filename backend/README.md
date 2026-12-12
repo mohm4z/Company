@@ -60,7 +60,7 @@ dotnet run --project Services/Inventory/src/Inventory.Api --launch-profile http
 
 ### Platform service: Identity (users, sign-in, our own tokens)
 
-`Platform/Identity`, phase 1 of [docs/AUTH-PLAN.md](../docs/AUTH-PLAN.md). Same layering:
+`Platform/Identity`, phase 1 of [docs/plans/AUTH-PLAN.md](../docs/plans/AUTH-PLAN.md). Same layering:
 `Identity.Domain/Users` (aggregate, local credential, external login, password and lockout policies),
 `Identity.Application/Features/Account` (sign-in, change password) and `Features/Users` (admin commands and queries),
 `Identity.Infrastructure` (Oracle `IDENTITY` schema with the OpenIddict tables `OIDC_*`, password hasher, sessions),
@@ -81,7 +81,7 @@ dotnet run --project Platform/Identity/src/Identity.Api --launch-profile http   
 
 ### Platform service: Authorization (permissions, roles, user roles)
 
-`Platform/Authorization`, phase 3 of [docs/AUTH-PLAN.md](../docs/AUTH-PLAN.md). Same layering:
+`Platform/Authorization`, phase 3 of [docs/plans/AUTH-PLAN.md](../docs/plans/AUTH-PLAN.md). Same layering:
 `AuthZ.Domain` (`PermissionCatalog` per service with deprecation, `Roles` with the read-only system role, `UserAccess`
 = copy of the Identity user + role assignments, `Services/EffectivePermissionsCalculator`),
 `AuthZ.Application` (`Features/PermissionCatalog`, `Features/Roles`, `Features/UserAccess`, the snapshot publisher,
@@ -103,7 +103,7 @@ dotnet run --project Platform/Authorization/src/AuthZ.Api            # migration
 
 ### Platform service: Audit (who did what, when)
 
-`Platform/Audit`, built as [docs/AUDIT-PLAN.md](../docs/AUDIT-PLAN.md) (phases A to D). Same layering: `Audit.Domain`
+`Platform/Audit`, built as [docs/plans/AUDIT-PLAN.md](../docs/plans/AUDIT-PLAN.md) (phases A to D). Same layering: `Audit.Domain`
 (`AuditRecords`: append-only `AuditRecord` with entity, actor, changes and details; `AuditUsers`: copy of Identity's
 users), `Audit.Application` (`Features/AuditRecords` search with keyset paging, record, entity history, facets;
 `Features/AuditUsers` user picker; handlers of Identity's security and user events), `Audit.Infrastructure` (Oracle
@@ -126,13 +126,13 @@ dotnet run --project Platform/Audit/src/Audit.Api            # migrations, then 
 - The user picker's copy (`AUDITLOG.USERS`) keeps one row per user name: when Identity registers a user whose name an
   older copy has (for example after the Identity schema was recreated and `admin` came back with a new id), the older
   copy is dropped. A stale copy left by an older version stays until that user's next event; remove it by hand
-  (`delete from AUDITLOG.USERS where ID = <old id>`). `AUTHZ.USERS` can hold the same stale row (see docs/AUDIT-PLAN.md).
+  (`delete from AUDITLOG.USERS where ID = <old id>`). `AUTHZ.USERS` can hold the same stale row (see docs/plans/AUDIT-PLAN.md).
 - The filter values (`GET /facets`) are cached in memory for 5 minutes: a new service or action appears in the filter
   lists within that time.
 
 ### Platform service: Workflow (generic workflow engine)
 
-`Platform/Workflow` implements the generic workflow engine described in [docs/WORKFLOW-PLAN.md](../docs/WORKFLOW-PLAN.md). Same
+`Platform/Workflow` implements the generic workflow engine described in [docs/plans/WORKFLOW-PLAN.md](../docs/plans/WORKFLOW-PLAN.md). Same
 layering, plus the client package a host references: `Workflow.Domain`, `Workflow.Contracts` (`WorkflowTopics`),
 `Workflow.Application`, `Workflow.Infrastructure` (Oracle `WORKFLOW` schema, outbox, job lock; no Redis),
 `Workflow.Api` (`Permissions/WorkflowPermissions.cs`, `Permissions/WorkflowRealtimeTopics.cs`) and
@@ -154,7 +154,7 @@ dotnet run --project Platform/Workflow/src/Workflow.Api      # publishes its per
 
 ### Platform service: Integration (third parties)
 
-`Platform/Integration`, built as [docs/INTEGRATION-PLAN.md](../docs/INTEGRATION-PLAN.md) (phases I0-I9, done: skeleton,
+`Platform/Integration`, built as [docs/plans/INTEGRATION-PLAN.md](../docs/plans/INTEGRATION-PLAN.md) (phases I0-I9, done: skeleton,
 storage, connector SDK, management API, the outbound sync path with Sales' tax-number verification, the outbound
 async path with Sales' CRM upsert, partner webhooks that revoke tax numbers in Sales, partner queries, the
 Integrations screen, and the purge jobs, metrics, alerts and many-pod checks of I9). `Integration.Domain` (connections with settings and per-operation policies,
@@ -265,7 +265,7 @@ dotnet run --project Platform/Integration/src/Integration.Api --launch-profile h
   (declared by Integration.Api); Web.Bff routes `jobs-integration*` to cluster `integration-worker`
   (`http://localhost:5082/` locally), and Administration → Background jobs shows Integration. Metrics:
   `integration_async_pending{operation,state}` and `integration_inbound_failed_current` (counted by the worker every
-  30 s), the dashboard's Integration row (incl. gRPC calls per answering pod) and five alerts ([METRICS.md](../docs/METRICS.md)).
+  30 s), the dashboard's Integration row (incl. gRPC calls per answering pod) and five alerts ([METRICS.md](../docs/reference/METRICS.md)).
 - **Management API through Web.Bff (phase I7).** The React app calls `/api/integration/...`; Web.Bff (routes
   `integration`, `integration-openapi`, `integration-swagger`, cluster `integration` = `http://integration-api:8080/`,
   local `http://localhost:5081/`) strips only `/api`, so the service's routes stay `/integration/...`. Never the gRPC port
@@ -339,7 +339,7 @@ group.MapGet("/", ListCustomers).RequirePermission(SalesPermissions.CustomersVie
 
 ## Service-to-service calls: the communication standard and gRPC (`BB.Grpc`)
 
-Who talks to whom, and how ([docs/INTEGRATION-PLAN.md](../docs/INTEGRATION-PLAN.md) D22). It applies to every service.
+Who talks to whom, and how ([docs/plans/INTEGRATION-PLAN.md](../docs/plans/INTEGRATION-PLAN.md) D22). It applies to every service.
 
 | From → to | Need | Transport |
 |---|---|---|
@@ -459,7 +459,7 @@ dotnet run --project Services/Sales/src/Sales.Api --launch-profile http         
 
 ## Redis (Valkey) for caching and coordination
 
-A Redis-compatible server joins the platform in **two roles** (design: [docs/CACHING-REALTIME-PLAN.md](../docs/CACHING-REALTIME-PLAN.md) §4):
+A Redis-compatible server joins the platform in **two roles** (design: [docs/plans/CACHING-REALTIME-PLAN.md](../docs/plans/CACHING-REALTIME-PLAN.md) §4):
 
 | Role | Setting | Holds | Server behaviour (production) |
 |---|---|---|---|
@@ -498,7 +498,7 @@ docker compose -f docker-compose.redis.yml down -v   # remove the containers AND
 
 ### Web.Bff and Identity on several pods (shared state in `Redis:Coordination`)
 
-Phase C5 of [docs/CACHING-REALTIME-PLAN.md §8](../docs/CACHING-REALTIME-PLAN.md#8-webbff-and-identity-on-shared-state):
+Phase C5 of [docs/plans/CACHING-REALTIME-PLAN.md §8](../docs/plans/CACHING-REALTIME-PLAN.md#8-webbff-and-identity-on-shared-state):
 every Web.Bff pod and every Identity pod can serve any request, no sticky sessions.
 
 | State | Key(s) | What it gives |
@@ -537,7 +537,7 @@ every Web.Bff pod and every Identity pod can serve any request, no sticky sessio
 
 ### Service caching (BB.Caching)
 
-Each service caches its own reads ([docs/CACHING-REALTIME-PLAN.md §5](../docs/CACHING-REALTIME-PLAN.md#5-caching-bbcaching)):
+Each service caches its own reads ([docs/plans/CACHING-REALTIME-PLAN.md §5](../docs/plans/CACHING-REALTIME-PLAN.md#5-caching-bbcaching)):
 `services.AddPlatformCaching(configuration, "inventory")` (called in the service's `Add<Service>Infrastructure`) gives
 code Microsoft's `HybridCache`, implemented by FusionCache: memory (L1, 60 s) → `Redis:Cache` (L2, 10 min) → the
 source, plus a backplane on `Redis:Coordination` that drops the other pods' memory copies when one pod invalidates.
@@ -566,7 +566,7 @@ source, plus a backplane on `Redis:Coordination` that drops the other pods' memo
 
 ### Realtime: Notification service (SignalR)
 
-`Platform/Notification`, built as [docs/CACHING-REALTIME-PLAN.md §6](../docs/CACHING-REALTIME-PLAN.md) (phase C3). A
+`Platform/Notification`, built as [docs/plans/CACHING-REALTIME-PLAN.md §6](../docs/plans/CACHING-REALTIME-PLAN.md) (phase C3). A
 service tells the browser "this changed, refetch it"; the browser never gets data from the hub, only which entity changed.
 
 ```
@@ -630,7 +630,7 @@ dotnet run --project Platform/Notification/src/Notification.Api --launch-profile
 ### Many pods locally: `docker-compose.multipod.yml` (phase C6)
 
 Several pods of every scaled service on one machine, behind an nginx that plays the production ingress
-([docs/CACHING-REALTIME-PLAN.md](../docs/CACHING-REALTIME-PLAN.md), phase C6, results in its "As built (phase C6)").
+([docs/plans/CACHING-REALTIME-PLAN.md](../docs/plans/CACHING-REALTIME-PLAN.md), phase C6, results in its "As built (phase C6)").
 
 ```
 browser ──► http://localhost:5180  nginx (multipod/nginx.conf)
@@ -692,7 +692,7 @@ Kubernetes Service lists only ready pods. No `preStop` delay either: a stopping 
 
 Every service and Web.Bff serve OpenTelemetry metrics on `GET /metrics` (Prometheus format), to direct requests only:
 a request that came through the ingress or Web.Bff (forwarding headers) is not served. Full details:
-[docs/METRICS.md](../docs/METRICS.md).
+[docs/reference/METRICS.md](../docs/reference/METRICS.md).
 
 ```
 docker compose -f docker-compose.metrics.yml up -d   # Prometheus :9090, Grafana :3000 (read-only without signing in)
@@ -710,7 +710,7 @@ docker compose -f docker-compose.metrics.yml up -d   # Prometheus :9090, Grafana
 ## Technical logs: Elasticsearch + Kibana
 
 Technical logs go to **Elasticsearch** and are read in **Kibana** (there is no logs screen in our dashboard). Design and
-decisions: [docs/LOGGING-PLAN.md](../docs/LOGGING-PLAN.md). Code logs with `ILogger<T>` only; `BB.Observability`
+decisions: [docs/plans/LOGGING-PLAN.md](../docs/plans/LOGGING-PLAN.md). Code logs with `ILogger<T>` only; `BB.Observability`
 (`AddPlatformObservability("<service>")` + `UsePlatformObservability()` in every `Program.cs`) turns the lines into ECS
 JSON documents, one data stream per service and environment: `logs-company.sales-development`,
 `logs-company.web_bff-development` (`web-bff` is written `web_bff`: no hyphen inside a data set), …, and

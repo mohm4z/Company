@@ -8,7 +8,7 @@ using Platform.Authorization.Client.Manifest;
 namespace Integration.Api.Permissions;
 
 /// <summary>
-/// Permission codes of the Integration service (docs/INTEGRATION-PLAN.md §14), same strings as the frontend. Declared
+/// Permission codes of the Integration service (docs/plans/INTEGRATION-PLAN.md §14), same strings as the frontend. Declared
 /// here only: Integration.Worker and Integration.Gateway never publish a manifest. Codes follow the platform's
 /// <c>Module.Resource.Action</c> form: the plan's View, ViewPayloads, Manage, ManageSecrets and Replay are the five
 /// below.

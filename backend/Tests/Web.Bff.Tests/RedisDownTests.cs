@@ -6,7 +6,7 @@ using Web.Bff.Tests.Support;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §8 / §9: the Coordination Redis goes down while two Web.Bff pods run. A refresh answers
+/// docs/plans/CACHING-REALTIME-PLAN.md §8 / §9: the Coordination Redis goes down while two Web.Bff pods run. A refresh answers
 /// 503 and keeps the cookie (Identity is not called), the rate limits fall back to each pod's own windows (logged once),
 /// and the key ring already loaded keeps the cookies readable. Its own Valkey container, stopped by the test.
 /// </summary>

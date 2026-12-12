@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace Notification.Api.Hubs;
 
 /// <summary>
-/// The hub connections of <b>this</b> pod (docs/CACHING-REALTIME-PLAN.md §6 "SignalR backplane"), kept by
+/// The hub connections of <b>this</b> pod (docs/plans/CACHING-REALTIME-PLAN.md §6 "SignalR backplane"), kept by
 /// <see cref="NotificationHub"/> on connect and disconnect. <c>resync</c> after a backplane outage goes to these only,
 /// never to <c>Clients.All</c> (that would make every client on every pod refetch at once).
 /// </summary>

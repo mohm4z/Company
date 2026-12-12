@@ -29,7 +29,7 @@ async function hubAccessToken(): Promise<string> {
 }
 
 /**
- * The Notification hub connection (docs/CACHING-REALTIME-PLAN.md §7, D8): WebSockets only and no negotiation, so no
+ * The Notification hub connection (docs/plans/CACHING-REALTIME-PLAN.md §7, D8): WebSockets only and no negotiation, so no
  * sticky sessions are needed; the token comes from the same refresh-aware `accessToken()` as every API call (a new one
  * on each reconnect, after the server closed the connection because the old one expired); automatic reconnect forever
  * with jittered exponential backoff.

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BB.Caching.Tests;
 
-/// <summary>docs/CACHING-REALTIME-PLAN.md §5 rule 2: the invalidator runs after the commit, so it never fails the request.</summary>
+/// <summary>docs/plans/CACHING-REALTIME-PLAN.md §5 rule 2: the invalidator runs after the commit, so it never fails the request.</summary>
 public sealed class InvalidatorTests
 {
     private readonly RecordingHybridCache _cache = new();

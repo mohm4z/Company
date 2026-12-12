@@ -5,7 +5,7 @@ using BB.Domain;
 namespace Audit.Domain.AuditRecords;
 
 /// <summary>
-/// Aggregate Root: one audited action, append-only (docs/AUDIT-PLAN.md §4). It answers who (<see cref="Actor"/>), when
+/// Aggregate Root: one audited action, append-only (docs/plans/AUDIT-PLAN.md §4). It answers who (<see cref="Actor"/>), when
 /// (<see cref="OccurredAtUtc"/>), in which service, about which record (<see cref="Entity"/>), what happened
 /// (<see cref="Action"/>), what changed (<see cref="Changes"/>, data changes) or the facts of a security event
 /// (<see cref="Details"/>), and in which request (<see cref="CorrelationId"/>). Nothing changes after it is made.

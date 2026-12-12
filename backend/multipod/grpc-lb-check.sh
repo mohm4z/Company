@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Phase I1 exit check (docs/INTEGRATION-PLAN.md §5.3): gRPC calls spread over EVERY pod of the target, never one pod per
+# Phase I1 exit check (docs/plans/INTEGRATION-PLAN.md §5.3): gRPC calls spread over EVERY pod of the target, never one pod per
 # HTTP/2 connection. Runs on docker-compose.multipod.yml: 3 replicas of sales-api, 2 callers (grpc-probe, which calls
 # sales.internal.v1.SalesInternal/Ping through BB.Grpc with dns:///sales-api:8081 and a service token).
 #

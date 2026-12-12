@@ -1,6 +1,6 @@
 /**
  * What the browser sees of the Notification hub. Same strings as the backend's `NotificationHubContract`
- * (backend/Platform/Notification/src/Notification.Contracts/Hub), docs/CACHING-REALTIME-PLAN.md §6 "Hub".
+ * (backend/Platform/Notification/src/Notification.Contracts/Hub), docs/plans/CACHING-REALTIME-PLAN.md §6 "Hub".
  */
 export const hubContract = {
   /** Client → server: `Subscribe(topic)` → {@link SubscribeResult}. */

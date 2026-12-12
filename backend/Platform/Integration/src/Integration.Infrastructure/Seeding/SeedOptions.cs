@@ -1,7 +1,7 @@
 namespace Integration.Infrastructure.Seeding;
 
 /// <summary>
-/// <c>Integration:Seed</c> (docs/INTEGRATION-PLAN.md §10 "Code defaults vs dashboard"): connections, their secrets and
+/// <c>Integration:Seed</c> (docs/plans/INTEGRATION-PLAN.md §10 "Code defaults vs dashboard"): connections, their secrets and
 /// bindings that a development or test environment starts with. Applied by Integration.Api at start, and only to what
 /// does not exist yet: once a connection or binding is in the database, the database (the dashboard) is the source of
 /// truth and the seed never overwrites it.

@@ -22,7 +22,7 @@ internal enum AttemptKind
 }
 
 /// <summary>
-/// The sync resilience state of this pod (docs/INTEGRATION-PLAN.md §7 step 5, §15): per (connection, operation) a
+/// The sync resilience state of this pod (docs/plans/INTEGRATION-PLAN.md §7 step 5, §15): per (connection, operation) a
 /// circuit breaker, a concurrency limiter and an optional rate limiter, built from the operation's policy. A changed
 /// policy (other values) replaces the state; the breaker's counts start again. Per pod, as §15 says: a shared (Redis)
 /// breaker and distributed limits are §19.

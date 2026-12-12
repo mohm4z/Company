@@ -6,7 +6,7 @@ using Platform.Authorization.Client.Manifest;
 namespace Audit.Api.Permissions;
 
 /// <summary>
-/// Permission codes declared by the Audit service (docs/AUDIT-PLAN.md §9), same strings as the frontend. Each endpoint
+/// Permission codes declared by the Audit service (docs/plans/AUDIT-PLAN.md §9), same strings as the frontend. Each endpoint
 /// needs one of the two; what it returns is then limited to the categories the caller holds (<see cref="AccessOf"/>).
 /// </summary>
 public static class AuditPermissions

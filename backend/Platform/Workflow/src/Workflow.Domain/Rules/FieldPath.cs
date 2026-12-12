@@ -5,7 +5,7 @@ using Workflow.Domain.Definitions;
 namespace Workflow.Domain.Rules;
 
 /// <summary>
-/// The first word of a field reference (docs/WORKFLOW-PLAN.md §3.3). <see cref="Vars"/> is the case's declared data;
+/// The first word of a field reference (docs/plans/WORKFLOW-PLAN.md §3.3). <see cref="Vars"/> is the case's declared data;
 /// the other nine are the reserved roots of §3.1, which a form or an effect never writes.
 /// </summary>
 public enum FieldRoot

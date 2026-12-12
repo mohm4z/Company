@@ -12,7 +12,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Api.Endpoints.Inbound;
 
 /// <summary>
-/// Inbound messages (docs/INTEGRATION-PLAN.md §9, §11): partner webhooks the Gateway stored and the worker mapped.
+/// Inbound messages (docs/plans/INTEGRATION-PLAN.md §9, §11): partner webhooks the Gateway stored and the worker mapped.
 /// <c>Failed</c> is the dead-letter state: an operator with <c>Integration.Messages.Replay</c> replays it (audited).
 /// </summary>
 public static class InboundEndpoints

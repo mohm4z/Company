@@ -25,7 +25,7 @@ using Microsoft.Extensions.Logging;
 namespace Integration.Infrastructure.Inbound;
 
 /// <summary>
-/// Maps one stored webhook (docs/INTEGRATION-PLAN.md §9 step 5): the partner's connector's <see cref="IInboundEventHandler"/>
+/// Maps one stored webhook (docs/plans/INTEGRATION-PLAN.md §9 step 5): the partner's connector's <see cref="IInboundEventHandler"/>
 /// validates it and returns the capability's event message, which goes to <c>integration.inbound.&lt;capability&gt;.v1</c>
 /// through Integration's outbox in the caller's save, and the message becomes <c>Processed</c>. Anything that fails
 /// (partner or connector gone, no handler, the connector refuses or throws, no event message) makes it <c>Failed</c> with

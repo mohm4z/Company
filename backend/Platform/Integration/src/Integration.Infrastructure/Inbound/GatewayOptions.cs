@@ -1,6 +1,6 @@
 namespace Integration.Infrastructure.Inbound;
 
-/// <summary><c>Integration:Gateway</c>: limits of the partner endpoints, webhooks and queries (docs/INTEGRATION-PLAN.md §9, §14).</summary>
+/// <summary><c>Integration:Gateway</c>: limits of the partner endpoints, webhooks and queries (docs/plans/INTEGRATION-PLAN.md §9, §14).</summary>
 public sealed class GatewayOptions
 {
     public const string SectionName = "Integration:Gateway";

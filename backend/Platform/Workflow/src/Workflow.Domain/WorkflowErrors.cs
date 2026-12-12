@@ -5,7 +5,7 @@ using Workflow.Domain.Data;
 namespace Workflow.Domain;
 
 /// <summary>
-/// Every error the service answers with (docs/WORKFLOW-PLAN.md §6.1), each once, grouped by area. The code on the wire
+/// Every error the service answers with (docs/plans/WORKFLOW-PLAN.md §6.1), each once, grouped by area. The code on the wire
 /// is <c>Workflow.&lt;Area&gt;.&lt;Name&gt;</c>, and the kind of each error makes <c>ToProblem()</c> answer the status
 /// of the table: 400 for a validation error, 404 for one that is not found, 409 for a conflict. The four errors of the
 /// 403 row are conflicts by kind — the building blocks have no kind for 403 — and the Api answers 403 when the first

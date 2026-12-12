@@ -14,7 +14,7 @@ using Web.Bff.Tests.Support;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md §9 (phase J6): <c>GET /api/jobs/overview</c> lists the workers the user may read, each
+/// docs/plans/BACKGROUND-JOBS-PLAN.md §9 (phase J6): <c>GET /api/jobs/overview</c> lists the workers the user may read, each
 /// with its own summary or <c>unavailable</c> / <c>forbidden</c>; one slow or broken worker never breaks the others or
 /// the page. Workers are <see cref="FakeWorker"/> services (one Kestrel app, one cluster per service) or a closed port.
 /// </summary>

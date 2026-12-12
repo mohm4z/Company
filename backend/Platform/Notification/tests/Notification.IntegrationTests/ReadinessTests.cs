@@ -4,7 +4,7 @@ using Notification.IntegrationTests.Support;
 namespace Notification.IntegrationTests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §6 "Readiness", decision D10: <c>/health/ready</c> = permission cache warm + topic
+/// docs/plans/CACHING-REALTIME-PLAN.md §6 "Readiness", decision D10: <c>/health/ready</c> = permission cache warm + topic
 /// manifests caught up. Redis is not part of it: the host here has no Redis at all.
 /// </summary>
 public sealed class ReadinessTests : IAsyncLifetime

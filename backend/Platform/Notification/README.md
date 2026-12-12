@@ -1,6 +1,6 @@
 # Notification
 
-Realtime change notifications over SignalR (docs/CACHING-REALTIME-PLAN.md §6, phase C3).
+Realtime change notifications over SignalR (docs/plans/CACHING-REALTIME-PLAN.md §6, phase C3).
 
 - `src/Notification.Api`: the hub `/hubs/notification` (port 5065), the Kafka consumers of `notification.realtime.v1`
   (changes) and `notification.realtime-topics.v1` (each service's topics and permissions), the Redis backplane.

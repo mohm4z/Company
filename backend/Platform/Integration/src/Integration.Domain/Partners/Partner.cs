@@ -5,7 +5,7 @@ using Integration.Domain.Shared;
 namespace Integration.Domain.Partners;
 
 /// <summary>
-/// An external system that calls us through Integration.Gateway (docs/INTEGRATION-PLAN.md §9 <c>INT_PARTNERS</c>), bound to
+/// An external system that calls us through Integration.Gateway (docs/plans/INTEGRATION-PLAN.md §9 <c>INT_PARTNERS</c>), bound to
 /// a connector whose inbound handlers map its messages. Phase I2 creates the table; management and use come with I5.
 /// </summary>
 public sealed class Partner : AggregateRoot<string>, IVersioned

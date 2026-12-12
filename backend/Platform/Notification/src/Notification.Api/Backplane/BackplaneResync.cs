@@ -8,7 +8,7 @@ namespace Notification.Api.Backplane;
 
 /// <summary>
 /// Sends <c>resync</c> to <b>this pod's</b> connections when its backplane connection comes back after a failure
-/// (docs/CACHING-REALTIME-PLAN.md §6 "SignalR backplane"): while the pod was cut off from Redis it missed every message,
+/// (docs/plans/CACHING-REALTIME-PLAN.md §6 "SignalR backplane"): while the pod was cut off from Redis it missed every message,
 /// so its clients refetch what they show. Other pods are not touched; they lost nothing.
 /// </summary>
 /// <remarks>

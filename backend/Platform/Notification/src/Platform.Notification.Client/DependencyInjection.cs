@@ -10,7 +10,7 @@ using Platform.Notification.Client.Topics;
 namespace Platform.Notification.Client;
 
 /// <summary>
-/// Realtime changes for a business service (docs/CACHING-REALTIME-PLAN.md §6 "Client package"):
+/// Realtime changes for a business service (docs/plans/CACHING-REALTIME-PLAN.md §6 "Client package"):
 /// <code>
 /// services.AddPlatformRealtime(configuration, serviceName: "inventory", topics => topics
 ///     .Topic("inventory.warehouses", InventoryPermissions.WarehousesView, InventoryPermissions.WarehousesManage));
@@ -37,7 +37,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// <see cref="IRealtimeNotifier"/> only, without publishing the topic manifest: for a second host of the same
-    /// service (<c>Sales.Worker</c>, docs/BACKGROUND-JOBS-PLAN.md D13). Its use cases write realtime changes through the
+    /// service (<c>Sales.Worker</c>, docs/plans/BACKGROUND-JOBS-PLAN.md D13). Its use cases write realtime changes through the
     /// outbox like the API's, but only the API publishes the manifest (keyed by service name: a second publisher would
     /// overwrite it). Declare the same topics as the API.
     /// </summary>

@@ -13,7 +13,7 @@ using Notification.Contracts.Events;
 namespace Platform.Notification.Client.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §6, decision D5: <see cref="IRealtimeNotifier"/> writes the change to the service's own
+/// docs/plans/CACHING-REALTIME-PLAN.md §6, decision D5: <see cref="IRealtimeNotifier"/> writes the change to the service's own
 /// outbox, so it is committed with the change and rolled back with it. SQLite in memory stands in for Oracle.
 /// </summary>
 public sealed class RealtimeOutboxNotifierTests : IAsyncDisposable

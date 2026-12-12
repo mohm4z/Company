@@ -5,7 +5,7 @@ namespace Notification.Api.Hubs;
 
 /// <summary>
 /// Browsers cannot send an <c>Authorization</c> header on a WebSocket, so SignalR clients put the access token in the
-/// <c>access_token</c> query parameter. It is read <b>only</b> for requests under <c>/hubs/</c> (docs/CACHING-REALTIME-PLAN.md
+/// <c>access_token</c> query parameter. It is read <b>only</b> for requests under <c>/hubs/</c> (docs/plans/CACHING-REALTIME-PLAN.md
 /// §10) and only when no header token is present; everywhere else a query-string token is ignored. BB.Observability's
 /// request log writes the path only, never the query string.
 /// </summary>

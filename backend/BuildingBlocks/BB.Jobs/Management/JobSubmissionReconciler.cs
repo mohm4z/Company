@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace BB.Jobs.Management;
 
 /// <summary>
-/// Finishes the operator actions whose request stopped half way (docs/BACKGROUND-JOBS-PLAN.md §8, §11): every
+/// Finishes the operator actions whose request stopped half way (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §11): every
 /// <c>Jobs:Submissions:ReconcileInterval</c>, on every worker pod, each pending submission older than
 /// <c>ReconcileAfter</c> whose row no one holds is processed like a replay of its request. One Hangfire took gets its
 /// Accepted state and audit entry; one Hangfire never saw is dispatched now (the operator asked for it, and the

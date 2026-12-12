@@ -44,7 +44,7 @@ The compiler does not protect the running system:
       gives each copy its own message id, so the inbox does not see the two copies as one. The consumer may handle an
       event a second time from the new topic. That is harmless when the handler applies full state or keeps the higher
       version, as the warehouse, user and permission handlers do. Check this for the consumer you move.
-   3. When no consumer reads `.v<n>` (their consumer lag is gone from the dashboard, docs/METRICS.md), the producer
+   3. When no consumer reads `.v<n>` (their consumer lag is gone from the dashboard, docs/reference/METRICS.md), the producer
       stops writing to it. Delete the topic after its retention, along with its ACLs in `deploy/kafka/kafka-users.yaml`.
 5. **Every event has a baseline sample.** It lives in its producer's contracts project at
    `Samples/<topic>/<EventType>.json`: the oldest shape that can still be on that topic.

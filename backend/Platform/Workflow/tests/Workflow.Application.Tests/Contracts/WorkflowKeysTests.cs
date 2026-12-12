@@ -5,7 +5,7 @@ using Workflow.Contracts;
 namespace Workflow.Application.Tests.Contracts;
 
 /// <summary>
-/// The Kafka keys of docs/WORKFLOW-PLAN.md §6.2 and §6.3. One string for a whole case tree is the only sequence Kafka
+/// The Kafka keys of docs/plans/WORKFLOW-PLAN.md §6.2 and §6.3. One string for a whole case tree is the only sequence Kafka
 /// gives, so the sender of a command and the service that publishes the events must reach the same string from the
 /// same values, and the string must fit the key column of the platform's outbox.
 /// </summary>

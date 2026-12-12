@@ -3,7 +3,7 @@ using Integration.Domain.Calls.Enums;
 namespace Integration.Application.Features.Invoke;
 
 /// <summary>
-/// What the invoke pipeline decided (docs/INTEGRATION-PLAN.md D7, §7). Every outcome but <see cref="CallOutcome.Forbidden"/>
+/// What the invoke pipeline decided (docs/plans/INTEGRATION-PLAN.md D7, §7). Every outcome but <see cref="CallOutcome.Forbidden"/>
 /// travels to the caller in <c>CallInfo</c> with status OK; Forbidden becomes <c>PERMISSION_DENIED</c>.
 /// </summary>
 public sealed record SyncResult<TResult>

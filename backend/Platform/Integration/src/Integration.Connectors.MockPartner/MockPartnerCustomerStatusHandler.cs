@@ -5,7 +5,7 @@ using Integration.Connectors.Abstractions.Internal;
 namespace Integration.Connectors.MockPartner;
 
 /// <summary>
-/// The mock partner's query <c>customer-status</c> (docs/INTEGRATION-PLAN.md §9 "Query", §16 flow 4):
+/// The mock partner's query <c>customer-status</c> (docs/plans/INTEGRATION-PLAN.md §9 "Query", §16 flow 4):
 /// <c>GET /partners/v1/queries/customer-status?taxNumber=300123456700003</c> →
 /// <code>{ "exists": true, "status": "verified" }</code>
 /// <c>status</c> is <c>verified</c>, <c>unverified</c>, <c>revoked</c>, or null when no customer has the number. Nothing

@@ -1,7 +1,7 @@
 namespace Workflow.Domain.Tests.Definitions;
 
 /// <summary>
-/// One document that writes every property of docs/WORKFLOW-PLAN.md §§3.1–3.4 and every word of every word list,
+/// One document that writes every property of docs/plans/WORKFLOW-PLAN.md §§3.1–3.4 and every word of every word list,
 /// assembled from the plan's blocks. It is not a valid process by §3.5 — the plan's own task block is not — and it
 /// does not have to be: it is here to be read, written and hashed.
 /// </summary>

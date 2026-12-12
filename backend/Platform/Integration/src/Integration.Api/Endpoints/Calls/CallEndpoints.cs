@@ -14,7 +14,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Api.Endpoints.Calls;
 
 /// <summary>
-/// The calls log (docs/INTEGRATION-PLAN.md §10 <c>INT_CALLS</c>, §11): every sync call, async attempt, inbound message
+/// The calls log (docs/plans/INTEGRATION-PLAN.md §10 <c>INT_CALLS</c>, §11): every sync call, async attempt, inbound message
 /// and connection test, kept 30 days. Metadata needs View (or Manage); the masked request and response bodies are
 /// returned only to callers who also have <c>Integration.Payloads.View</c>.
 /// </summary>

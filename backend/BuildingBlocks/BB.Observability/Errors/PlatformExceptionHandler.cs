@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Observability.Errors;
 
 /// <summary>
-/// An unhandled exception in an endpoint (docs/LOGGING-PLAN.md §6): a new <see cref="ErrorId"/>, logged once at
+/// An unhandled exception in an endpoint (docs/plans/LOGGING-PLAN.md §6): a new <see cref="ErrorId"/>, logged once at
 /// <c>Error</c> with the exception and <c>error.id</c>, kept in the request (so the request line carries it at
 /// <c>Warning</c>), and a 500 problem with <c>errorId</c> and <c>traceId</c> only: never the exception's message,
 /// type or stack trace, in any environment.

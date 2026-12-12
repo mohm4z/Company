@@ -10,7 +10,7 @@ using Web.Bff.Tests.Support;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md §9 (phases J6, J8): Web.Bff's own <c>ReverseProxy</c> routes for the job workers, from
+/// docs/plans/BACKGROUND-JOBS-PLAN.md §9 (phases J6, J8): Web.Bff's own <c>ReverseProxy</c> routes for the job workers, from
 /// its appsettings(.Development).json, forward <c>/api/jobs/sales/...</c> to the <c>sales-worker</c> cluster as
 /// <c>/jobs/sales/...</c> (and <c>/api/jobs/inventory/...</c> to <c>inventory-worker</c>) with the user's token and
 /// <c>X-Forwarded-Prefix: /api</c>, so the worker's links come back under <c>/api</c>. Only the cluster addresses are

@@ -1300,7 +1300,7 @@ Kafka as a JSON **string** property: `StartCase.VariablesJson`, `UpdateCaseVaria
 Lists are arrays of contract records. No contract record has a property of type Dictionary, JsonElement,
 JsonNode, JsonObject or object. (3) **Samples.** Every event and every command has a baseline sample where the
 solution's event contract tests look for it, and `Workflow.Contracts` is in
-`EventContractTests.ContractAssemblies`; changes are additive only (docs/EVENT-COMPATIBILITY.md). The catalogue
+`EventContractTests.ContractAssemblies`; changes are additive only (docs/reference/EVENT-COMPATIBILITY.md). The catalogue
 with its JSON shapes is published as `backend/Platform/Workflow/docs/contract/asyncapi.yaml`.
 
 ### 6.3 Commands in (Kafka `workflow.commands.v1`, one key per case tree)

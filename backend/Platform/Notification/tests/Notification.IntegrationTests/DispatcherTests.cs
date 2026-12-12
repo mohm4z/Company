@@ -5,7 +5,7 @@ using Notification.IntegrationTests.Support;
 namespace Notification.IntegrationTests;
 
 /// <summary>
-/// Kafka → hub (docs/CACHING-REALTIME-PLAN.md §6): a change with a user goes to that user's connections only, one
+/// Kafka → hub (docs/plans/CACHING-REALTIME-PLAN.md §6): a change with a user goes to that user's connections only, one
 /// without goes to the topic's group, and old or invalid changes are skipped. Needs Docker (Testcontainers).
 /// </summary>
 [Collection(RedisCollection.Name)]

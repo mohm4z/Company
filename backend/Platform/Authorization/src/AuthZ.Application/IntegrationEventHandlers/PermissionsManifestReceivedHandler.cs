@@ -11,7 +11,7 @@ using Catalog = AuthZ.Domain.PermissionCatalog.PermissionCatalog;
 namespace AuthZ.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Handles a <see cref="PermissionsManifest"/> published by a service: upserts that service's catalog (docs/AUTH-PLAN.md
+/// Handles a <see cref="PermissionsManifest"/> published by a service: upserts that service's catalog (docs/plans/AUTH-PLAN.md
 /// §7). Snapshots of ordinary roles do not change: they hold the permissions of roles, whatever the catalog says. A system
 /// role that includes the whole catalog (<see cref="SystemRoles.SuperAdministrator"/>) is brought in step with the new
 /// catalog, and its holders get a new snapshot, so a new permission reaches the root user at once. Does not save: the
