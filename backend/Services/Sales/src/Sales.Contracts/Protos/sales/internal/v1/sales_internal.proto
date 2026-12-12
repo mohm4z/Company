@@ -1,0 +1,64 @@
+// Internal gRPC API of Sales, for other services only (docs/INTEGRATION-PLAN.md §5, D15, D25).
+// Served on Sales' gRPC port (8081), never routed by Web.Bff; every call needs a service token with the scope
+// "sales.internal". Compatibility: never reuse or renumber a field, `reserved` for removed ones; a breaking change is a
+// new package (sales.internal.v2) served side by side. Checked by `buf breaking` in CI.
+syntax = "proto3";
+
+package sales.internal.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Sales.Contracts.Internal.V1";
+
+service SalesInternal {
+  // Answers with the pod that served the call. Used to check that calls spread over every pod (§5.3) and that a
+  // service token is accepted. No side effects, so the client retries it on another pod after UNAVAILABLE.
+  rpc Ping(PingRequest) returns (PingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Whether any customer has this tax number and where it stands with the tax registry (§16 flow 4: a partner's
+  // "customer-status" query through Integration.Gateway). Answers only `exists` and `status`: no other customer data
+  // leaves Sales. A number that is not a valid tax number (3-30 letters, digits or '-') → INVALID_ARGUMENT.
+  rpc GetCustomerStatusByTaxNumber(GetCustomerStatusByTaxNumberRequest) returns (GetCustomerStatusByTaxNumberResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// Where a tax number stands with the tax registry (Sales' TaxNumberStatus).
+enum TaxNumberStatus {
+  // No customer has the number (`exists` is false).
+  TAX_NUMBER_STATUS_UNSPECIFIED = 0;
+  // Saved without a registry check.
+  TAX_NUMBER_STATUS_UNVERIFIED = 1;
+  // The registry confirmed it.
+  TAX_NUMBER_STATUS_VERIFIED = 2;
+  // The registry withdrew it later.
+  TAX_NUMBER_STATUS_REVOKED = 3;
+}
+
+message PingRequest {
+  // Free text echoed back, to match answers to requests in tests.
+  string note = 1;
+}
+
+message PingResponse {
+  // The pod (container host name) that answered.
+  string pod = 1;
+  // The calling deployable, from the service token (client_id).
+  string caller = 2;
+  google.protobuf.Timestamp served_at = 3;
+  string note = 4;
+}
+
+message GetCustomerStatusByTaxNumberRequest {
+  // Any case, spaces around it ignored.
+  string tax_number = 1;
+}
+
+message GetCustomerStatusByTaxNumberResponse {
+  // True when at least one customer has the number.
+  bool exists = 1;
+  // With several customers: VERIFIED when any is verified, else REVOKED when any is revoked, else UNVERIFIED.
+  TaxNumberStatus status = 2;
+}

@@ -1,0 +1,15 @@
+{
+  "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+  "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+  "parentCaseId": null,
+  "branchCode": null,
+  "definitionKey": "buying.purchase-approval",
+  "definitionVersion": 3,
+  "businessKey": "PR-2026-00417",
+  "commandKey": "buying.purchase-approval|PR-2026-00417",
+  "caseSeq": 5,
+  "occurredAtUtc": "2026-12-14T05:00:00Z",
+  "fromVersion": 2,
+  "toVersion": 3,
+  "planId": "6f8e0a2c-4b6d-4e8f-9a1c-3e5d7f9b1a2c"
+}

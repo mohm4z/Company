@@ -1,0 +1,19 @@
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.secret {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+
+  dt {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0 0 var(--space-2);
+  }
+}

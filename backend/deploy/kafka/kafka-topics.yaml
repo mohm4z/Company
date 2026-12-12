@@ -6,8 +6,9 @@
 # For a one-broker test cluster, apply with replicas 1 (see README.md).
 #
 # Partitions are decided up front, because the key decides the partition: adding partitions later moves keys and breaks
-# per-key order for records already in flight. Busy, user-keyed topics get 12; entity-keyed topics 6; per-service
-# manifests 3 (a handful of keys). Dead-letter topics have one partition (no order to keep) and 14 days to inspect.
+# per-key order for records already in flight. Busy, user-keyed or case-keyed topics get 12; entity-keyed topics 6;
+# per-service manifests and workflow definitions 3 (a handful of keys). Dead-letter topics have one partition (no order
+# to keep) and 14 days to inspect.
 ---
 # Warehouse integration events published by Inventory. Key = warehouse id.
 apiVersion: kafka.strimzi.io/v1beta2
@@ -118,6 +119,76 @@ spec:
     cleanup.policy: compact
     min.insync.replicas: 2
 ---
+# Case events published by Workflow (started, step changed, completed, cancelled, incidents, refused commands).
+# Key = root case id, so the events of a whole case tree stay in order (a refused command: its command key).
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow.cases.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 12
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+# Task events published by Workflow (created, assigned, released, completed, overdue, escalated). Key = root case id.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow.tasks.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 12
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+# Jobs Workflow hands to the client systems (created, cancelled). Key = root case id.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow.jobs.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 12
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+# Definition events published by Workflow (published, retired). Key = definition key.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow.definitions.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 3
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+# Commands from the client systems to Workflow, its only consumer; each client sends them through its own outbox.
+# One key per case tree ("{definitionKey}|{businessKey}"); the subject for directory commands. Kept 7 days, the broker's
+# default made explicit: the retention must stay under Workflow:Retention:MessagingDays (14; a segment may stay open
+# 7 more days), so a command is gone before the record that it was applied is purged.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow.commands.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 12
+  replicas: 3
+  config:
+    retention.ms: 604800000
+    min.insync.replicas: 2
+---
 # Dead-letter topics (round-2 A-03), one per topic an inbox consumes.
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaTopic
@@ -175,6 +246,101 @@ apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaTopic
 metadata:
   name: authz.permission-manifests.v1.dlq
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    retention.ms: 1209600000
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow.commands.v1.dlq
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    retention.ms: 1209600000
+    min.insync.replicas: 2
+---
+# Async integration requests written by business services through their outbox (docs/INTEGRATION-PLAN.md D11).
+# Key = the caller's ordering key, so the requests for one entity stay in order. Read by Integration.Worker (phase I4).
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: integration.requests.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 12
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: integration.requests.v1.dlq
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    retention.ms: 1209600000
+    min.insync.replicas: 2
+---
+# Results of Sales' async integration requests (docs/INTEGRATION-PLAN.md D11, §8), written by Integration.Worker through
+# Integration's outbox. Key = the request's ordering key (the customer id). Only sales-api may read it.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: integration.results.sales.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: integration.results.sales.v1.dlq
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    retention.ms: 1209600000
+    min.insync.replicas: 2
+---
+# Inbound partner events of capability party-verification (docs/INTEGRATION-PLAN.md D14, §9, §16 flow 3): stored webhooks
+# mapped by the partner's connector (PartyVerificationRevoked inside IntegrationInboundEvent), written by
+# Integration.Worker through Integration's outbox. Key = partner id and event id. Read by sales-api.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: integration.inbound.party-verification.v1
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: integration.inbound.party-verification.v1.dlq
   labels:
     strimzi.io/cluster: company-kafka
 spec:

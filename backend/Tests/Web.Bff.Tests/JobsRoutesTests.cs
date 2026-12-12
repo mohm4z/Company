@@ -178,6 +178,21 @@ public sealed class JobsRoutesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Api_jobs_integration_reaches_the_integration_worker_and_the_overview_lists_it_for_its_permission()
+    {
+        using var response = await Send(HttpMethod.Get, "/api/jobs/integration/definitions", Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("integration-worker", response.Headers.GetValues("X-Upstream-Service").Single());
+        Assert.Equal("/jobs/integration/definitions", Assert.Single(_worker.Seen).Path);
+
+        using var overview = await Send(HttpMethod.Get, "/api/jobs/overview", Token, "Integration.Jobs.View");
+        var items = (await overview.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        var item = Assert.Single(items);
+        Assert.Equal(("integration", "ok", "التكاملات"), (item.GetProperty("service").GetString(), item.GetProperty("status").GetString(), item.GetProperty("nameAr").GetString()));
+    }
+
+    [Fact]
     public async Task The_overview_shows_Sales_and_Inventory_to_a_user_who_may_see_both()
     {
         using var response = await Send(HttpMethod.Get, "/api/jobs/overview", Token, "Sales.Jobs.View,Inventory.Jobs.Manage");
@@ -210,6 +225,7 @@ public sealed class JobsRoutesTests : IAsyncLifetime
     [Theory]
     [InlineData("sales", "http://localhost:5088/")]
     [InlineData("inventory", "http://localhost:5072/")]
+    [InlineData("integration", "http://localhost:5082/")]
     public void A_worker_cluster_is_the_container_in_production_and_its_local_port_in_development(string service, string development)
     {
         var cluster = $"{service}-worker";
@@ -219,7 +235,7 @@ public sealed class JobsRoutesTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_overview_lists_Sales_then_Inventory_with_their_permissions_and_names()
+    public void The_overview_lists_Sales_Inventory_then_Integration_with_their_permissions_and_names()
     {
         var workers = Settings("appsettings.json").GetProperty("Jobs").GetProperty("Workers").EnumerateArray().ToList();
 
@@ -227,6 +243,7 @@ public sealed class JobsRoutesTests : IAsyncLifetime
             [
                 ("sales", "sales-worker", "Sales.Jobs.View", "Sales.Jobs.Manage", "Sales", "المبيعات"),
                 ("inventory", "inventory-worker", "Inventory.Jobs.View", "Inventory.Jobs.Manage", "Inventory", "المخزون"),
+                ("integration", "integration-worker", "Integration.Jobs.View", "Integration.Jobs.Manage", "Integrations", "التكاملات"),
             ],
             workers.Select(w => (
                 w.GetProperty("Service").GetString(), w.GetProperty("Cluster").GetString(), w.GetProperty("ViewPermission").GetString(),
@@ -237,19 +254,23 @@ public sealed class JobsRoutesTests : IAsyncLifetime
     [InlineData("jobs-inventory", "/api/jobs/inventory/{**catch-all}", "default", "/api")]
     [InlineData("jobs-inventory-openapi", "/api/jobs/inventory/openapi/{**catch-all}", "anonymous", "/api/jobs/inventory")]
     [InlineData("jobs-inventory-swagger", "/api/jobs/inventory/swagger/{**catch-all}", "anonymous", "/api/jobs/inventory")]
-    public void The_inventory_routes_are_the_sales_routes_for_the_inventory_worker(string route, string path, string policy, string removedPrefix)
+    [InlineData("jobs-integration", "/api/jobs/integration/{**catch-all}", "default", "/api")]
+    [InlineData("jobs-integration-openapi", "/api/jobs/integration/openapi/{**catch-all}", "anonymous", "/api/jobs/integration")]
+    [InlineData("jobs-integration-swagger", "/api/jobs/integration/swagger/{**catch-all}", "anonymous", "/api/jobs/integration")]
+    public void The_inventory_and_integration_routes_are_the_sales_routes_for_their_worker(string route, string path, string policy, string removedPrefix)
     {
         var routes = Settings("appsettings.json").GetProperty("ReverseProxy").GetProperty("Routes");
+        var service = route.Split('-')[1];
         var inventory = routes.GetProperty(route);
-        var sales = routes.GetProperty(route.Replace("inventory", "sales", StringComparison.Ordinal));
+        var sales = routes.GetProperty(route.Replace(service, "sales", StringComparison.Ordinal));
 
-        Assert.Equal("inventory-worker", inventory.GetProperty("ClusterId").GetString());
+        Assert.Equal($"{service}-worker", inventory.GetProperty("ClusterId").GetString());
         Assert.Equal(path, inventory.GetProperty("Match").GetProperty("Path").GetString());
         Assert.Equal(policy, inventory.GetProperty("AuthorizationPolicy").GetString());
         Assert.Equal(removedPrefix, inventory.GetProperty("Transforms")[0].GetProperty("PathRemovePrefix").GetString());
         // Every transform as Sales' (token, X-Forwarded-*, prefix /api, gateway headers), with the worker's name.
         Assert.Equal(
-            sales.GetProperty("Transforms").GetRawText().Replace("sales", "inventory", StringComparison.Ordinal),
+            sales.GetProperty("Transforms").GetRawText().Replace("sales", service, StringComparison.Ordinal),
             inventory.GetProperty("Transforms").GetRawText());
     }
 
@@ -264,6 +285,7 @@ public sealed class JobsRoutesTests : IAsyncLifetime
         {
             ["ReverseProxy:Clusters:sales-worker:Destinations:primary:Address"] = workerAddress,
             ["ReverseProxy:Clusters:inventory-worker:Destinations:primary:Address"] = workerAddress,
+            ["ReverseProxy:Clusters:integration-worker:Destinations:primary:Address"] = workerAddress,
         }, useBffSettings: true);
 
     private Task<HttpResponseMessage> Send(HttpMethod method, string path, string? authorization, string? permissions = null)

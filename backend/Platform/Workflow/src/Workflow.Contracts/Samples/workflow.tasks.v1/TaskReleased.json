@@ -1,0 +1,15 @@
+{
+  "caseId": "c81d4e2e-bcf2-4f1a-9d7e-6a5b4c3d2e1f",
+  "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+  "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+  "branchCode": "FINANCE",
+  "definitionKey": "buying.purchase-approval",
+  "definitionVersion": 3,
+  "businessKey": "PR-2026-00417",
+  "commandKey": "buying.purchase-approval|PR-2026-00417",
+  "caseSeq": 3,
+  "occurredAtUtc": "2026-12-10T13:02:51Z",
+  "taskId": "0c4e8a2f-6d1b-4a9c-b3e7-5f2d8c6a4e10",
+  "previousAssignee": "f1d3b5a7-c9e0-4a2c-8e6b-4d2f0a8c6e53",
+  "cause": "Release"
+}

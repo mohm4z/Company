@@ -5,7 +5,9 @@ import { defineConfig } from 'orval';
  * Uncomment a service once it publishes its OpenAPI document through Web.Bff (YARP), then run `npm run generate:api`.
  * The URLs below are the expected shape; confirm them with the backend team.
  */
-const service = (name: string, target: string) => ({
+// `basePath`: prefixed to the document's paths. Most services' paths start at their own root (`/customers`), so it is
+// `/<service>`; Integration's already start with `/integration`, so it passes ''.
+const service = (name: string, target: string, basePath = `/${name}`) => ({
   input: { target },
   output: {
     target: `src/shared/api/generated/${name}/${name}.ts`,
@@ -15,7 +17,7 @@ const service = (name: string, target: string) => ({
     mode: 'single' as const,
     clean: true,
     // Request paths become `/<service>/...`; httpClient prefixes VITE_API_BASE_URL (`/api`).
-    baseUrl: `/${name}`,
+    baseUrl: basePath,
     override: {
       mutator: { path: 'src/shared/api/httpClient.ts', name: 'httpRequest' },
       // httpRequest throws ApiError on non-2xx, so generated functions resolve to the body only.
@@ -42,6 +44,8 @@ export default defineConfig({
     const jobs = service('jobs', `${bffUrl}/api/jobs/sales/openapi/v1.json`);
     return { ...jobs, output: { ...jobs.output, baseUrl: '' } };
   })(),
+  // Paths are `/integration/...` (Web.Bff strips only `/api`, docs/INTEGRATION-PLAN.md §12).
+  integration: service('integration', `${bffUrl}/api/integration/openapi/v1.json`, ''),
 });
 
 // Keeps `service` referenced while every entry above is commented out.

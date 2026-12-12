@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- A test caller host (docs/INTEGRATION-PLAN.md §18, phase I1): calls Sales' internal Ping through BB.Grpc with a
+       service token and reports how the calls spread over Sales' pods. Run by multipod/grpc-lb-check.sh; never deployed. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\BB.Grpc\BB.Grpc.csproj" />
+    <ProjectReference Include="..\..\Services\Sales\src\Sales.Contracts\Sales.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\Integration\src\Platform.Integration.Client\Platform.Integration.Client.csproj" />
+  </ItemGroup>
+
+</Project>

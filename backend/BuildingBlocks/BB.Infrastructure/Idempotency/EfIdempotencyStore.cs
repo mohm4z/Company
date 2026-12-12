@@ -34,7 +34,8 @@ public sealed class EfIdempotencyStore<TDbContext>(IServiceScopeFactory scopeFac
                 if (existing.ExpiresAtUtc <= now || abandoned)
                 {
                     // Only that row: a claim that replaced it meanwhile has a new CREATED_AT_UTC and stays.
-                    await records.Where(r => r.KeyHash == keyHash && r.CreatedAtUtc == existing.CreatedAtUtc).ExecuteDeleteAsync(cancellationToken);
+                    await records.Where(r => r.KeyHash == keyHash && r.CreatedAtUtc == existing.CreatedAtUtc
+                        && (r.ExpiresAtUtc <= now || r.ResponseStatus == null)).ExecuteDeleteAsync(cancellationToken);
                     continue;
                 }
 
@@ -70,7 +71,7 @@ public sealed class EfIdempotencyStore<TDbContext>(IServiceScopeFactory scopeFac
                 await records.Where(r => r.ExpiresAtUtc <= now).ExecuteDeleteAsync(cancellationToken);
             }
 
-            return IdempotencyClaim.Claimed;
+            return IdempotencyClaim.Claimed with { ClaimedAtUtc = now };
         }
 
         return IdempotencyClaim.InProgress;

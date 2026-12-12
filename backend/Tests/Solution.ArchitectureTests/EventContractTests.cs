@@ -22,6 +22,7 @@ public sealed partial class EventContractTests
         typeof(AuthZ.Contracts.Topics).Assembly,
         typeof(Audit.Contracts.Topics).Assembly,
         typeof(Notification.Contracts.RealtimeTopics).Assembly,
+        typeof(Workflow.Contracts.WorkflowTopics).Assembly,
     ];
 
     private static readonly JsonSerializerOptions Json = MessageHeaders.JsonOptions;

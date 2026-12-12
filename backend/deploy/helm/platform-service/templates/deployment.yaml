@@ -44,7 +44,8 @@ spec:
           labelSelector:
             matchLabels:
               {{- include "platform-service.selectorLabels" . | nindent 14 }}
-      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      # Kubernetes waits this long after SIGTERM (a job server sets 45); a gRPC server also gets its preStop drain on top.
+      terminationGracePeriodSeconds: {{ add .Values.terminationGracePeriodSeconds (ternary .Values.grpc.drainDelaySeconds 0 .Values.grpc.enabled) }}
       containers:
         - name: {{ include "platform-service.name" . }}
           image: {{ include "platform-service.image" . }}
@@ -52,6 +53,17 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.containerPort }}
+            {{- if .Values.grpc.enabled }}
+            - name: grpc
+              containerPort: {{ .Values.grpc.port }}
+            {{- end }}
+          {{- if .Values.grpc.enabled }}
+          # Keep serving while the pod leaves the headless Service's DNS answers; SIGTERM (GOAWAY, finish calls) after.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "{{ .Values.grpc.drainDelaySeconds }}"]
+          {{- end }}
           env:
             {{- include "platform-service.env" . | nindent 12 }}
           {{- with (include "platform-service.envFrom" .) }}

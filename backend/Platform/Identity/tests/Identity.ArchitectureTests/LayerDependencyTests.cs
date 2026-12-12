@@ -13,7 +13,7 @@ public class LayerDependencyTests
     private static readonly Assembly Infrastructure = typeof(Infrastructure.DependencyInjection).Assembly;
     private static readonly Assembly Api = typeof(Api.OpenIdConnect.IdentityServerOptions).Assembly;
 
-    private static readonly string[] OtherServices = ["Sales.", "Inventory.", "Payments.", "AuthZ.", "Audit."];
+    private static readonly string[] OtherServices = ["Sales.", "Inventory.", "Payments.", "AuthZ.", "Audit.", "Workflow."];
 
     public static TheoryData<string> AllLayers => ["Domain", "Contracts", "Application", "Infrastructure", "Api"];
 

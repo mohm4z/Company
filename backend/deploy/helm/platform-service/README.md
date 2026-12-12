@@ -12,6 +12,7 @@ One chart for every backend service and the SPA. Each one's settings are in its 
 | authz-api | `Platform/Authorization/deploy/helm/values.yaml` | yes |
 | audit-api | `Platform/Audit/deploy/helm/values.yaml` | yes |
 | notification-api | `Platform/Notification/deploy/helm/values.yaml` | no |
+| workflow-api | `Platform/Workflow/deploy/helm/values.yaml` | yes |
 | web-bff | `BFF/deploy/helm/values.yaml` | no |
 | frontend | `frontend/deploy/helm/values.yaml` | no |
 
@@ -61,9 +62,25 @@ the Strimzi user Secret (see `backend/deploy/kafka/README.md`).
 ## Sizing the Oracle pool
 
 Each pod opens at most `Database__MaxPoolSize` connections (default 20). Oracle needs room for
-`MaxPoolSize × maxReplicas` per schema user. With the defaults that is 20 × 6 = 120 for each of the five services
-with a schema, so 600 sessions at full scale. Check `PROCESSES` / `SESSIONS` on the database, or lower the pool size
+`MaxPoolSize × maxReplicas` per schema user. With the defaults that is 20 × 6 = 120 for each of the six services
+with a schema, so 720 sessions at full scale. Check `PROCESSES` / `SESSIONS` on the database, or lower the pool size
 or `maxReplicas`.
+
+## gRPC (internal APIs)
+
+`grpc.enabled: true` (Sales today; Integration from phase I2) adds what BB.Grpc needs to spread calls over every pod
+(docs/INTEGRATION-PLAN.md §5.3):
+
+- a second container port `grpc` (`grpc.port`, 8081, cleartext HTTP/2) and `Grpc__Port`;
+- a **headless** Service `<release>-grpc` (`clusterIP: None`, `publishNotReadyAddresses: false`): its DNS name returns
+  every ready pod, and callers use `dns:///<release>-grpc.<namespace>.svc.cluster.local:8081`. The normal Service is
+  not used for gRPC: it balances connections, and one HTTP/2 connection would pin a caller to one pod;
+- a `preStop` sleep of `grpc.drainDelaySeconds` (10 s; the grace period grows by as much), so a terminating pod
+  leaves DNS before Kestrel sends GOAWAY;
+- a NetworkPolicy: the gRPC port only from pods of the namespace (plus `grpc.networkPolicy.allowFromNamespaces`); the
+  HTTP port stays open as before. No ingress ever routes to the gRPC port.
+
+Rendered and linted with `helm 3.17` (`alpine/helm` image) for `sales-api` in phase I1.
 
 ## Not checked here
 

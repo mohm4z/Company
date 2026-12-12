@@ -1,0 +1,24 @@
+# Integration management API on the shared chart (backend/deploy/helm/platform-service), docs/INTEGRATION-PLAN.md §17.
+#   helm upgrade --install integration-api deploy/helm/platform-service -f Platform/Integration/deploy/helm/values.yaml \
+#     --set image.tag=<version> -n company
+# The Worker and the Gateway use values.worker.yaml and values.gateway.yaml with the same chart.
+service: integration-api
+image:
+  repository: registry.example.com/company/integration-api
+kafka:
+  user: integration-api
+# The INTEGRATION schema is migrated by this release only (`Integration.Api.dll --migrate`), before any pod starts.
+migrations:
+  enabled: true
+# Secret keys: ConnectionStrings__IntegrationDb, Redis__Configuration, Redis__Password, the master keys
+# Integration__Secrets__Keys__<n>__Id / __Key / __Active (D16; never in a values file), plus the observability settings.
+envFromSecrets: [integration-api-settings]
+env:
+  Database__MaxPoolSize: "20"
+  # Who may call which capability (Integration:Callers, by the service token's client_id). Anyone else: PERMISSION_DENIED.
+  Integration__Callers__sales-api__Capabilities__0: party-verification
+  Integration__Callers__sales-api__Capabilities__1: crm
+# Capability services for other services (integration.v1.*, service tokens, audience "integration") on 8081: headless
+# Service integration-api-grpc, preStop drain, NetworkPolicy (§5, §17). Phase I3 maps the first one.
+grpc:
+  enabled: true

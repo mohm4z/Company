@@ -1,0 +1,26 @@
+// Capability "crm" (docs/INTEGRATION-PLAN.md §6, §8, §16): keeps a customer in the partner's CRM. Async only: a business
+// service enqueues the request through its outbox (Platform.Integration.Client EnqueueAsync), Integration.Worker runs it
+// with retries, and the result returns on the caller's results topic. The messages travel as protobuf JSON inside the
+// Kafka envelopes of Integration.Contracts.Messaging; there is no gRPC service.
+syntax = "proto3";
+
+package integration.v1;
+
+option csharp_namespace = "Integration.Contracts.V1";
+
+// Operation "crm.upsert-customer" (async, not idempotent: the request id is the idempotency key at the vendor).
+message UpsertCustomerRequest {
+  // The caller's own id of the customer; the CRM keeps one record per external reference.
+  string external_ref = 1;
+  string name = 2;
+  string email = 3;
+  // The verified tax number, when the customer has one.
+  optional string tax_number = 4;
+  // The legal name the registry gave for the tax number.
+  optional string legal_name = 5;
+}
+
+message UpsertCustomerResult {
+  // The CRM's id of the customer record (the same for every upsert of one external reference).
+  string crm_customer_id = 1;
+}

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Workflow.Application\Workflow.Application.csproj" />
+    <ProjectReference Include="..\Workflow.Infrastructure\Workflow.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Web\BB.Web.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Security\BB.Security.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Observability\BB.Observability.csproj" />
+    <ProjectReference Include="..\..\..\Authorization\src\Platform.Authorization.Client\Platform.Authorization.Client.csproj" />
+    <ProjectReference Include="..\..\..\Notification\src\Platform.Notification.Client\Platform.Notification.Client.csproj" />
+  </ItemGroup>
+
+</Project>

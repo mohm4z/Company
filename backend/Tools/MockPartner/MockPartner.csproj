@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <!-- A fake third party for development and CI (docs/INTEGRATION-PLAN.md §16). Never deployed to a real environment:
+       it refuses to start outside Development and CI. References nothing of the platform on purpose: it plays an
+       outside vendor. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Integration.Connectors.MockPartner.Tests" />
+  </ItemGroup>
+
+</Project>

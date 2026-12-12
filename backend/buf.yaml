@@ -1,0 +1,16 @@
+# Buf (docs/INTEGRATION-PLAN.md §5.4): lints the internal gRPC contracts and, in CI, refuses breaking changes against
+# main (`buf breaking --against '../.git#branch=main,subdir=backend'`). One module per Contracts project that owns protos.
+version: v2
+modules:
+  - path: Services/Sales/src/Sales.Contracts/Protos
+  - path: Platform/Integration/src/Integration.Contracts/Protos
+lint:
+  use:
+    - STANDARD
+  except:
+    # Services are named after what they serve (sales.internal.v1.SalesInternal, integration.v1.PartyVerification:
+    # one per capability, D25), not suffixed "Service".
+    - SERVICE_SUFFIX
+breaking:
+  use:
+    - FILE

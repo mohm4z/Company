@@ -17,8 +17,13 @@ export const customerFormSchema = z.object({
     .regex(/^\+?[0-9 ()-]{5,}$/, 'customers.validation.phoneInvalid'),
   /** Warehouse id from the drop-down; '' = no default warehouse. */
   defaultWarehouseId: z.string(),
+  /** Optional; '' = none. Checked with the tax registry on save (the backend waits for the answer). */
+  taxNumber: z
+    .string()
+    .trim()
+    .regex(/^([A-Za-z0-9-]{3,30})?$/, 'customers.validation.taxNumberInvalid'),
 });
 
 export type CustomerFormValues = z.infer<typeof customerFormSchema>;
 
-export const emptyCustomerForm: CustomerFormValues = { name: '', email: '', phone: '', defaultWarehouseId: '' };
+export const emptyCustomerForm: CustomerFormValues = { name: '', email: '', phone: '', defaultWarehouseId: '', taxNumber: '' };

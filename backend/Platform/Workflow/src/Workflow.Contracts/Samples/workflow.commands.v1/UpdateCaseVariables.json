@@ -1,0 +1,11 @@
+{
+  "commandId": "6a593847-2c1b-4f0a-8b9c-8d7e6f5a4bd6",
+  "client": "buying",
+  "commandKey": "buying.purchase-approval|PR-2026-00417",
+  "caseId": null,
+  "definitionKey": "buying.purchase-approval",
+  "businessKey": "PR-2026-00417",
+  "scope": "HQ",
+  "variablesJson": "{\"amount\":21000}",
+  "actingUserId": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20"
+}

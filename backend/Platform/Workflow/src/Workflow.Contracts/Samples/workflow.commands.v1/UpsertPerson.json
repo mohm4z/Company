@@ -1,0 +1,23 @@
+{
+  "commandId": "79684756-3b2a-401b-9cad-9e8f7a6b5ce7",
+  "client": "buying",
+  "commandKey": "f1d3b5a7-c9e0-4a2c-8e6b-4d2f0a8c6e53",
+  "subject": "f1d3b5a7-c9e0-4a2c-8e6b-4d2f0a8c6e53",
+  "displayName": "مراجع المالية الأول",
+  "groups": [
+    {
+      "code": "FINANCE",
+      "scope": "HQ"
+    },
+    {
+      "code": "REQUESTERS",
+      "scope": "*"
+    }
+  ],
+  "managers": [
+    {
+      "relation": "line",
+      "subject": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41"
+    }
+  ]
+}

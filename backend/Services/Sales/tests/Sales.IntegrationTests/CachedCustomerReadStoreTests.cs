@@ -86,7 +86,7 @@ public sealed class CachedCustomerReadStoreTests : IDisposable
     public void The_key_is_versioned()
     {
         var id = Guid.Parse("0c0ffee0-0000-4000-8000-000000000001");
-        Assert.Equal("customers:v1:0c0ffee000004000800000000000000" + "1", CachedCustomerReadStore.KeyFor(id));
+        Assert.Equal("customers:v3:0c0ffee000004000800000000000000" + "1", CachedCustomerReadStore.KeyFor(id));
     }
 
     private ICustomerReadStore Store() => _provider.CreateScope().ServiceProvider.GetRequiredService<ICustomerReadStore>();
@@ -103,7 +103,7 @@ public sealed class CachedCustomerReadStoreTests : IDisposable
         {
             var id = Guid.NewGuid();
             _rows[id] = new CustomerDto(id, name, $"{name}@example.com".ToLowerInvariant(), "+966 1", null, null, null,
-                new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc), null, 1);
+                new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc), null, null, null, null, null, null, 1);
             return id;
         }
 
@@ -120,5 +120,8 @@ public sealed class CachedCustomerReadStoreTests : IDisposable
             ByIdReads++;
             return Task.FromResult(_rows.GetValueOrDefault(id));
         }
+
+        public Task<IReadOnlyList<Sales.Domain.Customers.TaxNumberStatus>> GetTaxNumberStatusesAsync(string normalizedTaxNumber, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Sales.Domain.Customers.TaxNumberStatus>>([]);
     }
 }

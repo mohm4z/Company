@@ -1,0 +1,20 @@
+# Workflow API on the shared chart (backend/deploy/helm/platform-service). It keeps the chart's two pods at least
+# (2 replicas, autoscaling from 2): the workers claim their rows in Oracle, so any number of pods run without a leader.
+service: workflow-api
+image:
+  repository: registry.example.com/company/workflow-api
+kafka:
+  user: workflow-api
+migrations:
+  enabled: true
+  activeDeadlineSeconds: 3600
+# Secret keys: ConnectionStrings__WorkflowDb, plus the observability settings. Workflow does not use Redis.
+envFromSecrets: [workflow-api-settings]
+# The organisation's working week (docs/WORKFLOW-PLAN.md, A8) goes here: Workflow__Calendars__Default__TimeZone, and
+# for each working day its intervals, Workflow__Calendars__Default__Week__Sunday__0: "08:00-16:00" (a second interval
+# of the day is __1). A day that is not named is a day off; with no day named the week is every day, all day.
+# The client systems are registered here too (docs/WORKFLOW-PLAN.md §6.7, §7): Workflow__Clients__<code>__MayActForPeople
+# and Workflow__Clients__<code>__MayWriteDirectory, each "true" or "false", and Workflow__Directory__PersonSource.
+# A value the service cannot read stops it at start with the name of the key.
+env:
+  Database__MaxPoolSize: "20"

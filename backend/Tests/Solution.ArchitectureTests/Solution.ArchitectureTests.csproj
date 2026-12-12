@@ -59,6 +59,18 @@
     <ProjectReference Include="..\..\Platform\Identity\src\Identity.Contracts\Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\Authorization\src\Platform.Authorization.Client\Platform.Authorization.Client.csproj" />
     <ProjectReference Include="..\..\Platform\Audit\src\Platform.Audit.Client\Platform.Audit.Client.csproj" />
+    <ProjectReference Include="..\..\Platform\Workflow\src\Workflow.Domain\Workflow.Domain.csproj" />
+    <ProjectReference Include="..\..\Platform\Workflow\src\Workflow.Application\Workflow.Application.csproj" />
+    <ProjectReference Include="..\..\Platform\Workflow\src\Workflow.Infrastructure\Workflow.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Platform\Workflow\src\Workflow.Api\Workflow.Api.csproj" />
+    <ProjectReference Include="..\..\Platform\Workflow\src\Workflow.Contracts\Workflow.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\Workflow\src\Platform.Workflow.Client\Platform.Workflow.Client.csproj" />
+    <ProjectReference Include="..\..\Platform\Integration\src\Integration.Domain\Integration.Domain.csproj" />
+    <ProjectReference Include="..\..\Platform\Integration\src\Integration.Application\Integration.Application.csproj" />
+    <ProjectReference Include="..\..\Platform\Integration\src\Integration.Infrastructure\Integration.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Platform\Integration\src\Integration.Api\Integration.Api.csproj" />
+    <ProjectReference Include="..\..\Platform\Integration\src\Integration.Contracts\Integration.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\Integration\src\Platform.Integration.Client\Platform.Integration.Client.csproj" />
     <ProjectReference Include="..\..\BFF\Web.Bff\Web.Bff.csproj" />
   </ItemGroup>
 

@@ -1,0 +1,425 @@
+{
+  "schemaVersion": 1,
+  "key": "people.leave-request",
+  "owner": "people",
+  "name": {
+    "en": "Leave request",
+    "ar": "طلب إجازة"
+  },
+  "variables": {
+    "days": {
+      "type": "number",
+      "required": true
+    },
+    "balance": {
+      "type": "number",
+      "required": true
+    },
+    "committee": {
+      "type": "array",
+      "required": true
+    },
+    "approvers": {
+      "type": "array",
+      "required": true
+    },
+    "resubmissions": {
+      "type": "number"
+    }
+  },
+  "messages": [
+    {
+      "name": "leave-requested",
+      "payload": {
+        "days": {
+          "type": "number",
+          "required": true
+        },
+        "balance": {
+          "type": "number",
+          "required": true
+        },
+        "committee": {
+          "type": "array",
+          "required": true
+        },
+        "approvers": {
+          "type": "array",
+          "required": true
+        }
+      },
+      "starts": {
+        "variables": {
+          "days": {
+            "$": "message.days"
+          },
+          "balance": {
+            "$": "message.balance"
+          },
+          "committee": {
+            "$": "message.committee"
+          },
+          "approvers": {
+            "$": "message.approvers"
+          }
+        }
+      }
+    },
+    {
+      "name": "leave-confirmed",
+      "whenNotAwaited": "keep"
+    }
+  ],
+  "steps": [
+    {
+      "code": "START",
+      "kind": "start",
+      "name": {
+        "en": "Start",
+        "ar": "البداية"
+      }
+    },
+    {
+      "code": "BALANCE",
+      "kind": "call",
+      "name": {
+        "en": "Check balance",
+        "ar": "فحص الرصيد"
+      },
+      "call": {
+        "definition": "people.balance-check",
+        "input": {
+          "days": {
+            "$": "vars.days"
+          },
+          "balance": {
+            "$": "vars.balance"
+          }
+        },
+        "outputs": [
+          "balance"
+        ]
+      }
+    },
+    {
+      "code": "COMMITTEE",
+      "kind": "task",
+      "name": {
+        "en": "Committee review",
+        "ar": "مراجعة اللجنة"
+      },
+      "task": {
+        "title": {
+          "en": "Committee review",
+          "ar": "مراجعة اللجنة"
+        },
+        "actors": {
+          "users": [
+            {
+              "$": "vars.committee"
+            }
+          ]
+        },
+        "multi": {
+          "mode": "parallel",
+          "completion": {
+            "APPROVE": {
+              "count": 2
+            },
+            "REJECT": "any"
+          }
+        }
+      }
+    },
+    {
+      "code": "ADMIN",
+      "kind": "task",
+      "name": {
+        "en": "Review deadlock",
+        "ar": "مراجعة تعذر القرار"
+      },
+      "task": {
+        "title": {
+          "en": "Review deadlock",
+          "ar": "مراجعة تعذر القرار"
+        },
+        "actors": {
+          "groups": [
+            "ADMINS"
+          ]
+        }
+      }
+    },
+    {
+      "code": "SIGN",
+      "kind": "task",
+      "name": {
+        "en": "Sequential review",
+        "ar": "مراجعة متتابعة"
+      },
+      "task": {
+        "title": {
+          "en": "Sequential review",
+          "ar": "مراجعة متتابعة"
+        },
+        "actors": {
+          "users": [
+            {
+              "$": "vars.approvers"
+            }
+          ]
+        },
+        "multi": {
+          "mode": "sequential",
+          "completion": {
+            "ENDORSE": "all",
+            "DECLINE": "any"
+          }
+        }
+      }
+    },
+    {
+      "code": "REVISE",
+      "kind": "task",
+      "name": {
+        "en": "Revise request",
+        "ar": "تعديل الطلب"
+      },
+      "task": {
+        "title": {
+          "en": "Revise request",
+          "ar": "تعديل الطلب"
+        },
+        "actors": {
+          "users": [
+            {
+              "$": "vars.committee"
+            }
+          ]
+        },
+        "assignment": "retain",
+        "retainFrom": "COMMITTEE"
+      }
+    },
+    {
+      "code": "RACE",
+      "kind": "fork",
+      "name": {
+        "en": "Await first confirmation",
+        "ar": "انتظار أول تأكيد"
+      },
+      "branches": [
+        {
+          "code": "EXTERNAL",
+          "start": "WAIT"
+        },
+        {
+          "code": "HUMAN",
+          "start": "VERIFY"
+        }
+      ],
+      "join": "any"
+    },
+    {
+      "code": "WAIT",
+      "kind": "wait",
+      "name": {
+        "en": "Await message",
+        "ar": "انتظار رسالة"
+      }
+    },
+    {
+      "code": "VERIFY",
+      "kind": "task",
+      "name": {
+        "en": "Confirm manually",
+        "ar": "تأكيد يدوي"
+      },
+      "task": {
+        "title": {
+          "en": "Confirm manually",
+          "ar": "تأكيد يدوي"
+        },
+        "actors": {
+          "groups": [
+            "ADMINS"
+          ]
+        }
+      }
+    },
+    {
+      "code": "RECEIVED",
+      "kind": "end",
+      "name": {
+        "en": "Confirmation received",
+        "ar": "تم التأكيد"
+      },
+      "outcome": "RECEIVED"
+    },
+    {
+      "code": "TIMED_OUT",
+      "kind": "end",
+      "name": {
+        "en": "Expired",
+        "ar": "منتهي"
+      },
+      "outcome": "TIMED_OUT"
+    },
+    {
+      "code": "VERIFIED",
+      "kind": "end",
+      "name": {
+        "en": "Verified",
+        "ar": "تم التحقق"
+      },
+      "outcome": "VERIFIED"
+    },
+    {
+      "code": "ACCEPTED",
+      "kind": "end",
+      "name": {
+        "en": "Accepted",
+        "ar": "مقبول"
+      },
+      "outcome": "ACCEPTED"
+    },
+    {
+      "code": "DENIED",
+      "kind": "end",
+      "name": {
+        "en": "Denied",
+        "ar": "مرفوض"
+      },
+      "outcome": "DENIED"
+    }
+  ],
+  "transitions": [
+    {
+      "code": "BEGIN",
+      "from": "START",
+      "to": "BALANCE",
+      "trigger": "automatic",
+      "order": 1
+    },
+    {
+      "code": "CHECKED",
+      "from": "BALANCE",
+      "to": "COMMITTEE",
+      "trigger": "joined",
+      "order": 1
+    },
+    {
+      "code": "APPROVE",
+      "from": "COMMITTEE",
+      "to": "SIGN",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Approve",
+        "ar": "موافقة"
+      }
+    },
+    {
+      "code": "REJECT",
+      "from": "COMMITTEE",
+      "to": "DENIED",
+      "trigger": "manual",
+      "order": 2,
+      "name": {
+        "en": "Reject",
+        "ar": "رفض"
+      }
+    },
+    {
+      "code": "BLOCKED",
+      "from": "COMMITTEE",
+      "to": "ADMIN",
+      "trigger": "deadlock",
+      "order": 3
+    },
+    {
+      "code": "REOPEN",
+      "from": "ADMIN",
+      "to": "REVISE",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Request revision",
+        "ar": "طلب تعديل"
+      }
+    },
+    {
+      "code": "RESUBMIT",
+      "from": "REVISE",
+      "to": "COMMITTEE",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Resubmit",
+        "ar": "إعادة التقديم"
+      },
+      "effects": [
+        {
+          "do": "increment",
+          "variable": "resubmissions"
+        }
+      ]
+    },
+    {
+      "code": "ENDORSE",
+      "from": "SIGN",
+      "to": "RACE",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Endorse",
+        "ar": "اعتماد"
+      }
+    },
+    {
+      "code": "DECLINE",
+      "from": "SIGN",
+      "to": "DENIED",
+      "trigger": "manual",
+      "order": 2,
+      "name": {
+        "en": "Decline",
+        "ar": "رفض"
+      }
+    },
+    {
+      "code": "CONFIRMED",
+      "from": "WAIT",
+      "to": "RECEIVED",
+      "trigger": "message",
+      "order": 1,
+      "message": "leave-confirmed"
+    },
+    {
+      "code": "EXPIRED",
+      "from": "WAIT",
+      "to": "TIMED_OUT",
+      "trigger": "timer",
+      "order": 2,
+      "wait": "P7D"
+    },
+    {
+      "code": "VERIFY_DONE",
+      "from": "VERIFY",
+      "to": "VERIFIED",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Confirm",
+        "ar": "تأكيد"
+      }
+    },
+    {
+      "code": "FIRST",
+      "from": "RACE",
+      "to": "ACCEPTED",
+      "trigger": "joined",
+      "order": 1
+    }
+  ]
+}

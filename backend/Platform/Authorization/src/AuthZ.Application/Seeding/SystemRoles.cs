@@ -28,8 +28,34 @@ public static class SystemRoles
             "Audit.SecurityEvents.View",
         ]);
 
-    public static IReadOnlyList<SystemRoleDefinition> All { get; } = [PlatformAdministrator];
+    /// <summary>
+    /// The root user's role: every permission of every service. Its list is the permission catalog (every permission that
+    /// is not deprecated) plus <see cref="PlatformAdministrator"/>'s, kept in step at every start and whenever a service
+    /// publishes a manifest, so a permission added by a new service or a new screen reaches it without anyone editing a
+    /// role. The seeded administrator (<c>AuthZ:Seed:AdministratorUserName</c>) gets it at registration and again at every
+    /// start of Authorization if it was taken away.
+    /// </summary>
+    public static readonly SystemRoleDefinition SuperAdministrator = new(
+        new RoleId(Guid.Parse("8f6b2f0e-0d1c-4c5e-9a43-5a3c2b7e0002")),
+        "Super Administrator",
+        "Every permission of every service (the root user). New permissions are added automatically as services declare them.",
+        PlatformAdministrator.Permissions,
+        IncludesWholeCatalog: true);
+
+    public static IReadOnlyList<SystemRoleDefinition> All { get; } = [PlatformAdministrator, SuperAdministrator];
+
+    /// <summary>The system roles the seeded administrator holds.</summary>
+    public static IReadOnlyList<SystemRoleDefinition> Bootstrap { get; } = [PlatformAdministrator, SuperAdministrator];
 }
 
 /// <summary>A role defined in code.</summary>
-public sealed record SystemRoleDefinition(RoleId Id, string Name, string Description, IReadOnlyList<string> Permissions);
+/// <param name="IncludesWholeCatalog">The role also holds every active permission of the catalog.</param>
+public sealed record SystemRoleDefinition(
+    RoleId Id, string Name, string Description, IReadOnlyList<string> Permissions, bool IncludesWholeCatalog = false)
+{
+    /// <summary>The permissions the role must hold, given the catalog's active codes.</summary>
+    public IReadOnlyList<string> PermissionsWith(IEnumerable<string> activeCatalogCodes) =>
+        IncludesWholeCatalog
+            ? [.. Permissions.Concat(activeCatalogCodes).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]
+            : Permissions;
+}

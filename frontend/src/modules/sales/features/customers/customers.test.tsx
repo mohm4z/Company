@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { CustomerDto, CustomerRequest, WarehouseDto } from '@shared/api/generated/sales/model';
 import { env } from '@shared/config/env';
+import { i18n } from '@shared/i18n/config';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { CustomersPage } from '.';
@@ -28,6 +29,12 @@ function mockCustomersApi(initial: CustomerDto[] = [], warehouses: WarehouseDto[
       defaultWarehouseId: warehouse?.id ?? null,
       defaultWarehouseName: warehouse ? `${warehouse.code} - ${warehouse.name}` : null,
       defaultWarehouseActive: warehouse ? true : null,
+      // Like the API with the mock registry: a given tax number comes back Verified with the registry's name.
+      taxNumber: body.taxNumber ?? null,
+      taxNumberStatus: body.taxNumber ? 'Verified' : null,
+      verifiedLegalName: body.taxNumber ? 'Registry Name LLC' : null,
+      taxNumberVerifiedAtUtc: body.taxNumber ? '2026-12-12T10:00:00Z' : null,
+      crmCustomerId: null,
       createdAtUtc: '2026-12-07T10:00:00Z',
       version: (body.version ?? 0) + 1,
       updatedAtUtc: null,
@@ -80,12 +87,19 @@ const ahmed: CustomerDto = {
   defaultWarehouseId: null,
   defaultWarehouseName: null,
   defaultWarehouseActive: null,
+  taxNumber: null,
+  taxNumberStatus: null,
+  verifiedLegalName: null,
+  taxNumberVerifiedAtUtc: null,
+  crmCustomerId: null,
   version: 1,
   createdAtUtc: '2026-12-07T10:00:00Z',
   updatedAtUtc: null,
 };
 
 describe('customers', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
   it('lists customers with name, email and phone', async () => {
     mockCustomersApi([ahmed]);
     renderWithProviders(<CustomersPage />, { permissions: manage });
@@ -288,6 +302,111 @@ describe('customers', () => {
 
     expect(await screen.findByText('Phone is not valid.')).toBeInTheDocument();
     expect(screen.queryByText('Reference number:')).not.toBeInTheDocument();
+  });
+
+  it('sends the tax number and shows the verified chip', async () => {
+    const { requests } = mockCustomersApi();
+    const user = userEvent.setup();
+    renderWithProviders(<CustomersPage />, { permissions: manage });
+
+    await user.click(await screen.findByRole('button', { name: 'New customer' }));
+    await user.type(screen.getByLabelText(/Name/), 'Sara Hassan');
+    await user.type(screen.getByLabelText(/Email/), 'sara@example.com');
+    await user.type(screen.getByLabelText(/Phone/), '01012345678');
+    await user.type(screen.getByLabelText(/Tax number/), '300123456700003');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    const row = (await screen.findByText('Sara Hassan')).closest('tr')!;
+    expect(within(row).getByText('300123456700003')).toBeInTheDocument();
+    expect(within(row).getByText('Verified')).toBeInTheDocument();
+    expect(requests.at(-1)?.taxNumber).toBe('300123456700003');
+  });
+
+  it('shows a revoked tax number and the CRM id once the CRM has the customer', async () => {
+    mockCustomersApi([
+      { ...ahmed, taxNumber: '300999888700003', taxNumberStatus: 'Revoked', crmCustomerId: 'CRM-000123' },
+      { ...ahmed, id: 'id-2', name: 'Mona Saleh', email: 'mona@example.com' },
+    ]);
+    renderWithProviders(<CustomersPage />, { permissions: manage });
+
+    const revoked = (await screen.findByText('Ahmed Ali')).closest('tr')!;
+    expect(within(revoked).getByText('300999888700003')).toBeInTheDocument();
+    expect(within(revoked).getByText('Revoked')).toBeInTheDocument();
+    expect(within(revoked).getByText('CRM-000123')).toBeInTheDocument();
+    const pending = screen.getByText('Mona Saleh').closest('tr')!;
+    expect(within(pending).getByTitle('Not in the CRM yet (sent in the background).')).toBeInTheDocument();
+  });
+
+  it('sends no tax number when the field is empty, and checks its format before saving', async () => {
+    const { requests } = mockCustomersApi();
+    const user = userEvent.setup();
+    renderWithProviders(<CustomersPage />, { permissions: manage });
+
+    await user.click(await screen.findByRole('button', { name: 'New customer' }));
+    await user.type(screen.getByLabelText(/Name/), 'Sara Hassan');
+    await user.type(screen.getByLabelText(/Email/), 'sara@example.com');
+    await user.type(screen.getByLabelText(/Phone/), '01012345678');
+    await user.type(screen.getByLabelText(/Tax number/), 'a!');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText("Tax number: 3-30 letters, digits or '-'.")).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+
+    await user.clear(screen.getByLabelText(/Tax number/));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.taxNumber).toBeNull();
+  });
+
+  it('shows the registry refusal (422) on the tax number field, without a reference', async () => {
+    mockCustomersApi();
+    server.use(
+      http.post(url, () =>
+        HttpResponse.json(
+          {
+            title: 'The request was refused.',
+            status: 422,
+            errors: { TaxNumber: ['The tax registry does not know this tax number. Check it and try again.'] },
+            codes: ['Customer.TaxNumber.Rejected'],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    await i18n.changeLanguage('ar');
+    const user = userEvent.setup();
+    renderWithProviders(<CustomersPage />, { permissions: manage });
+
+    await user.click(await screen.findByRole('button', { name: 'عميل جديد' }));
+    await user.type(screen.getByLabelText(/الاسم/), 'Sara Hassan');
+    await user.type(screen.getByLabelText(/البريد/), 'sara@example.com');
+    await user.type(screen.getByLabelText(/الهاتف/), '01012345678');
+    await user.type(screen.getByLabelText(/الرقم الضريبي/), '300123456789000');
+    await user.click(screen.getByRole('button', { name: 'حفظ' }));
+
+    expect(await screen.findByText('سجل الضرائب لا يعرف هذا الرقم الضريبي. تحقّق منه وحاول مرة أخرى.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Customer.TaxNumber.VerificationUnavailable', 'Tax number verification is unavailable right now. Nothing was saved; try again later.'],
+    ['Customer.TaxNumber.VerificationTimedOut', 'The tax registry did not answer in time. Nothing was saved; try again later.'],
+  ])('explains a 503 %s with its error reference', async (code, message) => {
+    mockCustomersApi();
+    server.use(
+      http.post(url, () => HttpResponse.json({ title: 'Service unavailable', status: 503, codes: [code], errorId: 'V3R1-FY00' }, { status: 503 })),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<CustomersPage />, { permissions: manage });
+
+    await user.click(await screen.findByRole('button', { name: 'New customer' }));
+    await user.type(screen.getByLabelText(/Name/), 'Sara Hassan');
+    await user.type(screen.getByLabelText(/Email/), 'sara@example.com');
+    await user.type(screen.getByLabelText(/Phone/), '01012345678');
+    await user.type(screen.getByLabelText(/Tax number/), '300123456799999');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByText('V3R1-FY00')).toBeInTheDocument();
   });
 
   it('shows the error reference when a delete fails on the server', async () => {

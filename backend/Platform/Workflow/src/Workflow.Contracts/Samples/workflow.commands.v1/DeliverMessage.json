@@ -1,0 +1,13 @@
+{
+  "commandId": "2e1d0c9b-8a7f-4b6c-8d5e-4f3a2b1c0d92",
+  "client": "buying",
+  "commandKey": "buying.purchase-approval|PR-2026-00417",
+  "messageId": "a3c5e7f9-1b2d-4f4a-b6c8-0e2a4c6e8f75",
+  "name": "purchase-withdrawn",
+  "caseId": null,
+  "definitionKey": "buying.purchase-approval",
+  "businessKey": "PR-2026-00417",
+  "scope": "HQ",
+  "payloadJson": "{\"reason\":\"لم تعد الحاجة قائمة\"}",
+  "actingUserId": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20"
+}

@@ -35,6 +35,11 @@ public static class LogFields
     /// <summary><c>labels.job_run_id</c>: the run of a business job (BB.Jobs: the Hangfire job id), e.g. <c>1042</c>.</summary>
     public const string JobRunId = "job_run_id";
 
+    /// <summary><c>labels.grpc_service</c> / <c>labels.grpc_method</c>: the gRPC call being served (BB.Grpc).</summary>
+    public const string GrpcService = "grpc_service";
+
+    public const string GrpcMethod = "grpc_method";
+
     public const string KafkaTopic = "kafka_topic";
     public const string KafkaPartition = "kafka_partition";
     public const string KafkaOffset = "kafka_offset";

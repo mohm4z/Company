@@ -1,0 +1,33 @@
+{
+  "solution": {
+    "path": "Company.sln",
+    "projects": [
+      "BuildingBlocks\\BB.Domain\\BB.Domain.csproj",
+      "BuildingBlocks\\BB.Application\\BB.Application.csproj",
+      "BuildingBlocks\\BB.Infrastructure\\BB.Infrastructure.csproj",
+      "BuildingBlocks\\BB.Messaging\\BB.Messaging.csproj",
+      "BuildingBlocks\\BB.Security\\BB.Security.csproj",
+      "BuildingBlocks\\BB.Observability\\BB.Observability.csproj",
+      "BuildingBlocks\\BB.Web\\BB.Web.csproj",
+      "Platform\\Workflow\\src\\Workflow.Domain\\Workflow.Domain.csproj",
+      "Platform\\Workflow\\src\\Workflow.Application\\Workflow.Application.csproj",
+      "Platform\\Workflow\\src\\Workflow.Infrastructure\\Workflow.Infrastructure.csproj",
+      "Platform\\Workflow\\src\\Workflow.Api\\Workflow.Api.csproj",
+      "Platform\\Workflow\\src\\Workflow.Contracts\\Workflow.Contracts.csproj",
+      "Platform\\Workflow\\tests\\Workflow.Domain.Tests\\Workflow.Domain.Tests.csproj",
+      "Platform\\Workflow\\tests\\Workflow.Application.Tests\\Workflow.Application.Tests.csproj",
+      "Platform\\Workflow\\tests\\Workflow.IntegrationTests\\Workflow.IntegrationTests.csproj",
+      "Platform\\Workflow\\src\\Platform.Workflow.Client\\Platform.Workflow.Client.csproj",
+      "Platform\\Workflow\\tests\\Platform.Workflow.Client.Tests\\Platform.Workflow.Client.Tests.csproj",
+      "Platform\\Workflow\\tests\\Workflow.ArchitectureTests\\Workflow.ArchitectureTests.csproj",
+      "Platform\\Workflow\\tests\\Workflow.Conformance\\Workflow.Conformance.csproj",
+      "Platform\\Workflow\\tests\\Workflow.TestSupport\\Workflow.TestSupport.csproj",
+      "Platform\\Authorization\\src\\AuthZ.Contracts\\AuthZ.Contracts.csproj",
+      "Platform\\Authorization\\src\\Platform.Authorization.Client\\Platform.Authorization.Client.csproj",
+      "Platform\\Audit\\src\\Audit.Contracts\\Audit.Contracts.csproj",
+      "Platform\\Audit\\src\\Platform.Audit.Client\\Platform.Audit.Client.csproj",
+      "Platform\\Notification\\src\\Notification.Contracts\\Notification.Contracts.csproj",
+      "Platform\\Notification\\src\\Platform.Notification.Client\\Platform.Notification.Client.csproj"
+    ]
+  }
+}

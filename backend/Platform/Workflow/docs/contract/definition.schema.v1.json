@@ -1,0 +1,1138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Workflow definition version 1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "key": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "name": {
+      "$ref": "#/$defs/Bilingual"
+    },
+    "caseTitle": {
+      "$ref": "#/$defs/Bilingual"
+    },
+    "calendar": {
+      "type": "string"
+    },
+    "access": {
+      "$ref": "#/$defs/Access"
+    },
+    "variables": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Variable"
+      }
+    },
+    "queues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Queue"
+      }
+    },
+    "reasonLists": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/Reason"
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Decision"
+      }
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Message"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Step"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Transition"
+      }
+    },
+    "layout": {}
+  },
+  "required": [
+    "schemaVersion",
+    "key",
+    "owner",
+    "name",
+    "steps",
+    "transitions"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Bilingual": {
+      "title": "BilingualText",
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string"
+        },
+        "ar": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "ar"
+      ],
+      "additionalProperties": false
+    },
+    "Reference": {
+      "title": "Reference",
+      "type": "object",
+      "properties": {
+        "$": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "$"
+      ],
+      "additionalProperties": false
+    },
+    "Now": {
+      "title": "Now",
+      "type": "object",
+      "properties": {
+        "$now": {
+          "const": true
+        }
+      },
+      "required": [
+        "$now"
+      ],
+      "additionalProperties": false
+    },
+    "Setting": {
+      "title": "Setting",
+      "type": "object",
+      "properties": {
+        "setting": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "setting"
+      ],
+      "additionalProperties": false
+    },
+    "Count": {
+      "title": "Count",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "Duration": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^-?P"
+        },
+        {
+          "$ref": "#/$defs/Reference"
+        },
+        {
+          "$ref": "#/$defs/Setting"
+        }
+      ]
+    },
+    "Value": {
+      "description": "A JSON literal, field reference, or current-time expression.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Reference"
+        },
+        {
+          "$ref": "#/$defs/Now"
+        },
+        {
+          "propertyNames": { "not": { "pattern": "^\\$" } }
+        }
+      ]
+    },
+    "Access": {
+      "title": "DefinitionAccess",
+      "type": "object",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/Actor"
+        },
+        "read": {
+          "$ref": "#/$defs/Actor"
+        },
+        "administer": {
+          "$ref": "#/$defs/Actor"
+        },
+        "clients": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Variable": {
+      "title": "VariableDeclaration",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "date",
+            "datetime",
+            "array",
+            "object"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "maxLength": {
+          "type": "integer"
+        },
+        "enum": {
+          "type": "array",
+          "items": {}
+        },
+        "sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Actor": {
+      "title": "ActorRule",
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "$ref": "#/$defs/Reference"
+              }
+            ]
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scoped": {
+          "type": "boolean"
+        },
+        "permission": {
+          "type": "string"
+        },
+        "managerOf": {
+          "oneOf": [
+            {
+              "enum": [
+                "starter",
+                "holder"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ManagerOf"
+            }
+          ]
+        },
+        "starter": {
+          "type": "boolean"
+        },
+        "holder": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ManagerOf": {
+      "title": "ManagerOf",
+      "type": "object",
+      "properties": {
+        "of": {
+          "oneOf": [
+            {
+              "enum": [
+                "starter",
+                "holder"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Reference"
+            }
+          ]
+        },
+        "relation": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "of"
+      ],
+      "additionalProperties": false
+    },
+    "Queue": {
+      "title": "QueueDeclaration",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/Bilingual"
+        },
+        "audience": {
+          "$ref": "#/$defs/Actor"
+        },
+        "distribution": {
+          "enum": [
+            "pull",
+            "roundRobin",
+            "shortestQueue"
+          ]
+        },
+        "capacityPerPerson": {
+          "type": "integer"
+        },
+        "returnAfterAbsence": {
+          "$ref": "#/$defs/Duration"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "audience"
+      ],
+      "additionalProperties": false
+    },
+    "Reason": {
+      "title": "Reason",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/Bilingual"
+        }
+      },
+      "required": [
+        "code",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Decision": {
+      "title": "DecisionTable",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "hitPolicy": {
+          "enum": [
+            "first",
+            "unique"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DecisionRule"
+          }
+        },
+        "default": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "DecisionRule": {
+      "title": "DecisionRule",
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/Condition"
+        },
+        "then": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        }
+      },
+      "required": [
+        "when",
+        "then"
+      ],
+      "additionalProperties": false
+    },
+    "Message": {
+      "title": "MessageDeclaration",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Variable"
+          }
+        },
+        "whenNotAwaited": {
+          "enum": [
+            "keep",
+            "refuse"
+          ]
+        },
+        "keepFor": {
+          "$ref": "#/$defs/Duration"
+        },
+        "starts": {
+          "$ref": "#/$defs/MessageStarts"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "MessageStarts": {
+      "title": "MessageStarts",
+      "type": "object",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        }
+      },
+      "required": [
+        "variables"
+      ],
+      "additionalProperties": false
+    },
+    "Condition": {
+      "title": "Condition",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Condition"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Condition"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/Condition"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "gt",
+                "gte",
+                "lt",
+                "lte",
+                "in",
+                "nin",
+                "contains",
+                "startsWith",
+                "exists",
+                "empty"
+              ]
+            },
+            "value": {},
+            "valueOf": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "field",
+            "op"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Effect": {
+      "title": "Effect",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "setVariables"
+            },
+            "set": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/Value"
+              }
+            }
+          },
+          "required": [
+            "do",
+            "set"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "increment"
+            },
+            "variable": {
+              "type": "string"
+            },
+            "by": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "variable"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "decide"
+            },
+            "decision": {
+              "type": "string"
+            },
+            "into": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "decision",
+            "into"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "setPriority"
+            },
+            "value": {
+              "$ref": "#/$defs/Value"
+            }
+          },
+          "required": [
+            "do",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "raiseSignal"
+            },
+            "type": {
+              "type": "string"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/Value"
+              }
+            }
+          },
+          "required": [
+            "do",
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "notify"
+            },
+            "to": {
+              "$ref": "#/$defs/Actor"
+            },
+            "template": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "to",
+            "template"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Task": {
+      "title": "TaskBlock",
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/Bilingual"
+        },
+        "queue": {
+          "type": "string"
+        },
+        "actors": {
+          "$ref": "#/$defs/Actor"
+        },
+        "assignment": {
+          "enum": [
+            "offer",
+            "distribute",
+            "direct",
+            "starter",
+            "retain"
+          ]
+        },
+        "retainFrom": {
+          "type": "string"
+        },
+        "holderOnly": {
+          "type": "boolean"
+        },
+        "multi": {
+          "$ref": "#/$defs/Multi"
+        },
+        "sla": {
+          "$ref": "#/$defs/Duration"
+        },
+        "slaFrom": {
+          "enum": [
+            "stepEntry",
+            "caseStart"
+          ]
+        },
+        "businessTime": {
+          "type": "boolean"
+        },
+        "escalation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Escalation"
+          }
+        },
+        "fallback": {
+          "$ref": "#/$defs/Actor"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Multi": {
+      "title": "MultiBlock",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "parallel",
+            "sequential"
+          ]
+        },
+        "completion": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "enum": [
+                  "all",
+                  "any"
+                ]
+              },
+              {
+                "$ref": "#/$defs/Count"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "completion"
+      ],
+      "additionalProperties": false
+    },
+    "Escalation": {
+      "title": "EscalationEntry",
+      "type": "object",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/Duration"
+        },
+        "action": {
+          "enum": [
+            "notify",
+            "reassign",
+            "move"
+          ]
+        },
+        "to": {
+          "$ref": "#/$defs/Actor"
+        },
+        "template": {
+          "type": "string"
+        },
+        "transition": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "after",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "Job": {
+      "title": "JobBlock",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "resultInto": {
+          "type": "string"
+        },
+        "retries": {
+          "type": "integer"
+        },
+        "backoff": {
+          "$ref": "#/$defs/Duration"
+        },
+        "timeout": {
+          "$ref": "#/$defs/Duration"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Branch": {
+      "title": "ForkBranch",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "start"
+      ],
+      "additionalProperties": false
+    },
+    "Call": {
+      "title": "CallBlock",
+      "type": "object",
+      "properties": {
+        "definition": {
+          "type": "string"
+        },
+        "version": {
+          "oneOf": [
+            {
+              "const": "latest"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "definition"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "title": "Step",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "start",
+            "route",
+            "task",
+            "wait",
+            "job",
+            "fork",
+            "call",
+            "end"
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/Bilingual"
+        },
+        "onEnter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "onExit": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "task": {
+          "$ref": "#/$defs/Task"
+        },
+        "job": {
+          "$ref": "#/$defs/Job"
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Branch"
+          }
+        },
+        "join": {
+          "oneOf": [
+            {
+              "enum": [
+                "any",
+                "all",
+                "none"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Count"
+            }
+          ]
+        },
+        "endEarlyOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "outcome": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Rights": {
+      "title": "TransitionRights",
+      "type": "object",
+      "properties": {
+        "allow": {
+          "$ref": "#/$defs/Actor"
+        },
+        "notStarter": {
+          "type": "boolean"
+        },
+        "notActorOf": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "FormOption": {
+      "title": "FormOption",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/Bilingual"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "FormField": {
+      "title": "FormField",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/Bilingual"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "textarea",
+            "number",
+            "boolean",
+            "date",
+            "datetime",
+            "select",
+            "multiselect"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "maxLength": {
+          "type": "integer"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormOption"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Transition": {
+      "title": "Transition",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "trigger": {
+          "enum": [
+            "manual",
+            "automatic",
+            "timer",
+            "message",
+            "jobCompleted",
+            "jobFailed",
+            "joined",
+            "deadlock"
+          ]
+        },
+        "order": {
+          "type": "integer"
+        },
+        "name": {
+          "$ref": "#/$defs/Bilingual"
+        },
+        "on": {
+          "enum": [
+            "task",
+            "case"
+          ]
+        },
+        "condition": {
+          "$ref": "#/$defs/Condition"
+        },
+        "rights": {
+          "$ref": "#/$defs/Rights"
+        },
+        "form": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormField"
+          }
+        },
+        "requiresComment": {
+          "type": "boolean"
+        },
+        "requiresReason": {
+          "type": "boolean"
+        },
+        "reasonList": {
+          "type": "string"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "wait": {
+          "$ref": "#/$defs/Duration"
+        },
+        "businessTime": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        },
+        "errorCode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "from",
+        "to",
+        "trigger",
+        "order"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

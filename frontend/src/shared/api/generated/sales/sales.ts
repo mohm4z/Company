@@ -204,7 +204,7 @@ export const getCreateCustomerUrl = () => {
 }
 
 /**
- * Name, email and phone are required. The email is stored lower-case and must be unique. `defaultWarehouseId` is optional and must be an active warehouse from GET /warehouses. 400: invalid fields (`errors` is keyed by field). 409: the email is already used.
+ * Name, email and phone are required. The email is stored lower-case and must be unique. `defaultWarehouseId` is optional and must be an active warehouse from GET /warehouses. `taxNumber` is optional; when given it is checked with the tax registry (through Integration) and the request waits for the answer, then it is stored Verified with the registry's legal name. 400: invalid fields (`errors` is keyed by field). 409: the email is already used. 422: the registry does not know the tax number (`errors.TaxNumber`, code Customer.TaxNumber.Rejected). 503: the registry could not be asked (codes Customer.TaxNumber.VerificationUnavailable or Customer.TaxNumber.VerificationTimedOut, with `errorId`). Nothing is saved on any error.
  * @summary Create a customer
  */
 export const createCustomer = async (customerRequest: CustomerRequest, options?: Parameters<typeof httpRequest>[1]): Promise<CustomerDto> => {
@@ -257,7 +257,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCustomerMutationVariables = {data: CustomerRequest}
 
     /**
- * Name, email and phone are required. The email is stored lower-case and must be unique. `defaultWarehouseId` is optional and must be an active warehouse from GET /warehouses. 400: invalid fields (`errors` is keyed by field). 409: the email is already used.
+ * Name, email and phone are required. The email is stored lower-case and must be unique. `defaultWarehouseId` is optional and must be an active warehouse from GET /warehouses. `taxNumber` is optional; when given it is checked with the tax registry (through Integration) and the request waits for the answer, then it is stored Verified with the registry's legal name. 400: invalid fields (`errors` is keyed by field). 409: the email is already used. 422: the registry does not know the tax number (`errors.TaxNumber`, code Customer.TaxNumber.Rejected). 503: the registry could not be asked (codes Customer.TaxNumber.VerificationUnavailable or Customer.TaxNumber.VerificationTimedOut, with `errorId`). Nothing is saved on any error.
  * @summary Create a customer
  */
 export const useCreateCustomer = <TError = HttpValidationProblemDetails | ProblemDetails,
@@ -381,7 +381,7 @@ export const getUpdateCustomerUrl = (id: string,) => {
 }
 
 /**
- * Replaces name, email and phone. Same rules as create.
+ * Replaces name, email, phone, default warehouse and tax number. Same rules as create; the tax number is checked with the registry only when it is new or changed (an unchanged one keeps its status).
  * @summary Update a customer
  */
 export const updateCustomer = async (id: string,
@@ -435,7 +435,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateCustomerMutationVariables = {id: string;data: CustomerRequest}
 
     /**
- * Replaces name, email and phone. Same rules as create.
+ * Replaces name, email, phone, default warehouse and tax number. Same rules as create; the tax number is checked with the registry only when it is new or changed (an unchanged one keeps its status).
  * @summary Update a customer
  */
 export const useUpdateCustomer = <TError = HttpValidationProblemDetails | ProblemDetails,

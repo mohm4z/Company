@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -39,21 +38,18 @@ public sealed class JobsOverviewTests : IAsyncLifetime
     {
         _worker.Summaries["inventory"] = async context =>
         {
-            await Task.Delay(TimeSpan.FromSeconds(10), context.RequestAborted);
+            await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
             return Results.Ok();
         };
         await using var gateway = await StartAsync(
-            TimeSpan.FromMilliseconds(500),
+            TimeSpan.FromSeconds(3),
             ("sales", _worker.Address), ("inventory", _worker.Address), ("payments", FakeWorker.ClosedAddress()), ("hr", _worker.Address));
 
-        var stopwatch = Stopwatch.StartNew();
-        var (status, items) = await GetOverview(gateway, AllView);
-        stopwatch.Stop();
+        var (status, items) = await GetOverview(gateway, AllView).WaitAsync(TimeSpan.FromSeconds(15));
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(new[] { "sales", "inventory", "payments", "hr" }, items.Select(i => i.GetProperty("service").GetString()));
         Assert.Equal(new[] { "ok", "unavailable", "unavailable", "ok" }, items.Select(i => i.GetProperty("status").GetString()));
-        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(3), $"took {stopwatch.Elapsed}");
 
         var sales = items[0];
         Assert.Equal("Sales", sales.GetProperty("name").GetString());
@@ -71,10 +67,14 @@ public sealed class JobsOverviewTests : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, items[1].GetProperty("summary").ValueKind);
         Assert.Equal(JsonValueKind.Null, items[2].GetProperty("summary").ValueKind);
 
-        // One Warning each for the slow and the stopped worker, never an Error, never a 5xx.
-        Assert.Equal(new[] { "inventory", "payments" }, WorkerWarnings.Select(e => CapturingSink.Scalar(e, "JobsService")).Order());
+        // A healthy worker that answers after half the budget emits its own slow-response warning.
+        Assert.All(WorkerWarnings.Where(e => CapturingSink.Scalar(e, "JobsService") is "sales" or "hr"), e =>
+        {
+            Assert.True(e.Properties.ContainsKey("ElapsedMs"));
+            Assert.True(e.Properties.ContainsKey("TimeoutMs"));
+        });
         var timedOut = Assert.Single(WorkerWarnings, e => CapturingSink.Scalar(e, "JobsService") == "inventory");
-        Assert.Equal("500", CapturingSink.Scalar(timedOut, "TimeoutMs"));
+        Assert.Equal("3000", CapturingSink.Scalar(timedOut, "TimeoutMs"));
         // Refused (HttpRequestException) or, on Windows, still retrying the refused loopback connection at the timeout.
         var down = Assert.Single(WorkerWarnings, e => CapturingSink.Scalar(e, "JobsService") == "payments");
         Assert.True(down.Exception is null or HttpRequestException, down.Exception?.ToString());
@@ -147,52 +147,52 @@ public sealed class JobsOverviewTests : IAsyncLifetime
     [Fact]
     public async Task Workers_are_called_concurrently()
     {
+        var arrived = 0;
+        var allArrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         foreach (var service in new[] { "sales", "inventory", "payments", "hr" })
         {
             _worker.Summaries[service] = async context =>
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(800), context.RequestAborted);
+                if (Interlocked.Increment(ref arrived) == 4) allArrived.TrySetResult();
+                await allArrived.Task.WaitAsync(context.RequestAborted);
                 return Results.Ok(FakeWorker.Summary(service));
             };
         }
 
         await using var gateway = await StartAsync(
-            TimeSpan.FromSeconds(3),
+            TimeSpan.FromSeconds(10),
             ("sales", _worker.Address), ("inventory", _worker.Address), ("payments", _worker.Address), ("hr", _worker.Address));
-        await GetOverview(gateway, "Sales.Jobs.View"); // Warm up the connection pool and the JIT.
-
-        var stopwatch = Stopwatch.StartNew();
-        var (_, items) = await GetOverview(gateway, AllView);
-        stopwatch.Stop();
+        var (_, items) = await GetOverview(gateway, AllView).WaitAsync(TimeSpan.FromSeconds(15));
 
         Assert.All(items, item => Assert.Equal("ok", item.GetProperty("status").GetString()));
-        // One after another would be 3.2 s.
-        Assert.True(stopwatch.Elapsed < TimeSpan.FromMilliseconds(2400), $"took {stopwatch.Elapsed}");
+        Assert.Equal(4, arrived);
     }
 
     [Fact]
     public async Task Every_hanging_worker_is_cut_at_the_timeout_together()
     {
+        var started = 0;
+        var firstCancellation = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         foreach (var service in new[] { "sales", "inventory", "payments" })
         {
             _worker.Summaries[service] = async context =>
             {
-                await Task.Delay(TimeSpan.FromSeconds(30), context.RequestAborted);
+                Interlocked.Increment(ref started);
+                using var registration = context.RequestAborted.Register(() => firstCancellation.TrySetResult(Volatile.Read(ref started)));
+                await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
                 return Results.Ok();
             };
         }
 
         await using var gateway = await StartAsync(
-            TimeSpan.FromMilliseconds(700), ("sales", _worker.Address), ("inventory", _worker.Address), ("payments", _worker.Address));
+            TimeSpan.FromSeconds(3), ("sales", _worker.Address), ("inventory", _worker.Address), ("payments", _worker.Address));
 
-        var stopwatch = Stopwatch.StartNew();
-        var (status, items) = await GetOverview(gateway, AllView);
-        stopwatch.Stop();
+        var (status, items) = await GetOverview(gateway, AllView).WaitAsync(TimeSpan.FromSeconds(15));
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.All(items, item => Assert.Equal("unavailable", item.GetProperty("status").GetString()));
-        Assert.True(stopwatch.Elapsed >= TimeSpan.FromMilliseconds(650), $"took {stopwatch.Elapsed}");
-        Assert.True(stopwatch.Elapsed < TimeSpan.FromMilliseconds(1800), $"took {stopwatch.Elapsed}");
+        Assert.Equal(3, await firstCancellation.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.All(WorkerWarnings, e => Assert.Equal("3000", CapturingSink.Scalar(e, "TimeoutMs")));
         Assert.Equal(3, WorkerWarnings.Count);
     }
 

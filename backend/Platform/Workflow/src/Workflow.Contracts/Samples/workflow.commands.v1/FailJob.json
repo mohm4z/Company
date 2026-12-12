@@ -1,0 +1,10 @@
+{
+  "commandId": "4c3b2a19-0e9d-4d8e-8f7a-6b5c4d3e2fb4",
+  "client": "buying",
+  "commandKey": "buying.purchase-approval|PR-2026-00417",
+  "jobId": "7e1c3a5f-9b2d-4f6a-8c0e-4a6c8e0b2d4f",
+  "attempt": 1,
+  "errorCode": "REGISTER_UNAVAILABLE",
+  "message": "تعذر الاتصال بسجل الاعتمادات",
+  "retry": true
+}

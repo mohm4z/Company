@@ -1,0 +1,10 @@
+{
+  "commandId": "97865544-5948-423d-9ecf-b0a19c8d7e09",
+  "commandType": "StartCase",
+  "commandKey": "people.leave-request|LR-2026-00093",
+  "client": "reporting",
+  "codes": [
+    "Workflow.Client.NotOwner"
+  ],
+  "occurredAtUtc": "2026-12-10T08:20:11Z"
+}

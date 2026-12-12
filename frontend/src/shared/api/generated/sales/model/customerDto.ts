@@ -20,5 +20,15 @@ export interface CustomerDto {
   createdAtUtc: string;
   /** @nullable */
   updatedAtUtc: string | null;
+  /** @nullable */
+  taxNumber: string | null;
+  /** @nullable */
+  taxNumberStatus: string | null;
+  /** @nullable */
+  verifiedLegalName: string | null;
+  /** @nullable */
+  taxNumberVerifiedAtUtc: string | null;
+  /** @nullable */
+  crmCustomerId: string | null;
   version: number;
 }

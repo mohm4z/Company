@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Oracle.EntityFrameworkCore" />
+    <!-- Pins the patched version over the vulnerable 8.0.1 pulled in by Oracle.ManagedDataAccess.Core. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The schema readiness check is tested in Workflow.IntegrationTests. -->
+    <InternalsVisibleTo Include="Workflow.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Workflow.Application\Workflow.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Infrastructure\BB.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Messaging\BB.Messaging.csproj" />
+    <!-- The platform's audit interceptor (docs/WORKFLOW-PLAN.md §0): a client package, not the code of another service. -->
+    <ProjectReference Include="..\..\..\Audit\src\Platform.Audit.Client\Platform.Audit.Client.csproj" />
+  </ItemGroup>
+
+</Project>

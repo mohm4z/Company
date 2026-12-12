@@ -1,0 +1,11 @@
+{
+  "commandId": "5b4a3928-1d0c-4e9f-9a8b-7c6d5e4f3ac5",
+  "client": "buying",
+  "commandKey": "buying.purchase-approval|PR-2026-00417",
+  "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+  "definitionKey": null,
+  "businessKey": null,
+  "scope": null,
+  "reason": "أُلغيت المعاملة لأنها مكررة",
+  "actingUserId": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20"
+}

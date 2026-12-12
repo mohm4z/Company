@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Integration.Application\Integration.Application.csproj" />
+    <ProjectReference Include="..\Integration.Infrastructure\Integration.Infrastructure.csproj" />
+    <ProjectReference Include="..\Integration.Contracts\Integration.Contracts.csproj" />
+    <!-- Connectors are compiled into the hosts (docs/INTEGRATION-PLAN.md D5); only the three hosts may reference them. -->
+    <ProjectReference Include="..\Integration.Connectors.MockPartner\Integration.Connectors.MockPartner.csproj" />
+    <ProjectReference Include="..\..\..\Authorization\src\Platform.Authorization.Client\Platform.Authorization.Client.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Grpc\BB.Grpc.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Web\BB.Web.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Security\BB.Security.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Observability\BB.Observability.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Integration.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

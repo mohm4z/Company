@@ -1,3 +1,4 @@
+using BB.Security.ServiceCallers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -29,8 +30,9 @@ public static class PermissionEndpointExtensions
         [.. endpoint.Metadata.GetOrderedMetadata<HasPermissionAttribute>().SelectMany(a => a.Permissions)];
 
     /// <summary>
-    /// Startup guard: throws when an endpoint mapped so far neither requires a permission nor is explicitly public
-    /// (<c>AllowAnonymous()</c>, e.g. health and the OpenAPI document). Call it after mapping every endpoint, so a new
+    /// Startup guard: throws when an endpoint mapped so far neither requires a permission, nor is explicitly public
+    /// (<c>AllowAnonymous()</c>, e.g. health and the OpenAPI document), nor is an internal endpoint for service callers
+    /// only (<c>RequireServiceCaller(scope)</c>, the gRPC services: docs/INTEGRATION-PLAN.md §5.1). Call it after mapping every endpoint, so a new
     /// endpoint without <c>.RequirePermission(...)</c> stops the service instead of being open to every signed-in user.
     /// </summary>
     public static void VerifyEveryEndpointRequiresAPermission(this IEndpointRouteBuilder app)
@@ -38,7 +40,9 @@ public static class PermissionEndpointExtensions
         var unprotected = app.DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
-            .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is null && e.Metadata.GetMetadata<HasPermissionAttribute>() is null)
+            .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is null
+                && e.Metadata.GetMetadata<HasPermissionAttribute>() is null
+                && e.Metadata.GetMetadata<RequireServiceCallerAttribute>() is null)
             .Select(e => e.DisplayName ?? e.RoutePattern.RawText)
             .ToList();
         if (unprotected.Count > 0)

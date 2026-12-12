@@ -42,6 +42,10 @@ capabilities:
   value: {{ .Values.environment | quote }}
 - name: ASPNETCORE_HTTP_PORTS
   value: {{ .Values.containerPort | quote }}
+{{- if .Values.grpc.enabled }}
+- name: Grpc__Port
+  value: {{ .Values.grpc.port | quote }}
+{{- end }}
 {{- if .Values.kafka.enabled }}
 - name: Kafka__BootstrapServers
   value: {{ .Values.kafka.bootstrapServers | quote }}

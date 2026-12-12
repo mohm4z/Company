@@ -1,13 +1,17 @@
 using System.Text.Json.Serialization;
+using BB.Grpc.Server;
 using BB.Observability;
 using BB.Security;
+using BB.Security.ServiceCallers;
 using BB.Web;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Platform.Authorization.Client;
 using Platform.Authorization.Client.Enforcement;
 using Platform.Notification.Client;
 using Sales.Api.Permissions;
 using Sales.Api.Endpoints.Customers;
 using Sales.Api.Endpoints.Warehouses;
+using Sales.Api.GrpcServices;
 using Sales.Application;
 using Sales.Infrastructure;
 using Sales.Infrastructure.Persistence;
@@ -30,6 +34,10 @@ builder.Services.AddPlatformAuthentication(builder.Configuration);
 builder.Services.AddPlatformAuthorization(builder.Configuration, SalesPermissionManifest.Declare);
 // Thin "changed" messages through the outbox to Notification; topics and their permissions published at startup.
 builder.Services.AddPlatformRealtime(builder.Configuration, SalesRealtimeTopics.Service, SalesRealtimeTopics.Declare);
+// Internal gRPC API for other services (docs/INTEGRATION-PLAN.md §5): its own HTTP/2 port (Grpc:Port, 8081 in
+// containers), service tokens only (audience "sales").
+builder.AddPlatformGrpcServer();
+builder.Services.TryAddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 
@@ -56,6 +64,7 @@ app.MapGet("/health", () => TypedResults.Ok(new { status = "ok", service = "sale
 app.MapPlatformReadiness();
 app.MapCustomerEndpoints();
 app.MapWarehouseEndpoints();
+app.MapPlatformGrpcService<SalesInternalGrpcService>().RequireServiceCaller(SalesInternalGrpcService.Scope);
 app.VerifyEveryEndpointRequiresAPermission();
 
 app.Run();

@@ -1,0 +1,8 @@
+{
+  "commandId": "3d2c1b0a-9f8e-4c7d-9e6f-5a4b3c2d1ea3",
+  "client": "buying",
+  "commandKey": "buying.purchase-approval|PR-2026-00417",
+  "jobId": "7e1c3a5f-9b2d-4f6a-8c0e-4a6c8e0b2d4f",
+  "attempt": 1,
+  "resultJson": "{\"recordNumber\":\"REC-88012\"}"
+}

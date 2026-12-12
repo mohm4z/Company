@@ -21,6 +21,8 @@ public static class OpenIdConnectServerExtensions
             throw new InvalidOperationException("Identity:Issuer must be an absolute URL, e.g. https://identity.example.com/.");
         }
 
+        ValidateMachineClients(options);
+
         services.AddOpenIddict()
             .AddServer(server =>
             {
@@ -32,6 +34,8 @@ public static class OpenIdConnectServerExtensions
                 server.AllowAuthorizationCodeFlow().RequireProofKeyForCodeExchange();
                 server.Configure(o => o.CodeChallengeMethods.Remove(CodeChallengeMethods.Plain)); // S256 only
                 server.AllowRefreshTokenFlow();
+                // Service tokens for machine clients (docs/INTEGRATION-PLAN.md §5.1, D10).
+                server.AllowClientCredentialsFlow();
 
                 server.SetAccessTokenLifetime(options.Tokens.AccessTokenLifetime);
                 // Rolling: each refresh issues a new token. The absolute limit is checked by the token endpoint.
@@ -44,6 +48,7 @@ public static class OpenIdConnectServerExtensions
                 server.DisableAccessTokenEncryption();
 
                 server.RegisterScopes(Scopes.Profile, Scopes.Email, Scopes.OfflineAccess, TokenClaims.ApiScope);
+                server.RegisterScopes([.. options.ServiceScopes.Keys]);
 
                 // Revoking a refresh token (sign-out) ends its whole session.
                 server.AddEventHandler(EndSessionOnRevocation.Descriptor);
@@ -73,6 +78,41 @@ public static class OpenIdConnectServerExtensions
                 .RequireAuthenticatedUser());
 
         return services;
+    }
+
+    /// <summary>Stops the start when the machine clients or service scopes are inconsistent (docs/INTEGRATION-PLAN.md §5.1).</summary>
+    internal static void ValidateMachineClients(IdentityServerOptions options)
+    {
+        foreach (var (scope, audience) in options.ServiceScopes)
+        {
+            if (string.IsNullOrWhiteSpace(scope) || string.IsNullOrWhiteSpace(audience))
+            {
+                throw new InvalidOperationException("Identity:ServiceScopes: every scope needs an audience (the target service).");
+            }
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal) { IdentityServerOptions.WebBffClientSettings.ClientId };
+        foreach (var client in options.MachineClients)
+        {
+            if (string.IsNullOrWhiteSpace(client.ClientId) || !seen.Add(client.ClientId))
+            {
+                throw new InvalidOperationException(
+                    $"Identity:MachineClients: client id '{client.ClientId}' is empty or used twice (web-bff is reserved).");
+            }
+
+            var secrets = client.Secrets.Where(s => !string.IsNullOrEmpty(s)).ToList();
+            if (secrets.Count is < 1 or > 2)
+            {
+                throw new InvalidOperationException(
+                    $"Identity:MachineClients: '{client.ClientId}' needs one secret, or two while a secret is rotated.");
+            }
+
+            if (client.Scopes.Count == 0 || client.Scopes.Any(s => !options.ServiceScopes.ContainsKey(s)))
+            {
+                throw new InvalidOperationException(
+                    $"Identity:MachineClients: '{client.ClientId}' needs at least one scope, each listed in Identity:ServiceScopes.");
+            }
+        }
     }
 
     private static void AddKeys(OpenIddictServerBuilder server, IdentityServerOptions.KeySettings keys, IHostEnvironment environment)

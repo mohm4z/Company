@@ -41,6 +41,24 @@ containerPort: 8080
 # ShutdownTimeout is 30 s and the host waits 5 s more (docs/BACKGROUND-JOBS-PLAN.md section 12).
 terminationGracePeriodSeconds: 30
 
+# Internal gRPC (docs/INTEGRATION-PLAN.md §5, D23/D24): a second container port, cleartext HTTP/2 only (h2c), served by
+# BB.Grpc (Grpc__Port). When enabled the chart adds:
+#  - a headless Service <release>-grpc (clusterIP: None, ready pods only). Callers use
+#    dns:///<release>-grpc.<namespace>.svc.cluster.local:<port> and balance every call round-robin over the pods it
+#    resolves to; the normal Service would balance connections, not calls (one HTTP/2 connection = one pod forever);
+#  - a preStop sleep, so a terminating pod drops out of DNS and callers move away before Kestrel stops (GOAWAY);
+#  - a NetworkPolicy: the gRPC port only from pods of this namespace (no ingress, never routed by Web.Bff).
+grpc:
+  enabled: false
+  port: 8081
+  # Seconds the pod keeps serving after it leaves the headless Service (callers refresh DNS every 15 s and at once on
+  # a failed connection). terminationGracePeriodSeconds grows by this much.
+  drainDelaySeconds: 10
+  networkPolicy:
+    enabled: true
+    # Extra namespaces (by labels) whose pods may call the gRPC port, e.g. {kubernetes.io/metadata.name: integration}.
+    allowFromNamespaces: []
+
 # Prometheus (round-3 A-08, docs/METRICS.md): every .NET service serves /metrics on containerPort, to direct requests
 # only (anything that came through the ingress or Web.Bff gets 404). Turn off for an image without it (the frontend).
 metrics:

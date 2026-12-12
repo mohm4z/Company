@@ -24,9 +24,17 @@ scrape_configs:
         labels: { service: audit-api, pod: local }
       - targets: ["host.docker.internal:5065"]
         labels: { service: notification-api, pod: local }
+      - targets: ["host.docker.internal:5067"]
+        labels: { service: workflow-api, pod: local }
       - targets: ["host.docker.internal:5016"]
         labels: { service: web-bff, pod: local }
       - targets: ["host.docker.internal:5088"]
         labels: { service: sales-worker, pod: local }
       - targets: ["host.docker.internal:5072"]
         labels: { service: inventory-worker, pod: local }
+      - targets: ["host.docker.internal:5081"]
+        labels: { service: integration-api, pod: local }
+      - targets: ["host.docker.internal:5082"]
+        labels: { service: integration-worker, pod: local }
+      - targets: ["host.docker.internal:5083"]
+        labels: { service: integration-gateway, pod: local }

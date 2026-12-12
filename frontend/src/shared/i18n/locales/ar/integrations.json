@@ -1,0 +1,356 @@
+{
+  "nav": {
+    "section": "التكاملات",
+    "overview": "التكاملات",
+    "capabilities": "القدرات",
+    "activity": "سجل الاستدعاءات",
+    "requests": "الطلبات غير المتزامنة",
+    "inbound": "الرسائل الواردة",
+    "partners": "الشركاء"
+  },
+  "common": {
+    "all": "الكل",
+    "none": "لا شيء",
+    "details": "التفاصيل",
+    "detailsColumn": "التفاصيل",
+    "actionsColumn": "الإجراءات",
+    "loadMore": "تحميل المزيد",
+    "clearFilters": "مسح عوامل التصفية",
+    "durationMs": "{{value}} ملي ثانية",
+    "copyErrorId": "نسخ رقم الخطأ",
+    "copyTraceId": "نسخ رقم التتبع",
+    "payloadsHidden": "تظهر المحتويات فقط للمستخدمين الذين لديهم صلاحية عرض المحتويات.",
+    "payloadNotKept": "غير محفوظ (مستوى السجل لهذا الاتصال لا يحفظ المحتويات).",
+    "staleTitle": "عدّله شخص آخر",
+    "staleBody": "عدّل شخص آخر هذا السجل بعد أن فتحته، لذلك لم يُحفظ تعديلك. أعد التحميل لترى أحدث القيم ثم حاول مرة أخرى."
+  },
+  "validation": {
+    "required": "مطلوب.",
+    "tooShort": "{{min}} أحرف على الأقل.",
+    "tooLong": "{{max}} حرفًا على الأكثر.",
+    "notNumber": "أدخل عددًا صحيحًا.",
+    "tooSmall": "{{min}} على الأقل.",
+    "tooLarge": "{{max}} على الأكثر.",
+    "range": "عدد صحيح من {{min}} إلى {{max}}.",
+    "pattern": "ليس بالصيغة المتوقعة.",
+    "notJson": "ليس JSON صالحًا.",
+    "notUrl": "أدخل عنوانًا كاملًا، مثل https://example.com."
+  },
+  "health": {
+    "Healthy": "سليم",
+    "Degraded": "متراجع",
+    "Failing": "متعطل",
+    "Unknown": "لا استدعاءات بعد",
+    "Disabled": "معطّل"
+  },
+  "badges": {
+    "disabled": "معطّل",
+    "circuitOpen": "القاطع مفتوح",
+    "notBound": "غير مربوط"
+  },
+  "outcome": {
+    "Success": "نجح",
+    "Rejected": "مرفوض",
+    "Invalid": "غير صالح",
+    "Disabled": "معطّل",
+    "NotConfigured": "غير مُعدّ",
+    "Unavailable": "غير متاح",
+    "Timeout": "انتهت المهلة",
+    "Forbidden": "ممنوع"
+  },
+  "direction": {
+    "Sync": "صادر",
+    "AsyncAttempt": "محاولة غير متزامنة",
+    "InboundEvent": "Webhook وارد",
+    "InboundQuery": "استعلام وارد",
+    "Test": "اختبار"
+  },
+  "requestState": {
+    "Pending": "قيد الانتظار",
+    "WaitingRetry": "بانتظار إعادة المحاولة",
+    "Paused": "متوقف مؤقتًا",
+    "Succeeded": "نجح",
+    "Failed": "فشل",
+    "Cancelled": "أُلغي"
+  },
+  "inboundState": {
+    "Received": "مُستلم",
+    "Processed": "تمت معالجته",
+    "Failed": "فشل"
+  },
+  "mode": {
+    "Sync": "متزامن",
+    "Async": "غير متزامن"
+  },
+  "logLevel": {
+    "None": "لا شيء (لا يُسجَّل أي استدعاء)",
+    "Metadata": "البيانات الوصفية فقط",
+    "Masked": "البيانات الوصفية والمحتويات المقنّعة"
+  },
+  "overview": {
+    "title": "التكاملات",
+    "subtitle": "الاتصالات مع الأطراف الخارجية: حالتها خلال آخر 24 ساعة، والطوابير، والأخطاء. تتحدّث كل 10 ثوانٍ.",
+    "totalsLabel": "إجماليات الطوابير",
+    "totals": {
+      "asyncPending": "غير متزامن قيد الانتظار",
+      "asyncPaused": "غير متزامن متوقف",
+      "asyncFailed": "غير متزامن فاشل",
+      "inboundReceived": "وارد قيد الانتظار",
+      "inboundFailed": "وارد فاشل"
+    },
+    "badgesLabel": "تنبيهات",
+    "calls24h": "الاستدعاءات (24 ساعة)",
+    "failures24h": "الإخفاقات (24 ساعة)",
+    "asyncWaiting": "غير متزامن قيد الانتظار",
+    "asyncFailed": "غير متزامن فاشل",
+    "inboundFailed": "وارد فاشل",
+    "lastCall": "آخر استدعاء",
+    "enabled": "مفعّل",
+    "disabled": "معطّل",
+    "empty": "لا توجد اتصالات بعد.",
+    "loadFailed": "تعذّر تحميل نظرة التكاملات العامة",
+    "toggleFailed": "تعذّر تغيير الاتصال"
+  },
+  "connection": {
+    "back": "العودة إلى التكاملات",
+    "loadFailed": "تعذّر تحميل الاتصال",
+    "tabsLabel": "أقسام الاتصال",
+    "tabs": {
+      "settings": "الإعدادات",
+      "secrets": "الأسرار",
+      "policies": "السياسات",
+      "bindings": "الربط",
+      "activity": "النشاط"
+    },
+    "fields": {
+      "name": "الاسم المعروض",
+      "logLevel": "مستوى سجل الاستدعاءات"
+    },
+    "logLevelHint": "تُقنَّع المحتويات قبل حفظها، ولا تظهر إلا للمستخدمين الذين لديهم صلاحية عرض المحتويات.",
+    "readOnly": "يمكنك عرض هذه الإعدادات دون تغييرها.",
+    "saved": "حُفظت الإعدادات.",
+    "saveFailed": "تعذّر حفظ الإعدادات",
+    "settingsRefused": "لم تُقبل الإعدادات",
+    "enable": "تفعيل",
+    "disable": "تعطيل",
+    "disableTitle": "تعطيل {{name}}؟",
+    "disableBody": "تتوقف الاستدعاءات عبر هذا الاتصال فورًا: يتلقى المستدعون المتزامنون \"غير متاح\"، وتنتظر الطلبات غير المتزامنة حتى يُفعَّل مجددًا.",
+    "test": "اختبار الاتصال",
+    "testResult": "نتيجة الاختبار:",
+    "testFailed": "تعذّر تشغيل الاختبار",
+    "openActivity": "فتح في سجل الاستدعاءات"
+  },
+  "secrets": {
+    "hint": "لا تُعرض قيم الأسرار أبدًا. يمكنك تعيين سر أو استبداله بقيمة جديدة.",
+    "fields": {
+      "name": "السر",
+      "state": "الحالة"
+    },
+    "set": "معيّن",
+    "setOn": "في {{at}}",
+    "notSet": "غير معيّن",
+    "setAction": "تعيين",
+    "replace": "استبدال",
+    "dialogTitle": "تعيين السر {{name}}",
+    "value": "القيمة الجديدة",
+    "valueHint": "تُشفَّر القيمة عند الحفظ ولا يمكن قراءتها لاحقًا.",
+    "saveFailed": "تعذّر حفظ السر"
+  },
+  "policies": {
+    "default": "افتراضي",
+    "breaker": "القاطع (النسبة / أدنى عدد / مدة الفصل)",
+    "limits": "التزامن / المعدل في الثانية",
+    "edit": "تعديل",
+    "dialogTitle": "سياسة {{operation}}",
+    "saveFailed": "تعذّر حفظ السياسة",
+    "fields": {
+      "operation": "العملية",
+      "mode": "النمط",
+      "timeoutMs": "المهلة (ملي ثانية)",
+      "maxAttempts": "أقصى عدد للمحاولات",
+      "retryInitialDelayMs": "تأخير أول إعادة (ملي ثانية)",
+      "retryMaxDelayMs": "أطول تأخير لإعادة المحاولة (ملي ثانية)",
+      "breakerFailureRatioPercent": "نسبة إخفاق القاطع (%)",
+      "breakerMinimumThroughput": "أدنى عدد استدعاءات للقاطع",
+      "breakerBreakSeconds": "مدة الفصل (ثانية)",
+      "concurrencyLimit": "الاستدعاءات المتزامنة",
+      "rateLimitPerSecond": "الاستدعاءات في الثانية (0: بلا حد)",
+      "ordered": "الحفاظ على ترتيب الطلبات ذات مفتاح الترتيب نفسه"
+    }
+  },
+  "bindings": {
+    "boundHere": "يستخدم هذا الاتصال",
+    "boundHereDisabled": "يستخدم هذا الاتصال (الربط متوقف)",
+    "boundTo": "يستخدم {{connection}}",
+    "change": "غيّر الربط من شاشة القدرات"
+  },
+  "capabilities": {
+    "title": "القدرات",
+    "subtitle": "كل قدرة يوفرها النظام والاتصال الذي يخدمها.",
+    "empty": "لا توجد قدرات.",
+    "loadFailed": "تعذّر تحميل القدرات",
+    "change": "تغيير",
+    "dialogTitle": "ربط {{capability}}",
+    "choose": "اختر اتصالًا",
+    "noConnection": "لا يوجد بعد اتصال يخدم موصّله هذه القدرة.",
+    "saveFailed": "تعذّر حفظ الربط",
+    "fields": {
+      "capability": "القدرة",
+      "connection": "الاتصال",
+      "operations": "العمليات",
+      "enabled": "الربط مفعّل"
+    }
+  },
+  "callers": {
+    "title": "المستدعون",
+    "subtitle": "الخدمات المسموح لها باستدعاء التكامل والقدرات التي يستخدمها كل منها. تُضبط في الإعدادات (للقراءة فقط).",
+    "empty": "لا يوجد مستدعون مُعدّون.",
+    "loadFailed": "تعذّر تحميل المستدعين",
+    "unknown": "{{capability}} (غير معروفة)",
+    "fields": {
+      "client": "العميل",
+      "capabilities": "القدرات",
+      "resultsTopic": "موضوع النتائج"
+    }
+  },
+  "calls": {
+    "title": "سجل الاستدعاءات",
+    "subtitle": "كل استدعاء من وإلى طرف خارجي، الأحدث أولًا. يتحدّث كل 10 ثوانٍ.",
+    "filtersLabel": "تصفية الاستدعاءات",
+    "empty": "لا توجد استدعاءات مطابقة.",
+    "loadFailed": "تعذّر تحميل الاستدعاءات",
+    "detailsTitle": "تفاصيل الاستدعاء",
+    "detailsLoadFailed": "تعذّر تحميل الاستدعاء",
+    "request": "الطلب (مقنّع)",
+    "response": "الاستجابة (مقنّعة)",
+    "fields": {
+      "at": "الوقت",
+      "direction": "الاتجاه",
+      "operation": "العملية",
+      "connection": "الاتصال",
+      "caller": "المستدعي",
+      "outcome": "النتيجة",
+      "duration": "المدة",
+      "attempt": "المحاولة",
+      "vendorStatus": "حالة المزوّد",
+      "errorId": "رقم الخطأ",
+      "traceId": "رقم التتبع",
+      "correlationId": "رقم الارتباط",
+      "requestId": "رقم الطلب"
+    }
+  },
+  "requests": {
+    "title": "الطلبات غير المتزامنة",
+    "subtitle": "الطلبات المرسلة في الخلفية مع محاولاتها. تتحدّث كل 10 ثوانٍ.",
+    "filtersLabel": "تصفية الطلبات",
+    "empty": "لا توجد طلبات مطابقة.",
+    "loadFailed": "تعذّر تحميل الطلبات",
+    "detailsTitle": "طلب غير متزامن",
+    "detailsLoadFailed": "تعذّر تحميل الطلب",
+    "actionFailed": "تعذّر تغيير الطلب",
+    "replay": "إعادة التشغيل",
+    "cancel": "إلغاء الطلب",
+    "copyRequestId": "نسخ رقم الطلب",
+    "attemptsTitle": "المحاولات",
+    "noAttempts": "لا محاولات بعد.",
+    "payload": "المحتوى (مقنّع)",
+    "result": "النتيجة (مقنّعة)",
+    "fields": {
+      "state": "الحالة",
+      "operation": "العملية",
+      "caller": "المستدعي",
+      "connection": "الاتصال",
+      "attempts": "المحاولات",
+      "nextAttempt": "المحاولة التالية",
+      "created": "أُنشئ",
+      "completed": "اكتمل",
+      "lastOutcome": "آخر نتيجة",
+      "rejectionCode": "رمز الرفض",
+      "requestId": "رقم الطلب"
+    }
+  },
+  "inbound": {
+    "title": "الرسائل الواردة",
+    "subtitle": "رسائل Webhook المستلمة من الشركاء وكيف عولجت. تتحدّث كل 10 ثوانٍ.",
+    "filtersLabel": "تصفية الرسائل",
+    "empty": "لا توجد رسائل مطابقة.",
+    "loadFailed": "تعذّر تحميل الرسائل",
+    "detailsTitle": "رسالة واردة",
+    "detailsLoadFailed": "تعذّر تحميل الرسالة",
+    "replay": "إعادة التشغيل",
+    "replayFailed": "تعذّرت إعادة تشغيل الرسالة",
+    "copyReceiptId": "نسخ رقم الإيصال",
+    "body": "المحتوى (مقنّع)",
+    "fields": {
+      "state": "الحالة",
+      "partner": "الشريك",
+      "eventType": "الحدث",
+      "eventId": "رقم الحدث",
+      "capability": "القدرة",
+      "attempts": "المحاولات",
+      "received": "استُلم",
+      "processed": "عولج",
+      "receiptId": "رقم الإيصال"
+    }
+  },
+  "partners": {
+    "title": "الشركاء",
+    "subtitle": "الأطراف الخارجية التي تستدعينا: Webhook واستعلامات، لكل منها مفاتيحه.",
+    "empty": "لا يوجد شركاء بعد.",
+    "loadFailed": "تعذّر تحميل الشركاء",
+    "detailsLoadFailed": "تعذّر تحميل الشريك",
+    "back": "العودة إلى الشركاء",
+    "create": "شريك جديد",
+    "createTitle": "شريك جديد",
+    "edit": "تعديل",
+    "editTitle": "تعديل {{name}}",
+    "saveFailed": "تعذّر حفظ الشريك",
+    "saveRefused": "لم يُقبل الشريك",
+    "toggleFailed": "تعذّر تغيير الشريك",
+    "idRule": "أحرف إنجليزية صغيرة وأرقام ونقاط وشرطات، ويبدأ بحرف. لا يمكن تغييره لاحقًا.",
+    "ipHint": "عنوان أو نطاق CIDR في كل سطر. فارغ: أي عنوان.",
+    "anyAddress": "أي عنوان",
+    "noEvents": "هذا الموصّل لا يستقبل Webhook.",
+    "noQueries": "هذا الموصّل لا يجيب عن استعلامات.",
+    "fields": {
+      "id": "رقم الشريك",
+      "name": "الاسم",
+      "connector": "الموصّل",
+      "state": "الحالة",
+      "activeKeys": "المفاتيح الفعّالة",
+      "allowedEvents": "أحداث Webhook المسموحة",
+      "allowedQueries": "الاستعلامات المسموحة",
+      "ipAllowList": "العناوين المسموحة",
+      "rateLimit": "الطلبات في الدقيقة",
+      "changed": "آخر تعديل"
+    }
+  },
+  "keys": {
+    "title": "المفاتيح",
+    "empty": "لا توجد مفاتيح. أنشئ مفتاحًا ليوقّع به الشريك استدعاءاته.",
+    "create": "إنشاء مفتاح",
+    "createTitle": "إنشاء مفتاح",
+    "createFailed": "تعذّر إنشاء المفتاح",
+    "expiresHint": "اختياري. اتركه فارغًا لمفتاح لا ينتهي.",
+    "createdTitle": "أُنشئ المفتاح",
+    "onceTitle": "انسخ السر الآن",
+    "onceBody": "هذه هي المرة الوحيدة التي يظهر فيها السر. سلّمه للشريك عبر قناة آمنة؛ وإن فُقد فأنشئ مفتاحًا جديدًا وألغِ هذا.",
+    "stored": "حفظته",
+    "copyKeyId": "نسخ رقم المفتاح",
+    "copySecret": "نسخ السر",
+    "active": "فعّال",
+    "expired": "منتهي",
+    "never": "أبدًا",
+    "revokedOn": "أُلغي {{at}}",
+    "revoke": "إلغاء",
+    "revokeTitle": "إلغاء هذا المفتاح؟",
+    "revokeBody": "تُرفض من الآن الاستدعاءات الموقّعة بالمفتاح {{keyId}}. لا يمكن التراجع عن ذلك.",
+    "revokeFailed": "تعذّر إلغاء المفتاح",
+    "fields": {
+      "keyId": "رقم المفتاح",
+      "secret": "السر",
+      "created": "أُنشئ",
+      "expires": "ينتهي"
+    }
+  }
+}

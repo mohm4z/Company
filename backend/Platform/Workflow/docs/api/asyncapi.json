@@ -1,0 +1,4044 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "Workflow service: messages",
+    "version": "1.0.0",
+    "description": "The Kafka topics of the Workflow service. Values are JSON (camelCase). Delivery is at least once: a reader drops what it has seen (message-id, or CaseSeq with CaseSeqGuard). A reader skips an event-type it does not know."
+  },
+  "defaultContentType": "application/json",
+  "channels": {
+    "workflow.cases.v1": {
+      "address": "workflow.cases.v1",
+      "description": "What happened to a case: started, moved, suspended, closed, and the commands the service refused. Key: the root case id.",
+      "messages": {
+        "CaseStarted": {
+          "$ref": "#/components/messages/CaseStarted"
+        },
+        "CaseCompleted": {
+          "$ref": "#/components/messages/CaseCompleted"
+        },
+        "CaseCancelled": {
+          "$ref": "#/components/messages/CaseCancelled"
+        },
+        "ChildCaseStarted": {
+          "$ref": "#/components/messages/ChildCaseStarted"
+        },
+        "ChildCaseCompleted": {
+          "$ref": "#/components/messages/ChildCaseCompleted"
+        },
+        "ChildCaseCancelled": {
+          "$ref": "#/components/messages/ChildCaseCancelled"
+        },
+        "CaseStepChanged": {
+          "$ref": "#/components/messages/CaseStepChanged"
+        },
+        "CaseSuspended": {
+          "$ref": "#/components/messages/CaseSuspended"
+        },
+        "CaseResumed": {
+          "$ref": "#/components/messages/CaseResumed"
+        },
+        "CaseVersionChanged": {
+          "$ref": "#/components/messages/CaseVersionChanged"
+        },
+        "CaseIncidentRaised": {
+          "$ref": "#/components/messages/CaseIncidentRaised"
+        },
+        "CaseIncidentResolved": {
+          "$ref": "#/components/messages/CaseIncidentResolved"
+        },
+        "CaseSignalRaised": {
+          "$ref": "#/components/messages/CaseSignalRaised"
+        },
+        "CommandRejected": {
+          "$ref": "#/components/messages/CommandRejected"
+        }
+      }
+    },
+    "workflow.commands.v1": {
+      "address": "workflow.commands.v1",
+      "description": "What a client system asks the service to do. Key: the command key of the case (WorkflowKeys.Case), or of the person.",
+      "messages": {
+        "StartCase": {
+          "$ref": "#/components/messages/StartCase"
+        },
+        "DeliverMessage": {
+          "$ref": "#/components/messages/DeliverMessage"
+        },
+        "CompleteJob": {
+          "$ref": "#/components/messages/CompleteJob"
+        },
+        "FailJob": {
+          "$ref": "#/components/messages/FailJob"
+        },
+        "CancelCase": {
+          "$ref": "#/components/messages/CancelCase"
+        },
+        "UpdateCaseVariables": {
+          "$ref": "#/components/messages/UpdateCaseVariables"
+        },
+        "UpsertPerson": {
+          "$ref": "#/components/messages/UpsertPerson"
+        },
+        "SetAvailability": {
+          "$ref": "#/components/messages/SetAvailability"
+        }
+      }
+    },
+    "workflow.definitions.v1": {
+      "address": "workflow.definitions.v1",
+      "description": "A definition version was published or retired. Key: the definition key.",
+      "messages": {
+        "DefinitionPublished": {
+          "$ref": "#/components/messages/DefinitionPublished"
+        },
+        "DefinitionRetired": {
+          "$ref": "#/components/messages/DefinitionRetired"
+        }
+      }
+    },
+    "workflow.jobs.v1": {
+      "address": "workflow.jobs.v1",
+      "description": "Work the service asks a client system to do, and its withdrawal. Key: the root case id.",
+      "messages": {
+        "JobCreated": {
+          "$ref": "#/components/messages/JobCreated"
+        },
+        "JobCancelled": {
+          "$ref": "#/components/messages/JobCancelled"
+        }
+      }
+    },
+    "workflow.tasks.v1": {
+      "address": "workflow.tasks.v1",
+      "description": "What happened to a task of a person: created, assigned, released, completed, overdue, escalated. Key: the root case id.",
+      "messages": {
+        "TaskCreated": {
+          "$ref": "#/components/messages/TaskCreated"
+        },
+        "TaskAssigned": {
+          "$ref": "#/components/messages/TaskAssigned"
+        },
+        "TaskReleased": {
+          "$ref": "#/components/messages/TaskReleased"
+        },
+        "TaskCompleted": {
+          "$ref": "#/components/messages/TaskCompleted"
+        },
+        "TaskCancelled": {
+          "$ref": "#/components/messages/TaskCancelled"
+        },
+        "TaskOverdue": {
+          "$ref": "#/components/messages/TaskOverdue"
+        },
+        "TaskEscalated": {
+          "$ref": "#/components/messages/TaskEscalated"
+        },
+        "TaskNotificationRequested": {
+          "$ref": "#/components/messages/TaskNotificationRequested"
+        }
+      }
+    }
+  },
+  "operations": {
+    "sendCases": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/workflow.cases.v1"
+      },
+      "summary": "The service writes these events through its outbox, in the transaction of the change."
+    },
+    "receiveCommands": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/workflow.commands.v1"
+      },
+      "summary": "The service reads the commands of its client systems."
+    },
+    "sendDefinitions": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/workflow.definitions.v1"
+      },
+      "summary": "The service writes these events through its outbox, in the transaction of the change."
+    },
+    "sendJobs": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/workflow.jobs.v1"
+      },
+      "summary": "The service writes these events through its outbox, in the transaction of the change."
+    },
+    "sendTasks": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/workflow.tasks.v1"
+      },
+      "summary": "The service writes these events through its outbox, in the transaction of the change."
+    }
+  },
+  "components": {
+    "messages": {
+      "CaseStarted": {
+        "name": "CaseStarted",
+        "title": "CaseStarted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseStarted"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string"
+            },
+            "startedBy": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "client": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "scope",
+            "step",
+            "startedBy",
+            "client"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 1,
+              "occurredAtUtc": "2026-12-10T08:15:02Z",
+              "scope": "HQ",
+              "step": "START",
+              "startedBy": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20",
+              "client": "buying"
+            }
+          }
+        ]
+      },
+      "CaseCompleted": {
+        "name": "CaseCompleted",
+        "title": "CaseCompleted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseCompleted"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "outcome": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "outcome"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 7,
+              "occurredAtUtc": "2026-12-12T07:42:15Z",
+              "outcome": "APPROVED"
+            }
+          }
+        ]
+      },
+      "CaseCancelled": {
+        "name": "CaseCancelled",
+        "title": "CaseCancelled",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseCancelled"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "reason"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 4,
+              "occurredAtUtc": "2026-12-11T13:20:00Z",
+              "reason": "أُلغيت المعاملة لأنها مكررة"
+            }
+          }
+        ]
+      },
+      "ChildCaseStarted": {
+        "name": "ChildCaseStarted",
+        "title": "ChildCaseStarted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "ChildCaseStarted"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string"
+            },
+            "startedBy": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "client": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "scope",
+            "step",
+            "startedBy",
+            "client"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "c81d4e2e-bcf2-4f1a-9d7e-6a5b4c3d2e1f",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "branchCode": "FINANCE",
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 1,
+              "occurredAtUtc": "2026-12-10T11:40:27Z",
+              "scope": "HQ",
+              "step": "FIN_REVIEW",
+              "startedBy": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20",
+              "client": "buying"
+            }
+          }
+        ]
+      },
+      "ChildCaseCompleted": {
+        "name": "ChildCaseCompleted",
+        "title": "ChildCaseCompleted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "ChildCaseCompleted"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "outcome": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "outcome"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "c81d4e2e-bcf2-4f1a-9d7e-6a5b4c3d2e1f",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "branchCode": "FINANCE",
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 3,
+              "occurredAtUtc": "2026-12-11T09:05:44Z",
+              "outcome": "APPROVED"
+            }
+          }
+        ]
+      },
+      "ChildCaseCancelled": {
+        "name": "ChildCaseCancelled",
+        "title": "ChildCaseCancelled",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "ChildCaseCancelled"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "reason"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "2a9f6c1d-7e3b-4d8a-b5c4-9e0f1a2b3c4d",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "branchCode": "LEGAL",
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 2,
+              "occurredAtUtc": "2026-12-24T11:40:30Z",
+              "reason": "ParentLeft"
+            }
+          }
+        ]
+      },
+      "CaseStepChanged": {
+        "name": "CaseStepChanged",
+        "title": "CaseStepChanged",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseStepChanged"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "fromStep": {
+              "type": "string"
+            },
+            "toStep": {
+              "type": "string"
+            },
+            "transition": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "trigger": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "fromStep",
+            "toStep",
+            "transition",
+            "trigger"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 3,
+              "occurredAtUtc": "2026-12-10T11:40:27Z",
+              "fromStep": "MANAGER_REVIEW",
+              "toStep": "REVIEWS",
+              "transition": "APPROVE",
+              "trigger": "Act"
+            }
+          }
+        ]
+      },
+      "CaseSuspended": {
+        "name": "CaseSuspended",
+        "title": "CaseSuspended",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseSuspended"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "reason"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 4,
+              "occurredAtUtc": "2026-12-11T06:30:00Z",
+              "reason": "بانتظار اعتماد الميزانية السنوية"
+            }
+          }
+        ]
+      },
+      "CaseResumed": {
+        "name": "CaseResumed",
+        "title": "CaseResumed",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseResumed"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "c81d4e2e-bcf2-4f1a-9d7e-6a5b4c3d2e1f",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "branchCode": "FINANCE",
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 3,
+              "occurredAtUtc": "2026-12-11T12:00:00Z"
+            }
+          }
+        ]
+      },
+      "CaseVersionChanged": {
+        "name": "CaseVersionChanged",
+        "title": "CaseVersionChanged",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseVersionChanged"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "fromVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "toVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "planId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "fromVersion",
+            "toVersion",
+            "planId"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 5,
+              "occurredAtUtc": "2026-12-14T05:00:00Z",
+              "fromVersion": 2,
+              "toVersion": 3,
+              "planId": "6f8e0a2c-4b6d-4e8f-9a1c-3e5d7f9b1a2c"
+            }
+          }
+        ]
+      },
+      "CaseIncidentRaised": {
+        "name": "CaseIncidentRaised",
+        "title": "CaseIncidentRaised",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseIncidentRaised"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "incidentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "cause": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "incidentId",
+            "kind",
+            "cause"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 2,
+              "occurredAtUtc": "2026-12-10T08:15:03Z",
+              "incidentId": "b7a5c3e1-9f8d-4b6a-8c4e-2d0f1e3a5c7b",
+              "kind": "MoveFailed",
+              "cause": "DeadlineUnresolved"
+            }
+          }
+        ]
+      },
+      "CaseIncidentResolved": {
+        "name": "CaseIncidentResolved",
+        "title": "CaseIncidentResolved",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseIncidentResolved"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "incidentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "resolution": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "incidentId",
+            "resolution"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 3,
+              "occurredAtUtc": "2026-12-10T09:02:10Z",
+              "incidentId": "b7a5c3e1-9f8d-4b6a-8c4e-2d0f1e3a5c7b",
+              "resolution": "Resolved"
+            }
+          }
+        ]
+      },
+      "CaseSignalRaised": {
+        "name": "CaseSignalRaised",
+        "title": "CaseSignalRaised",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CaseSignalRaised"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": {
+              "type": "string"
+            },
+            "payloadJson": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "type",
+            "payloadJson"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 6,
+              "occurredAtUtc": "2026-12-12T07:42:15Z",
+              "type": "approval-recorded",
+              "payloadJson": "{\"reference\":\"PR-2026-00417\",\"amount\":18500}"
+            }
+          }
+        ]
+      },
+      "CommandRejected": {
+        "name": "CommandRejected",
+        "title": "CommandRejected",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CommandRejected"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commandType": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "client": {
+              "type": "string"
+            },
+            "codes": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "commandId",
+            "commandType",
+            "commandKey",
+            "client",
+            "codes",
+            "occurredAtUtc"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "97865544-5948-423d-9ecf-b0a19c8d7e09",
+              "commandType": "StartCase",
+              "commandKey": "people.leave-request|LR-2026-00093",
+              "client": "reporting",
+              "codes": [
+                "Workflow.Client.NotOwner"
+              ],
+              "occurredAtUtc": "2026-12-10T08:20:11Z"
+            }
+          }
+        ]
+      },
+      "StartCase": {
+        "name": "StartCase",
+        "title": "StartCase",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "StartCase"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "businessKey": {
+              "type": "string"
+            },
+            "scope": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "version": {
+              "type": [
+                "string",
+                "integer",
+                "null"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "variablesJson": {
+              "type": "string"
+            },
+            "actingUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "definitionKey",
+            "businessKey",
+            "scope",
+            "version",
+            "variablesJson",
+            "actingUserId"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "1f0e9d8c-7b6a-4a5b-9c4d-3e2f1a0b9c81",
+              "client": "buying",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "definitionKey": "buying.purchase-approval",
+              "businessKey": "PR-2026-00417",
+              "scope": "HQ",
+              "version": 3,
+              "variablesJson": "{\"reference\":\"PR-2026-00417\",\"amount\":18500,\"managerId\":\"8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41\"}",
+              "actingUserId": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20"
+            }
+          }
+        ]
+      },
+      "DeliverMessage": {
+        "name": "DeliverMessage",
+        "title": "DeliverMessage",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "DeliverMessage"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "messageId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "name": {
+              "type": "string"
+            },
+            "caseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "definitionKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scope": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "payloadJson": {
+              "type": "string"
+            },
+            "actingUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "messageId",
+            "name",
+            "caseId",
+            "definitionKey",
+            "businessKey",
+            "scope",
+            "payloadJson",
+            "actingUserId"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "2e1d0c9b-8a7f-4b6c-8d5e-4f3a2b1c0d92",
+              "client": "buying",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "messageId": "a3c5e7f9-1b2d-4f4a-b6c8-0e2a4c6e8f75",
+              "name": "purchase-withdrawn",
+              "caseId": null,
+              "definitionKey": "buying.purchase-approval",
+              "businessKey": "PR-2026-00417",
+              "scope": "HQ",
+              "payloadJson": "{\"reason\":\"لم تعد الحاجة قائمة\"}",
+              "actingUserId": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20"
+            }
+          }
+        ]
+      },
+      "CompleteJob": {
+        "name": "CompleteJob",
+        "title": "CompleteJob",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CompleteJob"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "jobId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "attempt": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "resultJson": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "jobId",
+            "attempt",
+            "resultJson"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "3d2c1b0a-9f8e-4c7d-9e6f-5a4b3c2d1ea3",
+              "client": "buying",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "jobId": "7e1c3a5f-9b2d-4f6a-8c0e-4a6c8e0b2d4f",
+              "attempt": 1,
+              "resultJson": "{\"recordNumber\":\"REC-88012\"}"
+            }
+          }
+        ]
+      },
+      "FailJob": {
+        "name": "FailJob",
+        "title": "FailJob",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "FailJob"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "jobId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "attempt": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "errorCode": {
+              "type": "string"
+            },
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retry": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "jobId",
+            "attempt",
+            "errorCode",
+            "message",
+            "retry"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "4c3b2a19-0e9d-4d8e-8f7a-6b5c4d3e2fb4",
+              "client": "buying",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "jobId": "7e1c3a5f-9b2d-4f6a-8c0e-4a6c8e0b2d4f",
+              "attempt": 1,
+              "errorCode": "REGISTER_UNAVAILABLE",
+              "message": "تعذر الاتصال بسجل الاعتمادات",
+              "retry": true
+            }
+          }
+        ]
+      },
+      "CancelCase": {
+        "name": "CancelCase",
+        "title": "CancelCase",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "CancelCase"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "definitionKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scope": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "actingUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "caseId",
+            "definitionKey",
+            "businessKey",
+            "scope",
+            "reason",
+            "actingUserId"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "5b4a3928-1d0c-4e9f-9a8b-7c6d5e4f3ac5",
+              "client": "buying",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "definitionKey": null,
+              "businessKey": null,
+              "scope": null,
+              "reason": "أُلغيت المعاملة لأنها مكررة",
+              "actingUserId": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20"
+            }
+          }
+        ]
+      },
+      "UpdateCaseVariables": {
+        "name": "UpdateCaseVariables",
+        "title": "UpdateCaseVariables",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "UpdateCaseVariables"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "definitionKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scope": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "variablesJson": {
+              "type": "string"
+            },
+            "actingUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "caseId",
+            "definitionKey",
+            "businessKey",
+            "scope",
+            "variablesJson",
+            "actingUserId"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "6a593847-2c1b-4f0a-8b9c-8d7e6f5a4bd6",
+              "client": "buying",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseId": null,
+              "definitionKey": "buying.purchase-approval",
+              "businessKey": "PR-2026-00417",
+              "scope": "HQ",
+              "variablesJson": "{\"amount\":21000}",
+              "actingUserId": "3c7e9a1b-5d2f-4b8c-9e6a-1f3d5b7c9e20"
+            }
+          }
+        ]
+      },
+      "UpsertPerson": {
+        "name": "UpsertPerson",
+        "title": "UpsertPerson",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "UpsertPerson"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "subject": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "displayName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "scope"
+                ]
+              }
+            },
+            "managers": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "relation": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "relation",
+                  "subject"
+                ]
+              }
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "subject",
+            "displayName",
+            "groups",
+            "managers"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "79684756-3b2a-401b-9cad-9e8f7a6b5ce7",
+              "client": "buying",
+              "commandKey": "f1d3b5a7-c9e0-4a2c-8e6b-4d2f0a8c6e53",
+              "subject": "f1d3b5a7-c9e0-4a2c-8e6b-4d2f0a8c6e53",
+              "displayName": "مراجع المالية الأول",
+              "groups": [
+                {
+                  "code": "FINANCE",
+                  "scope": "HQ"
+                },
+                {
+                  "code": "REQUESTERS",
+                  "scope": "*"
+                }
+              ],
+              "managers": [
+                {
+                  "relation": "line",
+                  "subject": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "SetAvailability": {
+        "name": "SetAvailability",
+        "title": "SetAvailability",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "SetAvailability"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "subject": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "active": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "awayFrom": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "awayUntil": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "deputy": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "subject",
+            "active",
+            "awayFrom",
+            "awayUntil",
+            "deputy"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "88776655-4a39-412c-8dbe-af908b7c6df8",
+              "client": "people",
+              "commandKey": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41",
+              "subject": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41",
+              "active": true,
+              "awayFrom": "2026-12-19T21:00:00+00:00",
+              "awayUntil": "2026-12-26T21:00:00+00:00",
+              "deputy": "4b6d8f0a-2c1e-4e3a-9c7b-5e3a1c9f7b64"
+            }
+          }
+        ]
+      },
+      "DefinitionPublished": {
+        "name": "DefinitionPublished",
+        "title": "DefinitionPublished",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "DefinitionPublished"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "definitionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "version": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "definitionId",
+            "definitionKey",
+            "scope",
+            "version",
+            "occurredAtUtc"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "definitionId": "e4a1c9b7-3d2f-4a6b-8c5e-7f9a0b1c2d3e",
+              "definitionKey": "buying.purchase-approval",
+              "scope": "*",
+              "version": 3,
+              "occurredAtUtc": "2026-12-10T08:00:00Z"
+            }
+          }
+        ]
+      },
+      "DefinitionRetired": {
+        "name": "DefinitionRetired",
+        "title": "DefinitionRetired",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "DefinitionRetired"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "definitionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "version": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "definitionId",
+            "definitionKey",
+            "scope",
+            "version",
+            "occurredAtUtc"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "definitionId": "9d3c5b7a-1e2f-4c6d-a8b9-0c1d2e3f4a5b",
+              "definitionKey": "buying.purchase-approval",
+              "scope": "*",
+              "version": 2,
+              "occurredAtUtc": "2026-12-10T08:00:00Z"
+            }
+          }
+        ]
+      },
+      "JobCreated": {
+        "name": "JobCreated",
+        "title": "JobCreated",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "JobCreated"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "jobId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "jobType": {
+              "type": "string"
+            },
+            "attempt": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "inputJson": {
+              "type": "string"
+            },
+            "deadlineUtc": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "jobId",
+            "jobType",
+            "attempt",
+            "inputJson",
+            "deadlineUtc"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 1,
+              "occurredAtUtc": "2026-12-12T07:42:03Z",
+              "jobId": "7e1c3a5f-9b2d-4f6a-8c0e-4a6c8e0b2d4f",
+              "jobType": "buying.record-approval",
+              "attempt": 1,
+              "inputJson": "{\"reference\":\"PR-2026-00417\",\"amount\":18500}",
+              "deadlineUtc": "2026-12-12T07:57:03Z"
+            }
+          }
+        ]
+      },
+      "JobCancelled": {
+        "name": "JobCancelled",
+        "title": "JobCancelled",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "JobCancelled"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "jobId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "jobId"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 2,
+              "occurredAtUtc": "2026-12-12T09:10:00Z",
+              "jobId": "7e1c3a5f-9b2d-4f6a-8c0e-4a6c8e0b2d4f"
+            }
+          }
+        ]
+      },
+      "TaskCreated": {
+        "name": "TaskCreated",
+        "title": "TaskCreated",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskCreated"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "step": {
+              "type": "string"
+            },
+            "queueCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dueAtUtc": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId",
+            "step",
+            "queueCode",
+            "dueAtUtc"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "c81d4e2e-bcf2-4f1a-9d7e-6a5b4c3d2e1f",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "branchCode": "FINANCE",
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 1,
+              "occurredAtUtc": "2026-12-10T11:40:27Z",
+              "taskId": "0c4e8a2f-6d1b-4a9c-b3e7-5f2d8c6a4e10",
+              "step": "FIN_REVIEW",
+              "queueCode": "FINANCE",
+              "dueAtUtc": "2026-12-14T11:40:27Z"
+            }
+          }
+        ]
+      },
+      "TaskAssigned": {
+        "name": "TaskAssigned",
+        "title": "TaskAssigned",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskAssigned"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "assignee": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "onBehalfOf": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "cause": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId",
+            "assignee",
+            "onBehalfOf",
+            "cause"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 2,
+              "occurredAtUtc": "2026-12-10T08:15:02Z",
+              "taskId": "d2f4a6c8-e0b1-4d3f-a5c7-9e1b3d5f7a92",
+              "assignee": "4b6d8f0a-2c1e-4e3a-9c7b-5e3a1c9f7b64",
+              "onBehalfOf": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41",
+              "cause": "Direct"
+            }
+          }
+        ]
+      },
+      "TaskReleased": {
+        "name": "TaskReleased",
+        "title": "TaskReleased",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskReleased"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "previousAssignee": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "cause": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId",
+            "previousAssignee",
+            "cause"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "c81d4e2e-bcf2-4f1a-9d7e-6a5b4c3d2e1f",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "branchCode": "FINANCE",
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 3,
+              "occurredAtUtc": "2026-12-10T13:02:51Z",
+              "taskId": "0c4e8a2f-6d1b-4a9c-b3e7-5f2d8c6a4e10",
+              "previousAssignee": "f1d3b5a7-c9e0-4a2c-8e6b-4d2f0a8c6e53",
+              "cause": "Release"
+            }
+          }
+        ]
+      },
+      "TaskCompleted": {
+        "name": "TaskCompleted",
+        "title": "TaskCompleted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskCompleted"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "outcome": {
+              "type": "string"
+            },
+            "completedBy": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "onBehalfOf": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId",
+            "outcome",
+            "completedBy",
+            "onBehalfOf"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 3,
+              "occurredAtUtc": "2026-12-10T11:40:27Z",
+              "taskId": "d2f4a6c8-e0b1-4d3f-a5c7-9e1b3d5f7a92",
+              "outcome": "APPROVE",
+              "completedBy": "4b6d8f0a-2c1e-4e3a-9c7b-5e3a1c9f7b64",
+              "onBehalfOf": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41"
+            }
+          }
+        ]
+      },
+      "TaskCancelled": {
+        "name": "TaskCancelled",
+        "title": "TaskCancelled",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskCancelled"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "2a9f6c1d-7e3b-4d8a-b5c4-9e0f1a2b3c4d",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "branchCode": "LEGAL",
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 2,
+              "occurredAtUtc": "2026-12-24T11:40:30Z",
+              "taskId": "91b3d5f7-a2c4-4e6a-8b0d-1f3a5c7e9b24"
+            }
+          }
+        ]
+      },
+      "TaskOverdue": {
+        "name": "TaskOverdue",
+        "title": "TaskOverdue",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskOverdue"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "dueAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId",
+            "dueAtUtc"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 3,
+              "occurredAtUtc": "2026-12-14T08:15:04Z",
+              "taskId": "d2f4a6c8-e0b1-4d3f-a5c7-9e1b3d5f7a92",
+              "dueAtUtc": "2026-12-14T08:15:02Z"
+            }
+          }
+        ]
+      },
+      "TaskEscalated": {
+        "name": "TaskEscalated",
+        "title": "TaskEscalated",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskEscalated"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "entry": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "action": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId",
+            "entry",
+            "action"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 4,
+              "occurredAtUtc": "2026-12-14T08:15:04Z",
+              "taskId": "d2f4a6c8-e0b1-4d3f-a5c7-9e1b3d5f7a92",
+              "entry": 1,
+              "action": "notify"
+            }
+          }
+        ]
+      },
+      "TaskNotificationRequested": {
+        "name": "TaskNotificationRequested",
+        "title": "TaskNotificationRequested",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "TaskNotificationRequested"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "caseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "rootCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentCaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "branchCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitionKey": {
+              "type": "string"
+            },
+            "definitionVersion": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "businessKey": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "caseSeq": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "occurredAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "taskId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "template": {
+              "type": "string"
+            },
+            "recipients": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "subject"
+                ]
+              }
+            }
+          },
+          "required": [
+            "caseId",
+            "rootCaseId",
+            "parentCaseId",
+            "branchCode",
+            "definitionKey",
+            "definitionVersion",
+            "businessKey",
+            "commandKey",
+            "caseSeq",
+            "occurredAtUtc",
+            "taskId",
+            "template",
+            "recipients"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "caseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "rootCaseId": "5b0e7d52-9c1a-4f6e-8a3d-2f4c6e8a1b30",
+              "parentCaseId": null,
+              "branchCode": null,
+              "definitionKey": "buying.purchase-approval",
+              "definitionVersion": 3,
+              "businessKey": "PR-2026-00417",
+              "commandKey": "buying.purchase-approval|PR-2026-00417",
+              "caseSeq": 5,
+              "occurredAtUtc": "2026-12-14T08:15:04Z",
+              "taskId": "d2f4a6c8-e0b1-4d3f-a5c7-9e1b3d5f7a92",
+              "template": "task-overdue",
+              "recipients": [
+                {
+                  "subject": "e6c8a0b2-d4f1-4a3c-9e5b-7c9a1b3d5f86"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

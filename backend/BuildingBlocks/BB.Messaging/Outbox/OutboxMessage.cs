@@ -45,6 +45,8 @@ public sealed class OutboxMessage
 
     public string? LastError { get; private set; }
 
+    public const string OversizeDisposition = "outbox.oversize";
+
     /// <param name="traceParent">
     /// The trace to continue, normally <see cref="MessageHeaders.CurrentTraceParent"/>; null (or an invalid value) for none.
     /// </param>

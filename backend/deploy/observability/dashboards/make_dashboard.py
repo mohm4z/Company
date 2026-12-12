@@ -66,11 +66,30 @@ ts("Queued, failed and job servers", [(f'max by (service) (company_jobs_queued{{
                                       (f'max by (service) (company_jobs_servers{{{S}}})', "{{service}} servers")], "short", x=16,
    desc="Hangfire's numbers for the service's schema, read by every pod. Alerts: JobRunsFailed, JobServerMissing.")
 nextrow()
+row("Integration")
+FAIL = 'outcome=~"Unavailable|Timeout|Forbidden|NotConfigured"'
+ts("Integration calls / s by outcome", [(f'sum by (connection, operation, outcome) (rate(integration_calls_total{{{S}}}[{RI}]))', "{{connection}} {{operation}} {{outcome}}")], "reqps",
+   desc="Sync, async attempts and inbound queries (integration_calls_total). Rejected and Invalid are answers; the failures are Unavailable, Timeout, Forbidden and NotConfigured.")
+ts("Integration failure ratio", [(f'sum by (connection, operation) (rate(integration_calls_total{{{S}, {FAIL}}}[{RI}])) / sum by (connection, operation) (rate(integration_calls_total{{{S}}}[{RI}]))', "{{connection}} {{operation}}")], "percentunit", x=8,
+   desc="Alert: IntegrationCallFailureRate above 20% for 10 min.")
+ts("Integration call duration p95", [(f'histogram_quantile(0.95, sum by (le, connection, operation) (rate(integration_call_duration_seconds_bucket{{{S}}}[{RI}])))', "{{connection}} {{operation}}")], "s", x=16)
+nextrow()
+# The scrape sets `pod` (Kubernetes: the ServiceMonitor; locally `pod: local`), so BB.Grpc's own `pod` attribute arrives as
+# `exported_pod`; label_replace prefers it. In Kubernetes both are the same pod.
+GRPC = f'label_replace(sum by (service, pod, exported_pod) (rate(grpc_server_calls_total{{{S}}}[{RI}])), "pod", "$1", "exported_pod", "(.+)")'
+ts("gRPC calls / s per answering pod", [(f'sum by (service, pod) ({GRPC})', "{{service}} {{pod}}")], "reqps",
+   desc="grpc_server_calls_total per pod of each gRPC target: callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3), so the lines of one service should be close. Alert: GrpcPodImbalance (a pod above twice its peers' average for 15 min).")
+ts("Circuit state", [(f'max by (connection, operation) (integration_circuit_state{{{S}}})', "{{connection}} {{operation}}")], "short", x=8,
+   desc="Worst pod per (connection, operation): 0 closed, 1 open, 2 half-open, 3 isolated. Alert: IntegrationCircuitOpen (open for 5 min).")
+ts("Async requests and inbound failures", [(f'max by (operation, state) (integration_async_pending{{{S}}})', "{{operation}} {{state}}"),
+                                           (f'max by (service) (integration_inbound_failed_current{{{S}}})', "inbound Failed")], "short", x=16,
+   desc="Counted by Integration.Worker every 30 s. Alerts: IntegrationAsyncRequestsFailed, IntegrationInboundFailed.")
+nextrow()
 
 dashboard = {
     "uid": "company-services",
     "title": "Company services",
-    "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches and background jobs per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
+    "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches, background jobs and integration per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
     "tags": ["company"],
     "schemaVersion": 39,
     "version": 1,

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <!-- What a business service references to use Integration (docs/INTEGRATION-PLAN.md §7-§9), with Integration.Contracts
+       and nothing else of Integration: the typed sync facade over the generated gRPC clients, registered through BB.Grpc
+       (round-robin over every Integration.Api pod, service token, deadline, retries of reads, circuit breaker). From I4 also
+       EnqueueAsync (through the caller's outbox) and the results consumer with its handlers. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Integration.Contracts\Integration.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Grpc\BB.Grpc.csproj" />
+    <!-- Async requests (I4): IOutbox of the calling service, and the inbox consumer of its results topic. -->
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Application\BB.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Messaging\BB.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Platform.Integration.Client.Tests" />
+  </ItemGroup>
+
+</Project>

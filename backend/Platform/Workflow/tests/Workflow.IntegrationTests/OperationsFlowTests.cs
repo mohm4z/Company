@@ -1,0 +1,290 @@
+using BB.Messaging.Outbox;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Workflow.Api;
+using Workflow.Application.Features;
+using Workflow.Application.Models;
+using Workflow.Application.Ports;
+using Workflow.Domain;
+using Workflow.Domain.Engine;
+using Workflow.Infrastructure.Persistence;
+using Workflow.Infrastructure.Workers;
+using Workflow.TestSupport;
+
+namespace Workflow.IntegrationTests;
+
+/// <summary>
+/// Workers that take jobs with a lease, jobs that are tried again, a case that is suspended and resumed, an
+/// operator's move, and incidents: through the real host over a real database with a clock the test moves.
+/// </summary>
+public sealed class OperationsFlowTests : IAsyncLifetime
+{
+    private const string Receipt = """{"paid":true}""";
+    private static readonly Guid Requester = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid Clerk = Guid.Parse("c1111111-1111-1111-1111-111111111111");
+
+    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private readonly ManualTime _clock = new(new DateTimeOffset(2026, 12, 11, 8, 0, 0, TimeSpan.Zero));
+    private WebApplication _app = null!;
+
+    public async Task InitializeAsync()
+    {
+        await _connection.OpenAsync();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test", ContentRootPath = AppContext.BaseDirectory });
+        builder.Logging.ClearProviders();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Kafka:BootstrapServers"] = "kafka.invalid:9092",
+            ["Authentication:Authority"] = "https://identity.invalid/",
+        });
+        builder.Services.AddSingleton<TimeProvider>(_clock);
+        builder.AddWorkflowService((_, options) => options.UseSqlite(_connection));
+        _app = builder.Build();
+        _app.MapWorkflowService();
+        await In(async services =>
+        {
+            await services.GetRequiredService<WorkflowDbContext>().Database.EnsureCreatedAsync();
+            return true;
+        });
+
+        var clerk = new PersonRecord("buying", Clerk, null, [("CLERKS", "*")], []);
+        Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(clerk, default))).IsSuccess);
+        var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(SampleDocuments.Settlement, null, Requester, default));
+        Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
+        Assert.DoesNotContain(imported.Value.Findings, finding => finding.Severity == "Error");
+        var published = await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default));
+        Assert.True(published.IsSuccess, string.Join("; ", published.Errors));
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Workers_take_a_job_with_a_lease_and_the_next_attempt_after_a_failure()
+    {
+        var id = await ToPay("ST-1");
+
+        var first = Assert.Single((await Activate("worker-a", 120)).Jobs);
+        Assert.Equal(("Leased", 1, "buying.pay", id), (first.Status, first.Attempt, first.JobType, first.CaseId));
+        Assert.NotNull(first.LeaseToken);
+
+        // While the lease holds no other worker gets the job; only its holder may keep it longer.
+        Assert.Empty((await Activate("worker-b", 120)).Jobs);
+        Assert.Equal(WorkflowErrors.Job.LeaseLost, Assert.Single((await In(services => services.GetRequiredService<JobService>().ExtendAsync(first.Id, Guid.NewGuid(), 60, default))).Errors));
+        Assert.True((await In(services => services.GetRequiredService<JobService>().ExtendAsync(first.Id, first.LeaseToken!.Value, 120, default))).IsSuccess);
+
+        // The first worker died: its lease runs out and another worker takes the same attempt.
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        var second = Assert.Single((await Activate("worker-b", 120)).Jobs);
+        Assert.Equal(1, second.Attempt);
+        Assert.NotEqual(first.LeaseToken, second.LeaseToken);
+        Assert.Equal(WorkflowErrors.Job.LeaseLost, Assert.Single((await Fail(first.Id, new JobFailure("LATE", null, true, 1, first.LeaseToken))).Errors));
+
+        // It fails and asks for another attempt: nothing is offered until the wait is over.
+        Assert.True((await Fail(second.Id, new JobFailure("BANK_DOWN", "no answer", true, 1, second.LeaseToken))).IsSuccess);
+        Assert.Empty((await Activate("worker-b", 120)).Jobs);
+        Assert.Equal(0, await Rounds().FireDueTimersAsync(default));
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(1, await Rounds().FireDueTimersAsync(default));
+
+        var third = Assert.Single((await Activate("worker-b", 120)).Jobs);
+        Assert.Equal(2, third.Attempt);
+        Assert.True((await In(services => services.GetRequiredService<JobService>().CompleteAsync(third.Id, Receipt, third.LeaseToken, null, default))).IsSuccess);
+
+        var done = await Case(id);
+        Assert.Equal(("Completed", "PAID"), (done.Status, done.Outcome));
+        Assert.Equal(2, (await Events()).Count(name => name == "workflow.jobs.v1:JobCreated"));
+        Assert.Equal(0, await Rounds().FireDueTimersAsync(default));
+    }
+
+    [Fact]
+    public async Task A_suspended_case_waits_and_goes_on_from_the_same_point()
+    {
+        var id = await Start("ST-2");
+        var taskId = Assert.Single((await Case(id)).Tasks).Id;
+
+        var held = await In(services => services.GetRequiredService<CaseService>().SuspendAsync(id, "audit", Requester, null, default));
+        Assert.True(held.IsSuccess, string.Join("; ", held.Errors));
+        Assert.Equal(("Suspended", "Suspended"), (held.Value.Status, Assert.Single(held.Value.Tasks).Status));
+        Assert.Empty(held.Value.Timers);
+
+        // Nobody works it and its deadline does not pass, however long it stays suspended.
+        Assert.Equal(WorkflowErrors.Case.Suspended, Assert.Single((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(taskId, Clerk, default))).Errors));
+        Assert.Empty(await In(services => services.GetRequiredService<TaskService>().ListAsync(TaskView.Available, Clerk, 50, default)));
+        _clock.Advance(TimeSpan.FromDays(2));
+        Assert.Equal(0, await Rounds().FireDueTimersAsync(default));
+
+        var back = await In(services => services.GetRequiredService<CaseService>().ResumeAsync(id, "audit over", Requester, null, default));
+        Assert.True(back.IsSuccess, string.Join("; ", back.Errors));
+        Assert.Equal("Running", back.Value.Status);
+        Assert.Equal(_clock.GetUtcNow().UtcDateTime.AddDays(1), Assert.Single(back.Value.Tasks).DueAtUtc);
+        Assert.True((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(taskId, Clerk, default))).IsSuccess);
+
+        // A result that comes while the case is suspended waits, and is applied when the case runs again.
+        Assert.True((await In(services => services.GetRequiredService<TaskService>().CompleteAsync(taskId, Clerk, new ActionInput("OK", null, null, null), default))).IsSuccess);
+        var jobId = await JobId(id);
+        Assert.True((await In(services => services.GetRequiredService<CaseService>().SuspendAsync(id, "second audit", Requester, null, default))).IsSuccess);
+        Assert.True((await In(services => services.GetRequiredService<JobService>().CompleteAsync(jobId, Receipt, null, default))).IsSuccess);
+        Assert.Equal(("Suspended", "PAY"), ((await Case(id)).Status, (await Case(id)).Step));
+
+        var done = await In(services => services.GetRequiredService<CaseService>().ResumeAsync(id, null, Requester, null, default));
+        Assert.True(done.IsSuccess, string.Join("; ", done.Errors));
+        Assert.Equal(("Completed", "PAID"), (done.Value.Status, done.Value.Outcome));
+
+        var events = await Events();
+        Assert.Equal(2, events.Count(name => name == "workflow.cases.v1:CaseSuspended"));
+        Assert.Equal(2, events.Count(name => name == "workflow.cases.v1:CaseResumed"));
+        Assert.Equal("workflow.cases.v1:CaseCompleted", events[^1]);
+    }
+
+    [Fact]
+    public async Task An_operator_moves_a_case_to_another_step_of_its_flow()
+    {
+        var id = await Start("ST-3");
+
+        var refused = await In(services => services.GetRequiredService<CaseService>().MoveAsync(id, "NOWHERE", "repair", Requester, null, default));
+        Assert.Equal(WorkflowErrors.Action.NotOffered.Code, Assert.Single(refused.Errors).Code);
+
+        var moved = await In(services => services.GetRequiredService<CaseService>().MoveAsync(id, "PAY", "the clerk is away", Requester, null, default));
+        Assert.True(moved.IsSuccess, string.Join("; ", moved.Errors));
+        Assert.Equal("PAY", moved.Value.Step);
+        Assert.Empty(moved.Value.Tasks);
+        Assert.Single((await Activate("worker-a", 60)).Jobs);
+
+        var history = await In(services => services.GetRequiredService<CaseService>().HistoryAsync(id, Requester, default));
+        Assert.Contains(history.Value, line => line.Kind == "OperatorMoved" && line.Comment == "the clerk is away");
+    }
+
+    [Fact]
+    public async Task A_job_out_of_retries_is_an_incident_an_operator_sees_and_resolves()
+    {
+        var id = await ToPay("ST-4");
+        var jobId = await JobId(id);
+
+        Assert.True((await Fail(jobId, new JobFailure("BROKEN", "bad account"))).IsSuccess);
+
+        var incident = Assert.Single(await Incidents(all: false));
+        Assert.Equal(("JobRetriesExhausted", id, jobId, "Open", "PAY"), (incident.Kind, incident.CaseId, incident.RefId, incident.Status, incident.Step));
+        Assert.Equal(incident.Id, Assert.Single((await Case(id)).Incidents).Id);
+        Assert.Empty((await Activate("worker-a", 60)).Jobs);
+
+        // The operator had the account fixed: the job is offered again.
+        Assert.True((await In(services => services.GetRequiredService<OperationsService>().ResolveIncidentAsync(incident.Id, Requester, default))).IsSuccess);
+        Assert.Empty(await Incidents(all: false));
+        var closed = Assert.Single(await Incidents(all: true));
+        Assert.Equal(("Resolved", "Resolved", Requester), (closed.Status, closed.Resolution, closed.ResolvedBy));
+        Assert.Equal(2, Assert.Single((await Activate("worker-a", 60)).Jobs).Attempt);
+        Assert.Equal(
+            WorkflowErrors.Incident.NotFound,
+            Assert.Single((await In(services => services.GetRequiredService<OperationsService>().ResolveIncidentAsync(incident.Id, Requester, default))).Errors));
+
+        var events = await Events();
+        Assert.Contains("workflow.cases.v1:CaseIncidentRaised", events);
+        Assert.Contains("workflow.cases.v1:CaseIncidentResolved", events);
+    }
+
+    [Fact]
+    public async Task An_accepted_job_result_is_parked_once_and_a_failed_replay_preserves_the_original()
+    {
+        var id = await ToPay("ST-5");
+        var jobId = await JobId(id);
+
+        // The result is not the receipt the definition declares.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var accepted = await In(services => services.GetRequiredService<JobService>().CompleteAsync(jobId, "5", null, default));
+            Assert.True(accepted.IsSuccess);
+        }
+
+        var stuck = await Case(id);
+        Assert.Equal(("Faulted", "PAY"), (stuck.Status, stuck.Step));
+        var incident = Assert.Single(stuck.Incidents);
+        Assert.Equal(("MoveFailed", "ValueInvalid", 1), (incident.Kind, incident.Cause, incident.Occurrences));
+
+        var different = await In(services => services.GetRequiredService<JobService>().CompleteAsync(jobId, Receipt, null, default));
+        Assert.Equal(WorkflowErrors.Case.Faulted, Assert.Single(different.Errors));
+        var repair = await In(services => services.GetRequiredService<OperationsService>().ResolveIncidentAsync(incident.Id, Requester, default));
+        Assert.Equal(WorkflowErrors.Incident.StillFailing.Code, Assert.Single(repair.Errors).Code);
+        var stored = await In(services => services.GetRequiredService<WorkflowDbContext>().Incidents.SingleAsync(row => row.Id == incident.Id));
+        var fact = System.Text.Json.JsonSerializer.Deserialize<ParkedFact>(stored.ParkedFactJson!);
+        Assert.Equal(new ParkedFact(ParkedFact.CompletedJob, jobId, "5"), fact);
+        Assert.Equal("Faulted", (await Case(id)).Status);
+    }
+
+    [Fact]
+    public void The_operator_and_worker_endpoints_are_mapped()
+    {
+        var routes = ((IEndpointRouteBuilder)_app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
+            .Select(endpoint => endpoint.RoutePattern.RawText?.TrimEnd('/')).ToList();
+        string[] expected =
+        [
+            "/v1/cases/{id:guid}/suspend", "/v1/cases/{id:guid}/resume", "/v1/cases/{id:guid}/move",
+            "/v1/incidents", "/v1/incidents/{id:guid}/resolve", "/v1/jobs/activate", "/v1/jobs/{id:guid}/extend",
+        ];
+        Assert.All(expected, route => Assert.Contains(route, routes));
+    }
+
+    private WorkerRounds Rounds() => _app.Services.GetRequiredService<WorkerRounds>();
+
+    private async Task<Guid> Start(string businessKey)
+    {
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.settlement", businessKey, null, null, null, Requester, null), default));
+        Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+        return started.Value.Case.Id;
+    }
+
+    /// <summary>A settlement the clerk has checked: it waits for the payment job.</summary>
+    private async Task<Guid> ToPay(string businessKey)
+    {
+        var id = await Start(businessKey);
+        var taskId = Assert.Single((await Case(id)).Tasks).Id;
+        Assert.True((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(taskId, Clerk, default))).IsSuccess);
+        var done = await In(services => services.GetRequiredService<TaskService>().CompleteAsync(taskId, Clerk, new ActionInput("OK", null, null, null), default));
+        Assert.True(done.IsSuccess, string.Join("; ", done.Errors));
+        Assert.Equal("PAY", (await Case(id)).Step);
+        return id;
+    }
+
+    private async Task<CaseDto> Case(Guid id)
+    {
+        var found = await In(services => services.GetRequiredService<CaseService>().GetAsync(id, Requester, default));
+        Assert.True(found.IsSuccess, string.Join("; ", found.Errors));
+        return found.Value;
+    }
+
+    private Task<Guid> JobId(Guid caseId) =>
+        In(services => services.GetRequiredService<WorkflowDbContext>().Jobs.Where(job => job.CaseId == caseId).Select(job => job.Id).SingleAsync());
+
+    private async Task<JobBatchDto> Activate(string worker, int leaseSeconds)
+    {
+        var taken = await In(services => services.GetRequiredService<JobService>().ActivateAsync(["buying.pay"], 5, leaseSeconds, worker, default));
+        Assert.True(taken.IsSuccess, string.Join("; ", taken.Errors));
+        return taken.Value;
+    }
+
+    private Task<BB.Domain.Result> Fail(Guid jobId, JobFailure failure) =>
+        In(services => services.GetRequiredService<JobService>().FailAsync(jobId, failure, null, default));
+
+    private Task<IReadOnlyList<IncidentDto>> Incidents(bool all) =>
+        In(services => services.GetRequiredService<OperationsService>().IncidentsAsync(null, all, null, default));
+
+    private Task<List<string>> Events() =>
+        In(services => services.GetRequiredService<WorkflowDbContext>().Set<OutboxMessage>()
+            .OrderBy(message => message.Id).Select(message => message.Topic + ":" + message.EventType).ToListAsync());
+
+    /// <summary>One request: its own scope, so its own unit of work.</summary>
+    private async Task<T> In<T>(Func<IServiceProvider, Task<T>> body)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await body(scope.ServiceProvider);
+    }
+}

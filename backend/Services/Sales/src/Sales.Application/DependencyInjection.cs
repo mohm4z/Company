@@ -3,6 +3,7 @@ using Sales.Application.Features.Customers.Commands.CreateCustomer;
 using Sales.Application.Features.Customers.Commands.DeleteCustomer;
 using Sales.Application.Features.Customers.Commands.UpdateCustomer;
 using Sales.Application.Features.Customers.Queries.GetCustomerById;
+using Sales.Application.Features.Customers.Queries.GetTaxNumberStatus;
 using Sales.Application.Features.Customers.Queries.ListCustomers;
 using Sales.Application.Features.Maintenance.Commands.PurgeMessages;
 using Sales.Application.Features.Warehouses.Queries.ListWarehouses;
@@ -17,6 +18,7 @@ public static class DependencyInjection
     {
         services.AddScoped<ListCustomersQueryHandler>();
         services.AddScoped<GetCustomerByIdQueryHandler>();
+        services.AddScoped<GetTaxNumberStatusQueryHandler>();
         services.AddScoped<CreateCustomerCommandHandler>();
         services.AddScoped<UpdateCustomerCommandHandler>();
         services.AddScoped<DeleteCustomerCommandHandler>();

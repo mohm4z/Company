@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # Rolling restart of docker-compose.multipod.yml deployments, one pod at a time, like `kubectl rollout restart`:
 # stop the pod (SIGTERM, graceful), start it, wait until /health/ready answers, then the next pod.
-# Usage, from backend/:   sh multipod/rolling-restart.sh web-bff notification-api inventory-api sales-api
+# Usage, from backend/:   sh multipod/rolling-restart.sh web-bff notification-api inventory-api sales-api workflow-api
 set -u
 project=company-multipod
-[ $# -gt 0 ] || set -- web-bff notification-api inventory-api sales-api
+[ $# -gt 0 ] || set -- web-bff notification-api inventory-api sales-api workflow-api
 ts() { date -u +%H:%M:%S; }
 for service in "$@"; do
   for name in $(docker ps -a --filter "label=com.docker.compose.project=$project" \

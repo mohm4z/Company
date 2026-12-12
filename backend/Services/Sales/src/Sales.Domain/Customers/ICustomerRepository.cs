@@ -9,6 +9,9 @@ public interface ICustomerRepository
 
     Task<bool> EmailExistsAsync(Email email, CustomerId? excludeId, CancellationToken cancellationToken);
 
+    /// <summary>Every customer with this (normalised) tax number, tracked for changes.</summary>
+    Task<IReadOnlyList<Customer>> ListByTaxNumberAsync(string taxNumber, CancellationToken cancellationToken);
+
     void Add(Customer customer);
 
     void Remove(Customer customer);

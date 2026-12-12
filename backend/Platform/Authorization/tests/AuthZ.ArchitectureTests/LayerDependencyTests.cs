@@ -15,7 +15,7 @@ public class LayerDependencyTests
     private static readonly Assembly Api = typeof(Api.Permissions.AuthorizationPermissions).Assembly;
     private static readonly Assembly Client = typeof(Platform.Authorization.Client.Manifest.PermissionsRegistry).Assembly;
 
-    private static readonly string[] OtherServices = ["Sales.", "Inventory.", "Payments.", "Identity.", "Audit."];
+    private static readonly string[] OtherServices = ["Sales.", "Inventory.", "Payments.", "Identity.", "Audit.", "Workflow."];
 
     public static TheoryData<string> AllLayers => ["Domain", "Contracts", "Application", "Infrastructure", "Api"];
 

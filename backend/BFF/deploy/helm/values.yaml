@@ -14,6 +14,7 @@ env:
   # YARP destinations in Kubernetes: each Service's DNS name on the Service port, 80 (templates/service.yaml), not the
   # container port 8080 that appsettings.json uses for Compose (PR 9 review finding 1). Every cluster of
   # appsettings.json needs a line here; Solution.ArchitectureTests.BffDeployRulesTests checks it.
+  ReverseProxy__Clusters__workflow__Destinations__primary__Address: "http://workflow-api/"
   ReverseProxy__Clusters__sales__Destinations__primary__Address: "http://sales-api/"
   ReverseProxy__Clusters__sales-worker__Destinations__primary__Address: "http://sales-worker/"
   ReverseProxy__Clusters__inventory-worker__Destinations__primary__Address: "http://inventory-worker/"
@@ -22,6 +23,8 @@ env:
   ReverseProxy__Clusters__authz__Destinations__primary__Address: "http://authz-api/"
   ReverseProxy__Clusters__audit__Destinations__primary__Address: "http://audit-api/"
   ReverseProxy__Clusters__notification__Destinations__primary__Address: "http://notification-api/"
+  ReverseProxy__Clusters__integration__Destinations__primary__Address: "http://integration-api/"
+  ReverseProxy__Clusters__integration-worker__Destinations__primary__Address: "http://integration-worker/"
 volumes:
   - name: certs
     secret:

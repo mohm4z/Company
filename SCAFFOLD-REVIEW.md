@@ -57,6 +57,31 @@ Company.sln
 │   │       └── Platform.Authorization.Client.Tests
 │   ├── 📁 Files/
 │   │   └── README.md
+│   ├── 📁 Integration/
+│   │   ├── 📁 deploy/
+│   │   │   ├── 📁 helm/
+│   │   │   │   ├── values.gateway.yaml
+│   │   │   │   ├── values.worker.yaml
+│   │   │   │   └── values.yaml
+│   │   │   ├── Dockerfile
+│   │   │   ├── Dockerfile.gateway
+│   │   │   └── Dockerfile.worker
+│   │   ├── 📁 src/
+│   │   │   ├── Integration.Api
+│   │   │   ├── Integration.Application
+│   │   │   ├── Integration.Connectors.Abstractions
+│   │   │   ├── Integration.Connectors.MockPartner
+│   │   │   ├── Integration.Contracts
+│   │   │   ├── Integration.Domain
+│   │   │   ├── Integration.Gateway
+│   │   │   ├── Integration.Infrastructure
+│   │   │   ├── Integration.Worker
+│   │   │   └── Platform.Integration.Client
+│   │   └── 📁 tests/
+│   │       ├── Integration.Application.Tests
+│   │       ├── Integration.Connectors.MockPartner.Tests
+│   │       ├── Integration.Domain.Tests
+│   │       └── Integration.IntegrationTests
 │   ├── 📁 MasterData/
 │   │   └── README.md
 │   ├── 📁 Notification/
@@ -77,6 +102,24 @@ Company.sln
 │   ├── 📁 Scheduler/
 │   │   └── README.md
 │   └── 📁 Workflow/
+│       ├── 📁 deploy/
+│       │   ├── 📁 helm/
+│       │   │   └── values.yaml
+│       │   └── Dockerfile
+│       ├── 📁 src/
+│       │   ├── Platform.Workflow.Client
+│       │   ├── Workflow.Api
+│       │   ├── Workflow.Application
+│       │   ├── Workflow.Contracts
+│       │   ├── Workflow.Domain
+│       │   └── Workflow.Infrastructure
+│       ├── 📁 tests/
+│       │   ├── Platform.Workflow.Client.Tests
+│       │   ├── Workflow.Application.Tests
+│       │   ├── Workflow.ArchitectureTests
+│       │   ├── Workflow.Conformance
+│       │   ├── Workflow.Domain.Tests
+│       │   └── Workflow.IntegrationTests
 │       └── README.md
 ├── 📁 Services/
 │   ├── 📁 Inventory/
@@ -142,8 +185,10 @@ Company.sln
 │   ├── .editorconfig
 │   ├── README.md
 │   └── global.json
-└── 📁 Tests/
-    └── Solution.ArchitectureTests
+├── 📁 Tests/
+│   └── Solution.ArchitectureTests
+└── 📁 Tools/
+    └── MockPartner
 ```
 
 ## Directory tree (bin/ and obj/ excluded)
@@ -507,6 +552,77 @@ backend/
 │   ├── Scheduler/
 │   │   └── README.md
 │   └── Workflow/
+│       ├── deploy/
+│       │   ├── helm/
+│       │   │   └── values.yaml
+│       │   └── Dockerfile
+│       ├── src/
+│       │   ├── Platform.Workflow.Client/
+│       │   │   └── Platform.Workflow.Client.csproj
+│       │   ├── Workflow.Api/
+│       │   │   ├── Permissions/
+│       │   │   │   ├── WorkflowPermissions.cs
+│       │   │   │   └── WorkflowRealtimeTopics.cs
+│       │   │   ├── Properties/
+│       │   │   │   └── launchSettings.json
+│       │   │   ├── appsettings.Development.json
+│       │   │   ├── appsettings.json
+│       │   │   ├── Program.cs
+│       │   │   └── Workflow.Api.csproj
+│       │   ├── Workflow.Application/
+│       │   │   ├── Configuration/
+│       │   │   │   ├── IsoDuration.cs
+│       │   │   │   └── WorkflowOptions.cs
+│       │   │   ├── Realtime/
+│       │   │   │   └── WorkflowRealtime.cs
+│       │   │   ├── DependencyInjection.cs
+│       │   │   └── Workflow.Application.csproj
+│       │   ├── Workflow.Contracts/
+│       │   │   ├── Workflow.Contracts.csproj
+│       │   │   └── WorkflowTopics.cs
+│       │   ├── Workflow.Domain/
+│       │   │   └── Workflow.Domain.csproj
+│       │   └── Workflow.Infrastructure/
+│       │       ├── Configuration/
+│       │       │   └── WorkflowOptionsValidator.cs
+│       │       ├── Persistence/
+│       │       │   ├── MigrationExtensions.cs
+│       │       │   ├── SchemaReadinessCheck.cs
+│       │       │   └── WorkflowDbContext.cs
+│       │       ├── DependencyInjection.cs
+│       │       ├── Workflow.Infrastructure.csproj
+│       │       └── WorkflowJobs.cs
+│       ├── tests/
+│       │   ├── Platform.Workflow.Client.Tests/
+│       │   │   ├── ClientPackageTests.cs
+│       │   │   └── Platform.Workflow.Client.Tests.csproj
+│       │   ├── Workflow.Application.Tests/
+│       │   │   ├── Workflow.Application.Tests.csproj
+│       │   │   └── WorkflowOptionsTests.cs
+│       │   ├── Workflow.ArchitectureTests/
+│       │   │   ├── EngineBoundaryTests.cs
+│       │   │   ├── HostWords.cs
+│       │   │   ├── HostWordsTests.cs
+│       │   │   ├── LayerDependencyTests.cs
+│       │   │   ├── Workflow.ArchitectureTests.csproj
+│       │   │   └── WorkflowProjects.cs
+│       │   ├── Workflow.Conformance/
+│       │   │   ├── ConformanceFactAttribute.cs
+│       │   │   ├── ConformanceTarget.cs
+│       │   │   ├── ConformanceTargetTests.cs
+│       │   │   ├── HealthSuite.cs
+│       │   │   └── Workflow.Conformance.csproj
+│       │   ├── Workflow.Domain.Tests/
+│       │   │   ├── PlaceholderForStage2Tests.cs
+│       │   │   └── Workflow.Domain.Tests.csproj
+│       │   └── Workflow.IntegrationTests/
+│       │       ├── HostManifestTests.cs
+│       │       ├── InfrastructureRegistrationTests.cs
+│       │       ├── PlatformTablesTests.cs
+│       │       ├── SchemaReadinessTests.cs
+│       │       ├── ShippedSettingsTests.cs
+│       │       ├── SqliteWorkflowDatabase.cs
+│       │       └── Workflow.IntegrationTests.csproj
 │       └── README.md
 ├── Services/
 │   ├── Inventory/
@@ -765,7 +881,8 @@ backend/
 ├── Notification.slnf
 ├── Payments.slnf
 ├── README.md
-└── Sales.slnf
+├── Sales.slnf
+└── Workflow.slnf
 ```
 
 ## Projects and references
@@ -835,6 +952,18 @@ backend/
 | Platform.Audit.Client | classlib | Audit.Contracts, BB.Infrastructure |
 | Notification.Contracts | classlib | — |
 | Platform.Notification.Client | classlib | Notification.Contracts, BB.Messaging |
+| Workflow.Domain | classlib | BB.Domain |
+| Workflow.Application | classlib | Workflow.Domain, Workflow.Contracts, BB.Application |
+| Workflow.Contracts | classlib | — |
+| Workflow.Infrastructure | classlib | Workflow.Application, BB.Infrastructure, BB.Messaging, Platform.Audit.Client |
+| Workflow.Api | web | Workflow.Application, Workflow.Infrastructure, BB.Web, BB.Security, BB.Observability, Platform.Authorization.Client, Platform.Notification.Client |
+| Platform.Workflow.Client | classlib | Workflow.Contracts, BB.Application |
+| Workflow.Domain.Tests | xunit | Workflow.Domain |
+| Workflow.Application.Tests | xunit | Workflow.Application |
+| Workflow.IntegrationTests | xunit | Workflow.Api, pkg: Microsoft.EntityFrameworkCore.Sqlite |
+| Workflow.ArchitectureTests | xunit | Workflow.Domain, Workflow.Contracts, Workflow.Application, Workflow.Infrastructure, Workflow.Api, Platform.Workflow.Client |
+| Platform.Workflow.Client.Tests | xunit | Platform.Workflow.Client |
+| Workflow.Conformance | xunit | — (reaches a deployment over HTTP only) |
 
 Cached reads (docs/CACHING-REALTIME-PLAN.md §5): a cache decorator of a read store lives in
 `<Service>.Infrastructure/Caching/` (e.g. `CachedWarehouseReadStore`), with the Oracle read store registered as its keyed

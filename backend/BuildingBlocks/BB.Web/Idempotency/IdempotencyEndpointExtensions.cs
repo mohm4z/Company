@@ -45,12 +45,16 @@ public static class IdempotencyEndpointExtensions
     /// False (default): the key is optional.
     /// </param>
     public static TBuilder WithIdempotency<TBuilder>(this TBuilder builder, bool required = false)
+        where TBuilder : IEndpointConventionBuilder => builder.WithIdempotency(required, atomic: false);
+
+    /// <summary>Use the atomic variant for handlers that keep business writes and the replay record in one database.</summary>
+    public static TBuilder WithIdempotency<TBuilder>(this TBuilder builder, bool required, bool atomic)
         where TBuilder : IEndpointConventionBuilder
     {
         builder.AddEndpointFilterFactory((factory, next) =>
         {
             var requestValues = RequestValueIndexes(factory.MethodInfo, factory.ApplicationServices.GetService<IServiceProviderIsService>());
-            return context => InvokeAsync(context, next, requestValues, required);
+            return context => InvokeAsync(context, next, requestValues, required, atomic);
         });
         builder.WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status422UnprocessableEntity, typeof(ProblemDetails), ["application/problem+json"]));
         builder.AddOpenApiOperationTransformer((operation, _, _) =>
@@ -97,7 +101,7 @@ public static class IdempotencyEndpointExtensions
         return services?.IsService(type) != true;
     }
 
-    private static async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next, int[] requestValues, bool required)
+    private static async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next, int[] requestValues, bool required, bool atomic)
     {
         var http = context.HttpContext;
         if (!http.Request.Headers.TryGetValue(HeaderName, out var values))
@@ -134,6 +138,13 @@ public static class IdempotencyEndpointExtensions
                 return IdempotencyProblems.InProgress(http.Response);
             case IdempotencyClaimStatus.Mismatch:
                 return IdempotencyProblems.KeyReused();
+        }
+
+        if (atomic)
+        {
+            var receipt = http.RequestServices.GetRequiredService<IAtomicIdempotency>();
+            var claimedAt = claim.ClaimedAtUtc ?? throw new InvalidOperationException("The store did not return a claim identity.");
+            return await ExecuteAtomicAsync(context, next, keyHash, receipt, claimedAt);
         }
 
         object? result;
@@ -173,6 +184,46 @@ public static class IdempotencyEndpointExtensions
         else
         {
             await ReleaseAsync(store, keyHash, logger);
+        }
+
+        buffer.Position = 0;
+        await buffer.CopyToAsync(original, http.RequestAborted);
+        return Results.Empty;
+    }
+
+    private static async Task<IResult> ExecuteAtomicAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next,
+        string keyHash, IAtomicIdempotency receipt, DateTime claimedAt)
+    {
+        var http = context.HttpContext;
+        var original = http.Response.Body;
+        using var buffer = new MemoryStream();
+        var complete = false;
+        try
+        {
+            await using var transaction = await receipt.BeginAsync(keyHash, claimedAt, http.RequestAborted);
+            if (transaction is null)
+            {
+                return IdempotencyProblems.InProgress(http.Response);
+            }
+
+            http.Response.Body = buffer;
+            await ToResult(await next(context)).ExecuteAsync(http);
+            await http.Response.BodyWriter.FlushAsync(http.RequestAborted);
+            if (IsKept(http.Response.StatusCode))
+            {
+                var location = http.Response.Headers.Location.ToString();
+                await transaction.CompleteAsync(new IdempotentResponse(http.Response.StatusCode, http.Response.ContentType,
+                    location.Length > 0 ? location : null, buffer.ToArray()), http.RequestAborted);
+                complete = true;
+            }
+        }
+        finally
+        {
+            http.Response.Body = original;
+            if (!complete)
+            {
+                await receipt.ReleaseAsync(keyHash, claimedAt, CancellationToken.None);
+            }
         }
 
         buffer.Position = 0;

@@ -1,0 +1,38 @@
+# Integration.Worker on the shared chart (docs/INTEGRATION-PLAN.md §4, §17): async requests, retries, the inbound pump
+# and the outbox (phases I4-I6), and the purge jobs on BB.Jobs with their management API (phase I9; Web.Bff forwards
+# /api/jobs/integration/... here). No ingress, no gRPC. Install after integration-api, never at the same time.
+#   helm upgrade --install integration-worker deploy/helm/platform-service \
+#     -f Platform/Integration/deploy/helm/values.worker.yaml --set image.tag=<version> -n company
+service: integration-worker
+image:
+  repository: registry.example.com/company/integration-worker
+kafka:
+  user: integration-worker
+# Migration order (docs/BACKGROUND-JOBS-PLAN.md section 15): `Integration.Worker.dll --migrate` applies the INTEGRATION
+# EF migrations (the same history as Integration.Api) and then the HF_ job storage. Both are idempotent; the pipeline
+# deploys integration-api first and integration-worker after it, one release at a time.
+migrations:
+  enabled: true
+replicas: 2
+autoscaling:
+  enabled: false
+# Hangfire stops within its 30 s ShutdownTimeout; the host waits 5 s more.
+terminationGracePeriodSeconds: 45
+# Same keys as integration-api-settings (connection string, Redis, master keys, Authentication__Authority).
+envFromSecrets: [integration-worker-settings]
+env:
+  Database__MaxPoolSize: "20"
+  # Web.Bff forwards /api/jobs/integration/... with X-Forwarded-Prefix: /api; trusting the pod network makes the worker
+  # apply it (statusUrl, Location and the OpenAPI server URL under /api), as the other job servers.
+  ForwardedHeaders__KnownNetworks__0: "10.0.0.0/8"
+  # Who may enqueue which capability (Integration:Callers, by the request's caller client id); anyone else: Failed.
+  Integration__Callers__sales-api__Capabilities__0: party-verification
+  Integration__Callers__sales-api__Capabilities__1: crm
+  # Phase I4: a crashed pod's requests are taken over when their lease runs out; keep it longer than every async
+  # operation's timeout (policy TimeoutMs).
+  Integration__Async__Lease: "00:02:00"
+  # Phase I5: the inbound pump maps stored webhooks (INT_INBOUND_MESSAGES, SKIP LOCKED, so every pod can run it) and
+  # publishes each on integration.inbound.<capability>.v1 through the outbox.
+  Integration__Inbound__PollInterval: "00:00:01"
+  Integration__Inbound__BatchSize: "20"
+  Integration__Inbound__MapTimeout: "00:00:30"

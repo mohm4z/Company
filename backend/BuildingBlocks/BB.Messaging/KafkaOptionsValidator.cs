@@ -45,6 +45,11 @@ internal sealed class KafkaOptionsValidator(IServiceProvider services) : IValida
                 + $"'{section}:{nameof(KafkaOptions.AllowPlaintext)}' for a local test environment only.");
         }
 
+        if (options.OutboxMaxEnvelopeBytes is <= 0)
+        {
+            errors.Add($"'{section}:{nameof(KafkaOptions.OutboxMaxEnvelopeBytes)}' must be positive when set.");
+        }
+
         if (options.ConsumerMaxAttempts < 0)
         {
             errors.Add($"'{section}:{nameof(KafkaOptions.ConsumerMaxAttempts)}' must be 0 (never dead-letter) or more.");

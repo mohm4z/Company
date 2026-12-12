@@ -15,6 +15,11 @@ public class IntegrationEventTests
 
     private UserEventsHandler Users() => new(_f.Users, _f.Roles, _f.Snapshots, _f.Seed, _f.Clock);
 
+    private PermissionsManifestReceivedHandler Manifests() => new(_f.Catalogs, _f.Roles, _f.Users, _f.Snapshots, _f.Clock);
+
+    private EnsureSystemRolesCommandHandler SystemRolesSeeder() =>
+        new(_f.Roles, _f.Users, _f.Snapshots, _f.Catalogs, _f.Seed, _f.UnitOfWork, _f.Clock);
+
     private static UserRegistered Registered(string userName, string source = "Local") =>
         new(Guid.NewGuid(), userName, userName + "@company.local", userName, source, Fakes.T0);
 
@@ -35,7 +40,7 @@ public class IntegrationEventTests
     public async Task The_seeded_administrator_gets_the_administrator_role_and_the_seed_roles()
     {
         _f.Seed.Roles.Add(new AuthorizationSeed.SeedRole { Name = "Demo", Permissions = ["Sales.Customers.View"] });
-        await new EnsureSystemRolesCommandHandler(_f.Roles, _f.Users, _f.Snapshots, _f.Seed, _f.UnitOfWork, _f.Clock)
+        await new EnsureSystemRolesCommandHandler(_f.Roles, _f.Users, _f.Snapshots, _f.Catalogs, _f.Seed, _f.UnitOfWork, _f.Clock)
             .Handle(new EnsureSystemRolesCommand(), default);
         var e = Registered("Admin");
 
@@ -43,7 +48,8 @@ public class IntegrationEventTests
 
         var admin = Assert.Single(_f.Users.All);
         Assert.True(admin.HasRole(SystemRoles.PlatformAdministrator.Id));
-        Assert.Equal(2, admin.Roles.Count);
+        Assert.True(admin.HasRole(SystemRoles.SuperAdministrator.Id));
+        Assert.Equal(3, admin.Roles.Count);
         var snapshot = Assert.Single(_f.SnapshotsOf(e.UserId));
         Assert.Contains("Authorization.UserRoles.Manage", snapshot.Permissions);
         Assert.Contains("Sales.Customers.View", snapshot.Permissions);
@@ -52,7 +58,7 @@ public class IntegrationEventTests
     [Fact]
     public async Task An_external_user_with_the_administrators_name_gets_nothing()
     {
-        await new EnsureSystemRolesCommandHandler(_f.Roles, _f.Users, _f.Snapshots, _f.Seed, _f.UnitOfWork, _f.Clock)
+        await new EnsureSystemRolesCommandHandler(_f.Roles, _f.Users, _f.Snapshots, _f.Catalogs, _f.Seed, _f.UnitOfWork, _f.Clock)
             .Handle(new EnsureSystemRolesCommand(), default);
 
         await Users().HandleAsync(Registered("admin", UserEventsHandler.ExternalSource), default);
@@ -108,7 +114,7 @@ public class IntegrationEventTests
         var manifest = new PermissionsManifest("Payments", "p1",
             [new PermissionDefinition("Payments.Invoices.View", "View invoices", "عرض الفواتير")], Fakes.T0);
 
-        var outcome = await new PermissionsManifestReceivedHandler(_f.Catalogs, _f.Clock).HandleAsync(manifest, default);
+        var outcome = await Manifests().HandleAsync(manifest, default);
 
         Assert.Equal(ManifestOutcome.Applied, outcome.Value);
         Assert.Contains("Payments.Invoices.View", await _f.Catalogs.GetActiveCodesAsync(default));
@@ -120,10 +126,88 @@ public class IntegrationEventTests
         var manifest = new PermissionsManifest("Payments", "p1",
             [new PermissionDefinition("Sales.Customers.View", "Steal", "سرقة")], Fakes.T0);
 
-        var outcome = await new PermissionsManifestReceivedHandler(_f.Catalogs, _f.Clock).HandleAsync(manifest, default);
+        var outcome = await Manifests().HandleAsync(manifest, default);
 
         Assert.True(outcome.IsFailure);
         Assert.DoesNotContain(_f.Catalogs.All, c => c.Service == "Payments");
+    }
+
+    [Fact]
+    public async Task The_seeded_administrator_gets_every_permission_of_the_catalog()
+    {
+        await SystemRolesSeeder().Handle(new EnsureSystemRolesCommand(), default);
+        var e = Registered("admin");
+
+        await Users().HandleAsync(e, default);
+
+        var snapshot = Assert.Single(_f.SnapshotsOf(e.UserId));
+        Assert.Contains("Authorization.UserRoles.Manage", snapshot.Permissions);
+        Assert.Contains("Sales.Customers.View", snapshot.Permissions);
+        Assert.Contains("Sales.Customers.Manage", snapshot.Permissions);
+        Assert.Contains("Inventory.Warehouses.Manage", snapshot.Permissions);
+        Assert.DoesNotContain("Sales.Customers.Export", snapshot.Permissions); // deprecated by the second Sales manifest
+    }
+
+    [Fact]
+    public async Task A_new_permission_of_any_service_reaches_the_root_user_at_once()
+    {
+        await SystemRolesSeeder().Handle(new EnsureSystemRolesCommand(), default);
+        var e = Registered("admin");
+        await Users().HandleAsync(e, default);
+        var viewer = _f.AddUser("ahmed", _f.AddRole("Viewer", "Sales.Customers.View"));
+        var manifest = new PermissionsManifest("Payments", "p1",
+            [new PermissionDefinition("Payments.Invoices.View", "View invoices", "عرض الفواتير")], Fakes.T0);
+
+        var outcome = await Manifests().HandleAsync(manifest, default);
+
+        Assert.Equal(ManifestOutcome.Applied, outcome.Value);
+        var root = _f.Roles.All.Single(r => r.Id == SystemRoles.SuperAdministrator.Id);
+        Assert.Contains("Payments.Invoices.View", root.Permissions);
+        Assert.Contains("Payments.Invoices.View", _f.SnapshotsOf(e.UserId)[^1].Permissions);
+        Assert.Empty(_f.SnapshotsOf(viewer.Id.Value)); // ordinary roles do not change
+    }
+
+    [Fact]
+    public async Task The_same_manifest_again_publishes_nothing_more()
+    {
+        await SystemRolesSeeder().Handle(new EnsureSystemRolesCommand(), default);
+        var e = Registered("admin");
+        await Users().HandleAsync(e, default);
+        var manifest = new PermissionsManifest("Payments", "p1",
+            [new PermissionDefinition("Payments.Invoices.View", "View invoices", "عرض الفواتير")], Fakes.T0);
+        await Manifests().HandleAsync(manifest, default);
+        var count = _f.SnapshotsOf(e.UserId).Count;
+
+        await Manifests().HandleAsync(manifest, default);
+
+        Assert.Equal(count, _f.SnapshotsOf(e.UserId).Count);
+    }
+
+    [Fact]
+    public async Task An_administrator_registered_before_this_version_gets_the_super_administrator_role_at_start()
+    {
+        await SystemRolesSeeder().Handle(new EnsureSystemRolesCommand(), default);
+        var admin = _f.AddUser("admin");
+        admin.AssignRole(SystemRoles.PlatformAdministrator.Id, null, Fakes.T0);
+        var other = _f.AddUser("other");
+
+        var result = await SystemRolesSeeder().Handle(new EnsureSystemRolesCommand(), default);
+
+        Assert.True(admin.HasRole(SystemRoles.SuperAdministrator.Id));
+        Assert.Contains("Super Administrator (given back to admin)", result.Value);
+        Assert.Contains("Inventory.Warehouses.View", Assert.Single(_f.SnapshotsOf(admin.Id.Value)).Permissions);
+        Assert.Empty(other.Roles);
+    }
+
+    [Fact]
+    public async Task An_external_user_named_like_the_administrator_is_not_given_the_root_role_at_start()
+    {
+        await SystemRolesSeeder().Handle(new EnsureSystemRolesCommand(), default);
+        await Users().HandleAsync(Registered("admin", UserEventsHandler.ExternalSource), default);
+
+        await SystemRolesSeeder().Handle(new EnsureSystemRolesCommand(), default);
+
+        Assert.Empty(Assert.Single(_f.Users.All).Roles);
     }
 
     [Fact]

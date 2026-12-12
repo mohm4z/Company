@@ -18,6 +18,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  workflow-oracle-upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Verify Workflow schema upgrade under concurrent writes
+        shell: pwsh
+        run: ./backend/Platform/Workflow/deploy/qa/oracle-online-upgrade.ps1
+
   backend:
     runs-on: ubuntu-latest
     defaults:
@@ -30,7 +42,21 @@ jobs:
           global-json-file: backend/global.json
       - run: dotnet restore Company.sln
       - run: dotnet build Company.sln --no-restore -c Release
-      - run: dotnet test Company.sln --no-build -c Release --logger "trx" --results-directory TestResults
+      - name: Validate golden Workflow documents against the published schema
+        shell: pwsh
+        run: |
+          Get-ChildItem Platform/Workflow/tests/Definitions/*.json | ForEach-Object {
+            if (!(Test-Json -LiteralPath $_.FullName -SchemaFile Platform/Workflow/docs/contract/definition.schema.v1.json)) {
+              throw "Invalid Workflow definition $($_.Name)"
+            }
+          }
+      # Tests in the category Timing (real servers, deadlines and load in wall-clock time, e.g. BB.Grpc's client against
+      # three stopping and starting pods) run in the next step, alone: next to every other test assembly on this runner
+      # they fail for lack of CPU, not because of the code.
+      - run: dotnet test Company.sln --no-build -c Release --filter "Category!=Timing" --logger "trx" --results-directory TestResults
+      - name: Timing tests (alone)
+        if: ${{ !cancelled() }}
+        run: dotnet test Tests/BB.Grpc.Tests/BB.Grpc.Tests.csproj --no-build -c Release --filter "Category=Timing" --logger "trx;LogFileName=timing.trx" --results-directory TestResults
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,16 +92,28 @@ jobs:
     env:
       COMPANY_ORACLE_TEST_CONNECTION: User Id=SALES;Password=CiSales_2026;Data Source=localhost:1521/FREEPDB1
       COMPANY_ORACLE_TEST_CONNECTION_2: User Id=INVENTORY;Password=CiInventory_2026;Data Source=localhost:1521/FREEPDB1
+      WORKFLOW_ORACLE_TEST_CONNECTION: User Id=WORKFLOW;Password=CiWorkflow_2026;Data Source=localhost:1521/FREEPDB1
       ORACLE_TEST_PROJECTS: >-
         Tests/BB.Jobs.OracleStorage.Tests
         Tests/BB.Jobs.Tests
         Tests/BB.Messaging.Tests
         Services/Sales/tests/Sales.IntegrationTests
+        Platform/Workflow/tests/Workflow.IntegrationTests
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: backend/global.json
+      - name: Prepare the disposable Workflow schema for online migrations
+        run: |
+          docker exec ${{ job.services.oracle.id }} createAppUser WORKFLOW CiWorkflow_2026 FREEPDB1
+          docker exec -i ${{ job.services.oracle.id }} sqlplus -s '/ as sysdba' <<'SQL'
+          whenever sqlerror exit failure
+          alter session set container=FREEPDB1;
+          grant execute on sys.dbms_redefinition to WORKFLOW;
+          grant create materialized view, create trigger, create table to WORKFLOW;
+          exit
+          SQL
       - name: Create the second schema user (INVENTORY)
         run: docker exec ${{ job.services.oracle.id }} createAppUser INVENTORY CiInventory_2026 FREEPDB1
       - run: dotnet restore Company.sln
@@ -112,6 +150,33 @@ jobs:
         with:
           name: backend-oracle-test-results
           path: backend/TestResults/oracle
+
+  # docs/INTEGRATION-PLAN.md §5.4: the internal gRPC contracts (.proto) follow the lint rules, and a pull request may not
+  # break them against main (renumbered or removed fields, changed types, removed methods: a new package version instead).
+  protos:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: 1.76.0
+          setup_only: true
+      - run: buf lint
+      - name: buf breaking against main
+        if: github.event_name == 'pull_request'
+        run: |
+          git branch --force main origin/main
+          # Until the first protos are on main there is nothing to break.
+          if git cat-file -e main:backend/buf.yaml 2>/dev/null; then
+            buf breaking --against "../.git#branch=main,subdir=backend"
+          else
+            echo "main has no backend/buf.yaml yet: breaking check skipped"
+          fi
 
   # Round-3 A-08: the Prometheus alert rules parse and fire as their unit tests expect (docs/METRICS.md).
   alert-rules:
@@ -155,6 +220,7 @@ jobs:
           - { name: authz-api, context: backend, file: backend/Platform/Authorization/deploy/Dockerfile }
           - { name: audit-api, context: backend, file: backend/Platform/Audit/deploy/Dockerfile }
           - { name: notification-api, context: backend, file: backend/Platform/Notification/deploy/Dockerfile }
+          - { name: workflow-api, context: backend, file: backend/Platform/Workflow/deploy/Dockerfile }
           - { name: web-bff, context: backend, file: backend/BFF/deploy/Dockerfile }
           - { name: frontend, context: frontend, file: frontend/deploy/Dockerfile }
     steps:

@@ -101,3 +101,55 @@ groups:
         annotations:
           summary: "{{ $labels.service }}: {{ $labels.definition }} has not succeeded in 2 days"
           description: "The job ran (failed, timed out, was skipped or cancelled) but no attempt succeeded in 2 days, twice the interval of the daily recurring jobs. Open its runs in Administration, Background jobs."
+  - name: company-integration
+    rules:
+      - alert: IntegrationCallFailureRate
+        expr: |
+          sum by (service, connection, operation) (rate(integration_calls_total{outcome=~"Unavailable|Timeout|Forbidden|NotConfigured"}[5m]))
+            / sum by (service, connection, operation) (rate(integration_calls_total[5m])) > 0.2
+          and sum by (service, connection, operation) (rate(integration_calls_total[5m])) > 0.01
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: more than 20% of {{ $labels.operation }} calls on {{ $labels.connection }} fail, for 10 minutes"
+          description: "Unavailable, Timeout, Forbidden or NotConfigured (Rejected and Invalid are answers, not failures). Open Administration, Integrations, the connection's calls, and look up the error ids in Kibana (labels.integration_connection)."
+      - alert: IntegrationCircuitOpen
+        expr: max by (service, connection, operation) (integration_circuit_state) == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: the circuit of {{ $labels.operation }} on {{ $labels.connection }} has been open for 5 minutes"
+          description: "Calls fail fast with Unavailable without reaching the vendor. Check the vendor's status and the connection's last failed calls; the breaker is per pod, so other pods may still be calling."
+      - alert: IntegrationAsyncRequestsFailed
+        expr: max by (service, operation) (integration_async_pending{state="Failed"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: {{ $value }} async {{ $labels.operation }} requests failed"
+          description: "Rejected, permanent failures or out of attempts: the caller got a Failed result. Open Administration, Integrations, Async requests, filter by Failed and replay once the cause is fixed (the history purge removes them after 90 days)."
+      - alert: IntegrationInboundFailed
+        expr: max by (service) (integration_inbound_failed_current) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: {{ $value }} partner messages failed to map"
+          description: "Stored partner webhooks that could not be turned into internal events. Open Administration, Integrations, Inbound, filter by Failed, look up the error id and replay once the cause is fixed."
+      - alert: GrpcPodImbalance
+        expr: |
+          sum by (service, pod, exported_pod) (rate(grpc_server_calls_total[5m]))
+          > 2 * (
+              sum by (service) (rate(grpc_server_calls_total[5m]))
+                - on (service) group_right sum by (service, pod, exported_pod) (rate(grpc_server_calls_total[5m]))
+            )
+            / on (service) group_left () (count by (service) (sum by (service, pod, exported_pod) (rate(grpc_server_calls_total[5m]))) - 1)
+          and on (service) sum by (service) (rate(grpc_server_calls_total[5m])) > 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: pod {{ $labels.pod }} answers more than twice its peers' average gRPC calls, for 15 minutes"
+          description: "gRPC callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
