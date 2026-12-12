@@ -1508,7 +1508,9 @@ below it — a purged `APPLIED_REQUESTS` row then never meets its command again.
 
 Metrics on `Company.Workflow`: cases started / completed / cancelled by definition · trigger duration ·
 pipeline retries · timer lag · job backlog and age by type · task wait by queue · open incidents · tasks overdue
-· allocations by queue · kept and expired messages. Traces: `traceparent` is accepted on every call and stored
+· allocations by queue · kept and expired messages · runs of each background round by outcome (completed, partial, deferred, failed).
+The gauges are fed by a sample of the backlog every pod reads each 30 s (`BacklogSampler`); the age of that sample is a
+measure too, and `GET /v1/operations/backlog` answers the same view at the moment of the call (`docs/METRICS.md`). Traces: `traceparent` is accepted on every call and stored
 on the case (`TRACE_PARENT`) and its history. The platform outbox stamps each row with the current activity:
 the caller's trace for HTTP commands, the producer's for Kafka commands, and — because workers open a child
 activity of the case's stored trace (5.11) — the case's trace for what timers raise.

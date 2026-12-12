@@ -14,6 +14,8 @@ One Grafana dashboard shows them per service, and Prometheus alert rules watch t
 | Outbox backlog | `company_outbox_pending`, `company_outbox_oldest_pending_age_seconds` (label `outbox`) | BB.Messaging `OutboxPublisher` (every pod, every 15 s) |
 | Kafka consumer lag | `company_kafka_consumer_lag` (labels `consumer_group`, `topic`, `partition`) | BB.Messaging `KafkaConsumerLagMonitor` (admin client, every 30 s) |
 | Permission cache | `company_permission_cache_age_seconds`, `company_permission_cache_ready`, `company_permission_cache_entries` | Platform.Authorization.Client |
+| Workflow: what waits | `company_workflow_timers_due`, `company_workflow_timers_oldest_due_age_seconds` (timer lag), `company_workflow_timers_failed`, `company_workflow_jobs_open` and `company_workflow_jobs_oldest_age_seconds` (label `job_type`), `company_workflow_tasks_waiting` and `company_workflow_tasks_oldest_waiting_age_seconds` (labels `definition`, `queue`), `company_workflow_tasks_overdue_open`, `company_workflow_incidents_open` (label `kind`), `company_workflow_messages_kept`, `company_workflow_backlog_sample_age_seconds` | Workflow meter `Company.Workflow`, from `BacklogSampler` (every pod, every 30 s) |
+| Workflow: what a pod did | `company_workflow_cases_started_total`, `_completed_total`, `_cancelled_total` (label `definition`), `company_workflow_trigger_duration_seconds_*` (label `outcome`), `company_workflow_pipeline_retries_total`, `company_workflow_tasks_allocated_total` (labels `definition`, `queue`), `company_workflow_tasks_overdue_total`, `company_workflow_messages_expired_total`, `company_workflow_rounds_runs_total` (labels `round`, `outcome`: completed, partial, deferred, failed) | Workflow meter `Company.Workflow` |
 | Cache hits and misses | `fusioncache_cache_hit_total`, `fusioncache_cache_miss_total` (also `fusioncache_memory_*`, `fusioncache_distributed_*`) | FusionCache meter `ZiggyCreatures.Caching.Fusion` |
 
 The platform's own instruments are on meters named `Company.*` (`Company.Messaging`, `Company.Database`,
@@ -33,6 +35,11 @@ Read them with `max by (...)`, as the dashboard and the alerts do.
   A view drops every tag, so the database user and host never reach Prometheus.
 - **Outbox:** each pod counts the unsent rows at most every 15 s, whether or not it holds the publish lock. The gauge
   stays current even when the pod that holds the lock is the stuck one.
+- **Workflow:** readiness says a pod can serve, not that work moves. A growing `company_workflow_timers_oldest_due_age_seconds`
+  with ready pods means the timers round is stuck or too slow; `company_workflow_rounds_runs_total{outcome="failed"}` and
+  `{outcome="partial"}` say which round; `company_workflow_backlog_sample_age_seconds` grows when a pod cannot read the
+  backlog at all. The ages are counted against the clock at scrape time, so they grow between two samples. The same
+  view, read at the moment of the call, is `GET /v1/operations/backlog` (permission `Workflow.Operations.Read`).
 
 ## The endpoint
 
@@ -81,8 +88,14 @@ exist in the code.
 | `PermissionCacheStale` | the permission snapshots have not been confirmed for 5 minutes, for 5 minutes | warning |
 | `HighServerErrorRate` | more than 5% of a service's requests answer 5xx, for 10 minutes | warning |
 | `OracleConnectionPoolNearlyFull` | more than 90% of a pod's pool is in use, for 5 minutes | warning |
+| `WorkflowTimersStuck` | the oldest due Workflow timer is more than 5 minutes late, for 5 minutes | critical |
+| `WorkflowRoundFailing` | runs of a Workflow background round end with an error, for 10 minutes | warning |
+| `WorkflowJobsNotTaken` | the oldest open job of a type is older than 30 minutes, for 5 minutes | warning |
+| `WorkflowIncidentsOpen` | Workflow incidents stay open, for 15 minutes | warning |
+| `WorkflowBacklogNotRead` | no Workflow pod has read the backlog for 5 minutes, for 5 minutes | warning |
 
 The rules have unit tests (`alerts.test.yaml`): a growing backlog or lag fires, while a flat or shrinking one does not.
+The five `Workflow*` rules have none yet.
 Run them from `backend/observability/metrics`:
 
 ```

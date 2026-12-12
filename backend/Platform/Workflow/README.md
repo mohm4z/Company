@@ -31,6 +31,10 @@ Who starts a round is the only thing that changes:
   A run answers `outcome`: `Completed`, `Partial` (its time, `Workflow:Workers:RoundBudgetSeconds`, ran out and
   `left` items wait for the next run) or `Deferred` (another pod runs the round now or ran it a moment ago).
 
+What waits and what a pod did is measured on the meter `Company.Workflow` (`docs/METRICS.md`): timer lag, open jobs
+and their age by type, tasks waiting by queue, open incidents, runs of each round by outcome. `GET
+/v1/operations/backlog` answers the same view at the moment of the call.
+
 Jobs for client systems are not background work of this service. A client system hears `JobCreated` on
 `workflow.jobs.v1`, or its worker asks for work with `POST /v1/jobs/activate` and gets each job with a lease; it
 reports with `/v1/jobs/{id}/complete` or `/fail`. A worker that runs under Hangfire uses the same calls.

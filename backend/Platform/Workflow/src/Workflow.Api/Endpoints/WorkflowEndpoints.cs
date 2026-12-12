@@ -276,6 +276,10 @@ public static class WorkflowEndpoints
         operations.MapGet("/rounds", (OperationsService service) => TypedResults.Ok(service.Rounds()))
             .WithName("ListRounds").WithSummary("The background rounds of the service and how often each is meant to run")
             .RequirePermission(WorkflowPermissions.OperationsRead);
+        operations.MapGet("/backlog", async (OperationsService service, CancellationToken ct) => TypedResults.Ok(await service.BacklogAsync(ct)))
+            .WithName("GetBacklog").WithSummary("What waits now: due and failed timers, open jobs, tasks nobody holds, overdue tasks, open incidents, kept messages")
+            .WithDescription("For an operator, when the service answers and work does not move. The measures on the meter Company.Workflow are fed from the same view every half minute.")
+            .RequirePermission(WorkflowPermissions.OperationsRead);
         operations.MapPost("/rounds/{name}/run", async (string name, OperationsService service, CancellationToken ct) =>
                 Ok(await service.RunRoundAsync(name, ct)))
             .WithIdempotency()

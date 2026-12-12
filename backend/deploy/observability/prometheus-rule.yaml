@@ -74,3 +74,45 @@ spec:
             annotations:
               summary: "{{ $labels.service }} ({{ $labels.pod }}): Oracle pool more than 90% in use"
               description: "Requests will start waiting for a connection (Database:ConnectionTimeout). Look for slow queries or raise Database:MaxPoolSize."
+      - name: company-workflow
+        rules:
+          - alert: WorkflowTimersStuck
+            expr: max by (service) (company_workflow_timers_oldest_due_age_seconds) > 300
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $labels.service }}: a due timer has waited more than 5 minutes"
+              description: "The oldest due timer is {{ $value | humanizeDuration }} late while the pods are ready: the timers round is stuck, too slow or not started (Workflow:Workers:Enabled). See GET /v1/operations/backlog and company_workflow_rounds_runs_total."
+          - alert: WorkflowRoundFailing
+            expr: sum by (service, round) (increase(company_workflow_rounds_runs_total{outcome="failed"}[10m])) > 0
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: the {{ $labels.round }} round keeps failing"
+              description: "Runs of the round have ended with an error for 10 minutes. Look up the errors in the logs of the service."
+          - alert: WorkflowJobsNotTaken
+            expr: max by (service, job_type) (company_workflow_jobs_oldest_age_seconds) > 1800
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: a {{ $labels.job_type }} job has been open for more than 30 minutes"
+              description: "The oldest open job of the type is {{ $value | humanizeDuration }} old: its workers do not take it or do not answer."
+          - alert: WorkflowIncidentsOpen
+            expr: sum by (service) (max by (service, kind) (company_workflow_incidents_open)) > 0
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: {{ $value }} incidents wait for an operator"
+              description: "Cases have stood on a failure nobody resolved for 15 minutes. GET /v1/operations/backlog counts them by kind."
+          - alert: WorkflowBacklogNotRead
+            expr: min by (service) (company_workflow_backlog_sample_age_seconds) > 300
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: no pod has read the workflow backlog for 5 minutes"
+              description: "The gauges of the Workflow service are stale: its pods cannot query the database for what waits."

@@ -29,6 +29,10 @@ public sealed class OperationsService(IBackgroundRounds rounds, IWorkflowStore s
         return WorkflowErrors.Round.NotFound;
     }
 
+    /// <summary>What waits now: the same view the measures of the service are fed from, read at this moment.</summary>
+    public async Task<BacklogDto> BacklogAsync(CancellationToken cancellationToken) =>
+        BacklogDto.Of(await store.BacklogAsync(runner.Now, cancellationToken));
+
     /// <summary>The incidents, the newest first: the open ones, or every one.</summary>
     public async Task<IReadOnlyList<IncidentDto>> IncidentsAsync(Guid? caseId, bool all, int? take, CancellationToken cancellationToken) =>
         [.. (await store.ListIncidentsAsync(caseId, !all, Math.Clamp(take ?? 50, 1, MaxIncidents), cancellationToken)).Select(IncidentDto.Of)];

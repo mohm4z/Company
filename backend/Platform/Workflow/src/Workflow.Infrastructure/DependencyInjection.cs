@@ -82,6 +82,10 @@ public static class DependencyInjection
         services.AddSingleton<IBackgroundRounds>(provider => provider.GetRequiredService<WorkerRounds>());
         services.AddHostedService<WorkflowWorker>();
 
+        // What waits in the database, read by every pod for the measures of the service (Company.Workflow).
+        services.AddSingleton<BacklogSampler>();
+        services.AddHostedService(provider => provider.GetRequiredService<BacklogSampler>());
+
         // Time is TimeProvider everywhere (a fake clock in tests). The registrations above already add
         // TimeProvider.System when none is registered, so it is not added again here.
         return services;

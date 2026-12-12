@@ -3,6 +3,7 @@ using BB.Application.Messaging;
 using BB.Domain;
 using Workflow.Application.Administration;
 using Workflow.Application.Configuration;
+using Workflow.Application.Observability;
 using Workflow.Application.Ports;
 using Workflow.Contracts;
 using Workflow.Contracts.Events;
@@ -50,7 +51,8 @@ public sealed class CaseRunner(
     ICallerPermissions permissions,
     TimeProvider time,
     WorkflowOptions options,
-    RequestReceipt receipt)
+    RequestReceipt receipt,
+    WorkflowMetrics metrics)
 {
     /// <summary>True when someone else saves the unit of work (the Kafka consumer saves with its inbox row).</summary>
     /// <summary>How many called definitions one command reads at most.</summary>
@@ -291,7 +293,18 @@ public sealed class CaseRunner(
         Actor? actor,
         Func<EngineContext, CaseWork, Result> command,
         CancellationToken cancellationToken) =>
-        RunAsync(caseId, client, actor, command, park: null, faultOnReceivers: false, judgedOnRoot: true, cancellationToken);
+        RunAsync(caseId, client, actor, command, park: null, faultOnReceivers: false, judgedOnRoot: true, once: false, cancellationToken);
+
+    /// <summary>
+    /// A command that carries rows read before it (kept messages a case adopts): it is tried once. Those rows belong
+    /// to the unit of work the lost attempt threw away, so they cannot be applied to a tree that is read again; the
+    /// conflict goes to the caller, and the round that offers kept messages comes back to them.
+    /// </summary>
+    public Task<Result<(CaseWork Work, EngineContext Context)>> RunOnceAsync(
+        Guid caseId,
+        Func<EngineContext, CaseWork, Result> command,
+        CancellationToken cancellationToken) =>
+        RunAsync(caseId, null, null, command, park: null, faultOnReceivers: false, judgedOnRoot: true, once: true, cancellationToken);
 
     /// <summary>
     /// Runs a fact on a case: something that happened outside and cannot be refused for a data error of the case — a
@@ -304,7 +317,7 @@ public sealed class CaseRunner(
         Func<EngineContext, CaseWork, Result> command,
         Func<EngineContext, CaseWork, Result> park,
         CancellationToken cancellationToken) =>
-        RunAsync(caseId, client, null, command, park, faultOnReceivers: true, judgedOnRoot: true, cancellationToken);
+        RunAsync(caseId, client, null, command, park, faultOnReceivers: true, judgedOnRoot: true, once: false, cancellationToken);
 
     /// <summary>
     /// Each case of a saved tree that has a Continue timer goes on now, in a command of its own, the root first. One
@@ -344,9 +357,51 @@ public sealed class CaseRunner(
         Func<EngineContext, CaseWork, Result> command,
         Func<EngineContext, CaseWork, Result>? park,
         CancellationToken cancellationToken) =>
-        RunAsync(caseId, client, null, command, park, faultOnReceivers: false, judgedOnRoot: false, cancellationToken);
+        RunAsync(caseId, client, null, command, park, faultOnReceivers: false, judgedOnRoot: false, once: false, cancellationToken);
 
+    /// <summary>
+    /// One command or fact on a case: up to 1 + <c>Workflow:Engine:CommandRetries</c> attempts. An attempt that
+    /// loses the race for its case tree keeps nothing, and the command runs again on the tree as it then stands; the
+    /// last conflict goes to the caller. A command whose save is deferred to its caller is not tried again here, and
+    /// neither is one that asks for a single attempt (<paramref name="once"/>).
+    /// </summary>
     private async Task<Result<(CaseWork Work, EngineContext Context)>> RunAsync(
+        Guid caseId,
+        string? client,
+        Actor? actor,
+        Func<EngineContext, CaseWork, Result> command,
+        Func<EngineContext, CaseWork, Result>? park,
+        bool faultOnReceivers,
+        bool judgedOnRoot,
+        bool once,
+        CancellationToken cancellationToken)
+    {
+        var began = time.GetTimestamp();
+        var outcome = "failed";
+        try
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    var result = await ApplyAsync(caseId, client, actor, command, park, faultOnReceivers, judgedOnRoot, cancellationToken);
+                    outcome = result.IsSuccess ? "applied" : "refused";
+                    return result;
+                }
+                catch (Exception exception) when (!once && !DeferSave && attempt < options.Engine.CommandRetries && store.IsConflict(exception))
+                {
+                    store.Discard();
+                    metrics.Retried();
+                }
+            }
+        }
+        finally
+        {
+            metrics.Trigger(time.GetElapsedTime(began), outcome);
+        }
+    }
+
+    private async Task<Result<(CaseWork Work, EngineContext Context)>> ApplyAsync(
         Guid caseId,
         string? client,
         Actor? actor,
@@ -459,6 +514,7 @@ public sealed class CaseRunner(
 
         await SaveAsync(cancellationToken);
         receipt.Saved |= marks;
+        metrics.Applied(work);
     }
 
     /// <summary>

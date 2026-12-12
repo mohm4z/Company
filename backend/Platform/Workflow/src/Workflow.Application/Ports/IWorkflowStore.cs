@@ -1,3 +1,4 @@
+using Workflow.Application.Models;
 using Workflow.Domain.Administration;
 using Workflow.Domain.Cases;
 using Workflow.Domain.Definitions;
@@ -220,6 +221,9 @@ public interface IWorkflowStore
     Task<RetentionSwept> DeleteExpiredAsync(DateTime historyBefore, DateTime technicalBefore, DateTime incidentsBefore, int trees, CancellationToken cancellationToken);
 
     Task SaveAsync(CancellationToken cancellationToken);
+
+    /// <summary>What waits at <paramref name="now"/>: due and failed timers, open jobs, tasks nobody holds, overdue tasks, open incidents, kept messages.</summary>
+    Task<Backlog> BacklogAsync(DateTime now, CancellationToken cancellationToken);
 
     /// <summary>True when a save failed because someone else changed the same rows first.</summary>
     bool IsConflict(Exception exception);

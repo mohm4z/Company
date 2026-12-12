@@ -208,7 +208,7 @@ public sealed class TimerService(IWorkflowStore store, CaseRunner runner)
             return false;
         }
 
-        var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.Adopt(context, work, kept), cancellationToken);
+        var run = await runner.RunOnceAsync(caseId, (context, work) => CaseEngine.Adopt(context, work, kept), cancellationToken);
         return run.IsSuccess;
     }
 

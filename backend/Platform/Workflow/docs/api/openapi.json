@@ -2632,6 +2632,51 @@
         ]
       }
     },
+    "/v1/operations/backlog": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "What waits now: due and failed timers, open jobs, tasks nobody holds, overdue tasks, open incidents, kept messages",
+        "description": "For an operator, when the service answers and work does not move. The measures on the meter Company.Workflow are fed from the same view every half minute. Permission: `Workflow.Operations.Read`.",
+        "operationId": "GetBacklog",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Read"
+        ]
+      }
+    },
     "/v1/operations/rounds/{name}/run": {
       "post": {
         "tags": [
@@ -4431,6 +4476,64 @@
           }
         }
       },
+      "BacklogDto": {
+        "required": [
+          "atUtc",
+          "timersDue",
+          "oldestTimerDueSeconds",
+          "timersFailed",
+          "jobs",
+          "queues",
+          "tasksOverdue",
+          "incidents",
+          "keptMessages"
+        ],
+        "type": "object",
+        "properties": {
+          "atUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timersDue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "oldestTimerDueSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "timersFailed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBacklogDto"
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueBacklogDto"
+            }
+          },
+          "tasksOverdue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "incidents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentBacklogDto"
+            }
+          },
+          "keptMessages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CalendarDto": {
         "required": [
           "owner",
@@ -5123,6 +5226,22 @@
           }
         }
       },
+      "IncidentBacklogDto": {
+        "required": [
+          "kind",
+          "open"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "IncidentDto": {
         "required": [
           "id",
@@ -5209,6 +5328,27 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "JobBacklogDto": {
+        "required": [
+          "jobType",
+          "open",
+          "oldestSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "jobType": {
+            "type": "string"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "oldestSeconds": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -5612,6 +5752,31 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "QueueBacklogDto": {
+        "required": [
+          "definitionKey",
+          "queueCode",
+          "waiting",
+          "oldestWaitingSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "definitionKey": {
+            "type": "string"
+          },
+          "queueCode": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "oldestWaitingSeconds": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

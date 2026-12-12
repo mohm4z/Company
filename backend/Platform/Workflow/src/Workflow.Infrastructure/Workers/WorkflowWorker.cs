@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Workflow.Application.Configuration;
 using Workflow.Application.Features;
+using Workflow.Application.Observability;
 using Workflow.Application.Ports;
 
 namespace Workflow.Infrastructure.Workers;
@@ -13,7 +14,7 @@ namespace Workflow.Infrastructure.Workers;
 /// The rounds every pod runs, with no leader. A due timer is claimed with a lease, so of several pods one fires it;
 /// the row version of its case decides between a timer and a person who act at the same moment.
 /// </summary>
-internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider time, WorkflowOptions options, ILogger<WorkerRounds> logger) : IBackgroundRounds
+internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider time, WorkflowOptions options, WorkflowMetrics metrics, ILogger<WorkerRounds> logger) : IBackgroundRounds
 {
     public const string Timers = "timers";
     public const string Messages = "messages";
@@ -35,15 +36,33 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
         new(Retention, 3600, "Deletes what the Retention settings no longer keep: closed cases with all their rows, technical rows, resolved incidents. One pod at a time."),
     ];
 
-    public async Task<RoundOutcome?> RunAsync(string name, CancellationToken cancellationToken) => name switch
+    public async Task<RoundOutcome?> RunAsync(string name, CancellationToken cancellationToken)
     {
-        Timers => await TimersRoundAsync(cancellationToken),
-        Messages => await MessagesRoundAsync(cancellationToken),
-        Retention => await RetentionRoundAsync(cancellationToken),
-        Distribution => await DistributionRoundAsync(cancellationToken),
-        Migrations => await MigrationsRoundAsync(cancellationToken),
-        _ => null,
-    };
+        try
+        {
+            var outcome = name switch
+            {
+                Timers => await TimersRoundAsync(cancellationToken),
+                Messages => await MessagesRoundAsync(cancellationToken),
+                Retention => await RetentionRoundAsync(cancellationToken),
+                Distribution => await DistributionRoundAsync(cancellationToken),
+                Migrations => await MigrationsRoundAsync(cancellationToken),
+                _ => null,
+            };
+            if (outcome is not null)
+            {
+                metrics.Round(name, outcome.Result.ToString().ToLowerInvariant());
+            }
+
+            return outcome;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Whoever started the round hears of it; the measure says that this pod has a round that fails.
+            metrics.Round(name, "failed");
+            throw;
+        }
+    }
 
     /// <summary>Fires the timers that are due. Answers how many it fired.</summary>
     public async Task<int> FireDueTimersAsync(CancellationToken cancellationToken) => (await TimersRoundAsync(cancellationToken)).Handled;
@@ -194,7 +213,7 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
         var now = time.GetUtcNow().UtcDateTime;
         var keys = await InScopeAsync(async store =>
         {
-            await store.DeleteExpiredMessagesAsync(now, cancellationToken);
+            metrics.Expired(await store.DeleteExpiredMessagesAsync(now, cancellationToken));
             return await store.KeysWithKeptMessagesAsync(options.Workers.TimerBatch, cancellationToken);
         });
         var adopted = 0;

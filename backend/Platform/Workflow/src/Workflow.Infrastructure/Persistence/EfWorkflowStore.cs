@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using BB.Messaging.Inbox;
 using BB.Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
+using Workflow.Application.Models;
 using Workflow.Application.Ports;
 using Workflow.Domain.Administration;
 using Workflow.Domain.Cases;
@@ -666,4 +667,42 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         && (message.Contains("ORA-00001", StringComparison.Ordinal) || message.Contains("UNIQUE constraint failed", StringComparison.Ordinal));
 
     public void Discard() => db.ChangeTracker.Clear();
+
+    public async Task<Backlog> BacklogAsync(DateTime now, CancellationToken cancellationToken)
+    {
+        var due = db.Timers.AsNoTracking().Where(timer => timer.Status == TimerStatus.Pending && timer.DueAt <= now);
+        var timersDue = await due.CountAsync(cancellationToken);
+        DateTime? oldest = timersDue == 0 ? null : await due.MinAsync(timer => timer.DueAt, cancellationToken);
+        var failed = await db.Timers.AsNoTracking().CountAsync(timer => timer.Status == TimerStatus.Failed, cancellationToken);
+        var jobs = await db.Jobs.AsNoTracking()
+            .Where(job => job.Status == WorkJobStatus.Ready || job.Status == WorkJobStatus.Waiting || job.Status == WorkJobStatus.Leased)
+            .GroupBy(job => job.JobType)
+            .Select(group => new { JobType = group.Key, Open = group.Count(), Oldest = group.Min(job => job.CreatedAt) })
+            .ToListAsync(cancellationToken);
+        var queues = await db.Tasks.AsNoTracking()
+            .Where(task => task.QueueCode != null && task.Status == WorkTaskStatus.Ready)
+            .GroupBy(task => new { task.DefinitionKey, task.QueueCode })
+            .Select(group => new { group.Key.DefinitionKey, group.Key.QueueCode, Waiting = group.Count(), Oldest = group.Min(task => task.CreatedAt) })
+            .ToListAsync(cancellationToken);
+        var overdue = await db.Tasks.AsNoTracking().CountAsync(
+            task => (task.Status == WorkTaskStatus.Ready || task.Status == WorkTaskStatus.Reserved) && task.DueAt != null && task.DueAt < now,
+            cancellationToken);
+        var incidents = await db.Incidents.AsNoTracking()
+            .Where(incident => incident.Status == IncidentStatus.Open)
+            .GroupBy(incident => incident.Kind)
+            .Select(group => new { Kind = group.Key, Open = group.Count() })
+            .ToListAsync(cancellationToken);
+        var kept = await db.KeptMessages.AsNoTracking().CountAsync(cancellationToken);
+        return new Backlog(
+            now,
+            timersDue,
+            oldest,
+            failed,
+            [.. jobs.OrderBy(row => row.JobType, StringComparer.Ordinal).Select(row => new JobBacklog(row.JobType, row.Open, row.Oldest))],
+            [.. queues.OrderBy(row => row.DefinitionKey, StringComparer.Ordinal).ThenBy(row => row.QueueCode, StringComparer.Ordinal)
+                .Select(row => new QueueBacklog(row.DefinitionKey, row.QueueCode!, row.Waiting, row.Oldest))],
+            overdue,
+            [.. incidents.Select(row => new IncidentBacklog(row.Kind.ToString(), row.Open)).OrderBy(row => row.Kind, StringComparer.Ordinal)],
+            kept);
+    }
 }
