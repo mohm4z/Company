@@ -1,0 +1,20 @@
+{
+  "INT-PLT-0001": "A service we depend on is not available right now. Please try again later.",
+  "SEC-PLT-0001": "Please sign in to continue.",
+  "SEC-PLT-0002": "You do not have permission to do this. Please ask your administrator for access.",
+  "SYS-PLT-0001": "Something went wrong on our side. Please try again later; if it happens again, give the error reference to support.",
+  "SYS-PLT-0002": "Someone else changed this record after you opened it. Reload it to see their change, then make yours again.",
+  "SYS-PLT-0003": "The version of the record is missing. Please reload the record and try again.",
+  "SYS-PLT-0004": "This request is still being processed. Please wait a moment and try again.",
+  "SYS-PLT-0005": "The request is missing its idempotency key. Please reload the page and try again.",
+  "SYS-PLT-0006": "The idempotency key of the request is not valid. Please reload the page and try again.",
+  "SYS-PLT-0007": "This request was already sent with different data. Please reload the page and try again.",
+  "SYS-PLT-0008": "A record with the same details already exists.",
+  "SYS-PLT-0009": "The request could not be read. Please check the data and try again.",
+  "SYS-PLT-0010": "The requested address was not found.",
+  "SYS-PLT-0011": "The data sent is larger than allowed. Please send less and try again.",
+  "SYS-PLT-0012": "Too many requests were sent. Please wait a moment and try again.",
+  "SYS-PLT-0013": "The version of the record you are changing was not sent. Please reload the record and try again.",
+  "SYS-PLT-0014": "Someone else changed this record after you opened it. Reload it to see their change, then make yours again.",
+  "SYS-PLT-0015": "The version of the record sent is not valid. Please reload the record and try again."
+}

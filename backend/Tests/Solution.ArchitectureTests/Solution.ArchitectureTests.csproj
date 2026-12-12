@@ -72,6 +72,7 @@
     <ProjectReference Include="..\..\Platform\Integration\src\Integration.Contracts\Integration.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\Integration\src\Platform.Integration.Client\Platform.Integration.Client.csproj" />
     <ProjectReference Include="..\..\BFF\Web.Bff\Web.Bff.csproj" />
+    <ProjectReference Include="..\..\Tools\ErrorCatalog\ErrorCatalog.csproj" />
   </ItemGroup>
 
 </Project>

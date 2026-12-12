@@ -58,6 +58,7 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
 ```
 <Svc>.Domain/
   <Aggregate>/                 <Aggregate>.cs, <Aggregate>Id.cs, <Aggregate>Errors.cs, I<Aggregate>Repository.cs
+  Errors/                      error-catalog.json + the generated <Svc>ErrorCodes.g.cs (Constitution 5.3, 5.4)
     Enums/ Events/ Factories/ Policies/ Rules/ Specifications/ ValueObjects/   (only when used)
   Shared/ValueObjects/         value objects used by several aggregates (Email, Money)
   Services/                    domain services (PricingService)
@@ -109,7 +110,8 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
 | Aggregate | singular noun | `Customer` |
 | Id | `<Aggregate>Id` (`readonly record struct` over `Guid`) | `CustomerId` |
 | Errors | `<Aggregate>Errors` (static class) | `CustomerErrors.EmailTaken` |
-| Error code | `<Aggregate>.<Field>.<Reason>` | `Customer.Email.Taken`, `Customer.NotFound` |
+| Error code | `<CAT>-<SVC>-<NNNN>`, allocated by `backend/Tools/ErrorCatalog`, never typed (Constitution 5.2) | `BUS-SAL-0001` |
+| Error code name | `<Aggregate>.[<Field>.]<Reason>`, PascalCase, unique within the owner | `Customer.Email.Taken`, `Customer.NotFound` |
 | Command / query | `<Verb><Aggregate>Command`, `<Name>Query` | `CreateCustomerCommand`, `ListCustomersQuery` |
 | Handler | `<Command>Handler`, `<Query>Handler` | `CreateCustomerCommandHandler` |
 | DTO | `<Aggregate>Dto` | `CustomerDto` |
@@ -204,23 +206,57 @@ Rules:
 
 ### Errors
 
+Binding rules: [Constitution Article 5](00-CONSTITUTION.md#article-5-errors-are-values); design:
+[ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md); every code: [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md).
+
+A code is `<CAT>-<SVC>-<NNNN>` and comes only from the owner's catalog, through the tool:
+
+```bash
+# from the repository root: allocates BUS-SAL-<next>, writes the catalog, regenerates SalesErrorCodes.g.cs,
+# the frontend's errorCodes.ts and messages.*.json, and docs/reference/ERROR-CATALOG.md
+dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category BUS --name Customer.Email.Taken \
+  --kind Conflict --field Email --en "Another customer already uses this email." --ar "يوجد عميل آخر يستخدم هذا البريد الإلكتروني."
+```
+
+**Target shape** (what every `*Errors` class looks like once its owner's catalog exists; Sales moves in plan phase E3,
+the `PLT` catalog exists today as `BB.Domain.Errors.PlatformErrorCodes`):
+
 ```csharp
 public static class CustomerErrors
 {
     public const int NameMaxLength = 200;
-    public static readonly Error NameRequired = Error.Validation("Customer.Name.Required", "Name is required.", "Name");
-    public static readonly Error EmailTaken   = Error.Conflict("Customer.Email.Taken", "Another customer already uses this email.", "Email");
-    public static Error NotFound(CustomerId id) => Error.NotFound("Customer.NotFound", $"Customer '{id}' was not found.");
+    public static readonly Error NameRequired = SalesErrorCodes.Customer.Name.Required.ToError();
+    public static readonly Error EmailTaken   = SalesErrorCodes.Customer.Email.Taken.ToError();
+    public static Error NameTooLong()          => SalesErrorCodes.Customer.Name.TooLong.ToError(("max", NameMaxLength));
+    public static Error NotFound(CustomerId id) => SalesErrorCodes.Customer.NotFound.ToError();   // no id in the text
 }
 ```
+
+- The `*Errors` class keeps its place (Domain, next to the aggregate) and its API; its errors are built from the
+  generated `ErrorCode` definitions with `ToError()`, `ToError(("max", 200))` for placeholders, `ToError("OtherField")`
+  for another field than the catalog's default.
+- `Error` carries `Code` (`BUS-SAL-0001`), `Name` (`Customer.Email.Taken`), `Type` (the kind), `Field`, `Message` (the
+  English text, placeholders filled), `Params` and, for `Unavailable`, `ErrorId` (`with { ErrorId = … }`).
+- Until an owner is migrated its classes still use the string factories
+  (`Error.Conflict("Customer.Email.Taken", "…", "Email")`); do not add new string codes (Constitution 5.4).
+- A test asserts a code through the definition (`SalesErrorCodes.Customer.Email.Taken.Code`), never a new literal.
+
+The kind (`ErrorType`) decides the HTTP status ([Constitution 5.5](00-CONSTITUTION.md#article-5-errors-are-values)).
+The kinds a use case returns:
 
 | `ErrorType` | HTTP | Use for |
 |---|---|---|
 | `Validation` | 400 | Bad input; set `field` |
+| `Forbidden` | 403 | Not allowed for this record (the permission check itself is the pipeline's) |
 | `NotFound` | 404 | The resource does not exist |
 | `Conflict` | 409 | Uniqueness, stale version, wrong state (Integration's management API answers a stale version with `412`, §8) |
 | `Unprocessable` | 422 | Well-formed but refused on its merits (often by a third party) |
 | `Unavailable` | 503 | A dependency did not answer; carry the `errorId` that was logged |
+
+`Unauthenticated`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests` and
+`Unexpected` are produced only by the building blocks' pipeline and exception handlers. Until plan phase E2,
+`ToProblem()` still maps only the five historical kinds (any other gives `400`); a use case does not return `Forbidden`
+before then.
 
 The `field` name is the request property name (PascalCase, as in the C# record); the frontend maps it to the form field.
 
@@ -468,8 +504,9 @@ holds no business code.
 ## 10. What not to do (backend)
 
 - No controllers, MediatR, AutoMapper, FluentValidation, repositories that return `IQueryable`, generic repositories.
-- No `try/catch` that swallows an exception or turns it into a success. Catch only to translate a known technical
-  failure into a typed `Error` (and log it with its error id).
+- No `try/catch` that swallows an exception or turns it into a success, and no catch-all (`catch (Exception)`) in a
+  service: the building blocks handle the unexpected at each boundary (Constitution 5.7). Catch only a specific,
+  known technical failure to translate it into a typed `Error` (and log it once with its error id).
 - No static mutable state, no `Task.Run` fire-and-forget, no `async void`.
 - No reading `IConfiguration` inside handlers: bind an options class at registration.
 - No business logic in `Web.Bff`.

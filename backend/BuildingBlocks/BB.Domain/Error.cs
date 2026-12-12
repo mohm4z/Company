@@ -1,10 +1,20 @@
 namespace BB.Domain;
 
-/// <summary>Kind of failure, used by the API layer to choose the HTTP status code.</summary>
+/// <summary>
+/// Kind of failure; the HTTP status follows from it through one closed table (Constitution Article 5,
+/// docs/plans/ERROR-HANDLING-PLAN.md §5). The enum keeps its historical name <c>ErrorType</c> (the plan calls it the
+/// "kind"): extending it was the smaller change than renaming it (plan E1, As built). New values are appended so the
+/// existing numeric values never change.
+/// </summary>
 public enum ErrorType
 {
+    /// <summary>The input is wrong (400). <c>VAL</c> codes; <c>SYS</c> codes for protocol input only.</summary>
     Validation,
+
+    /// <summary>The resource does not exist (404). <c>BUS</c> codes; <c>SYS</c> only for "no such route".</summary>
     NotFound,
+
+    /// <summary>Uniqueness, stale version, wrong state, idempotency key in use (409).</summary>
     Conflict,
 
     /// <summary>
@@ -18,16 +28,58 @@ public enum ErrorType
     /// circuit open, a timeout): 503 with the <see cref="Error.ErrorId"/>, nothing was changed; the user may try later.
     /// </summary>
     Unavailable,
+
+    /// <summary>The caller may not do this (403): no permission, or not allowed for this record.</summary>
+    Forbidden,
+
+    /// <summary>The caller is not signed in or the session ended (401). Produced by the pipeline only.</summary>
+    Unauthenticated,
+
+    /// <summary>A precondition header (<c>If-Match</c>) names a stale version (412). Produced by the pipeline only.</summary>
+    PreconditionFailed,
+
+    /// <summary>A route that requires a precondition header got none (428). Produced by the pipeline only.</summary>
+    PreconditionRequired,
+
+    /// <summary>The request body is larger than allowed (413). Produced by the pipeline only.</summary>
+    PayloadTooLarge,
+
+    /// <summary>The request URI or query string is longer than allowed (414). Produced by the pipeline only.</summary>
+    UriTooLong,
+
+    /// <summary>The caller sent too many requests (429, with <c>Retry-After</c>). Produced by the pipeline only.</summary>
+    TooManyRequests,
+
+    /// <summary>An unexpected failure (500, with an error id). Produced by the exception handlers only.</summary>
+    Unexpected,
 }
 
-/// <summary>Domain/application error. <paramref name="Field"/> names the input the error belongs to, if any.</summary>
+/// <summary>
+/// Domain/application error. <paramref name="Code"/> is the code on the wire (<c>BUS-SAL-0001</c> for an error made
+/// from a catalog <see cref="ErrorCode"/>), <paramref name="Field"/> names the input the error belongs to, if any.
+/// </summary>
 public sealed record Error(string Code, string Message, ErrorType Type = ErrorType.Validation, string? Field = null)
 {
+    private static readonly IReadOnlyDictionary<string, object> NoParams = new Dictionary<string, object>();
+
     /// <summary>
     /// The error id (docs/plans/LOGGING-PLAN.md) of an <see cref="ErrorType.Unavailable"/> failure, as logged where it
     /// happened, so the user's message and the operator's log meet.
     /// </summary>
     public string? ErrorId { get; init; }
+
+    /// <summary>
+    /// The readable name of the catalog definition the error was made from (<c>Customer.Email.Taken</c>); null for an
+    /// error made by one of the string factories below, which are removed once every code is in a catalog
+    /// (docs/plans/ERROR-HANDLING-PLAN.md D5, D8).
+    /// </summary>
+    public string? Name { get; init; }
+
+    /// <summary>
+    /// The values of the message's placeholders (<c>{max}</c> → <c>200</c>), so the frontend can fill the Arabic and
+    /// English message of the code (plan D12). Never personal data or secrets.
+    /// </summary>
+    public IReadOnlyDictionary<string, object> Params { get; init; } = NoParams;
 
     public static Error Validation(string code, string message, string? field = null) => new(code, message, ErrorType.Validation, field);
 
@@ -38,4 +90,18 @@ public sealed record Error(string Code, string Message, ErrorType Type = ErrorTy
     public static Error Unprocessable(string code, string message, string? field = null) => new(code, message, ErrorType.Unprocessable, field);
 
     public static Error Unavailable(string code, string message, string? errorId) => new(code, message, ErrorType.Unavailable) { ErrorId = errorId };
+
+    /// <summary>Value equality that compares <see cref="Params"/> by content (a dictionary compares by reference).</summary>
+    public bool Equals(Error? other) =>
+        other is not null
+        && Code == other.Code
+        && Message == other.Message
+        && Type == other.Type
+        && Field == other.Field
+        && ErrorId == other.ErrorId
+        && Name == other.Name
+        && Params.Count == other.Params.Count
+        && Params.All(p => other.Params.TryGetValue(p.Key, out var value) && Equals(p.Value, value));
+
+    public override int GetHashCode() => HashCode.Combine(Code, Message, Type, Field, ErrorId, Name, Params.Count);
 }

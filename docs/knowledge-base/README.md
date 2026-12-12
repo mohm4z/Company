@@ -99,6 +99,7 @@ When you cannot tell which case it is, stop, say so in the PR and ask the mainta
 | Sign-in, permissions | [AUTH-PLAN.md](../plans/AUTH-PLAN.md) |
 | Audit trail | [AUDIT-PLAN.md](../plans/AUDIT-PLAN.md) |
 | Logs, error id | [LOGGING-PLAN.md](../plans/LOGGING-PLAN.md) |
+| Error codes, HTTP status, Problem Details, exception handling | [ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md), [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md) |
 | Cache, realtime, many pods | [CACHING-REALTIME-PLAN.md](../plans/CACHING-REALTIME-PLAN.md) |
 | Metrics, alerts | [METRICS.md](../reference/METRICS.md) |
 | Event changes | [EVENT-COMPATIBILITY.md](../reference/EVENT-COMPATIBILITY.md) |

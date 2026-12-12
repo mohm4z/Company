@@ -1,0 +1,49 @@
+{
+  "owners": [
+    {
+      "code": "PLT",
+      "description": "Platform building blocks",
+      "catalog": "BuildingBlocks/BB.Domain/Errors/error-catalog.json"
+    },
+    {
+      "code": "JOB",
+      "description": "Background jobs (BB.Jobs)"
+    },
+    {
+      "code": "BFF",
+      "description": "Web.Bff"
+    },
+    {
+      "code": "SAL",
+      "description": "Sales"
+    },
+    {
+      "code": "INV",
+      "description": "Inventory"
+    },
+    {
+      "code": "IDN",
+      "description": "Identity"
+    },
+    {
+      "code": "AZN",
+      "description": "Authorization"
+    },
+    {
+      "code": "AUD",
+      "description": "Audit"
+    },
+    {
+      "code": "NTF",
+      "description": "Notification"
+    },
+    {
+      "code": "WFL",
+      "description": "Workflow"
+    },
+    {
+      "code": "ITG",
+      "description": "Integration"
+    }
+  ]
+}

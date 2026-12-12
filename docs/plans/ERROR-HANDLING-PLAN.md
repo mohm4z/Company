@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **E0 done** (this plan). E1–E7 to do. |
+| Status | **E0, E1 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog). E2–E7 to do. |
 | Date | 2026-12-12 |
 | Branch | `feature/error-handling` (from `main` @ `b3a4355`) |
 | Scope | One standard for every failure the platform reports: **error codes** (format, categories, service prefixes, numbering, one catalog per owner, a tool that allocates and generates), **HTTP status codes** (one closed table), **the Problem Details answer** (one shape for every non-2xx), **exception handling at every boundary** (HTTP, gRPC, Kafka consumers, background jobs, outbound integration calls), the **frontend** (generated codes and Arabic/English messages, one generic mapping) and the **rules** (Constitution Article 5, layer files, architecture tests) |
@@ -115,10 +115,12 @@ a new meaning gets a new code and the old one is retired.
 | `BUS` | The input is well formed but a business rule refuses it: not found, already used, wrong state, not allowed for this record, refused on its merits. | Follow the rule, pick another record | `NotFound`, `Conflict`, `Forbidden`, `Unprocessable` |
 | `SEC` | Authentication and authorization: not signed in, session ended, no permission, locked account, too many attempts. | Sign in, ask for access, wait | `Unauthenticated`, `Forbidden`, `TooManyRequests` |
 | `INT` | A dependency or third party: unavailable, timed out, circuit open, refused by the partner, partner not configured. | Try later; or the partner refused (message says why) | `Unavailable`, `Unprocessable`, `Conflict` |
-| `SYS` | System and protocol: unexpected failure, stale version, idempotency key reuse or in progress, missing/invalid precondition header, payload or URI too large, malformed request, rate limit. | Reload / retry; for `Unexpected`, give the error id to support | `Validation`, `Conflict`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests`, `Unexpected`, `NotFound` |
+| `SYS` | System and protocol: unexpected failure, stale version, idempotency key reuse or in progress, missing/invalid precondition header, payload or URI too large, malformed request, rate limit. | Reload / retry; for `Unexpected`, give the error id to support | `Validation`, `Conflict`, `Unprocessable`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests`, `Unexpected`, `NotFound` |
 
 `SYS` + `Validation` is only for protocol input (a malformed JSON body, a bad `Idempotency-Key` or `If-Match` header),
-never for a business field. `SYS` + `NotFound` is only for "no such route".
+never for a business field. `SYS` + `NotFound` is only for "no such route". `SYS` + `Unprocessable` is only for an
+`Idempotency-Key` reused with a different request (added in E1: that answer is `422` today, as the IETF
+Idempotency-Key draft says).
 
 ### 3.3 Owner registry
 
@@ -131,7 +133,7 @@ never for a business field. `SYS` + `NotFound` is only for "no such route".
 | `INV` | Inventory | `backend/Services/Inventory/src/Inventory.Domain/Errors/error-catalog.json` |
 | `IDN` | Identity | `backend/Platform/Identity/src/Identity.Domain/Errors/error-catalog.json` |
 | `AZN` | Authorization | `backend/Platform/Authorization/src/AuthZ.Domain/Errors/error-catalog.json` |
-| `AUD` | Audit | the project that holds `AuditErrors` today (Domain if it exists, else Application) `/Errors/error-catalog.json` |
+| `AUD` | Audit | `backend/Platform/Audit/src/Audit.Domain/Errors/error-catalog.json` (fixed in E1: `Audit.Domain` exists; `AuditErrors` sits in `Audit.Application` today) |
 | `NTF` | Notification | `backend/Platform/Notification/src/Notification.Api/Errors/error-catalog.json` (only if it has codes) |
 | `WFL` | Workflow | `backend/Platform/Workflow/src/Workflow.Domain/Errors/error-catalog.json` |
 | `ITG` | Integration (management API, gateway, invocation) | `backend/Platform/Integration/src/Integration.Domain/Errors/error-catalog.json` |
@@ -214,6 +216,9 @@ dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category BU
 dotnet run --project backend/Tools/ErrorCatalog -- retire --code BUS-SAL-0001
 dotnet run --project backend/Tools/ErrorCatalog -- generate      # all catalogs → all generated files
 dotnet run --project backend/Tools/ErrorCatalog -- check         # what the tests check, for CI and pre-commit
+# a new owner (already in the registry and Constitution 5.3) gets its empty catalog (added in E1)
+dotnet run --project backend/Tools/ErrorCatalog -- init --owner SAL --owner-name Sales \
+  --catalog Services/Sales/src/Sales.Domain/Errors/error-catalog.json --namespace Sales.Domain.Errors --class SalesErrorCodes
 ```
 
 The tool finds catalogs by the registry (a list of catalog paths in one file, `backend/error-catalogs.json`), never by
@@ -407,6 +412,80 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 - `ErrorCatalogTests` (valid, current, registered).
 - Done when: the tool generates every file, tests pass, no behaviour changed yet.
 
+**As built (E1)**
+
+- **Rules.** Constitution Article 5 rewritten (5.1–5.7): code format, the category table with allowed kinds, the owner
+  registry, catalog + tool as the only source, the kind → HTTP table and severity order, the Problem Details shape
+  (with a *Rolling out* note naming phases E2–E4 as the evidence for today's gaps), exception handling at boundaries,
+  the enforcing tests. 02-BACKEND §4 errors (the `CustomerErrors` example in the target shape, marked as such), the
+  naming table and the `Errors/` folder; 10 §3 / §6; knowledge-base README §4; `AGENTS.md` short form;
+  `docs/README.md` lists `docs/reference/ERROR-CATALOG.md`.
+- **`BB.Domain`.** `ErrorType` **kept and extended** (not renamed `ErrorKind`): the rename would have touched about 16
+  files and every `.Type` use for no runtime gain. New values are appended (`Forbidden`, `Unauthenticated`,
+  `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests`, `Unexpected`), so
+  existing numeric values are unchanged. "Kind" in this plan means `ErrorType`; `ErrorCode.Kind` is typed `ErrorType`.
+  `ErrorCode` (`Code`, `Name`, `Kind`, `Field`, `Message` template, `Parameters`) with `ToError(params)` and
+  `ToError(field, params)`: fills `{name}` placeholders with invariant-culture values, refuses a missing, unknown or
+  repeated placeholder. `Error` gains `Name` and `Params` (ordered as the catalog lists them) and compares `Params` by
+  content. The string factories are unchanged; `ToProblem()` is unchanged (any new kind would give `400` until E2; no
+  call site produces one).
+- **Tool** `backend/Tools/ErrorCatalog` (in `Company.sln` under `Tools`, System.Text.Json + a reference to `BB.Domain`
+  for the kind names): `add`, `retire`, `generate`, `check`, plus **`init`** (a new owner's empty catalog and its
+  registry path; needed because `add` must not guess a namespace, class and folder). Every changing command validates
+  the whole workspace first and writes nothing when it is invalid; unknown options are refused before anything is
+  written. The registry `backend/error-catalogs.json` lists **every** owner of Constitution 5.3 (code, description) and,
+  once it exists, its catalog path; the tool finds catalogs only through it. Generated: `<ClassName>.g.cs` next to the
+  catalog (nested static classes by name segment, `global::`-qualified types, `<auto-generated>` header),
+  `errorCodes.ts` (`ErrorCodes.<OwnerName>.<Name…>` `as const`, and the `ErrorCode` union), `messages.en.json` /
+  `messages.ar.json` (code → message, i18next `{{name}}` placeholders; no header, JSON has no comments) and
+  `docs/reference/ERROR-CATALOG.md` (legend from the tool's category and kind tables, then one table per owner, owners
+  without a catalog say so). Output is sorted (codes ordinal, names by segment), LF, UTF-8 without BOM; `check`
+  compares with line ends normalised, so a CRLF checkout (`core.autocrlf=true`) is current. **Retired** codes are left
+  out of the C# and TypeScript definitions (they can no longer be produced) and kept in the message bundles and the
+  reference page (an older pod may still answer with one during a rolling upgrade).
+- **Validation** (`Validator`): code regex and owner part, category/kind table, known kind (exact enum name), name
+  PascalCase segments, no name that is also the start of another, no segment repeating its parent and no first segment
+  equal to the class or owner name (C# would not compile), `field` PascalCase, state, both messages present, trimmed and
+  one line, the Arabic one with Arabic letters, placeholders `{camelCase}` equal in both languages and to `params`, no
+  stray brace, unique code and name, unique owner name and class across catalogs; registry: 3-letter owner codes that
+  are not a category, no duplicate owner or path, relative forward-slash paths named `error-catalog.json`. "Number
+  reused" is checked as **no gap** in an owner's numbers per category (a gap is a deleted code whose number could come
+  back); deleting the highest number cannot be detected from the file and is left to review.
+- **`PLT` catalog** created with `init` and filled only with `add` (numbers allocated by the tool, in this order):
+  `SYS-PLT-0001` `Unexpected` (Unexpected), `0002` `Concurrency.Conflict` (Conflict), `0003`
+  `Concurrency.VersionRequired` (Validation, field `Version`), `0004` `Idempotency.InProgress` (Conflict), `0005`
+  `Idempotency.KeyRequired` (Validation), `0006` `Idempotency.KeyInvalid` (Validation), `0007` `Idempotency.KeyReused`
+  (**Unprocessable**, see below), `0008` `Record.Duplicate` (Conflict; today `Conflict.Duplicate`), `0009`
+  `Request.Malformed` (Validation), `0010` `Route.NotFound` (NotFound), `0011` `Request.PayloadTooLarge`
+  (PayloadTooLarge), `0012` `RateLimit.Exceeded` (TooManyRequests), `0013` `Precondition.Required`
+  (PreconditionRequired), `0014` `Precondition.Failed` (PreconditionFailed), `0015` `Precondition.Invalid`
+  (Validation); `SEC-PLT-0001` `Authentication.Required` (Unauthenticated), `SEC-PLT-0002` `Permission.Denied`
+  (Forbidden); `INT-PLT-0001` `Dependency.Unavailable` (Unavailable). No `UriTooLong` code: only the partner gateway
+  answers `414`, and that is `ITG`'s (E4). No call site uses them yet (E2).
+- **Deviation: `SYS` allows `Unprocessable`.** §3.2 listed "idempotency key reuse" under `SYS` but not the kind its
+  answer has today (`422`, `IdempotencyProblems.KeyReused`, as the IETF Idempotency-Key draft says). Making it
+  `Conflict` would change a status the SPA and the draft rely on; the closest option consistent with the plan was to
+  allow `SYS` + `Unprocessable` for that case only (§3.2, Constitution 5.2 and 5.5, the tool's `Rules`).
+- **Tests.** `backend/Tests/ErrorCatalog.Tests` (in `Company.sln` under `Tests`): commands (`init`, numbering per
+  category, a retired number never given again, refusal writes nothing, params from placeholders, unknown option,
+  `check` with CRLF and with a stale or missing file, idempotent `generate`), every validation rule, generator shapes
+  and determinism, and `ErrorCodeTests` for the `BB.Domain` model (BB.Domain has no test project of its own).
+  `Solution.ArchitectureTests/ErrorCatalogTests`: `Catalogs_are_valid`, `Generated_files_are_current`,
+  `Every_catalog_is_registered` (every `error-catalog.json` under `backend/`, skipping `bin`/`obj`, against the
+  registry) and `Owner_registry_matches_the_constitution` (the 5.3 table and the registry list the same owners, and a
+  registered catalog path equals the Constitution's).
+- **Frontend.** `src/shared/api/generated/errors/` is ignored by ESLint like the rest of `generated/` and is
+  type-checked by `tsc -b`; nothing imports it yet (E2 / E6).
+- **Gates** (2026-12-12). The developer's local stack was running from the in-tree `bin/Debug` folders and locked
+  them, so the backend ran with `--artifacts-path` outside the tree and `COMPANY_BACKEND_ROOT=backend`:
+  `dotnet build Company.sln` 0 warnings, 0 errors; `dotnet test Company.sln` every project passed (`ErrorCatalog.Tests`
+  55, `Solution.ArchitectureTests` 197) except `Workflow.IntegrationTests.OpenApiFileTests.The_file_says_what_the_service_answers`,
+  which finds `Company.sln` only above its own binaries (it ignores `COMPANY_BACKEND_ROOT`), so it cannot run from an
+  out-of-tree artifacts path; rerun with artifacts under `backend/bin/` it passed. Frontend: `npm run typecheck`,
+  `npm run lint`, `npm test` (40 files, 296 tests) and `npm run build` pass. A first full `npm test` run, made while the
+  backend tests loaded the machine, timed out once in `integrations/features/connection/connection.test.tsx` (5 s
+  limit); that file passed alone (9/9) and the full rerun passed.
+
 ### Phase E2: HTTP answer standard in `BB.Web` / `BB.Observability`
 
 - `ToProblem()` builds §6 (`details`, `params`, status order with `Forbidden`), one title per status.
@@ -463,7 +542,18 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 
 ## 14. Still open
 
-- (filled during the phases)
+- **E2:** the runtime kind → HTTP table goes into `BB.Web`; add a test that it equals the tool's `ErrorCatalog.Rules.HttpStatus`
+  (the table the reference page is generated from), so the two cannot drift. `ToProblem()` must map the new kinds.
+- **E2:** `Concurrency.Check` answers today with field `version` (lower case); the `PLT` definition's default field is
+  `Version` (PascalCase rule). Keep the wire with `ToError("version")` or move to `Version` and check the SPA.
+- **E2:** Constitution 7.2 and 02 §8 still name the code `409 Concurrency.Conflict`; switch them to `SYS-PLT-0002` with
+  the call site. The root `README.md` rows that say "RFC 7807" are updated in E7.
+- **E6:** register the generated `messages.*.json` as the i18n namespace `errors` (they use i18next `{{name}}`).
+- `Workflow.IntegrationTests.OpenApiFileTests` locates `Company.sln` only by walking up from its binaries and does not
+  read `COMPANY_BACKEND_ROOT` like `Solution.ArchitectureTests` does, so it fails under `--artifacts-path` outside the
+  tree (seen in E1; not an E1 change, outside this plan's scope).
+- The tool cannot detect that the **highest** number of a category was deleted from a catalog (a gap in the middle is
+  detected); review and git history cover it.
 
 ## 15. Out of scope
 
