@@ -1,0 +1,597 @@
+{
+  "owner": "WFL",
+  "ownerName": "Workflow",
+  "namespace": "Workflow.Domain.Errors",
+  "className": "WorkflowErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-WFL-0001",
+      "name": "Action.NotPermitted",
+      "kind": "Forbidden",
+      "message": {
+        "en": "You may not take this action.",
+        "ar": "لا يحق لك اتخاذ هذا الإجراء."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0002",
+      "name": "Task.NotCandidate",
+      "kind": "Forbidden",
+      "message": {
+        "en": "This task is not offered to you.",
+        "ar": "هذه المهمة غير معروضة عليك."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0003",
+      "name": "Task.NotHolder",
+      "kind": "Forbidden",
+      "message": {
+        "en": "You do not hold this task. Claim it first.",
+        "ar": "هذه المهمة ليست في عهدتك. استلمها أولًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0004",
+      "name": "Case.StartNotPermitted",
+      "kind": "Forbidden",
+      "message": {
+        "en": "You may not start a case of this workflow.",
+        "ar": "لا يحق لك بدء حالة من سير العمل هذا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0005",
+      "name": "Case.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The case was not found.",
+        "ar": "لم يُعثر على الحالة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0006",
+      "name": "Task.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The task was not found. It may have been completed.",
+        "ar": "لم يُعثر على المهمة. ربما تم إنجازها."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0007",
+      "name": "Definition.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The workflow definition was not found.",
+        "ar": "لم يُعثر على تعريف سير العمل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0008",
+      "name": "Job.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The job was not found.",
+        "ar": "لم يُعثر على المهمة الآلية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0009",
+      "name": "Incident.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The incident was not found.",
+        "ar": "لم يُعثر على العطل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0010",
+      "name": "Migration.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The migration plan was not found.",
+        "ar": "لم يُعثر على خطة النقل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0011",
+      "name": "Person.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The person was not found.",
+        "ar": "لم يُعثر على الشخص."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0012",
+      "name": "Calendar.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The calendar was not found.",
+        "ar": "لم يُعثر على التقويم."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0013",
+      "name": "Setting.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The setting was not found.",
+        "ar": "لم يُعثر على الإعداد."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0014",
+      "name": "Queue.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The queue was not found.",
+        "ar": "لم يُعثر على قائمة الانتظار."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0015",
+      "name": "Round.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "No background round has this name.",
+        "ar": "لا توجد جولة خلفية بهذا الاسم."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0016",
+      "name": "Action.StepMoved",
+      "kind": "Conflict",
+      "message": {
+        "en": "The case has moved on from this step. Please reload it.",
+        "ar": "انتقلت الحالة من هذه الخطوة. يُرجى إعادة تحميلها."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0017",
+      "name": "Action.NotOffered",
+      "kind": "Conflict",
+      "message": {
+        "en": "This action is not offered at the current step.",
+        "ar": "هذا الإجراء غير متاح في الخطوة الحالية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0018",
+      "name": "Action.ConditionFalse",
+      "kind": "Conflict",
+      "message": {
+        "en": "The condition of this action is not met.",
+        "ar": "شرط هذا الإجراء غير متحقق."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0019",
+      "name": "Action.DataError",
+      "kind": "Conflict",
+      "message": {
+        "en": "The action met a data error; an incident is open on the case.",
+        "ar": "واجه الإجراء خطأ في البيانات، وتم فتح عطل على الحالة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0020",
+      "name": "Action.TaskRequired",
+      "kind": "Conflict",
+      "message": {
+        "en": "This action is taken by completing its task.",
+        "ar": "يُتخذ هذا الإجراء بإنجاز المهمة الخاصة به."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0021",
+      "name": "Case.Closed",
+      "kind": "Conflict",
+      "message": {
+        "en": "The case is closed.",
+        "ar": "الحالة مغلقة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0022",
+      "name": "Case.Suspended",
+      "kind": "Conflict",
+      "message": {
+        "en": "The case is suspended. Resume it first.",
+        "ar": "الحالة معلقة. استأنفها أولًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0023",
+      "name": "Case.NotSuspended",
+      "kind": "Conflict",
+      "message": {
+        "en": "The case is not suspended.",
+        "ar": "الحالة غير معلقة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0024",
+      "name": "Case.Faulted",
+      "kind": "Conflict",
+      "message": {
+        "en": "The case has an open incident. Resolve it first.",
+        "ar": "على الحالة عطل مفتوح. عالجه أولًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0025",
+      "name": "Case.NotRoot",
+      "kind": "Conflict",
+      "message": {
+        "en": "This applies to a main case only.",
+        "ar": "ينطبق هذا على الحالة الرئيسية فقط."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0026",
+      "name": "Case.StarterRequired",
+      "kind": "Conflict",
+      "message": {
+        "en": "This workflow needs a person to start the case.",
+        "ar": "يحتاج سير العمل هذا إلى شخص لبدء الحالة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0027",
+      "name": "Task.ClaimedByOther",
+      "kind": "Conflict",
+      "message": {
+        "en": "Another person holds this task.",
+        "ar": "شخص آخر يستلم هذه المهمة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0028",
+      "name": "Task.CapacityReached",
+      "kind": "Conflict",
+      "message": {
+        "en": "The person already holds as many tasks of this queue as allowed.",
+        "ar": "يستلم الشخص بالفعل الحد الأقصى المسموح به من مهام قائمة الانتظار هذه."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0029",
+      "name": "Task.Closed",
+      "kind": "Conflict",
+      "message": {
+        "en": "The task is closed.",
+        "ar": "المهمة مغلقة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0030",
+      "name": "Definition.NotDraft",
+      "kind": "Conflict",
+      "message": {
+        "en": "This version of the definition is not a draft.",
+        "ar": "هذا الإصدار من التعريف ليس مسودة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0031",
+      "name": "Definition.NotPublished",
+      "kind": "Conflict",
+      "message": {
+        "en": "This version of the definition is not published.",
+        "ar": "هذا الإصدار من التعريف غير منشور."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0032",
+      "name": "Definition.PublishConflict",
+      "kind": "Conflict",
+      "message": {
+        "en": "Another version of the definition was published at the same time. Please reload and try again.",
+        "ar": "نُشر إصدار آخر من التعريف في الوقت نفسه. يُرجى إعادة التحميل والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0033",
+      "name": "Definition.OwnerMismatch",
+      "kind": "Conflict",
+      "message": {
+        "en": "A definition with this key belongs to another system.",
+        "ar": "يوجد تعريف بهذا المفتاح يتبع نظامًا آخر."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0034",
+      "name": "Job.LeaseLost",
+      "kind": "Conflict",
+      "message": {
+        "en": "The lease of the job has expired.",
+        "ar": "انتهت مدة حجز المهمة الآلية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0035",
+      "name": "Job.StaleAttempt",
+      "kind": "Conflict",
+      "message": {
+        "en": "The result belongs to an earlier attempt of the job.",
+        "ar": "النتيجة تخص محاولة سابقة للمهمة الآلية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0036",
+      "name": "Message.NotAwaited",
+      "kind": "Conflict",
+      "message": {
+        "en": "No step is waiting for this message.",
+        "ar": "لا توجد خطوة تنتظر هذه الرسالة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0037",
+      "name": "Incident.StillFailing",
+      "kind": "Conflict",
+      "message": {
+        "en": "The cause of the incident is still there.",
+        "ar": "سبب العطل ما زال قائمًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0038",
+      "name": "Migration.AlreadyRunning",
+      "kind": "Conflict",
+      "message": {
+        "en": "The migration plan is already running.",
+        "ar": "خطة النقل قيد التنفيذ بالفعل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0039",
+      "name": "Migration.Closed",
+      "kind": "Conflict",
+      "message": {
+        "en": "The migration plan is finished.",
+        "ar": "انتهت خطة النقل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0040",
+      "name": "Migration.NotMovable",
+      "kind": "Conflict",
+      "message": {
+        "en": "The case cannot move to the other version as it stands.",
+        "ar": "لا يمكن نقل الحالة إلى الإصدار الآخر بوضعها الحالي."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-WFL-0041",
+      "name": "Client.NotOwner",
+      "kind": "Conflict",
+      "message": {
+        "en": "The system that sent the command does not own what it names.",
+        "ar": "النظام الذي أرسل الأمر لا يملك ما يشير إليه."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-WFL-0001",
+      "name": "Command.TooLarge",
+      "kind": "Validation",
+      "message": {
+        "en": "The command is larger than allowed.",
+        "ar": "الأمر أكبر من الحجم المسموح به."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-WFL-0002",
+      "name": "Command.KeyReused",
+      "kind": "Conflict",
+      "message": {
+        "en": "The command id was already used for another request. Use a new id.",
+        "ar": "معرّف الأمر مستخدم بالفعل لطلب آخر. استخدم معرّفًا جديدًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0001",
+      "name": "Action.InputsInvalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The inputs of the action are not valid. Check them and try again.",
+        "ar": "مدخلات الإجراء غير صالحة. تحقق منها وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0002",
+      "name": "Action.StepVisit.Required",
+      "kind": "Validation",
+      "field": "StepVisit",
+      "message": {
+        "en": "The step of the case is missing from the request. Please reload the case and try again.",
+        "ar": "خطوة الحالة غير موجودة في الطلب. يُرجى إعادة تحميل الحالة والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0003",
+      "name": "Case.VariablesInvalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The variables of the case are not valid. Check them and try again.",
+        "ar": "متغيرات الحالة غير صالحة. تحقق منها وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0004",
+      "name": "Case.BusinessKeyRequired",
+      "kind": "Validation",
+      "message": {
+        "en": "A business key is required.",
+        "ar": "مفتاح العمل مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0005",
+      "name": "Definition.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The definition is not valid. Correct it and try again.",
+        "ar": "التعريف غير صالح. صححه وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0006",
+      "name": "Message.PayloadInvalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The content of the message is not valid.",
+        "ar": "محتوى الرسالة غير صالح."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0007",
+      "name": "Message.Unknown",
+      "kind": "Validation",
+      "message": {
+        "en": "No workflow expects a message with this name.",
+        "ar": "لا يوجد سير عمل ينتظر رسالة بهذا الاسم."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0008",
+      "name": "Job.ResultInvalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The result of the job is not valid.",
+        "ar": "نتيجة المهمة الآلية غير صالحة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0009",
+      "name": "Migration.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The migration plan is not valid. Correct it and try again.",
+        "ar": "خطة النقل غير صالحة. صححها وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0010",
+      "name": "Calendar.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The calendar is not valid. Correct it and try again.",
+        "ar": "التقويم غير صالح. صححه وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0011",
+      "name": "Setting.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The setting is not valid. Correct it and try again.",
+        "ar": "الإعداد غير صالح. صححه وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0012",
+      "name": "Person.Groups.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "A group or a relation of the person is not valid.",
+        "ar": "إحدى مجموعات الشخص أو علاقاته غير صالحة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0013",
+      "name": "Client.Unknown",
+      "kind": "Validation",
+      "message": {
+        "en": "The system that sent the command is not registered.",
+        "ar": "النظام الذي أرسل الأمر غير مسجّل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0014",
+      "name": "History.Page.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The page of the history is not valid. Use a non-negative position and a page size between {min} and {max}.",
+        "ar": "صفحة السجل غير صالحة. استخدم موضعًا غير سالب وحجم صفحة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-WFL-0015",
+      "name": "List.Page.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The page of the list is not valid. Start again from the first page with a page size between {min} and {max}.",
+        "ar": "صفحة القائمة غير صالحة. ابدأ من الصفحة الأولى بحجم صفحة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    }
+  ]
+}

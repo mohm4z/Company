@@ -28,7 +28,7 @@ public sealed class SetBindingCommandHandler(
 
         if (string.IsNullOrWhiteSpace(command.ConnectionId))
         {
-            return Result.Failure(Error.Validation("Binding.Connection.Required", "Pick the connection that serves the capability.", "connectionId"));
+            return Result.Failure(BindingErrors.ConnectionRequired);
         }
 
         var binding = await bindings.GetAsync(command.CapabilityId, cancellationToken);

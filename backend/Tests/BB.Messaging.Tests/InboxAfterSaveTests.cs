@@ -106,10 +106,10 @@ public sealed class InboxAfterSaveTests : IAsyncLifetime
 
         protected override string Topic => TopicName;
 
-        protected override Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
+        protected override Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
         {
             _handlerScope = services;
-            return fail ? throw new InvalidOperationException("ORA-00060: deadlock") : Task.FromResult(handle);
+            return fail ? throw new InvalidOperationException("ORA-00060: deadlock") : Task.FromResult<InboxHandling>(handle);
         }
 
         protected override async Task AfterSaveAsync(string eventType, IServiceProvider services, CancellationToken cancellationToken)

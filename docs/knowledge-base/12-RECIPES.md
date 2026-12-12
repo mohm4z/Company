@@ -1,7 +1,7 @@
 # 12. Recipes: step-by-step for common work
 
-Ordered checklists that tie the layer files together (A–K for work inside this repository, L for a feature that uses
-the Workflow engine). Follow them in order; each step names the file that holds the
+Ordered checklists that tie the layer files together (A–K and M for work inside this repository, L for a feature that
+uses the Workflow engine). Follow them in order; each step names the file that holds the
 rules for it. Paths use `<Svc>` (PascalCase service), `<svc>` (lower case), `<Aggregate>` / `<Aggregates>`.
 
 ---
@@ -13,8 +13,9 @@ Reference: Sales → Customers.
 **Domain** ([02 §4](02-BACKEND.md#4-domain-layer))
 1. `<Svc>.Domain/<Aggregates>/<Aggregate>.cs`: sealed aggregate, private constructor, `static Result<T> Create(...)`,
    intention methods returning `Result`, `IVersioned` if edited in a form, private EF constructor.
-2. `<Aggregate>Id.cs` (`readonly record struct` over `Guid` with `New()`), `<Aggregate>Errors.cs` (codes, fields, max
-   lengths), `I<Aggregate>Repository.cs`.
+2. `<Aggregate>Id.cs` (`readonly record struct` over `Guid` with `New()`), `<Aggregate>Errors.cs` (max lengths and the
+   `Error`s built from the service's catalog definitions; each new code through
+   [Recipe M](#recipe-m-a-new-error-code)), `I<Aggregate>Repository.cs`.
 3. Domain tests for every rule and error.
 
 **Application** ([02 §5](02-BACKEND.md#5-application-layer))
@@ -49,7 +50,9 @@ Reference: Sales → Customers.
 20. `permissions.ts`, route `handle.permission`, `nav.ts`, query keys, realtime topic constant.
 21. `api/use<Aggregates>Query.ts`, `api/use<Aggregate>Mutations.ts` (idempotency key on create, version on update).
 22. `schema.ts` (same rules as the aggregate), `components/<Aggregate>FormDialog.tsx`, `components/<Aggregates>Table.tsx`,
-    the page with loading/empty/error states, field error mapping, delete confirmation, History link to the audit trail.
+    the page with loading/empty/error states, server field errors through `fieldErrorsFor(error)` and other failures
+    through `ErrorAlert` (no per-feature code map: [06 §7](06-FRONTEND.md)), delete confirmation, History link to the
+    audit trail.
 23. Texts in `locales/ar/<module>.json` and `locales/en/<module>.json`.
 24. `<aggregates>.test.tsx` covering [06 §13](06-FRONTEND.md#13-tests).
 
@@ -71,25 +74,28 @@ Reference: Inventory (simple) and Sales (with worker, gRPC, Integration).
    `Platform.Notification.Client`). Package versions only in `Directory.Packages.props`.
 4. **Architecture tests**: `<Svc>.ArchitectureTests/LayerDependencyTests.cs` (copy Sales', change the names). Add the
    new service's prefix to the `OtherServices` list of the other services' tests.
-5. **Database**: new Oracle user/schema `<SVC>`, connection string `<Svc>Db` (empty in `appsettings.json`, local value
+5. **Error codes**: a 3-letter owner code for the service in Constitution 5.3 and `backend/error-catalogs.json`, and
+   its empty catalog in `<Svc>.Domain/Errors/` with the tool's `init` ([Recipe M](#recipe-m-a-new-error-code), "A new
+   owner").
+6. **Database**: new Oracle user/schema `<SVC>`, connection string `<Svc>Db` (empty in `appsettings.json`, local value
    in `appsettings.Development.json`), `<Svc>DbContext` with the BB configurations it needs, first migration.
-6. **Host**: `Program.cs` in the order of [02 §7](02-BACKEND.md#programcs-order); `AddPlatformObservability("<svc>")`;
+7. **Host**: `Program.cs` in the order of [02 §7](02-BACKEND.md#programcs-order); `AddPlatformObservability("<svc>")`;
    `<Svc>PermissionManifest`; `/health`, readiness, `--migrate`; `launchSettings.json` with the next free port.
-7. **Kafka**: `Kafka:ClientId = <svc>-api`, `ConsumerGroupId = <svc>-service`; a `KafkaUser` named `<svc>-api` with
+8. **Kafka**: `Kafka:ClientId = <svc>-api`, `ConsumerGroupId = <svc>-service`; a `KafkaUser` named `<svc>-api` with
    topic ACLs for the manifest topics it writes (`authz.permission-manifests.v1`, `notification.realtime-topics.v1`),
    the effective permissions it reads, `audit.entries.v1` and its own topics, **and two group ACLs**: the prefix
    `<svc>-api-` and the literal `<svc>-service` (the inbox group is not covered by the prefix; copy `sales-api` in
    `kafka-users.yaml`, [05 §2](05-MESSAGING-AND-INTEGRATION.md#2-kafka-topics)). `KafkaDeployRulesTests` fails without
    them.
-8. **Identity**: a machine client if it calls gRPC; `Authentication` section (audience `company-api`, `ServiceAudience`
+9. **Identity**: a machine client if it calls gRPC; `Authentication` section (audience `company-api`, `ServiceAudience`
    if it serves gRPC).
-9. **Gateway**: route + cluster + openapi/swagger routes in `Web.Bff/appsettings.json`, the Swagger entry in
+10. **Gateway**: route + cluster + openapi/swagger routes in `Web.Bff/appsettings.json`, the Swagger entry in
    `Web.Bff/Program.cs`, the destination override in `backend/BFF/deploy/helm/values.yaml`.
-10. **Deploy**: `deploy/Dockerfile`, `deploy/helm/values.yaml`, CI `images` matrix, `.claude/launch.json`.
-11. **Frontend**: add the service to `orval.config.ts`; `npm run generate:module -- <module>`.
-12. **Docs**: root README (features, services, ports, topics, repository layout), `backend/README.md` section,
+11. **Deploy**: `deploy/Dockerfile`, `deploy/helm/values.yaml`, CI `images` matrix, `.claude/launch.json`.
+12. **Frontend**: add the service to `orval.config.ts`; `npm run generate:module -- <module>`.
+13. **Docs**: root README (features, services, ports, topics, repository layout), `backend/README.md` section,
     `HOW-TO-RUN.md` settings, chart README table, [01-ARCHITECTURE.md §3](01-ARCHITECTURE.md#3-services-ports-and-ownership).
-13. Build its first feature with Recipe A.
+14. Build its first feature with Recipe A.
 
 ## Recipe C. Sharing data between two services
 
@@ -109,7 +115,10 @@ Reference: Inventory (simple) and Sales (with worker, gRPC, Integration).
    `MapPlatformGrpcService<T>().RequireServiceCaller("<svc>.internal")`; Helm `grpc.enabled: true`; `EXPOSE 8080 8081` in the Dockerfile ([09 §1](09-DEPLOYMENT-AND-CONFIG.md#1-images)).
 3. Identity: the scope and the caller's machine client (`Identity:ServiceScopes`, `Identity:MachineClients`).
 4. Caller: `AddPlatformGrpcClient<T>("<svc>", audience: "<svc>", scope: "<svc>.internal")`, address and timeout in
-   configuration, an anti-corruption adapter mapping failures to `Error.Unavailable(..., errorId)`.
+   configuration, an anti-corruption adapter that turns an `RpcException` into a `Result` with `BB.Grpc`'s
+   `exception.ToResult()` / `ToError()`: the server's own codes come back, an outage is `INT-PLT-0001` with the logged
+   error id ([05 §7](05-MESSAGING-AND-INTEGRATION.md)). The server answers a failed `Result` with
+   `throw result.ToRpcException()`.
 5. Tests on both sides; the multipod spread check before production (`backend/README.md`).
 
 ## Recipe E. Calling a third party
@@ -211,3 +220,69 @@ Steps:
 8. **Tests.** The use case enqueues the start command in the same save; a job handled twice applies its effect once; an
    event with an old `CaseSeq` is dropped; the contract samples of the events you read exist (`EventContractTests`
    covers `Workflow.Contracts`).
+
+## Recipe M. A new error code
+
+Every failure a use case can report is a numbered code of its owner's catalog (Constitution Article 5,
+[ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §3–§4, [02 §4](02-BACKEND.md#4-domain-layer)). Nobody types a
+code or a number: the tool allocates it and generates everything else. Run the tool from the repository root.
+
+1. **Look first** in [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md): reuse the owner's code if one already means the
+   same thing (another field is fine: `ToError(field, ...)`). A platform code (`PLT`) covers what the pipeline answers
+   (stale version, duplicate key, idempotency, malformed request, …); never copy it into a service catalog.
+2. **Choose** the category and kind (Constitution 5.2, 5.5): `VAL` + `Validation` for wrong input (usually with a
+   field), `BUS` + `NotFound` / `Conflict` / `Forbidden` / `Unprocessable` for a rule, `INT` + `Unavailable` /
+   `Unprocessable` / `Conflict` for a dependency or a partner. The kind decides the HTTP status; a use case never
+   returns `Unauthenticated`, `TooManyRequests`, `Unexpected` or a precondition kind.
+3. **Add** it with the tool, both messages for the end user (short, polite, what to do; no id, personal data or type
+   name), values as `{camelCase}` placeholders:
+
+   ```bash
+   dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category VAL --name Customer.Note.TooLong \
+     --kind Validation --field Note --en "Note can be at most {max} characters." --ar "يمكن أن تكون الملاحظة {max} حرفًا على الأكثر."
+   ```
+
+   The name is `<Aggregate>.[<Field>.]<Reason>` in PascalCase, unique in the owner; `--params` is only needed when the
+   placeholders should be listed in another order. The tool prints the new code, writes the catalog entry and
+   regenerates `<Class>.g.cs` next to the catalog, the frontend's `errorCodes.ts`, `messages.en.json`,
+   `messages.ar.json` and `ERROR-CATALOG.md`. Commit all of them; never edit a generated file.
+4. **Use** the definition, never the string: in the aggregate's `<Aggregate>Errors` class
+   (`public static readonly Error NoteTooLong = SalesErrorCodes.Customer.Note.TooLong.ToError(("max", NoteMaxLength));`)
+   or at the site (`ToError(field, params)`). A site may refine only the English message, the field, the logged error
+   id or a `vendorCode` param with `with { … }`; code, kind and name come from the catalog.
+5. **Test** with the generated constant: `Assert.Equal(SalesErrorCodes.Customer.Note.TooLong.Code, error.Code)`, never a
+   typed `"VAL-SAL-…"` (`ErrorRulesTests` fails on a typed code). An endpoint test may assert the status and `codes` /
+   `details` of the answer.
+6. **OpenAPI**: an endpoint description that names a code builds the text from the definition (`code.Code`,
+   `code.Name`), as Sales' create-customer does; regenerate the service's orval client
+   ([06 §5](06-FRONTEND.md#5-calling-the-backend)).
+7. **Frontend**: nothing to map. The `errors` i18n namespace is the generated bundle, so `fieldErrorsFor(error)` shows
+   the Arabic or English message under the field the answer names, and `ErrorAlert` shows a failure no field owns. Code
+   that must react to one code (not only show it) compares with `ErrorCodes.<Owner>.…` from
+   `@shared/api/problemDetails`. A screen test answers with `problemResponse(...)` from `@test/fixtures/problems` and
+   asserts the message on the field in both languages ([06 §13](06-FRONTEND.md#13-tests)).
+8. **Check**: `dotnet run --project backend/Tools/ErrorCatalog -- check` (what `ErrorCatalogTests` run), then the gates.
+
+**Retiring a code.** When nothing produces a code any more:
+`dotnet run --project backend/Tools/ErrorCatalog -- retire --code BUS-SAL-0001`. Its entry stays with state `retired`:
+it leaves the C# and TypeScript definitions (so it cannot be produced and the compiler finds the last users), stays in
+the message bundles and the reference page (an older pod or a stored answer may still carry it), and its number is never
+given again. Never delete an entry or reuse a number; a new meaning is a new code. Renaming only the **name** is allowed
+(edit the catalog's `name`, then `generate`).
+
+**A new owner** (a new service or building block that reports its own failures):
+
+1. Pick a 3-letter code that is not a category (`VAL`, `BUS`, `SEC`, `INT`, `SYS`) and not taken, and add it in the same
+   pull request to the owner table of Constitution 5.3 **and** to `backend/error-catalogs.json` (`code`,
+   `description`); `Owner_registry_matches_the_constitution` fails if they differ.
+2. Create the empty catalog in the project that holds the owner's `*Errors` classes (`<Svc>.Domain/Errors/` for a
+   service):
+
+   ```bash
+   dotnet run --project backend/Tools/ErrorCatalog -- init --owner ORD --owner-name Orders \
+     --catalog Services/Orders/src/Orders.Domain/Errors/error-catalog.json --namespace Orders.Domain.Errors --class OrdersErrorCodes
+   ```
+
+   It writes the catalog, its path in the registry and the generated files; the catalog path in the Constitution's
+   table must equal the registry's.
+3. Add its codes with `add` as above.

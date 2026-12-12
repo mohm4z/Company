@@ -2,6 +2,8 @@ using System.Text.Json;
 using AuthZ.Contracts;
 using AuthZ.Contracts.Events;
 using BB.Messaging;
+using BB.Observability;
+using BB.Observability.Errors;
 using Confluent.Kafka;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -57,7 +59,10 @@ internal sealed class SnapshotConsumer(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Reading {Topic} failed; starting again in {Delay}", Topics.EffectivePermissions, RetryDelay);
+                using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+                {
+                    logger.LogError(ex, "Reading {Topic} failed; starting again in {Delay}", Topics.EffectivePermissions, RetryDelay);
+                }
             }
 
             try
@@ -194,8 +199,11 @@ internal sealed class SnapshotConsumer(
         }
         catch (JsonException ex)
         {
-            logger.LogError(ex, "Skipping unreadable snapshot of user {UserId} [partition {Partition} @ offset {Offset}]",
-                userId, result.Partition.Value, result.Offset.Value);
+            using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+            {
+                logger.LogError(ex, "Skipping unreadable snapshot of user {UserId} [partition {Partition} @ offset {Offset}]",
+                    userId, result.Partition.Value, result.Offset.Value);
+            }
         }
     }
 

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { UserSummaryDto } from '@shared/api/generated/authz/model';
-import { isApiError } from '@shared/api/problemDetails';
 import { useDebounce } from '@shared/hooks/useDebounce';
 import { EmptyState, ErrorAlert, Input, LoadError, Pagination } from '@shared/ui';
 import { useRolesQuery } from '../roles';
@@ -33,12 +32,6 @@ export function UserRolesPage() {
   const removeMutation = useRemoveRoleMutation();
 
   const changeError = assignMutation.error ?? removeMutation.error;
-  const changeFailure = (() => {
-    if (!changeError) return undefined;
-    if (isApiError(changeError) && changeError.isForbidden) return t('common:errors.forbiddenAction');
-    if (isApiError(changeError) && changeError.problem.codes?.includes('user.last_administrator')) return t('userRoles.lastAdministrator');
-    return t('userRoles.actionFailed');
-  })();
   const pendingRoleId = assignMutation.isPending ? assignMutation.variables?.roleId : removeMutation.isPending ? removeMutation.variables?.roleId : undefined;
   const data = usersQuery.data;
 
@@ -120,7 +113,7 @@ export function UserRolesPage() {
           ) : rolesQuery.isError ? (
             <LoadError error={rolesQuery.error} title={t('roles.loadFailed')} />
           ) : (
-            changeFailure && <ErrorAlert error={changeError} title={changeFailure} />
+            changeError && <ErrorAlert error={changeError} title={t('userRoles.actionFailed')} />
           )
         }
         onAssign={(roleId) => change('assign', roleId)}

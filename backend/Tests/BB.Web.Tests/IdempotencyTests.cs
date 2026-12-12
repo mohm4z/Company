@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using BB.Application.Idempotency;
+using BB.Domain.Errors;
 using BB.Infrastructure.Idempotency;
 using BB.Web.Idempotency;
 using Microsoft.AspNetCore.Builder;
@@ -189,7 +190,7 @@ public sealed class IdempotencyTests : IAsyncLifetime
     {
         var without = await Post("/required", "Pump");
         Assert.Equal(HttpStatusCode.BadRequest, without.StatusCode);
-        Assert.Contains("Idempotency-Key is required", await without.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal([PlatformErrorCodes.Idempotency.KeyRequired.Code], await CodesAsync(without));
         Assert.Equal(0, Things.Created);
 
         var first = await Post("/required", "Pump", key: "k-req");
@@ -206,7 +207,7 @@ public sealed class IdempotencyTests : IAsyncLifetime
         var other = await Post("/things", "Valve", key: "k-2");
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, other.StatusCode);
-        Assert.Equal([IdempotencyProblems.KeyReusedCode], await CodesAsync(other));
+        Assert.Equal([PlatformErrorCodes.Idempotency.KeyReused.Code], await CodesAsync(other));
         Assert.Equal(1, Things.Created);
     }
 
@@ -280,8 +281,8 @@ public sealed class IdempotencyTests : IAsyncLifetime
         // A stable code and a delay: a client keeps its key for this answer and sends the request again after it
         // (unlike an endpoint's own 409, which is final).
         Assert.Equal("application/problem+json", second.Content.Headers.ContentType?.MediaType);
-        Assert.Equal([IdempotencyProblems.InProgressCode], await CodesAsync(second));
-        Assert.Equal(TimeSpan.FromSeconds(IdempotencyProblems.RetryAfterSeconds), second.Headers.RetryAfter?.Delta);
+        Assert.Equal([PlatformErrorCodes.Idempotency.InProgress.Code], await CodesAsync(second));
+        Assert.Equal(TimeSpan.FromSeconds(PlatformProblems.IdempotencyRetryAfterSeconds), second.Headers.RetryAfter?.Delta);
 
         // The same key after the first finished: its response, not a second run.
         var replay = await Post("/slow", "Pump", key: "k-8");
@@ -331,6 +332,7 @@ public sealed class IdempotencyTests : IAsyncLifetime
         var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal([PlatformErrorCodes.Idempotency.KeyInvalid.Code], await CodesAsync(response));
         Assert.Equal(0, Things.Created);
     }
 

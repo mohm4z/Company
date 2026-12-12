@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using BB.Domain;
+using Sales.Domain.Errors;
 
 namespace Sales.Domain.Shared.ValueObjects;
 
@@ -17,12 +18,12 @@ public sealed partial record Email
         var normalized = value?.Trim().ToLowerInvariant() ?? string.Empty;
         if (normalized.Length == 0)
         {
-            return Error.Validation("Email.Required", "Email is required.", field);
+            return SalesErrorCodes.Customer.Email.Required.ToError(field);
         }
 
         if (normalized.Length > MaxLength || !Pattern().IsMatch(normalized))
         {
-            return Error.Validation("Email.Invalid", "Email is not a valid address.", field);
+            return SalesErrorCodes.Customer.Email.Invalid.ToError(field);
         }
 
         return new Email(normalized);

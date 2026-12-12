@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using BB.Domain.Errors;
 using BB.Observability.Tests.Support;
 using Microsoft.AspNetCore.TestHost;
 using Serilog.Events;
@@ -8,7 +9,7 @@ namespace BB.Observability.Tests;
 
 /// <summary>
 /// Round-2 B-01: a save that lost a race (EF's concurrency token) or hit a unique index another request filled first is a
-/// 409 with the same body as the use cases' own conflicts, not a 500 with an error id.
+/// 409 with the same body as the use cases' own conflicts (SYS-PLT-0002, SYS-PLT-0008), not a 500 with an error id.
 /// </summary>
 public sealed class ConcurrencyConflictTests
 {
@@ -23,7 +24,7 @@ public sealed class ConcurrencyConflictTests
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         Assert.Equal("Conflict", problem.GetProperty("title").GetString());
-        Assert.Equal("Concurrency.Conflict", problem.GetProperty("codes")[0].GetString());
+        Assert.Equal(PlatformErrorCodes.Concurrency.Conflict.Code, problem.GetProperty("codes")[0].GetString());
         Assert.StartsWith("Someone else changed this record", problem.GetProperty("errors").GetProperty("")[0].GetString(), StringComparison.Ordinal);
         Assert.False(problem.TryGetProperty("errorId", out _));
         Assert.DoesNotContain(sink.Events, e => e.Level >= LogEventLevel.Error);
@@ -39,7 +40,7 @@ public sealed class ConcurrencyConflictTests
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var body = await response.Content.ReadAsStringAsync();
-        Assert.Equal("Conflict.Duplicate", JsonDocument.Parse(body).RootElement.GetProperty("codes")[0].GetString());
+        Assert.Equal(PlatformErrorCodes.Record.Duplicate.Code, JsonDocument.Parse(body).RootElement.GetProperty("codes")[0].GetString());
         Assert.DoesNotContain("ORA-00001", body, StringComparison.Ordinal);
         Assert.DoesNotContain(sink.Events, e => e.Level >= LogEventLevel.Error);
     }

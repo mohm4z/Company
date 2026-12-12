@@ -2,8 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { CreateUserRequest, UserDto } from '@shared/api/generated/identity/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
+import { problemResponse } from '@test/fixtures/problems';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { UsersPage } from '.';
@@ -47,16 +49,11 @@ function mockUsersApi(initial: UserDto[]) {
       const body = (await request.json()) as CreateUserRequest;
       created.push(body);
       if (users.some((u) => u.userName === body.userName)) {
-        return HttpResponse.json(
-          { title: 'Conflict', status: 409, errors: { UserName: ['Another user already uses this user name.'] }, codes: ['User.UserName.Taken'] },
-          { status: 409 },
-        );
+        return problemResponse(409, [{ code: ErrorCodes.Identity.User.UserName.Taken, field: 'UserName' }]);
       }
       if (body.initialPassword === 'short') {
-        return HttpResponse.json(
-          { status: 400, errors: { InitialPassword: ['Password must be at least 10 characters.'] }, codes: ['User.Password.TooShort'] },
-          { status: 400 },
-        );
+        // The password policy names the field of the form that sent it, with the configured minimum as a param.
+        return problemResponse(400, [{ code: ErrorCodes.Identity.User.Password.TooShort, field: 'InitialPassword', params: { min: 10 } }]);
       }
       const dto = user({ id: `u-${users.length + 1}`, userName: body.userName!, email: body.email!, displayName: body.displayName!, mustChangePassword: true, lastSignInAtUtc: null });
       users = [...users, dto];
@@ -113,7 +110,8 @@ describe('users', () => {
     await userEvents.type(screen.getByLabelText(/Email/), 'ahmed@company.local');
     await userEvents.type(screen.getByLabelText(/Temporary password/), 'short');
     await userEvents.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('The password is too short.')).toBeInTheDocument();
+    expect(await screen.findByText('Password must be at least 10 characters.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Temporary password/)).toHaveAccessibleDescription('Password must be at least 10 characters.');
 
     await userEvents.clear(screen.getByLabelText(/Temporary password/));
     await userEvents.type(screen.getByLabelText(/Temporary password/), 'Temp-Pass-12345');
@@ -138,6 +136,29 @@ describe('users', () => {
     await userEvents.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Another user already uses this user name.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/User name/)).toHaveAccessibleDescription('Another user already uses this user name.');
+  });
+
+  it('shows the password policy on its field in Arabic, with its params', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      mockUsersApi([admin]);
+      const userEvents = userEvent.setup();
+      renderWithProviders(<UsersPage />, { permissions: manage });
+
+      await userEvents.click(await screen.findByRole('button', { name: 'مستخدم جديد' }));
+      await userEvents.type(screen.getByLabelText(/اسم المستخدم/), 'ahmed');
+      await userEvents.type(screen.getByLabelText(/الاسم الظاهر/), 'Ahmed');
+      await userEvents.type(screen.getByLabelText(/البريد الإلكتروني/), 'ahmed@company.local');
+      await userEvents.type(screen.getByLabelText(/كلمة مرور مؤقتة/), 'short');
+      await userEvents.click(screen.getByRole('button', { name: 'حفظ' }));
+
+      const message = 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.';
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByLabelText(/كلمة مرور مؤقتة/)).toHaveAccessibleDescription(message);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('disables after confirmation, enables, unlocks and resets a password', async () => {

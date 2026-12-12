@@ -1,0 +1,199 @@
+{
+  "owner": "PLT",
+  "ownerName": "Platform",
+  "namespace": "BB.Domain.Errors",
+  "className": "PlatformErrorCodes",
+  "codes": [
+    {
+      "code": "INT-PLT-0001",
+      "name": "Dependency.Unavailable",
+      "kind": "Unavailable",
+      "message": {
+        "en": "A service we depend on is not available right now. Please try again later.",
+        "ar": "إحدى الخدمات المطلوبة غير متاحة حاليًا. يُرجى المحاولة لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-PLT-0002",
+      "name": "Dependency.Rejected",
+      "kind": "Unprocessable",
+      "message": {
+        "en": "The external system refused the request.",
+        "ar": "رفض النظام الخارجي الطلب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-PLT-0001",
+      "name": "Authentication.Required",
+      "kind": "Unauthenticated",
+      "message": {
+        "en": "Please sign in to continue.",
+        "ar": "يُرجى تسجيل الدخول للمتابعة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-PLT-0002",
+      "name": "Permission.Denied",
+      "kind": "Forbidden",
+      "message": {
+        "en": "You do not have permission to do this. Please ask your administrator for access.",
+        "ar": "ليست لديك صلاحية للقيام بهذا الإجراء. يُرجى طلب الصلاحية من مسؤول النظام."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0001",
+      "name": "Unexpected",
+      "kind": "Unexpected",
+      "message": {
+        "en": "Something went wrong on our side. Please try again later; if it happens again, give the error reference to support.",
+        "ar": "حدث خطأ من جهتنا. يُرجى المحاولة لاحقًا، وإذا تكرر الخطأ فيُرجى تزويد الدعم الفني برقم المرجع."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0002",
+      "name": "Concurrency.Conflict",
+      "kind": "Conflict",
+      "message": {
+        "en": "Someone else changed this record after you opened it. Reload it to see their change, then make yours again.",
+        "ar": "عدّل شخص آخر هذا السجل بعد أن فتحته. يُرجى إعادة تحميله للاطلاع على التعديل، ثم إجراء تعديلك مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0003",
+      "name": "Concurrency.VersionRequired",
+      "kind": "Validation",
+      "field": "Version",
+      "message": {
+        "en": "The version of the record is missing. Please reload the record and try again.",
+        "ar": "إصدار السجل غير موجود. يُرجى إعادة تحميل السجل والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0004",
+      "name": "Idempotency.InProgress",
+      "kind": "Conflict",
+      "message": {
+        "en": "This request is still being processed. Please wait a moment and try again.",
+        "ar": "لا يزال هذا الطلب قيد المعالجة. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0005",
+      "name": "Idempotency.KeyRequired",
+      "kind": "Validation",
+      "message": {
+        "en": "The request is missing its idempotency key. Please reload the page and try again.",
+        "ar": "الطلب لا يحتوي على مفتاح منع التكرار. يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0006",
+      "name": "Idempotency.KeyInvalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The idempotency key of the request is not valid. Please reload the page and try again.",
+        "ar": "مفتاح منع التكرار في الطلب غير صالح. يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0007",
+      "name": "Idempotency.KeyReused",
+      "kind": "Unprocessable",
+      "message": {
+        "en": "This request was already sent with different data. Please reload the page and try again.",
+        "ar": "سبق إرسال هذا الطلب ببيانات مختلفة. يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0008",
+      "name": "Record.Duplicate",
+      "kind": "Conflict",
+      "message": {
+        "en": "A record with the same details already exists.",
+        "ar": "يوجد سجل بالبيانات نفسها بالفعل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0009",
+      "name": "Request.Malformed",
+      "kind": "Validation",
+      "message": {
+        "en": "The request could not be read. Please check the data and try again.",
+        "ar": "تعذّرت قراءة الطلب. يُرجى التحقق من البيانات والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0010",
+      "name": "Route.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The requested address was not found.",
+        "ar": "العنوان المطلوب غير موجود."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0011",
+      "name": "Request.PayloadTooLarge",
+      "kind": "PayloadTooLarge",
+      "message": {
+        "en": "The data sent is larger than allowed. Please send less and try again.",
+        "ar": "حجم البيانات المرسلة أكبر من المسموح. يُرجى تقليلها والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0012",
+      "name": "RateLimit.Exceeded",
+      "kind": "TooManyRequests",
+      "message": {
+        "en": "Too many requests were sent. Please wait a moment and try again.",
+        "ar": "أُرسلت طلبات كثيرة. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0013",
+      "name": "Precondition.Required",
+      "kind": "PreconditionRequired",
+      "message": {
+        "en": "The version of the record you are changing was not sent. Please reload the record and try again.",
+        "ar": "لم يُرسَل إصدار السجل الذي تعدّله. يُرجى إعادة تحميل السجل والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0014",
+      "name": "Precondition.Failed",
+      "kind": "PreconditionFailed",
+      "message": {
+        "en": "Someone else changed this record after you opened it. Reload it to see their change, then make yours again.",
+        "ar": "عدّل شخص آخر هذا السجل بعد أن فتحته. يُرجى إعادة تحميله للاطلاع على التعديل، ثم إجراء تعديلك مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-PLT-0015",
+      "name": "Precondition.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The version of the record sent is not valid. Please reload the record and try again.",
+        "ar": "إصدار السجل المرسَل غير صالح. يُرجى إعادة تحميل السجل والمحاولة مرة أخرى."
+      },
+      "state": "active"
+    }
+  ]
+}

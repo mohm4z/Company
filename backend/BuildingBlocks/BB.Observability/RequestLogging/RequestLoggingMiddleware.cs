@@ -12,8 +12,10 @@ namespace BB.Observability.RequestLogging;
 /// One summary line per request when it ends (docs/plans/LOGGING-PLAN.md §5 item 4), through <see cref="ILogger"/> so
 /// <c>Logging:LogLevel</c> filters it like any other line:
 /// <c>HTTP GET /customers/{id} answered 200 in 4.1 ms</c>, with <c>http.request.method</c>, <c>url.path</c>,
-/// <c>http.route</c>, <c>http.response.status_code</c>, <c>event.duration</c> (ns) and <c>error.id</c> (when the
-/// failure has one, docs/plans/LOGGING-PLAN.md §6) as fields.
+/// <c>http.route</c>, <c>http.response.status_code</c>, <c>event.duration</c> (ns), <c>error.id</c> (when the
+/// failure has one, docs/plans/LOGGING-PLAN.md §6) and, for a Problem Details answer, <c>error.code</c> (its most severe
+/// code) and <c>error_codes</c> (all of them, comma-separated, when there are several; docs/plans/ERROR-HANDLING-PLAN.md
+/// E5) as fields.
 /// <list type="bullet">
 /// <item><c>Information</c> below 500 (also 4xx and a request the client cancelled, 499); <c>Warning</c> for 5xx (L9).</item>
 /// <item>Never the query string (on any route: sign-in and token routes carry codes and tokens in it), headers or bodies.</item>
@@ -84,7 +86,7 @@ internal sealed partial class RequestLoggingMiddleware(
         var endpoint = context.GetEndpoint() ?? context.Features.Get<IExceptionHandlerFeature>()?.Endpoint;
         var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText;
 
-        var fields = new Dictionary<string, object>(7)
+        var fields = new Dictionary<string, object>(9)
         {
             [LogFields.HttpRequestMethod] = request.Method,
             [LogFields.UrlPath] = path,
@@ -100,6 +102,18 @@ internal sealed partial class RequestLoggingMiddleware(
         if (context.GetErrorId() is { } errorId)
         {
             fields[LogFields.ErrorId] = errorId.Value;
+        }
+
+        // The codes of the problem answer (docs/plans/ERROR-HANDLING-PLAN.md E5): the most severe one as error.code, all
+        // of them as error_codes when there are several.
+        var codes = context.GetErrorCodes();
+        if (codes.Count > 0)
+        {
+            fields[LogFields.ErrorCode] = codes[0];
+            if (codes.Count > 1)
+            {
+                fields[LogFields.ErrorCodes] = string.Join(',', codes);
+            }
         }
 
         using (logger.BeginScope(fields))

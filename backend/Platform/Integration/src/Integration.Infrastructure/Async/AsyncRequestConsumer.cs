@@ -32,7 +32,7 @@ internal sealed class AsyncRequestConsumer(
 {
     protected override string Topic => options.RequestsTopic;
 
-    protected override async Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
+    protected override async Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
         if (eventType != nameof(IntegrationRequestMessage))
         {

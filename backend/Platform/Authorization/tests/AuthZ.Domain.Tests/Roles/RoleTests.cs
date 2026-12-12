@@ -94,7 +94,7 @@ public class RoleTests
 
     [Fact]
     public void Role_name_errors_point_at_the_name_field() =>
-        Assert.All(new[] { RoleErrors.NameRequired, RoleErrors.NameTooLong, RoleErrors.NameAlreadyUsed }, e => Assert.Equal("name", e.Field));
+        Assert.All(new[] { RoleErrors.NameRequired, RoleErrors.NameTooLong, RoleErrors.NameAlreadyUsed }, e => Assert.Equal("Name", e.Field));
 
     [Fact]
     public void A_read_only_system_role_is_a_conflict() =>

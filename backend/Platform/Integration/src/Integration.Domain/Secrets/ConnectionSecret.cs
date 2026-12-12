@@ -1,4 +1,5 @@
 using BB.Domain;
+using Integration.Domain.Connections;
 
 namespace Integration.Domain.Secrets;
 
@@ -64,7 +65,7 @@ public sealed class ConnectionSecret
     public static Result<string> ValidateName(string? name, IReadOnlyList<string> allowedNames) =>
         name is not null && allowedNames.Contains(name, StringComparer.Ordinal)
             ? name
-            : Result.Failure<string>(Error.NotFound("Secret.Unknown", $"The connector has no secret named '{name}'."));
+            : Result.Failure<string>(ConnectionErrors.SecretUnknown(name ?? string.Empty));
 
 #pragma warning disable CS8618 // Used by EF Core only.
     private ConnectionSecret()

@@ -88,12 +88,14 @@ describe('run input', () => {
     expect(toStartRequest(purgeFields, values('2026-12-20T10:00'), 'at').runAtUtc).toBe(new Date('2026-12-20T10:00').toISOString());
   });
 
-  it('maps the worker field errors to the form', () => {
-    expect(serverFieldErrors({ 'input.olderThanDays': ['The field must be between 1 and 3650.'], runAtUtc: ['In the past.'], input: ['Unknown field extra.'] })).toEqual({
-      'input.olderThanDays': 'The field must be between 1 and 3650.',
+  it("maps the form errors of a refused run to the run form's paths", () => {
+    // Input as `fieldErrorsFor` gives it: camelCase fields, messages already in the user's words.
+    expect(serverFieldErrors({ 'input.olderThanDays': 'Out of range.', runAtUtc: 'In the past.', input: 'Unknown field extra.', '': 'Refused.' })).toEqual({
+      'input.olderThanDays': 'Out of range.',
       runAt: 'In the past.',
-      '': 'Unknown field extra.',
+      '': 'Unknown field extra. Refused.',
     });
+    expect(serverFieldErrors(undefined)).toEqual({});
   });
 
   it('turns a field name into a label', () => {

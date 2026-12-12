@@ -16,16 +16,24 @@ public sealed class RedisDownTests : IAsyncLifetime
     private readonly FakeSource _source = new();
     private CacheHost _host = null!;
 
-    public async Task InitializeAsync()
+    // Memory copies outlive every test: a test that reads twice must see the second read come from memory. With Redis
+    // unreachable each write also waits for its L2 timeout, so a short lifetime can pass between the two reads on a busy
+    // machine. Only the fail-safe test needs an entry to expire; it has its own host with short durations.
+    private static readonly Dictionary<string, string?> LongLived = new()
     {
-        _host = await CacheHost.StartAsync(Unreachable, settings: new Dictionary<string, string?>
-        {
-            // Short durations so fail-safe can be seen; no jitter.
-            ["Caching:MemoryDuration"] = "00:00:00.300",
-            ["Caching:DistributedDuration"] = "00:00:00.300",
-            ["Caching:JitterMaxDuration"] = "00:00:00",
-        });
-    }
+        ["Caching:MemoryDuration"] = "00:10:00",
+        ["Caching:DistributedDuration"] = "00:10:00",
+        ["Caching:JitterMaxDuration"] = "00:00:00",
+    };
+
+    private static readonly Dictionary<string, string?> ShortLived = new()
+    {
+        ["Caching:MemoryDuration"] = "00:00:00.300",
+        ["Caching:DistributedDuration"] = "00:00:00.300",
+        ["Caching:JitterMaxDuration"] = "00:00:00",
+    };
+
+    public async Task InitializeAsync() => _host = await CacheHost.StartAsync(Unreachable, settings: LongLived);
 
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
@@ -106,17 +114,18 @@ public sealed class RedisDownTests : IAsyncLifetime
     [Fact]
     public async Task Fail_safe_serves_the_last_value_when_the_source_fails()
     {
+        await using var host = await CacheHost.StartAsync(Unreachable, settings: ShortLived);
         _source.Set("warehouse:v1:1", "Riyadh");
-        await _host.Cache.ReadAsync(_source, "warehouse:v1:1");
+        await host.Cache.ReadAsync(_source, "warehouse:v1:1");
         await Task.Delay(500);   // past the 300 ms duration
         _source.Fail = new InvalidOperationException("ORA-12541: no listener");
 
-        var value = await _host.Cache.ReadAsync(_source, "warehouse:v1:1");
+        var value = await host.Cache.ReadAsync(_source, "warehouse:v1:1");
 
         Assert.Equal("Riyadh", value);
         Assert.Equal(2, _source.Reads("warehouse:v1:1"));
         // Rule 7: the factory error and the fail-safe activation are warnings.
-        Assert.Contains(_host.Logs.AtLeast(LogLevel.Warning), line => line.Exception is InvalidOperationException);
+        Assert.Contains(host.Logs.AtLeast(LogLevel.Warning), line => line.Exception is InvalidOperationException);
     }
 
     [Fact]

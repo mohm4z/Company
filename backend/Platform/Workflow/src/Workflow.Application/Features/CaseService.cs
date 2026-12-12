@@ -115,6 +115,11 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, ICaller
             }
             return WorkflowErrors.Task.CapacityReached;
         }
+        catch (ValueTooLongException tooLong)
+        {
+            store.Discard();
+            return WorkflowErrors.Action.InputsInvalid with { Field = tooLong.Field };
+        }
         return new StartedCaseDto(Describe(context, started.Value, starter), Created: true);
     }
 
@@ -205,9 +210,9 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, ICaller
 
     public async Task<Result<CursorPage<HistoryDto>>> HistoryPageAsync(Guid id, Guid? reader, long cursor, int pageSize, CancellationToken cancellationToken)
     {
-        if (cursor < 0 || pageSize is < 1 or > 200)
+        if (cursor < 0 || pageSize is < WorkflowErrors.Page.MinSize or > WorkflowErrors.Page.MaxSize)
         {
-            return Error.Validation("Workflow.History.Page", "Use a non-negative cursor and a page size between 1 and 200.");
+            return WorkflowErrors.Page.HistoryInvalid;
         }
 
         var result = await HistoryAsync(id, reader, cancellationToken, cursor, pageSize + 1);
@@ -247,7 +252,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, ICaller
 
         var actor = await runner.ActorAsync(subject, cancellationToken);
         var action = new ManualAction(input.Transition, inputs, input.Comment, input.Reason);
-        return Answer(await runner.RunAsync(id, null, actor, (context, work) => CaseEngine.Act(context, work, actor, action), cancellationToken, expected: expected), actor);
+        return Answer(await runner.RunAsync(id, null, actor, (context, work) => CaseEngine.Act(context, work, actor, action), cancellationToken, expected: expected, named: inputs.Values), actor);
     }
 
     public async Task<Result<CaseDto>> CancelAsync(Guid id, string reason, Guid? by, string? client, CancellationToken cancellationToken, ExpectedWorkflowVersion? expected = null)
@@ -286,7 +291,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, ICaller
         }
 
         var actor = by is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
-        return Answer(await runner.RunAsync(id, client, actor, (context, work) => CaseEngine.SetVariables(context, work, values, actor), cancellationToken, expected: expected), actor);
+        return Answer(await runner.RunAsync(id, client, actor, (context, work) => CaseEngine.SetVariables(context, work, values, actor), cancellationToken, expected: expected, named: values.Values), actor);
     }
 
     /// <summary>The open case of a business key, for commands that name a case that way.</summary>

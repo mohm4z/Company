@@ -22,7 +22,7 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.N
 builder.Services.AddServiceApiDocs(ApiTitle,
     "Audit service: who did what, when, in every service. Stores Identity's security events (sign-ins, failed sign-ins, "
     + "lockouts, password changes, ended sessions) and the data changes (create, update, delete) of every "
-    + "service. Read only: records cannot be changed or deleted. Errors are RFC 7807 problem details.");
+    + "service. Read only: records cannot be changed or deleted. Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`).");
 builder.Services.AddAuditApplication();
 builder.Services.AddAuditInfrastructure(builder.Configuration);
 // A valid access token from Identity (BB.Security), then a permission per endpoint, checked like in every other service.

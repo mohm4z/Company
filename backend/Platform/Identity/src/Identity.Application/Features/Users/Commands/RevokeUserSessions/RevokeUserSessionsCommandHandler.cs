@@ -2,6 +2,7 @@ using BB.Application.Messaging;
 using BB.Domain;
 using Identity.Application.Abstractions;
 using Identity.Application.Features.Account;
+using Identity.Domain.Errors;
 using Identity.Domain.Users;
 
 namespace Identity.Application.Features.Users.Commands.RevokeUserSessions;
@@ -9,8 +10,8 @@ namespace Identity.Application.Features.Users.Commands.RevokeUserSessions;
 /// <summary>Handles <see cref="RevokeUserSessionsCommand"/>. Returns how many sessions were revoked.</summary>
 public sealed class RevokeUserSessionsCommandHandler(IUserRepository users, ISessionStore sessions, IOutbox outbox, IUnitOfWork unitOfWork, IClock clock)
 {
-    public static Error SessionNotFound(string sessionId) =>
-        Error.NotFound("User.Session.NotFound", $"Session '{sessionId}' was not found for this user.");
+    /// <summary>The user has no such session (the session id is not in the message: Constitution 5.4).</summary>
+    public static readonly Error SessionNotFound = IdentityErrorCodes.User.Session.NotFound.ToError();
 
     public async Task<Result<int>> Handle(RevokeUserSessionsCommand command, CancellationToken cancellationToken)
     {
@@ -25,7 +26,7 @@ public sealed class RevokeUserSessionsCommandHandler(IUserRepository users, ISes
         {
             if (!await sessions.RevokeAsync(id, sessionId, cancellationToken))
             {
-                return SessionNotFound(sessionId);
+                return SessionNotFound;
             }
 
             revoked = 1;

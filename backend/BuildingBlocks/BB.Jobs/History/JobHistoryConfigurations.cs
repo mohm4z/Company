@@ -12,6 +12,7 @@ public sealed class JobRunConfiguration : IEntityTypeConfiguration<JobRun>
     public const string TableName = "JOB_RUNS";
     public const int InputJsonMaxLength = 4000;
     public const int ErrorMessageMaxLength = 1000;
+    public const int ErrorCodeMaxLength = 20;
     public const int RequestedByMaxLength = 200;
     public const int ServerNameMaxLength = 200;
     public const int ProgressStepMaxLength = 100;
@@ -40,6 +41,8 @@ public sealed class JobRunConfiguration : IEntityTypeConfiguration<JobRun>
         builder.Property(r => r.ProgressAtUtc).HasColumnName("PROGRESS_AT_UTC").HasConversion(v => v, v => Utc(v));
         builder.Property(r => r.ErrorId).HasColumnName("ERROR_ID").HasMaxLength(20).IsUnicode(false);
         builder.Property(r => r.ErrorMessage).HasColumnName("ERROR_MESSAGE").HasMaxLength(ErrorMessageMaxLength);
+        // <CAT>-<SVC>-<NNNN> (docs/plans/ERROR-HANDLING-PLAN.md §7): added in E5, null on older rows.
+        builder.Property(r => r.ErrorCode).HasColumnName("ERROR_CODE").HasMaxLength(ErrorCodeMaxLength).IsUnicode(false);
         // A W3C trace id: 32 hex characters.
         builder.Property(r => r.TraceId).HasColumnName("TRACE_ID").HasMaxLength(32).IsUnicode(false);
         builder.Property(r => r.UpdatedAtUtc).HasColumnName("UPDATED_AT_UTC").HasConversion(v => v, v => Utc(v));

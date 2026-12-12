@@ -5,9 +5,9 @@ using Identity.Api.Responses;
 using Identity.Application.Features.Account;
 using Identity.Application.Features.Account.ChangePassword;
 using Identity.Application.Features.Account.SignIn;
+using Identity.Domain.Errors;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using SignInResult = Identity.Application.Features.Account.SignInResult;
 using Microsoft.Extensions.Options;
 
@@ -28,8 +28,9 @@ public static class AccountEndpoints
             .WithSummary("Sign in with a user name and password")
             .WithDescription("200 `Succeeded`: the sign-in cookie is set; send the browser to `returnUrl`. "
                 + "200 `PasswordChangeRequired`: no sign-in yet; call /account/change-password. "
-                + "401: wrong user name or password, disabled user (one answer for all), or locked out "
-                + "(code `Account.LockedOut`, `lockedUntilUtc`).")
+                + $"401: wrong user name or password, disabled user (one answer for all: `{IdentityErrorCodes.Account.InvalidCredentials.Code}` "
+                + $"`{IdentityErrorCodes.Account.InvalidCredentials.Name}`), or locked out (`{IdentityErrorCodes.Account.LockedOut.Code}` "
+                + $"`{IdentityErrorCodes.Account.LockedOut.Name}`, with `lockedUntilUtc`).")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPost("/change-password", ChangePassword)
@@ -86,22 +87,12 @@ public static class AccountEndpoints
                 return TypedResults.Ok(new LoginResponse(nameof(SignInStatus.PasswordChangeRequired), null));
 
             case SignInStatus.LockedOut:
-                return TypedResults.Problem(new ProblemDetails
-                {
-                    Status = StatusCodes.Status401Unauthorized,
-                    Title = "Account locked",
-                    Detail = "Too many wrong passwords. Try again later.",
-                    Extensions = { ["codes"] = new[] { "Account.LockedOut" }, ["lockedUntilUtc"] = result.LockedUntilUtc },
-                });
+                var locked = PlatformProblems.Of(IdentityErrorCodes.Account.LockedOut);
+                locked.ProblemDetails.Extensions["lockedUntilUtc"] = result.LockedUntilUtc;
+                return locked;
 
             default:
-                return TypedResults.Problem(new ProblemDetails
-                {
-                    Status = StatusCodes.Status401Unauthorized,
-                    Title = "Sign-in failed",
-                    Detail = "Wrong user name or password.",
-                    Extensions = { ["codes"] = new[] { "Account.InvalidCredentials" } },
-                });
+                return PlatformProblems.Of(IdentityErrorCodes.Account.InvalidCredentials);
         }
     }
 

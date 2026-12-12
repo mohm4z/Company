@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Web.Bff.Ingress;
 using Web.Bff.RateLimiting;
+using Web.Bff.Tests.Support;
 
 namespace Web.Bff.Tests;
 
@@ -135,12 +136,17 @@ public sealed class ForwardedHeadersTests
         return ((HttpStatusCode)context.Response.StatusCode, await new StreamReader(context.Response.Body).ReadToEndAsync());
     }
 
-    /// <summary>Web.Bff's registration and pipeline order (Program.cs) for the forwarded headers and the rate limits.</summary>
+    /// <summary>
+    /// Web.Bff's registration and pipeline order (Program.cs) for the forwarded headers and the rate limits. The window
+    /// lasts an hour and the clock never moves, so no pause on a busy machine refills a bucket or lets the rate limiter
+    /// drop it as idle (10 s, on this clock) between two requests.
+    /// </summary>
     private static async Task<WebApplication> StartGatewayAsync(string? knownNetwork)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
         builder.Configuration["RateLimiting:SignIn:PermitLimit"] = "2";
+        builder.Configuration["RateLimiting:SignIn:Window"] = "01:00:00";
         // No Redis: each host counts on its own (the shared counters: SharedStateTests).
         builder.Configuration["Redis:Cache:ConnectionString"] = "127.0.0.1:1";
         builder.Configuration["Redis:Coordination:ConnectionString"] = "127.0.0.1:1";
@@ -149,6 +155,7 @@ public sealed class ForwardedHeadersTests
             builder.Configuration["ForwardedHeaders:KnownNetworks:0"] = knownNetwork;
         }
 
+        builder.Services.AddSingleton<TimeProvider>(new ManualClock());
         builder.Services.AddAuthRateLimiting(builder.Configuration);
         builder.Services.AddIngressForwardedHeaders();
 

@@ -28,7 +28,7 @@ builder.Services.Configure<IdentityServerOptions>(identitySection);
 // Strict numbers: the OpenAPI document then types ints as `integer` (not `integer | string`) for the generated TS client.
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddServiceApiDocs(ApiTitle,
-    "Identity service: users, local sign-in and the OpenID Connect server (our own tokens). Errors are RFC 7807 problem details. "
+    "Identity service: users, local sign-in and the OpenID Connect server (our own tokens). Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`). "
     + "The /users API needs a bearer access token from this server.");
 builder.Services.AddIdentityApplication(
     identitySection.GetSection("PasswordPolicy").Get<PasswordPolicy>() ?? new PasswordPolicy(),

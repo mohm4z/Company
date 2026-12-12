@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { JobRunDetailsDto } from '@shared/api/generated/jobs/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
 import { runDetails } from '@test/fixtures/jobs';
@@ -18,6 +19,7 @@ const failed = (overrides: Partial<JobRunDetailsDto> = {}) =>
     attempt: 4,
     errorId: '7K3Q-9XMA',
     errorMessage: 'The database did not answer in time.',
+    errorCode: ErrorCodes.Platform.Unexpected,
     progress: { step: 'outbox', done: 2000, total: null, atUtc: '2026-12-10T10:00:05Z' },
     events: [
       { atUtc: '2026-12-10T10:00:00Z', state: 'Queued', attempt: 0, reason: 'Triggered by admin', errorId: null },
@@ -55,7 +57,7 @@ const renderPage = (runId = '77', perms = permissions) =>
 describe('run-details', () => {
   afterEach(() => i18n.changeLanguage('en'));
 
-  it('shows a failed run: message, copyable error id and trace id, timeline with attempts, input and who asked', async () => {
+  it('shows a failed run: message, copyable error code, error id and trace id, timeline with attempts, input and who asked', async () => {
     mockRun(failed());
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
@@ -65,6 +67,9 @@ describe('run-details', () => {
     const alert = screen.getByRole('alert');
     expect(within(alert).getByText('The run failed')).toBeInTheDocument();
     expect(within(alert).getByText('The database did not answer in time.')).toBeInTheDocument();
+    expect(within(alert).getByText('Error code:')).toBeInTheDocument();
+    expect(within(alert).getByText(ErrorCodes.Platform.Unexpected)).toBeInTheDocument();
+    expect(within(alert).getByRole('button', { name: 'Copy the error code' })).toBeInTheDocument();
     expect(within(alert).getByText('7K3Q-9XMA')).toBeInTheDocument();
     expect(within(alert).getByText('4bf92f3577b34da6a3ce929d0e0e4736')).toBeInTheDocument();
     await user.click(within(alert).getByRole('button', { name: 'Copy the error id' }));
@@ -161,5 +166,7 @@ describe('run-details', () => {
     expect(screen.getByText('فشل التشغيل')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
     expect(within(screen.getByRole('alert')).getByText('7K3Q-9XMA')).toHaveAttribute('dir', 'ltr');
+    expect(within(screen.getByRole('alert')).getByText('رمز الخطأ:')).toBeInTheDocument();
+    expect(within(screen.getByRole('alert')).getByText(ErrorCodes.Platform.Unexpected)).toHaveAttribute('dir', 'ltr');
   });
 });

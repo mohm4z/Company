@@ -1,3 +1,4 @@
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
@@ -61,7 +62,7 @@ describe('integrations overview', () => {
 
   it('says the connection changed when the API answers 412, and reloads on request', async () => {
     const mock = setup();
-    server.use(http.post(`${integrationBase}/connections/:id/disable`, () => Response.json({ status: 412, title: 'Stale' }, { status: 412 })));
+    server.use(http.post(`${integrationBase}/connections/:id/disable`, () => Response.json({ status: 412, title: 'Precondition Failed', codes: [ErrorCodes.Platform.Precondition.Failed] }, { status: 412 })));
     const user = userEvent.setup();
     renderWithProviders(<OverviewPage />, { permissions });
 

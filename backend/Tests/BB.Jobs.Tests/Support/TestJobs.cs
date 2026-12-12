@@ -39,6 +39,21 @@ public sealed class WorkJob(JobRecorder recorder) : IJob<WorkInput>
     }
 }
 
+public sealed record RefuseInput(int Limit = 10);
+
+/// <summary>Calls a "use case" that refuses (docs/plans/ERROR-HANDLING-PLAN.md E5: a failed Result's code lands on the run).</summary>
+public sealed class RefuseJob : IJob<RefuseInput>
+{
+    public static readonly BB.Domain.ErrorCode LimitExceeded = new(
+        BB.Domain.Errors.PlatformErrorCodes.Dependency.Rejected.Code, "Test.LimitExceeded", BB.Domain.ErrorType.Unprocessable, null, "The batch is over the limit of {limit}.", ["limit"]);
+
+    public Task ExecuteAsync(RefuseInput input, JobContext context, CancellationToken cancellationToken)
+    {
+        BB.Domain.Result.Failure(LimitExceeded.ToError(("limit", input.Limit))).ThrowIfFailed();
+        return Task.CompletedTask;
+    }
+}
+
 public sealed record WaitInput(int Ms = 30_000);
 
 /// <summary>Waits (honouring the token), for overlap, timeout and cancel tests.</summary>

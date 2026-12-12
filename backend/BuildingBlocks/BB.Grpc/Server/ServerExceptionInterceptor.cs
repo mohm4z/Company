@@ -1,3 +1,5 @@
+using BB.Domain;
+using BB.Domain.Errors;
 using BB.Observability;
 using BB.Observability.Errors;
 using Grpc.Core;
@@ -7,15 +9,17 @@ using Microsoft.Extensions.Logging;
 namespace BB.Grpc.Server;
 
 /// <summary>
-/// An unexpected exception in a gRPC service (docs/plans/LOGGING-PLAN.md §6, applied to gRPC): a new error id, one error log
-/// with the exception and <c>error.id</c>, and <c>INTERNAL</c> to the caller with the error id in the message and in
-/// the <c>error-id</c> trailer. Never the exception's message, type or stack trace. An <see cref="RpcException"/> the
-/// service throws on purpose, and a call the client cancelled, pass through unchanged.
+/// An unexpected exception in a gRPC service (docs/plans/LOGGING-PLAN.md §6 and docs/plans/ERROR-HANDLING-PLAN.md §7,
+/// applied to gRPC): a new error id, one error log with the exception and <c>error.id</c>, and <c>INTERNAL</c> to the
+/// caller with the error id in the message, in the <c>error-id</c> trailer and in an <c>ErrorInfo</c> whose reason is
+/// <c>SYS-PLT-0001</c> (<see cref="GrpcErrors"/>). Never the exception's message, type or stack trace. An
+/// <see cref="RpcException"/> the service throws on purpose (<c>throw result.ToRpcException()</c>), and a call the
+/// client cancelled, pass through unchanged.
 /// </summary>
 internal sealed partial class ServerExceptionInterceptor(ILogger<ServerExceptionInterceptor> logger) : Interceptor
 {
     /// <summary>The trailer that carries the error id of an <c>INTERNAL</c> answer.</summary>
-    public const string ErrorIdTrailer = "error-id";
+    public const string ErrorIdTrailer = GrpcErrors.ErrorIdTrailer;
 
     public override async Task<TResponse> UnaryServerHandler<TRequest, TResponse>(
         TRequest request, ServerCallContext context, UnaryServerMethod<TRequest, TResponse> continuation)
@@ -58,9 +62,7 @@ internal sealed partial class ServerExceptionInterceptor(ILogger<ServerException
             Unhandled(logger, exception, context.Method);
         }
 
-        return new RpcException(
-            new Status(StatusCode.Internal, $"An unexpected error occurred. Error id: {errorId.Value}"),
-            new Metadata { { ErrorIdTrailer, errorId.Value } });
+        return Result.Failure(PlatformErrorCodes.Unexpected.ToError() with { ErrorId = errorId.Value }).ToRpcException();
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception in gRPC method {GrpcFullMethod}")]

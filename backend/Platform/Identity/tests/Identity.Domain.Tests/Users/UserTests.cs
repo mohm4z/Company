@@ -1,3 +1,4 @@
+using Identity.Domain.Errors;
 using Identity.Domain.Users;
 using Identity.Domain.Users.Enums;
 using Identity.Domain.Users.Policies;
@@ -25,13 +26,14 @@ public class UserTests
     }
 
     [Theory]
-    [InlineData(null, "User.UserName.Required")]
-    [InlineData("ab", "User.UserName.Invalid")]
-    [InlineData("has space", "User.UserName.Invalid")]
-    [InlineData("-starts-with-dash", "User.UserName.Invalid")]
-    public void CreateLocal_rejects_invalid_user_names(string? userName, string code)
+    [InlineData(null)]
+    [InlineData("ab")]
+    [InlineData("has space")]
+    [InlineData("-starts-with-dash")]
+    public void CreateLocal_rejects_invalid_user_names(string? userName)
     {
         var result = User.CreateLocal(userName, "a@b.co", "Name", "hash", false, Now);
+        var code = userName is null ? IdentityErrorCodes.User.UserName.Required.Code : IdentityErrorCodes.User.UserName.Invalid.Code;
 
         Assert.Contains(result.Errors, e => e.Code == code && e.Field == "UserName");
     }

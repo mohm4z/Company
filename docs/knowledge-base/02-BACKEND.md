@@ -58,6 +58,7 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
 ```
 <Svc>.Domain/
   <Aggregate>/                 <Aggregate>.cs, <Aggregate>Id.cs, <Aggregate>Errors.cs, I<Aggregate>Repository.cs
+  Errors/                      error-catalog.json + the generated <Svc>ErrorCodes.g.cs (Constitution 5.3, 5.4)
     Enums/ Events/ Factories/ Policies/ Rules/ Specifications/ ValueObjects/   (only when used)
   Shared/ValueObjects/         value objects used by several aggregates (Email, Money)
   Services/                    domain services (PricingService)
@@ -109,7 +110,8 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
 | Aggregate | singular noun | `Customer` |
 | Id | `<Aggregate>Id` (`readonly record struct` over `Guid`) | `CustomerId` |
 | Errors | `<Aggregate>Errors` (static class) | `CustomerErrors.EmailTaken` |
-| Error code | `<Aggregate>.<Field>.<Reason>` | `Customer.Email.Taken`, `Customer.NotFound` |
+| Error code | `<CAT>-<SVC>-<NNNN>`, allocated by `backend/Tools/ErrorCatalog`, never typed (Constitution 5.2) | `BUS-SAL-0001` |
+| Error code name | `<Aggregate>.[<Field>.]<Reason>`, PascalCase, unique within the owner | `Customer.Email.Taken`, `Customer.NotFound` |
 | Command / query | `<Verb><Aggregate>Command`, `<Name>Query` | `CreateCustomerCommand`, `ListCustomersQuery` |
 | Handler | `<Command>Handler`, `<Query>Handler` | `CreateCustomerCommandHandler` |
 | DTO | `<Aggregate>Dto` | `CustomerDto` |
@@ -204,23 +206,69 @@ Rules:
 
 ### Errors
 
+Binding rules: [Constitution Article 5](00-CONSTITUTION.md#article-5-errors-are-values); design:
+[ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md); every code: [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md).
+
+A code is `<CAT>-<SVC>-<NNNN>` and comes only from the owner's catalog, through the tool (step by step, retiring a code
+and a new owner: [Recipe M](12-RECIPES.md#recipe-m-a-new-error-code)):
+
+```bash
+# from the repository root: allocates BUS-SAL-<next>, writes the catalog, regenerates SalesErrorCodes.g.cs,
+# the frontend's errorCodes.ts and messages.*.json, and docs/reference/ERROR-CATALOG.md
+dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category BUS --name Customer.Email.Taken \
+  --kind Conflict --field Email --en "Another customer already uses this email." --ar "يوجد عميل آخر يستخدم هذا البريد الإلكتروني."
+```
+
+Reference: `Sales.Domain/Customers/CustomerErrors.cs` (the catalog `Sales.Domain/Errors/error-catalog.json`, generated
+`SalesErrorCodes.g.cs` next to it):
+
 ```csharp
 public static class CustomerErrors
 {
     public const int NameMaxLength = 200;
-    public static readonly Error NameRequired = Error.Validation("Customer.Name.Required", "Name is required.", "Name");
-    public static readonly Error EmailTaken   = Error.Conflict("Customer.Email.Taken", "Another customer already uses this email.", "Email");
-    public static Error NotFound(CustomerId id) => Error.NotFound("Customer.NotFound", $"Customer '{id}' was not found.");
+    public static readonly Error NameRequired = SalesErrorCodes.Customer.Name.Required.ToError();
+    public static readonly Error NameTooLong  = SalesErrorCodes.Customer.Name.TooLong.ToError(("max", NameMaxLength));
+    public static readonly Error EmailTaken   = SalesErrorCodes.Customer.Email.Taken.ToError();
+    public static Error TaxNumberVerificationUnavailable(string? errorId) =>
+        SalesErrorCodes.Customer.TaxNumber.VerificationUnavailable.ToError() with { ErrorId = errorId };
+    public static Error NotFound(CustomerId id) => SalesErrorCodes.Customer.NotFound.ToError();   // no id in the text
 }
 ```
+
+- The `*Errors` class keeps its place (Domain, next to the aggregate) and its API; its errors are built from the
+  generated `ErrorCode` definitions with `ToError()`, `ToError(("max", 200))` for placeholders, `ToError("OtherField")`
+  for another field than the catalog's default.
+- `Error` carries `Code` (`BUS-SAL-0001`), `Name` (`Customer.Email.Taken`), `Type` (the kind), `Field`, `Message` (the
+  English text, placeholders filled), `Params` and, for `Unavailable`, `ErrorId` (`with { ErrorId = … }`).
+- A value object or a use case makes its errors the same way (`SalesErrorCodes.Customer.Email.Required.ToError(field)`
+  in `Email.Create`); a shared value object takes a name of the owner's aggregate that uses it, never a bare
+  `Email.Required`.
+- There is no other way to make an `Error`: no public constructor, no string factory, and `Code` / `Type` / `Name`
+  cannot be set outside `BB.Domain`. A site may refine the English `Message`, the `Field`, the `ErrorId` or add a
+  support param with `with { … }` (Workflow's definition findings, Integration's connector reasons); a different meaning
+  is a different catalog code (Constitution 5.4, `ErrorRulesTests`).
+- An endpoint's OpenAPI text names a code from its definition (`$"code `{code.Code}` `{code.Name}`"`, as
+  `CustomerEndpoints` does), never typed.
+- A test asserts a code through the definition (`SalesErrorCodes.Customer.Email.Taken.Code`), never a new literal.
+
+The kind (`ErrorType`) decides the HTTP status ([Constitution 5.5](00-CONSTITUTION.md#article-5-errors-are-values)).
+The kinds a use case returns:
 
 | `ErrorType` | HTTP | Use for |
 |---|---|---|
 | `Validation` | 400 | Bad input; set `field` |
+| `Forbidden` | 403 | Not allowed for this record (the permission check itself is the pipeline's) |
 | `NotFound` | 404 | The resource does not exist |
 | `Conflict` | 409 | Uniqueness, stale version, wrong state (Integration's management API answers a stale version with `412`, §8) |
 | `Unprocessable` | 422 | Well-formed but refused on its merits (often by a third party) |
 | `Unavailable` | 503 | A dependency did not answer; carry the `errorId` that was logged |
+
+`Unauthenticated`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests` and
+`Unexpected` are produced only by the building blocks' pipeline and exception handlers (`BB.Web` `PlatformProblems`,
+`BB.Observability`). `ToProblem()` maps every kind through the table of Constitution 5.5 (`ErrorProblems.HttpStatus`,
+checked against the tool's table by `ErrorCatalogTests`) and writes the §6 shape: `codes`, `details` (`code`, `field`,
+`params`), the first error's message as `detail`, field messages in `errors` for `400` / `409` / `422`, and the logged
+`errorId` of a `503`.
 
 The `field` name is the request property name (PascalCase, as in the C# record); the frontend maps it to the form field.
 
@@ -407,13 +455,16 @@ holds no business code.
 
 - **Optimistic concurrency** for every aggregate edited in a form: implement `IVersioned`, map `Version` to
   `ROW_VERSION` with `.IsConcurrencyToken()`, run `Concurrency.Check(entity, command.Version)` first in the update
-  handler, return `Version` in the DTO. A lost race at save time also becomes `409 Concurrency.Conflict`. This is the
-  reference wire contract (Sales, Inventory): the version travels in the request body.
+  handler, return `Version` in the DTO. A stale version is `409 SYS-PLT-0002`, a missing one `400 SYS-PLT-0003` (field
+  `Version`); a lost race at save time also becomes `409 SYS-PLT-0002` (BB.Observability's exception handler), a unique
+  index another request filled first `409 SYS-PLT-0008`. This is the reference wire contract (Sales, Inventory): the
+  version travels in the request body.
 
   **Integration's management API** is the recorded second contract (`Integration.Api/Http/Preconditions.cs`,
   [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
-  version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (code
-  `Concurrency.Conflict`), a missing one on a route that requires it `428 Precondition Required`, a malformed one `400`.
+  version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (`SYS-PLT-0014`),
+  a missing one on a route that requires it `428 Precondition Required` (`SYS-PLT-0013`), a malformed one `400`
+  (`SYS-PLT-0015`), all through `PlatformProblems`; the screen treats a `412` as stale (`isStale`).
   Each route declares its rule with `.WithIfMatch()`; check it before generalizing: `PUT /partners/{id}` (`PutPartner`)
   and `SetBinding` use `.WithIfMatch(required: false)` because a request without the header creates the record, while
   an existing record still needs it (`428`). Do not mix the two contracts in one service; a new business service uses
@@ -422,7 +473,8 @@ holds no business code.
   `.WithIdempotency()` (BB.Web
   `Idempotency/IdempotencyEndpointExtensions.cs`). The key is scoped to user + path; a repeat gets the first answer back
   for 24 h (`Idempotent-Replayed: true`); the same key with another body is `422`; the same key while the first request
-  runs is `409 idempotency.in-progress` with `Retry-After`. Needs `services.AddIdempotencyStore<TDbContext>(configuration)`
+  runs is `409 SYS-PLT-0004` with `Retry-After`; the same key with another body `422 SYS-PLT-0007`, a missing required
+  key `400 SYS-PLT-0005`, a malformed one `400 SYS-PLT-0006` (`PlatformProblems`). Needs `services.AddIdempotencyStore<TDbContext>(configuration)`
   and the `IdempotencyRecordConfiguration` in the `DbContext`. Decide three things separately (Constitution 7.3):
 
   | Decision | Default | Change it when | How |
@@ -468,8 +520,13 @@ holds no business code.
 ## 10. What not to do (backend)
 
 - No controllers, MediatR, AutoMapper, FluentValidation, repositories that return `IQueryable`, generic repositories.
-- No `try/catch` that swallows an exception or turns it into a success. Catch only to translate a known technical
-  failure into a typed `Error` (and log it with its error id).
+- No `try/catch` that swallows an exception or turns it into a success, and no catch-all (`catch (Exception)`) in a
+  service: the building blocks handle the unexpected at each boundary (Constitution 5.7). Catch only a specific,
+  known technical failure to translate it into a typed `Error` (and log it once with its error id): `catch (XException)`
+  or `catch (Exception e) when (e is XException or YException)`. A gRPC call's failure is `exception.ToResult()`
+  (05 §7), a consumer's refusal is `return result;` (05 §5), a job's is `result.ThrowIfFailed()` (08 §3).
+  `ErrorRulesTests.No_catch_all_in_services` fails on any other catch-all outside its allowlist (a hosted loop, a
+  partner's connector code, an after-the-fact log write: each entry with its reason).
 - No static mutable state, no `Task.Run` fire-and-forget, no `async void`.
 - No reading `IConfiguration` inside handlers: bind an options class at registration.
 - No business logic in `Web.Bff`.

@@ -12,6 +12,9 @@ Constitution Article 11.
 dotnet build Company.sln          # TreatWarningsAsErrors, nullable, CA2254
 dotnet test Company.sln           # unit, integration (non-Oracle), architecture, deploy-rule, contract tests
 
+# repository root, after changing an error catalog (ErrorCatalogTests run the same check)
+dotnet run --project backend/Tools/ErrorCatalog -- check
+
 # frontend/
 npm run typecheck
 npm run lint                      # ESLint (boundaries) + stylelint
@@ -54,6 +57,8 @@ Do not duplicate these in review; do not weaken them to pass.
 | `LayerDependencyTests` (per service) | Layer references, handlers only in Application, `DbContext` only in Infrastructure, other services only through `*.Contracts` |
 | `ObservabilityRulesTests` | Every host uses `BB.Observability`; no own problem details/exception handler; Serilog/Elastic only in the building block |
 | `IdempotencyRulesTests` | Every `Create*` / `Assign*` POST has `.WithIdempotency()`, except the endpoints in its `Exempt` list (one-time secrets: `CreatePartnerKey`, Constitution 7.3). It does not check `required` or `atomic` |
+| `ErrorCatalogTests` | Every registered error catalog is valid (code format, category and kind, owner, no duplicate code or name, no number gap, English and Arabic messages with the same placeholders), every generated file (C#, TypeScript, message bundles, `ERROR-CATALOG.md`) is current, every `error-catalog.json` is registered in `backend/error-catalogs.json`, and that registry matches the owner table of Constitution 5.3, and the hosts' kind → status table (`ErrorProblems`) is the tool's. The tool itself: `backend/Tests/ErrorCatalog.Tests` |
+| `ErrorRulesTests` | No numbered code is typed in C# outside the generated files and the catalog tool; no string factory `Error.<Kind>("…")`; no `new ErrorCode(` outside the generated files, `BB.Domain` and test projects; `Error` has no public constructor or factory and no public setter for its code, kind or name; no endpoint writes a problem or a bare error status by hand (`Results.Problem`, `TypedResults.Problem`, `new ProblemDetails`, `Results.NotFound()`, `Response.StatusCode = 4xx` …) outside `BB.Web`, `BB.Observability` and an allowlist whose every entry has a reason, still exists and, where it says so, builds its body with `ErrorProblems.Create`; no bare `catch` or `catch (Exception …)` without a `when (e is X or Y)` filter in `Services/`, `Platform/` and `BFF/` outside an allowlist with a count and a reason per file (`No_catch_all_in_services`) |
 | `DocsLayoutTests` | Every document of `docs/` is in a category folder listed in `docs/README.md` (Constitution 12.4); only that index sits in `docs/`; no spaces in names; plans are `docs/plans/<NAME>-PLAN.md` |
 | `EventContractTests` | For the projects in its `ContractAssemblies` list only: topic names versioned, samples exist and stay compatible, every consumed event has a sample. `Integration.Contracts` is not listed (README §5 G15) |
 | `KafkaRulesTests`, `KafkaDeployRulesTests` | Kafka client settings, topics and `.dlq` twins as code, ACLs, consumer groups, replication |
@@ -93,7 +98,8 @@ request; tests query by role and label; unhandled requests fail.
       `Kafka:ConsumerGroupId` ([05 §2](05-MESSAGING-AND-INTEGRATION.md#2-kafka-topics)); a new producer's contracts
       project enrolled in `EventContractTests`.
 - [ ] A new worker: registered in Web.Bff `Jobs:Workers` ([08 §4](08-BACKGROUND-JOBS.md#4-management-api-and-screen)).
-- [ ] Errors are `Result`s with stable codes and fields; no swallowed exceptions.
+- [ ] Errors are `Result`s with codes from the owner's catalog (added with the tool, both messages written) and fields;
+      no swallowed exceptions, no catch-all in a service (Constitution Article 5).
 - [ ] One `SaveChanges`; events/realtime before it; cache invalidation after it.
 - [ ] Event changes are additive or a new version, with a sample.
 - [ ] Logs: templates, no personal data or secrets.

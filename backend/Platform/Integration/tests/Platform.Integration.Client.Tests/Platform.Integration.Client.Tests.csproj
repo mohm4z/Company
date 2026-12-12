@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Platform.Integration.Client\Platform.Integration.Client.csproj" />
+    <!-- Integration's ITG codes as the server sends them (docs/plans/ERROR-HANDLING-PLAN.md E5); the client itself never references it. -->
+    <ProjectReference Include="..\..\src\Integration.Domain\Integration.Domain.csproj" />
   </ItemGroup>
 
 </Project>

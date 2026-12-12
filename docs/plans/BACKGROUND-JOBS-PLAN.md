@@ -949,6 +949,10 @@ Routes (all under `/jobs/{service}`, errors are RFC 7807 with a `codes` array, v
 | `POST /runs/{runId}/retry` | 202 `JobRunAcceptedDto` (same run ID) | 409 `jobs.run.not-retryable` |
 | `POST /runs/{runId}/cancel` | 202 `JobRunAcceptedDto` | 409 `jobs.run.not-cancellable` |
 
+> Since ERROR-HANDLING-PLAN.md E3 the `jobs.*` codes above are numbered `JOB` codes (`VAL-JOB-…`, `BUS-JOB-…`; list in
+> [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md)), errors are RFC 9457 Problem Details through `ToProblem()`, and the
+> run-at field key is `RunAtUtc`.
+
 - `StartJobRunRequest { input?: object, runAtUtc?: date-time }`. No `runAtUtc` (or one within a minute) = run now
   (trigger `Manual`); a later one = `Scheduled` (at most 366 days ahead; past times are rejected). Run-at uses the
   same manual-run switch as run now.

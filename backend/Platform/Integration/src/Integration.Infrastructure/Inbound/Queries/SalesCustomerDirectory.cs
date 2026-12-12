@@ -1,3 +1,5 @@
+using BB.Domain;
+using BB.Grpc;
 using BB.Security.ServiceTokens;
 using Grpc.Core;
 using Integration.Connectors.Abstractions;
@@ -40,22 +42,22 @@ internal sealed class SalesCustomerDirectory(SalesInternal.SalesInternalClient s
                     }
                     : null));
         }
-        catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.Cancelled && cancellationToken.IsCancellationRequested)
         {
-            return ConnectorResult<CustomerTaxNumberStatus>.Invalid(exception.Status.Detail);
+            throw new OperationCanceledException("The query was cancelled.", exception, cancellationToken);
         }
         catch (RpcException exception) when (exception.StatusCode is StatusCode.PermissionDenied or StatusCode.Unauthenticated)
         {
             return ConnectorResult<CustomerTaxNumberStatus>.PermanentFailure(
                 $"Sales refused the Gateway's service token ({exception.StatusCode}); check the machine client's scope '{Scope}'.");
         }
-        catch (RpcException exception) when (exception.StatusCode == StatusCode.Cancelled && cancellationToken.IsCancellationRequested)
-        {
-            throw new OperationCanceledException("The query was cancelled.", exception, cancellationToken);
-        }
         catch (RpcException exception)
         {
-            return ConnectorResult<CustomerTaxNumberStatus>.TransientFailure($"Sales did not answer: {exception.StatusCode}.");
+            // Sales' own error (its code in an ErrorInfo) or the transport's, with the error id BB.Grpc logged (plan §7).
+            var error = exception.ToError();
+            return error.Type == ErrorType.Validation || exception.StatusCode == StatusCode.InvalidArgument
+                ? ConnectorResult<CustomerTaxNumberStatus>.Invalid("tax_number: " + (error.Type == ErrorType.Validation ? error.Message : exception.Status.Detail))
+                : ConnectorResult<CustomerTaxNumberStatus>.TransientFailure($"Sales did not answer: {exception.StatusCode} ({error.Code}, error id {error.ErrorId}).");
         }
         catch (ServiceTokenException)
         {

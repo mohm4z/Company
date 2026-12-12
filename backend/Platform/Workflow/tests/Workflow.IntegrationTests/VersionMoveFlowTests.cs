@@ -10,6 +10,7 @@ using Workflow.Application.Features;
 using Workflow.Application.Models;
 using Workflow.Application.Ports;
 using Workflow.Domain;
+using Workflow.Domain.Errors;
 using Workflow.Infrastructure.Persistence;
 using Workflow.Infrastructure.Workers;
 using Workflow.TestSupport;
@@ -163,8 +164,8 @@ public sealed class VersionMoveFlowTests : IAsyncLifetime
     public async Task A_case_that_cannot_move_stays_on_its_version_with_the_reason()
     {
         // The map names a step that does not exist, then steps of two kinds: the plan itself is refused.
-        Assert.Equal("Workflow.Migration.Invalid", Assert.Single((await Plan(new MigrationInput("buying.order", null, 1, 2, new Dictionary<string, string> { ["NOPE"] = "CHECK" }))).Errors).Code);
-        Assert.Equal("Workflow.Migration.Invalid", Assert.Single((await Plan(new MigrationInput("buying.order", null, 1, 2, new Dictionary<string, string> { ["REVIEW"] = "DONE" }))).Errors).Code);
+        Assert.Equal(WorkflowErrorCodes.Migration.Invalid.Code, Assert.Single((await Plan(new MigrationInput("buying.order", null, 1, 2, new Dictionary<string, string> { ["NOPE"] = "CHECK" }))).Errors).Code);
+        Assert.Equal(WorkflowErrorCodes.Migration.Invalid.Code, Assert.Single((await Plan(new MigrationInput("buying.order", null, 1, 2, new Dictionary<string, string> { ["REVIEW"] = "DONE" }))).Errors).Code);
         Assert.Equal(WorkflowErrors.Definition.NotFound, Assert.Single((await Plan(new MigrationInput("buying.order", null, 1, 7, null))).Errors));
 
         // Without a map the review has no step to go to: the check says so before anything moves.

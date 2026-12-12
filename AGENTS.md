@@ -23,7 +23,9 @@ are:
   (Constitution 3.3).
 - Layers: Domain → `BB.Domain` only; Application has no EF/ASP.NET/Kafka; endpoints only bind, call the handler, map
   the `Result`.
-- Errors are `Result`/`Error` values → RFC 7807 through `ToProblem()`.
+- Errors are `Result`/`Error` values made from the owner's error catalog: codes `<CAT>-<SVC>-<NNNN>` are allocated by
+  `backend/Tools/ErrorCatalog`, never typed; the kind decides the HTTP status; failures leave as RFC 9457 Problem
+  Details through `ToProblem()` (Constitution Article 5).
 - Every user-facing endpoint: user token + `.RequirePermission(...)`. The only other policies (internal gRPC service
   tokens, signed partner requests, sign-in, health/API documents, direct-only `/metrics`, the realtime hub) are listed
   in Constitution 6.1; a business endpoint never uses them.

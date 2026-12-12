@@ -1,4 +1,5 @@
 using System.Net;
+using BB.Domain.Errors;
 using BB.Grpc.Server;
 using BB.Grpc.Tests.Support;
 using BB.Grpc.Tests.V1;
@@ -93,6 +94,36 @@ public sealed class ServerTests : IAsyncLifetime
         Assert.True(BB.Observability.Errors.ErrorId.IsValid(errorId), errorId);
         Assert.Contains(errorId!, error.Status.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("secret detail", error.Status.Detail, StringComparison.Ordinal);
+
+        // The caller reads SYS-PLT-0001 and the same error id (docs/plans/ERROR-HANDLING-PLAN.md E5).
+        var received = Assert.Single(error.ToErrors());
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, received.Code);
+        Assert.Equal(BB.Domain.ErrorType.Unexpected, received.Type);
+        Assert.Equal(errorId, received.ErrorId);
+        Assert.DoesNotContain("secret detail", received.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_failed_result_reaches_the_caller_with_its_codes_fields_and_params()
+    {
+        var error = await Assert.ThrowsAsync<RpcException>(
+            () => Call(TestTokens.Service()).WhoAsync(new WhoRequest { Note = "refuse" }).ResponseAsync);
+
+        // The most severe kind decides the status: Conflict (ABORTED) before Unprocessable (FAILED_PRECONDITION).
+        Assert.Equal(StatusCode.Aborted, error.StatusCode);
+        var errors = error.ToErrors();
+        Assert.Equal(2, errors.Count);
+        var limit = Assert.Single(errors, e => e.Code == EchoService.LimitExceeded.Code);
+        Assert.Equal(BB.Domain.ErrorType.Unprocessable, limit.Type);
+        Assert.Equal("amount", limit.Field);
+        Assert.Equal("The amount is over the limit of 250.", limit.Message);
+        Assert.Equal("250", limit.Params["limit"]);
+        Assert.Null(limit.ErrorId);
+        var duplicate = Assert.Single(errors, e => e.Code == PlatformErrorCodes.Record.Duplicate.Code);
+        Assert.Equal(BB.Domain.ErrorType.Conflict, duplicate.Type);
+        Assert.Equal(PlatformErrorCodes.Record.Duplicate.Code, error.ToError().Code);
+        Assert.Equal("amount", Assert.Single(error.GetRpcStatus()!.GetDetail<Google.Rpc.BadRequest>()!.FieldViolations).Field);
+        Assert.False(error.ToResult().IsSuccess);
     }
 
     [Fact]
@@ -105,6 +136,10 @@ public sealed class ServerTests : IAsyncLifetime
         var details = error.GetRpcStatus()?.GetDetail<Google.Rpc.BadRequest>();
         Assert.NotNull(details);
         Assert.Equal("note", Assert.Single(details.FieldViolations).Field);
+        var received = Assert.Single(error.ToErrors());
+        Assert.Equal(PlatformErrorCodes.Request.Malformed.Code, received.Code);
+        Assert.Equal("note", received.Field);
+        Assert.Equal("must not be 'invalid'", received.Message);
     }
 
     [Fact]

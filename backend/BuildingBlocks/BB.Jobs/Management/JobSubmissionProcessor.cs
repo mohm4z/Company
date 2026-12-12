@@ -3,12 +3,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Audit.Contracts.Events;
+using BB.Domain;
+using BB.Jobs.Errors;
 using BB.Jobs.Definitions;
 using BB.Jobs.Execution;
 using BB.Jobs.History;
 using BB.Jobs.Scheduling;
 using Hangfire;
-using Microsoft.AspNetCore.Http;
+using BB.Observability.Errors;
 using Microsoft.Extensions.Logging;
 
 namespace BB.Jobs.Management;
@@ -36,8 +38,11 @@ internal abstract record JobSubmissionOutcome
     /// <summary>The job engine took it: <paramref name="RunId"/> is the run to follow.</summary>
     public sealed record Accepted(string RunId) : JobSubmissionOutcome;
 
-    /// <summary>Refused (a problem with <paramref name="Status"/> and <paramref name="Code"/>).</summary>
-    public sealed record Rejected(int Status, string Code, string Detail) : JobSubmissionOutcome;
+    /// <summary>
+    /// Refused: the answer is the problem of <paramref name="Code"/> (a <c>JOB</c> code); <paramref name="Detail"/> is the
+    /// reason as the audit entry and the log say it.
+    /// </summary>
+    public sealed record Rejected(ErrorCode Code, string Detail) : JobSubmissionOutcome;
 
     /// <summary>Another request (or the reconciler) is dispatching it right now: try again shortly.</summary>
     public sealed record InProgress : JobSubmissionOutcome;
@@ -137,7 +142,7 @@ internal sealed partial class JobSubmissionProcessor(
         }
         else if (decision.Outcome is JobSubmissionOutcome.Rejected rejected)
         {
-            submission.Reject(rejected.Status, rejected.Code, rejected.Detail, now);
+            submission.Reject(ErrorProblems.StatusOf(rejected.Code.Kind), rejected.Code.Code, rejected.Detail, now);
             Rejected(logger, decision.AuditAction, submission.DefinitionId, submission.Caller, rejected.Detail, submission.Id);
         }
 
@@ -163,10 +168,24 @@ internal sealed partial class JobSubmissionProcessor(
     private static JobSubmissionOutcome? Finished(JobSubmission submission) => submission.State switch
     {
         JobSubmissionState.Accepted => new JobSubmissionOutcome.Accepted(submission.RunId!),
-        JobSubmissionState.Rejected => new JobSubmissionOutcome.Rejected(
-            submission.ResultStatus ?? StatusCodes.Status409Conflict, submission.ResultCode ?? "jobs.submission.rejected", submission.ResultDetail ?? string.Empty),
+        JobSubmissionState.Rejected => new JobSubmissionOutcome.Rejected(StoredRejection(submission.ResultCode), submission.ResultDetail ?? string.Empty),
         _ => null,
     };
+
+    /// <summary>
+    /// The code a rejected submission stored (RESULT_CODE), so its replay answers the same problem. A row with no code, or
+    /// with one this version does not produce (a row written before the <c>JOB</c> catalog, plan E3; kept for
+    /// <see cref="JobSubmissionSettings.Retention"/> only), answers <c>Submission.Rejected</c> (409).
+    /// </summary>
+    internal static ErrorCode StoredRejection(string? code) =>
+        Rejections.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.Ordinal)) ?? JobErrorCodes.Submission.Rejected;
+
+    /// <summary>Every code <see cref="StartAsync"/> and <see cref="ChangeRunAsync"/> reject with.</summary>
+    private static readonly ErrorCode[] Rejections =
+    [
+        JobErrorCodes.Definition.NotFound, JobErrorCodes.Definition.ManualRunDisabled,
+        JobErrorCodes.Run.NotFound, JobErrorCodes.Run.NotRetryable, JobErrorCodes.Run.NotCancellable,
+    ];
 
     private async Task<Decision> StartAsync(ILockedJobSubmission locked, CancellationToken cancellationToken)
     {
@@ -189,12 +208,12 @@ internal sealed partial class JobSubmissionProcessor(
 
         if (registration is null)
         {
-            return StartRejected(submission, action, StatusCodes.Status404NotFound, "jobs.definition.not-found", $"There is no job definition '{submission.DefinitionId}'.");
+            return StartRejected(submission, action, JobErrorCodes.Definition.NotFound, $"There is no job definition '{submission.DefinitionId}'.");
         }
 
         if (!registration.Definition.ManualRun)
         {
-            return StartRejected(submission, action, StatusCodes.Status409Conflict, "jobs.definition.manual-run-disabled", "This job cannot be run by hand; it runs on its schedule only.");
+            return StartRejected(submission, action, JobErrorCodes.Definition.ManualRunDisabled, "This job cannot be run by hand; it runs on its schedule only.");
         }
 
         if (hooks.BeforeDispatch is { } beforeDispatch)
@@ -236,16 +255,16 @@ internal sealed partial class JobSubmissionProcessor(
         var run = await locked.FindRunAsync(runId, cancellationToken);
         if (run is null)
         {
-            return RunRejected(submission, action, StatusCodes.Status404NotFound, "jobs.run.not-found", $"There is no run '{runId}'.", null);
+            return RunRejected(submission, action, JobErrorCodes.Run.NotFound, $"There is no run '{runId}'.", null);
         }
 
         var state = JobRunStates.Effective(run, time.GetUtcNow().UtcDateTime);
         var (allowed, notAllowed, code) = retry
-            ? (state is JobRunState.Failed or JobRunState.Cancelled, "Only Failed or Cancelled runs can be retried.", "jobs.run.not-retryable")
-            : (state is JobRunState.Scheduled or JobRunState.Queued or JobRunState.Running, "Only Scheduled, Queued or Running runs can be cancelled.", "jobs.run.not-cancellable");
+            ? (state is JobRunState.Failed or JobRunState.Cancelled, "Only Failed or Cancelled runs can be retried.", JobErrorCodes.Run.NotRetryable)
+            : (state is JobRunState.Scheduled or JobRunState.Queued or JobRunState.Running, "Only Scheduled, Queued or Running runs can be cancelled.", JobErrorCodes.Run.NotCancellable);
         if (!allowed)
         {
-            return RunRejected(submission, action, StatusCodes.Status409Conflict, code, $"The run is {state}. {notAllowed}", state);
+            return RunRejected(submission, action, code, $"The run is {state}. {notAllowed}", state);
         }
 
         if (hooks.BeforeDispatch is { } beforeDispatch)
@@ -263,7 +282,7 @@ internal sealed partial class JobSubmissionProcessor(
         {
             // JOB_RUNS said yes, Hangfire (the source of truth) said no: the run moved on meanwhile, or Hangfire no
             // longer has it (it keeps finished jobs for Jobs:Storage:JobExpiration).
-            return RunRejected(submission, action, StatusCodes.Status409Conflict, code,
+            return RunRejected(submission, action, code,
                 $"The run is no longer in a state that allows this (or the job engine no longer has it). {notAllowed}", state);
         }
 
@@ -310,8 +329,8 @@ internal sealed partial class JobSubmissionProcessor(
             new JobAuditEntry(RunEntity, runId, submission.DefinitionId, AuditOperations.Created, changes));
     }
 
-    private static Decision StartRejected(JobSubmission submission, string action, int status, string code, string reason) =>
-        new(new JobSubmissionOutcome.Rejected(status, code, reason), action, new JobAuditEntry(
+    private static Decision StartRejected(JobSubmission submission, string action, ErrorCode code, string reason) =>
+        new(new JobSubmissionOutcome.Rejected(code, reason), action, new JobAuditEntry(
             DefinitionEntity, submission.DefinitionId, submission.DefinitionId, AuditOperations.Updated,
             [Fact("Action", action), Fact("Outcome", "Rejected"), Fact("Definition", submission.DefinitionId), Fact("Reason", reason), Fact("Submission", submission.Id.ToString())]));
 
@@ -323,7 +342,7 @@ internal sealed partial class JobSubmissionProcessor(
                 new AuditPropertyChange("State", before, next.ToString()), Fact("Submission", submission.Id.ToString()),
             ]));
 
-    private static Decision RunRejected(JobSubmission submission, string action, int status, string code, string reason, JobRunState? state)
+    private static Decision RunRejected(JobSubmission submission, string action, ErrorCode code, string reason, JobRunState? state)
     {
         List<AuditPropertyChange> changes = [Fact("Action", action), Fact("Outcome", "Rejected"), Fact("Definition", submission.DefinitionId), Fact("Reason", reason)];
         if (state is { } current)
@@ -332,7 +351,7 @@ internal sealed partial class JobSubmissionProcessor(
         }
 
         changes.Add(Fact("Submission", submission.Id.ToString()));
-        return new Decision(new JobSubmissionOutcome.Rejected(status, code, reason), action,
+        return new Decision(new JobSubmissionOutcome.Rejected(code, reason), action,
             new JobAuditEntry(RunEntity, submission.Target, submission.DefinitionId, AuditOperations.Updated, changes));
     }
 

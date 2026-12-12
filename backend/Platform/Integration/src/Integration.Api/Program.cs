@@ -37,7 +37,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 builder.Services.AddServiceApiDocs(ApiTitle,
     "Integration service: connectors to third parties, their connections in this environment (settings, write-only secrets, "
-    + "policies, enable/disable, test) and which connection serves each capability. Errors are RFC 7807 problem details; "
+    + "policies, enable/disable, test) and which connection serves each capability. Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`); "
     + "changes need If-Match (the ETag) and every POST an Idempotency-Key.");
 
 // Connectors are compiled in (docs/plans/INTEGRATION-PLAN.md D5); the registry checks them at start.

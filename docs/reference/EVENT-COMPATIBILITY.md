@@ -17,7 +17,10 @@ The compiler does not protect the running system:
   for new consumers.
 - A topic still holds messages written by older versions (up to its retention), and a compacted topic holds them for
   good. A consumer that starts from the beginning reads them all.
-- Messages in a dead-letter topic are replayed later, possibly by a newer consumer.
+- Messages in a dead-letter topic are replayed later, possibly by a newer consumer. A `.dlq` copy keeps the message's
+  headers and adds the `dlq-*` headers and `error.code`, `error.id`, `error.kind` (`transient` / `permanent`;
+  05 §5, docs/plans/ERROR-HANDLING-PLAN.md §7). Consumers ignore headers they do not read, so a replayed copy is handled
+  like the original (a dead-lettered message wrote no inbox row).
 
 ## The rules
 

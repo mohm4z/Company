@@ -103,10 +103,7 @@
     "validation": {
       "nameRequired": "Name is required.",
       "nameTooLong": "Name must be at most 100 characters.",
-      "nameTaken": "Another role already has this name.",
-      "descriptionTooLong": "Description must be at most 500 characters.",
-      "permissionUnknown": "A chosen permission is no longer in the catalog. Reload and choose again.",
-      "systemRole": "A system role cannot be changed or deleted."
+      "descriptionTooLong": "Description must be at most 500 characters."
     }
   },
   "userRoles": {
@@ -142,8 +139,7 @@
     "noMatches": "No users match your search.",
     "noWaiting": "Every user has at least one role.",
     "loadFailed": "Users could not be loaded.",
-    "actionFailed": "The role could not be changed.",
-    "lastAdministrator": "The last active Platform Administrator keeps this role."
+    "actionFailed": "The role could not be changed."
   },
   "userPermissions": {
     "title": "User permissions",

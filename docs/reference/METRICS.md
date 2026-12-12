@@ -9,6 +9,7 @@ background jobs (background jobs plan §12, phase J8) and Integration and the gR
 | Area | Series (Prometheus names) | Source |
 |---|---|---|
 | Requests per route: rate, latency, errors | `http_server_request_duration_seconds_*` (labels `http_route`, `http_request_method`, `http_response_status_code`) | ASP.NET Core meter `Microsoft.AspNetCore.Hosting` |
+| Failed answers by error code | `company_http_server_failures_total` (labels `error_code`: the catalog code, `http_response_status_code`) | BB.Observability `FailureMetrics` (meter `Company.Http`, every service, worker, gateway and Web.Bff): one count per distinct code of every Problem Details answer the host writes itself (Web.Bff counts its own answers, not a service's problem it passes on). A counter of its own rather than an `error.code` tag on `http.server.request.duration`, whose buckets would multiply per code and route; the codes are a closed list from the catalogs, so the label stays bounded ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §10, E5). Read it as `sum by (error_code) (rate(company_http_server_failures_total[5m]))`; the request line in Elasticsearch has the route, the code and the error id together |
 | Calls to other services | `http_client_request_duration_seconds_*` | `System.Net.Http` |
 | Runtime | `dotnet_*` (CPU, memory, GC, thread pool, exceptions), `kestrel_*` | `System.Runtime`, Kestrel |
 | Oracle connection pool | `odp_number_of_active_connections`, `odp_number_of_free_connections`, `odp_number_of_pooled_connections`, …; `company_db_pool_max_size` | ODP.NET meter `Oracle.ManagedDataAccess.Core` (switched on by `PlatformDatabase.EnableConnectionPoolMetrics`); BB.Infrastructure |
@@ -21,10 +22,15 @@ background jobs (background jobs plan §12, phase J8) and Integration and the gR
 | Integration backlog | `integration_async_pending` (labels `operation`, `state`: Pending, WaitingRetry, Paused, Failed), `integration_inbound_failed_current` | Integration.Worker `IntegrationBacklogMonitor` (every worker pod, every 30 s; an operation seen once keeps reporting 0) |
 | Cache hits and misses | `fusioncache_cache_hit_total`, `fusioncache_cache_miss_total` (also `fusioncache_memory_*`, `fusioncache_distributed_*`) | FusionCache meter `ZiggyCreatures.Caching.Fusion` |
 | Background jobs | `company_jobs_runs_total` (labels `definition`, `outcome`: succeeded, skipped, failed, timeout, cancelled), `company_jobs_run_duration_seconds_*` (label `definition`), `company_jobs_queued`, `company_jobs_failed_current`, `company_jobs_servers` | BB.Jobs `JobsMetrics` (meter `Company.Jobs`, the workers only; the three gauges are Hangfire's numbers for the service's schema, read by every pod every `Jobs:Server:StatisticsInterval`) |
+| Workflow | Counted by the pod that did the work: `workflow_trigger_duration_seconds_*`, `workflow_command_retries_total`, `workflow_start_refused_total`, `workflow_messages_expired_total`. Read from the database: `workflow_cases` (labels `definition`, `status`), `workflow_jobs_backlog` and `workflow_jobs_oldest_seconds` (label `type`), `workflow_tasks_oldest_seconds` and `workflow_tasks_allocated` (labels `definition`, `queue`), `workflow_tasks_overdue`, `workflow_incidents_open`, `workflow_messages_kept`, `workflow_timers_lag_seconds` | Workflow `WorkflowMeasurements` and `WorkflowMetricsCollector` (meter `Company.Workflow`; the collector reads committed rows once a minute on every pod) |
 
 The platform's own instruments are on meters named `Company.*` (`Company.Messaging`, `Company.Database`,
-`Company.Authorization.Client`, `Company.Jobs`, `Company.Grpc`, `Company.Integration`). `BB.Observability.Metrics.PlatformMetrics` exports every meter named `Company.*`, so a
+`Company.Authorization.Client`, `Company.Jobs`, `Company.Grpc`, `Company.Integration`, `Company.Http`, `Company.Workflow`). `BB.Observability.Metrics.PlatformMetrics` exports every meter named `Company.*`, so a
 new instrument only needs a meter with that prefix.
+
+The instruments of the Workflow meter are named `workflow.*`, so their series do not start with `company_`. The
+architecture test that checks the series used by the alerts reads only `company_*` names: it does not check the
+three Workflow rules below.
 
 Gauges such as the outbox backlog and the consumer lag are reported by every pod of a service with the same value.
 Read them with `max by (...)`, as the dashboard and the alerts do.
@@ -111,11 +117,15 @@ use does not exist in the code.
 | `IntegrationAsyncRequestsFailed` | an operation has async requests in `Failed`, for 5 minutes | warning |
 | `IntegrationInboundFailed` | partner messages in `Failed` (mapping failed), for 5 minutes | warning |
 | `GrpcPodImbalance` | one pod of a gRPC target answers more than twice its peers' average for 15 minutes (targets with more than 1 call/s) | warning |
+| `WorkflowTimersStuck` | the oldest due workflow timer is more than 5 minutes late, for 5 minutes | critical |
+| `WorkflowJobsNotTaken` | the oldest open job of a job type is older than an hour, for 15 minutes | warning |
+| `WorkflowIncidentsOpen` | the service has open workflow incidents, for 30 minutes | warning |
 
 The rules have unit tests (`alerts.test.yaml`): a growing backlog or lag fires, while a flat or shrinking one does not;
 failed jobs, missing job servers and a job that keeps failing fire, a job that fails once and then succeeds does not;
 a 33% Unavailable share fires and the same share of Rejected does not; an isolated circuit does not; a pod with 10 calls/s
 against peers at 2 fires, an even spread, a single pod and a quiet target do not.
+The three Workflow rules have no unit tests yet.
 Run them from `backend/observability/metrics`:
 
 ```

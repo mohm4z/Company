@@ -4,6 +4,7 @@ using AuthZ.Application.Features.Roles.Commands.DeleteRole;
 using AuthZ.Application.Features.Roles.Commands.EnsureSystemRoles;
 using AuthZ.Application.Features.Roles.Commands.UpdateRole;
 using AuthZ.Application.Seeding;
+using AuthZ.Domain.Errors;
 using AuthZ.Domain.Roles;
 using BB.Domain;
 
@@ -43,7 +44,8 @@ public class RoleUseCaseTests
 
         var error = Assert.Single(result.Errors);
         Assert.Equal(ErrorType.Validation, error.Type);
-        Assert.Equal("permissions", error.Field);
+        Assert.Equal(AuthorizationErrorCodes.Role.Permission.Unknown.Code, error.Code);
+        Assert.Equal("Permissions", error.Field);
         Assert.Empty(_f.Roles.All);
     }
 

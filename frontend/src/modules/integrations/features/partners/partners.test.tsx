@@ -1,6 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createIntegrationMock, seedPartner, seedState } from '@test/msw/integrations/handlers';
+import { http } from 'msw';
+import { ErrorCodes } from '@shared/api/problemDetails';
+import { i18n } from '@shared/i18n/config';
+import { problemResponse } from '@test/fixtures/problems';
+import { createIntegrationMock, integrationBase, seedPartner, seedState } from '@test/msw/integrations/handlers';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { PartnerPage, PartnersPage } from '.';
@@ -57,6 +61,35 @@ describe('integration partners', () => {
       ipAllowList: ['10.0.0.0/8', '192.168.1.5'],
       rateLimitPerMinute: 600,
     });
+  });
+
+  it.each([
+    ['en', 'New partner', 'Save', 'The rate limit must be between 1 and 10000 requests per minute.'],
+    ['ar', 'شريك جديد', 'حفظ', 'يجب أن يكون حد الطلبات بين 1 و10000 طلبًا في الدقيقة.'],
+  ])('lists the reasons a save was refused in %s, with their params', async (lng, newPartner, save, message) => {
+    await i18n.changeLanguage(lng);
+    try {
+      const mock = createIntegrationMock();
+      // The first matching handler answers: the refusal goes before the mock's own.
+      server.use(
+        http.put(`${integrationBase}/partners/:id`, () =>
+          problemResponse(400, [{ code: ErrorCodes.Integration.Partner.RateLimit.Invalid, field: 'RateLimitPerMinute', params: { max: 10000 } }]),
+        ),
+        ...mock.handlers,
+      );
+      const user = userEvent.setup();
+      renderWithProviders(<PartnersPage />, { route: '/integrations/partners', path: '/integrations/partners', permissions });
+
+      await user.click(await screen.findByRole('button', { name: newPartner }));
+      await waitFor(() => expect(screen.getAllByRole('combobox')[0]).toHaveValue('mockpartner'));
+      await user.type(screen.getAllByRole('textbox')[0]!, 'globex');
+      await user.type(screen.getAllByRole('textbox')[1]!, 'Globex');
+      await user.click(screen.getByRole('button', { name: save }));
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('creates a key and shows its secret once, with a copy button', async () => {

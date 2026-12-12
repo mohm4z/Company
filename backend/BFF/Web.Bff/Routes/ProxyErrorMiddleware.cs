@@ -1,6 +1,6 @@
 using BB.Observability;
 using BB.Observability.Errors;
-using Microsoft.AspNetCore.Mvc;
+using Web.Bff.Errors;
 using Yarp.ReverseProxy.Forwarder;
 using Yarp.ReverseProxy.Model;
 
@@ -8,8 +8,10 @@ namespace Web.Bff.Routes;
 
 /// <summary>
 /// A service that cannot be reached through the gateway (docs/plans/LOGGING-PLAN.md §6): down, refused, timed out, or no
-/// destination at all. YARP answers 502 / 504 / 503 with an empty body; this turns that into a problem with an
-/// <c>errorId</c> and <c>traceId</c>, and logs one <c>Error</c> with the proxy error, the exception and the destination.
+/// destination at all. YARP answers 502 / 504 / 503 with an empty body; this turns that into the one answer of an
+/// unavailable dependency (Constitution 5.5: no 502 / 504): <c>503</c> with <c>INT-BFF-0005</c> (<c>Service.TimedOut</c>)
+/// when YARP timed out, else <c>INT-BFF-0004</c> (<c>Service.Unavailable</c>), with the <c>errorId</c> and <c>traceId</c>,
+/// and logs one <c>Error</c> with the proxy error, the exception and the destination.
 /// <list type="bullet">
 /// <item>A service that answered (even 5xx) is not a proxy error: its problem reaches the browser unchanged.</item>
 /// <item>A request the browser cancelled is not an error (no id, no problem; the request line says 499).</item>
@@ -63,36 +65,19 @@ internal sealed partial class ProxyErrorMiddleware(
             return;
         }
 
-        var status = context.Response.StatusCode >= StatusCodes.Status500InternalServerError
-            ? context.Response.StatusCode
-            : StatusCodes.Status502BadGateway;
-        context.Response.StatusCode = status;
-        await problemDetails.TryWriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = context,
-            ProblemDetails = new ProblemDetails
-            {
-                Status = status,
-                Title = Title(status),
-                Type = Type(status),
-            },
-        });
+        var error = ErrorOf(context.Response.StatusCode) with { ErrorId = errorId.Value };
+        var problem = ErrorProblems.Create(error);
+        context.Response.StatusCode = problem.Status!.Value;
+        await problemDetails.TryWriteAsync(new ProblemDetailsContext { HttpContext = context, ProblemDetails = problem });
     }
 
-    internal static string Title(int status) => status switch
-    {
-        StatusCodes.Status503ServiceUnavailable => "The service is not available.",
-        StatusCodes.Status504GatewayTimeout => "The service did not answer in time.",
-        _ => "The service could not be reached.",
-    };
-
-    private static string Type(int status) => status switch
-    {
-        StatusCodes.Status503ServiceUnavailable => "https://tools.ietf.org/html/rfc9110#section-15.6.4",
-        StatusCodes.Status504GatewayTimeout => "https://tools.ietf.org/html/rfc9110#section-15.6.5",
-        StatusCodes.Status502BadGateway => "https://tools.ietf.org/html/rfc9110#section-15.6.3",
-        _ => "https://tools.ietf.org/html/rfc9110#section-15.6.1",
-    };
+    /// <summary>
+    /// The code of a proxy failure from YARP's status: 504 (the service did not answer in time) is <c>Service.TimedOut</c>;
+    /// 502 (refused, reset, unreadable answer) and 503 (no healthy destination) are <c>Service.Unavailable</c>.
+    /// </summary>
+    internal static BB.Domain.Error ErrorOf(int yarpStatus) => yarpStatus == StatusCodes.Status504GatewayTimeout
+        ? BffErrorCodes.Service.TimedOut.ToError()
+        : BffErrorCodes.Service.Unavailable.ToError();
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Error,
         Message = "Proxy error {ProxyError} for {Method} {Route}: cluster {Cluster}, destination {Destination}")]

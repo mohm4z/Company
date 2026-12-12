@@ -124,11 +124,17 @@ export function RunDetailsPage() {
 
       {!confirmCancel && actionError}
 
-      {run.state === 'Failed' && (run.errorMessage || run.errorId) && (
+      {run.state === 'Failed' && (run.errorMessage || run.errorId || run.errorCode) && (
         <Alert tone="danger" title={t('details.failedTitle')}>
           {run.errorMessage && (
             <p className={styles.errorMessage}>
               <bdi dir="auto">{run.errorMessage}</bdi>
+            </p>
+          )}
+          {run.errorCode && (
+            <p className={styles.line}>
+              <span>{t('details.errorCode')}:</span>
+              <CopyableValue value={run.errorCode} copyLabel={t('details.copyErrorCode')} />
             </p>
           )}
           {run.errorId && (

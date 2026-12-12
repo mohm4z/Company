@@ -3,6 +3,7 @@ using BB.Infrastructure.Jobs;
 using BB.Messaging.Inbox;
 using BB.Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
+using Workflow.Application.Ports;
 using Workflow.Domain.Administration;
 using Workflow.Domain.Cases;
 using Workflow.Domain.Definitions;
@@ -50,6 +51,48 @@ public sealed class WorkflowDbContext(DbContextOptions<WorkflowDbContext> option
     public DbSet<GroupMembership> Memberships => Set<GroupMembership>();
 
     public DbSet<ManagerRelation> Managers => Set<ManagerRelation>();
+
+    /// <summary>
+    /// Refuses a text that is longer than its column before the database is asked. The checks of the engine name the
+    /// field to its caller; this is the last guard, for a value that reached a save without one. SQLite would keep
+    /// such a value and Oracle would fail the whole save: with the guard both end the same way, so a missing check
+    /// shows in the tests.
+    /// </summary>
+    public void EnsureFits()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+            {
+                continue;
+            }
+
+            foreach (var property in entry.Properties)
+            {
+                if (property.Metadata.ClrType == typeof(string)
+                    && (entry.State == EntityState.Added || property.IsModified)
+                    && property.Metadata.GetMaxLength() is { } limit
+                    && property.CurrentValue is string text
+                    && text.Length > limit)
+                {
+                    var name = property.Metadata.Name;
+                    throw new ValueTooLongException(char.ToLowerInvariant(name[0]) + name[1..], text.Length, limit);
+                }
+            }
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EnsureFits();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EnsureFits();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

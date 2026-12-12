@@ -21,8 +21,9 @@ public sealed record WebhookReceipt(Guid ReceiptId);
 /// <c>POST /partners/v1/events/{eventType}</c> on Integration.Gateway (docs/plans/INTEGRATION-PLAN.md D12-D14, §9): body limit,
 /// partner checks and signature (<see cref="WebhookAuthenticator"/>), then the message is stored and answered at once:
 /// <b>202</b> <c>{ receiptId }</c>, or <b>200</b> with the original receipt for an event id already received. No connector
-/// code runs here: Integration.Worker maps the message later. Every refusal is a bare 401 (the reason is only logged),
-/// except 429 for the rate limit, 413 for a body over 256 KB and 400 for a missing event id or a body that is not UTF-8.
+/// code runs here: Integration.Worker maps the message later. Every refusal is the same 401 (the reason is only logged),
+/// except 429 for the rate limit, 413 for a body over 256 KB and 400 for a missing event id or a body that is not UTF-8;
+/// each with its generic <c>ITG</c> code (<see cref="GatewayProblems"/>).
 /// </summary>
 public static partial class PartnerWebhookEndpoints
 {
@@ -51,7 +52,7 @@ public static partial class PartnerWebhookEndpoints
         if (body is null)
         {
             metrics.Inbound(null, eventLabel, "TooLarge");
-            return Results.Problem(statusCode: StatusCodes.Status413PayloadTooLarge, title: "Payload too large.", detail: $"At most {max} bytes.");
+            return GatewayProblems.BodyTooLarge(max);
         }
 
         var request = new WebhookRequest(
@@ -60,23 +61,22 @@ public static partial class PartnerWebhookEndpoints
         if (check.Refusal == WebhookRefusal.RateLimited)
         {
             metrics.Inbound(check.PartnerId, eventLabel, "RateLimited");
-            http.Response.Headers.RetryAfter = ((int)Math.Ceiling(check.RetryAfter!.Value.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many requests.");
+            return GatewayProblems.TooManyRequests(http.Response, check.RetryAfter!.Value);
         }
 
         if (!check.IsAccepted)
         {
             metrics.Inbound(check.PartnerId, eventLabel, "Unauthorized");
             Refused(logger, check.Refusal, check.PartnerId, check.KeyId, eventLabel, http.Connection.RemoteIpAddress?.ToString());
-            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.");
+            return GatewayProblems.AuthenticationFailed();
         }
 
         var eventId = Header(http, EventIdHeader)?.Trim();
         if (string.IsNullOrEmpty(eventId) || eventId.Length > EventIdMaxLength)
         {
             metrics.Inbound(check.PartnerId, eventLabel, "Invalid");
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "X-Partner-Event-Id is required.",
-                detail: $"Send your unique id of this event (at most {EventIdMaxLength} characters), the same one when you resend it.");
+            return GatewayProblems.Invalid(
+                $"X-Partner-Event-Id is required: send your unique id of this event (at most {EventIdMaxLength} characters), the same one when you resend it.");
         }
 
         string text;
@@ -87,7 +87,7 @@ public static partial class PartnerWebhookEndpoints
         catch (DecoderFallbackException)
         {
             metrics.Inbound(check.PartnerId, eventLabel, "Invalid");
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "The body must be UTF-8 text.");
+            return GatewayProblems.Invalid("The body must be UTF-8 text.");
         }
 
         var (receiptId, duplicate) = await receiver.ReceiveAsync(

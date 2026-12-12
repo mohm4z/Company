@@ -1,4 +1,7 @@
 using BB.Application.Jobs;
+using BB.Domain.Errors;
+using BB.Observability;
+using BB.Observability.Errors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -28,6 +31,7 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
 
     // Resume past holders whose grace period spans multiple bounded worker rounds.
     private int _absenceOffset;
+    private int _keptOffset;
 
 
 
@@ -118,8 +122,15 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.LogError(exception, "Timer {TimerId} of case {CaseId} failed", timerId, caseId);
-                failure = exception.Message;
+                // The worker's boundary (ErrorRulesTests.No_catch_all_in_services): logged once with an error id; the
+                // timer keeps the code and the id, never the exception's text (Constitution 5.7).
+                var errorId = ErrorId.New().Value;
+                using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = errorId, [LogFields.ErrorCode] = PlatformErrorCodes.Unexpected.Code }))
+                {
+                    logger.LogError(exception, "Timer {TimerId} of case {CaseId} failed", timerId, caseId);
+                }
+
+                failure = $"{PlatformErrorCodes.Unexpected.Code} (error id {errorId})";
             }
 
             if (failure is { } error)
@@ -190,6 +201,33 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
                 logger.LogDebug("Receiver of message {MessageId} changed during delivery", copy.MessageId);
             }
         }
+
+        // A message a case keeps because its condition did not hold is offered when a step is entered. A condition
+        // that reads the time or a setting can come true while nothing moves the case: those are offered again here,
+        // a page a pass, and the page moves on past the cases that took nothing.
+        var offset = Volatile.Read(ref _keptOffset);
+        var roots = await InScopeAsync(store => store.RootsWithKeptMessagesAsync(now, offset, options.Workers.TimerBatch, cancellationToken));
+        foreach (var root in roots)
+        {
+            if (budget?.Expired() == true) break;
+            await using var unit = scopes.CreateAsyncScope();
+            try
+            {
+                if (await unit.ServiceProvider.GetRequiredService<TimerService>().OfferKeptAsync(root, cancellationToken))
+                {
+                    adopted++;
+                    continue;
+                }
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogDebug("Case {CaseId} changed while its kept messages were offered", root);
+            }
+
+            offset++;
+        }
+
+        Volatile.Write(ref _keptOffset, roots.Count < options.Workers.TimerBatch ? 0 : offset);
         return adopted;
     }
 

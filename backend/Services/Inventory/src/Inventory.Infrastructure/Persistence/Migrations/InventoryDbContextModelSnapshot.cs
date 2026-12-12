@@ -126,6 +126,12 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasColumnType("VARCHAR2(100)")
                         .HasColumnName("DEFINITION_ID");
 
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("ERROR_CODE");
+
                     b.Property<string>("ErrorId")
                         .HasMaxLength(20)
                         .IsUnicode(false)

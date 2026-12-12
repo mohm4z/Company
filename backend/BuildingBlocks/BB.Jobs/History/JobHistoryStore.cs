@@ -28,7 +28,8 @@ internal sealed record JobStateChange(
     DateTime? ScheduledForUtc = null,
     string? ServerName = null,
     string? ErrorId = null,
-    string? ErrorMessage = null);
+    string? ErrorMessage = null,
+    string? ErrorCode = null);
 
 /// <summary>What a repair of one run did.</summary>
 internal enum JobRunRepair
