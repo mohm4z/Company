@@ -2,7 +2,7 @@ using Workflow.Domain.Data;
 
 namespace Workflow.Domain.Rules;
 
-/// <summary>The closed operator set of a field test (docs/WORKFLOW-PLAN.md §3.3), in the plan's words.</summary>
+/// <summary>The closed operator set of a field test (docs/plans/WORKFLOW-PLAN.md §3.3), in the plan's words.</summary>
 public enum ConditionOperator
 {
     Eq,

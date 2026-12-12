@@ -1,7 +1,7 @@
 namespace AuthZ.Contracts.Events;
 
 /// <summary>
-/// Integration event: the permissions a service declares (docs/AUTH-PLAN.md §7). Published at every start of the service.
+/// Integration event: the permissions a service declares (docs/plans/AUTH-PLAN.md §7). Published at every start of the service.
 /// Authorization adds new permissions to its catalog, updates the names of known ones, and marks the ones that are no
 /// longer listed as deprecated (never deletes them).
 /// </summary>

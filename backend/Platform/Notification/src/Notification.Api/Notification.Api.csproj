@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The SignalR Redis backplane on the Coordination role (docs/CACHING-REALTIME-PLAN.md §6). -->
+    <!-- The SignalR Redis backplane on the Coordination role (docs/plans/CACHING-REALTIME-PLAN.md §6). -->
     <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" />
   </ItemGroup>
 

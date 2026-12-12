@@ -7,7 +7,7 @@ namespace Integration.Application.Features.Maintenance;
 /// <summary>
 /// Command: delete Integration's published <c>OUTBOX_MESSAGES</c> rows (async results, inbound events, audit entries)
 /// and handled <c>INBOX_MESSAGES</c> rows (ids of consumed async requests) older than <paramref name="OlderThanDays"/>
-/// days, as every service does (docs/BACKGROUND-JOBS-PLAN.md D17). Unpublished outbox rows are never deleted. Keep the
+/// days, as every service does (docs/plans/BACKGROUND-JOBS-PLAN.md D17). Unpublished outbox rows are never deleted. Keep the
 /// age at or above the Kafka topics' retention (7 days): a younger inbox row still protects against a redelivery. Run
 /// by the <c>integration.messaging.purge</c> job.
 /// </summary>

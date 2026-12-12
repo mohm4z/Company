@@ -1,6 +1,6 @@
 namespace Integration.Application.Features.Configuration;
 
-/// <summary>Cache tags of partners and their keys (the Gateway reads both through the cache, docs/INTEGRATION-PLAN.md §10).</summary>
+/// <summary>Cache tags of partners and their keys (the Gateway reads both through the cache, docs/plans/INTEGRATION-PLAN.md §10).</summary>
 public static class PartnerCache
 {
     public static string PartnerTag(string partnerId) => $"integration:partners:{partnerId}";

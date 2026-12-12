@@ -8,7 +8,7 @@ namespace Workflow.Application.Tests.Contracts;
 
 /// <summary>
 /// What the contract tests share: the records of Workflow.Contracts under the topic the plan gives each of them
-/// (docs/WORKFLOW-PLAN.md §6.2 and §6.3), the serializer options of the platform's wire, and the place of the samples
+/// (docs/plans/WORKFLOW-PLAN.md §6.2 and §6.3), the serializer options of the platform's wire, and the place of the samples
 /// in the source tree.
 /// </summary>
 internal static class ContractCatalog

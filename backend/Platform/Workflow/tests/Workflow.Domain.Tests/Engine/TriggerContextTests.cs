@@ -10,7 +10,7 @@ namespace Workflow.Domain.Tests.Engine;
 
 /// <summary>
 /// What a trigger brings is read by the transition it takes: the answer of a job as <c>job.result.*</c> and
-/// <c>job.errorCode</c>, the votes of a step as <c>step.votes.*</c> (docs/WORKFLOW-PLAN.md §3.4). A rule that reads
+/// <c>job.errorCode</c>, the votes of a step as <c>step.votes.*</c> (docs/plans/WORKFLOW-PLAN.md §3.4). A rule that reads
 /// them anywhere else is refused when the definition is checked.
 /// </summary>
 public sealed class TriggerContextTests

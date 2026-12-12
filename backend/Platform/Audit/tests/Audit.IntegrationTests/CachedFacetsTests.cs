@@ -8,7 +8,7 @@ using ZiggyCreatures.Caching.Fusion;
 namespace Audit.IntegrationTests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §5: the filter values (<c>/facets</c>) moved from each pod's <c>IMemoryCache</c> to the
+/// docs/plans/CACHING-REALTIME-PLAN.md §5: the filter values (<c>/facets</c>) moved from each pod's <c>IMemoryCache</c> to the
 /// platform cache (5 minutes, shared through Redis); the records themselves are never cached.
 /// </summary>
 public sealed class CachedFacetsTests : IDisposable

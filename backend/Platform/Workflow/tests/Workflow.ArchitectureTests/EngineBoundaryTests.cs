@@ -1,7 +1,7 @@
 namespace Workflow.ArchitectureTests;
 
 /// <summary>
-/// The boundary of docs/WORKFLOW-PLAN.md §0 and §12.1: the engine calls no service, keeps no state outside Oracle and
+/// The boundary of docs/plans/WORKFLOW-PLAN.md §0 and §12.1: the engine calls no service, keeps no state outside Oracle and
 /// names no host. The first two tests carry the names the plan gives them in §9 (invariants 6 and 10).
 /// </summary>
 public class EngineBoundaryTests

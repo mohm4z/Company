@@ -5,7 +5,7 @@ using Sales.Domain.Customers;
 namespace Sales.Application.Features.Customers;
 
 /// <summary>
-/// The tax-number step of creating and changing a customer (docs/INTEGRATION-PLAN.md §16 flow 1): a new or changed
+/// The tax-number step of creating and changing a customer (docs/plans/INTEGRATION-PLAN.md §16 flow 1): a new or changed
 /// number is checked with the registry and the use case <b>waits</b>. Valid → stored Verified with the legal name;
 /// not valid → 422 and nothing is saved; no answer (unavailable, disabled, timeout) → 503 with the error id and nothing
 /// is saved. With verification Off the number is stored Unverified.

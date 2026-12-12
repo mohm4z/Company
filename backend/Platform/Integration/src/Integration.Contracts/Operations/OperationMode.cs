@@ -1,6 +1,6 @@
 namespace Integration.Contracts.Operations;
 
-/// <summary>How a capability operation runs (docs/INTEGRATION-PLAN.md D3), fixed in the contract.</summary>
+/// <summary>How a capability operation runs (docs/plans/INTEGRATION-PLAN.md D3), fixed in the contract.</summary>
 public enum OperationMode
 {
     /// <summary>gRPC request/response: the caller waits for the answer and stops when it is not <c>Success</c>.</summary>

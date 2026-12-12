@@ -2,7 +2,7 @@ namespace Web.Bff.Auth;
 
 /// <summary>
 /// Settings of the "BffAuth" section: Web.Bff as the confidential OpenID Connect client <c>web-bff</c> of the Identity
-/// service (docs/AUTH-PLAN.md §6). The Identity issuer itself is <c>Authentication:Authority</c> (shared with
+/// service (docs/plans/AUTH-PLAN.md §6). The Identity issuer itself is <c>Authentication:Authority</c> (shared with
 /// <c>BB.Security</c>): the back channel (token, revoke, JWKS) goes there directly.
 /// </summary>
 public sealed class BffAuthOptions

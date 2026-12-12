@@ -8,7 +8,7 @@ using Integration.Contracts.V1;
 namespace Integration.Connectors.MockPartner;
 
 /// <summary>
-/// <c>party-verification.verify</c> against the mock registry (<c>POST /registry/verify</c>, docs/INTEGRATION-PLAN.md
+/// <c>party-verification.verify</c> against the mock registry (<c>POST /registry/verify</c>, docs/plans/INTEGRATION-PLAN.md
 /// §16): a translation only (D6). The registry's "not valid" is a successful answer with <c>is_valid = false</c>; the
 /// caller decides what that means. 400 → <c>Invalid</c>; 401/403 → permanent failure (wrong key); 5xx and 429 →
 /// transient (the pipeline retries once and counts it for the circuit breaker). Unreachable and cancelled calls are left

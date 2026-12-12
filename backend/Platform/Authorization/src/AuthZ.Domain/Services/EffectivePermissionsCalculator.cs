@@ -4,7 +4,7 @@ namespace AuthZ.Domain.Services;
 
 /// <summary>
 /// Domain service: a user's effective permissions = the union of the permissions of all their roles (decision D7).
-/// A disabled user has none, whatever their roles (docs/AUTH-PLAN.md §6.4).
+/// A disabled user has none, whatever their roles (docs/plans/AUTH-PLAN.md §6.4).
 /// </summary>
 public static class EffectivePermissionsCalculator
 {

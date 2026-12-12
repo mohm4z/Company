@@ -18,7 +18,7 @@ using Workflow.Infrastructure.Persistence;
 namespace Workflow.IntegrationTests;
 
 /// <summary>
-/// The host of Program.cs, built through <c>WorkflowHost</c> on a database the test names (docs/WORKFLOW-PLAN.md §9.1).
+/// The host of Program.cs, built through <c>WorkflowHost</c> on a database the test names (docs/plans/WORKFLOW-PLAN.md §9.1).
 /// The host is built and mapped but never started: Kafka and the identity server are named, never reached.
 /// </summary>
 public class WorkflowHostTests

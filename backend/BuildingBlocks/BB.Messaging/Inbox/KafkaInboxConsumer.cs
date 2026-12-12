@@ -24,7 +24,7 @@ namespace BB.Messaging.Inbox;
 /// the message is copied to <c>{topic}{DeadLetterTopicSuffix}</c> with the dlq-* headers and the partition goes on
 /// (round-2 A-03): one bad message no longer stops every later message of its partition.
 /// <para>
-/// Tracing (docs/LOGGING-PLAN.md §7): each message is handled inside an activity that continues the producer's trace
+/// Tracing (docs/plans/LOGGING-PLAN.md §7): each message is handled inside an activity that continues the producer's trace
 /// (<c>traceparent</c> header), so the handler's logs, the outbox messages it enqueues and the audit records it causes
 /// share the original request's trace id; and inside a scope with the Kafka fields. Each failed attempt is logged once,
 /// at <c>Error</c>, with its own error id.
@@ -59,7 +59,7 @@ public abstract class KafkaInboxConsumer<TDbContext>(
     /// <summary>
     /// Runs after the handled event and its inbox row were committed (not for duplicates, unknown or unreadable events),
     /// in the same scope as <see cref="HandleAsync"/>: the place for work that must follow the commit, such as cache
-    /// invalidation (docs/CACHING-REALTIME-PLAN.md §5 rule 2). An exception here retries the message, which is then
+    /// invalidation (docs/plans/CACHING-REALTIME-PLAN.md §5 rule 2). An exception here retries the message, which is then
     /// skipped as a duplicate, so keep it to work that does not throw.
     /// </summary>
     protected virtual Task AfterSaveAsync(string eventType, IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -146,7 +146,7 @@ public abstract class KafkaInboxConsumer<TDbContext>(
 
     /// <summary>
     /// One delivery of one message, inside its own activity (a child of the message's <c>traceparent</c>, or a new
-    /// trace) and a logger scope with the Kafka fields (docs/LOGGING-PLAN.md §7). A failure is logged here, once per
+    /// trace) and a logger scope with the Kafka fields (docs/plans/LOGGING-PLAN.md §7). A failure is logged here, once per
     /// attempt, at <c>Error</c> with a new error id.
     /// </summary>
     /// <returns>True when the message is done (handled, a duplicate or skipped); false when it must be retried.</returns>

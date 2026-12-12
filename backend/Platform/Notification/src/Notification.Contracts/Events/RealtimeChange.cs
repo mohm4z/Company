@@ -1,7 +1,7 @@
 namespace Notification.Contracts.Events;
 
 /// <summary>
-/// "Something changed, refetch it" (docs/CACHING-REALTIME-PLAN.md §6 "Message"), on <see cref="RealtimeTopics.Changes"/>.
+/// "Something changed, refetch it" (docs/plans/CACHING-REALTIME-PLAN.md §6 "Message"), on <see cref="RealtimeTopics.Changes"/>.
 /// No business fields: clients refetch through the permission-checked APIs. Trace context travels in the Kafka headers.
 /// </summary>
 /// <param name="Topic">The realtime topic, <c>{service}.{entities}</c>, e.g. <c>inventory.warehouses</c>.</param>

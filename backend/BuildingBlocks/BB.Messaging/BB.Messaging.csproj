@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BB.Infrastructure\BB.Infrastructure.csproj" />
-    <!-- Error ids and BackgroundRun for consumer, publisher and job failures (docs/LOGGING-PLAN.md §6, §7). -->
+    <!-- Error ids and BackgroundRun for consumer, publisher and job failures (docs/plans/LOGGING-PLAN.md §6, §7). -->
     <ProjectReference Include="..\BB.Observability\BB.Observability.csproj" />
   </ItemGroup>
 

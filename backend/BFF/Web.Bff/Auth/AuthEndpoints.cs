@@ -11,7 +11,7 @@ using Web.Bff.RateLimiting;
 namespace Web.Bff.Auth;
 
 /// <summary>
-/// <c>/bff/auth/*</c>: the frontend's sign-in contract (docs/AUTH-PLAN.md §6.1, §6.4; <c>frontend/src/app/auth/authApi.ts</c>).
+/// <c>/bff/auth/*</c>: the frontend's sign-in contract (docs/plans/AUTH-PLAN.md §6.1, §6.4; <c>frontend/src/app/auth/authApi.ts</c>).
 /// Web.Bff is the confidential client <c>web-bff</c> of Identity: authorization code + PKCE (S256), the refresh token
 /// kept in an HttpOnly cookie, the access token handed to the SPA.
 /// </summary>
@@ -188,7 +188,7 @@ public static class AuthEndpoints
 
     /// <summary>
     /// The signed-in user, from the access token, with their effective permissions from this gateway's own copy of the
-    /// Authorization snapshots (docs/AUTH-PLAN.md §7): never from the token. 503 until that copy has been read.
+    /// Authorization snapshots (docs/plans/AUTH-PLAN.md §7): never from the token. 503 until that copy has been read.
     /// </summary>
     private static Results<Ok<CurrentUserResponse>, ProblemHttpResult> Me(ICurrentUser user, IPermissionChecker permissions, HttpContext http)
     {

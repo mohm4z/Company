@@ -12,7 +12,7 @@ using Platform.Authorization.Client.Enforcement;
 
 namespace Integration.Api.Endpoints.Bindings;
 
-/// <summary>Which connection serves each capability (docs/INTEGRATION-PLAN.md D4, §11).</summary>
+/// <summary>Which connection serves each capability (docs/plans/INTEGRATION-PLAN.md D4, §11).</summary>
 public static class BindingEndpoints
 {
     public static IEndpointRouteBuilder MapBindingEndpoints(this IEndpointRouteBuilder app)

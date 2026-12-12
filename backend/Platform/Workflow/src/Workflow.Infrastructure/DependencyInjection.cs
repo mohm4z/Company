@@ -39,7 +39,7 @@ public static class DependencyInjection
     {
         var useDatabase = database ?? OracleDatabase(configuration);
 
-        // The Workflow section (docs/WORKFLOW-PLAN.md §6.7): every key has a default; a wrong value stops the start.
+        // The Workflow section (docs/plans/WORKFLOW-PLAN.md §6.7): every key has a default; a wrong value stops the start.
         var settings = configuration.GetSection(WorkflowOptions.SectionName);
         services.AddOptions<WorkflowOptions>()
             .Bind(settings)
@@ -49,7 +49,7 @@ public static class DependencyInjection
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<WorkflowOptions>>().Value);
 
         // Readiness fails while this pod cannot reach the database, and while a migration of this build is not applied
-        // yet (docs/WORKFLOW-PLAN.md §6.7): a pod never serves a schema older than its code. A database made from the
+        // yet (docs/plans/WORKFLOW-PLAN.md §6.7): a pod never serves a schema older than its code. A database made from the
         // model has no migration applied, so a host that names its own database leaves the schema check out.
         services.AddPlatformDatabaseReadiness<WorkflowDbContext>(configuration);
         if (database is null)

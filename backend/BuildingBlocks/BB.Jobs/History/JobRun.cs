@@ -1,7 +1,7 @@
 namespace BB.Jobs.History;
 
 /// <summary>
-/// One run of a job (JOB_RUNS, docs/BACKGROUND-JOBS-PLAN.md §7 "Tables"): created at the run's first state and updated
+/// One run of a job (JOB_RUNS, docs/plans/BACKGROUND-JOBS-PLAN.md §7 "Tables"): created at the run's first state and updated
 /// by <see cref="JobHistoryStateFilter"/> on every state change and by <c>JobContext</c> for progress. The run id is the
 /// Hangfire job id; retries and requeues keep it (and the operation id).
 /// </summary>

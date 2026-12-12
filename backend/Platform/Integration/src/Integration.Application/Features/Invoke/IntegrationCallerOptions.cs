@@ -1,7 +1,7 @@
 namespace Integration.Application.Features.Invoke;
 
 /// <summary>
-/// Who may use which capability (docs/INTEGRATION-PLAN.md §5.1), section <c>Integration:Callers</c>, per environment:
+/// Who may use which capability (docs/plans/INTEGRATION-PLAN.md §5.1), section <c>Integration:Callers</c>, per environment:
 /// <code>
 /// "Integration": { "Callers": { "sales-api": { "Capabilities": [ "party-verification", "crm" ] } } }
 /// </code>

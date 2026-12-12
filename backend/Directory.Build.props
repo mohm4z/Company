@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Log message templates, never string interpolation (docs/LOGGING-PLAN.md §4): placeholders become log fields. -->
+    <!-- Log message templates, never string interpolation (docs/plans/LOGGING-PLAN.md §4): placeholders become log fields. -->
     <WarningsAsErrors>$(WarningsAsErrors);CA2254</WarningsAsErrors>
   </PropertyGroup>
 

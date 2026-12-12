@@ -3,7 +3,7 @@ import { ApiError, NetworkError } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 
 /**
- * Browser errors (docs/LOGGING-PLAN.md §10 "Browser errors", B1–B7): JavaScript errors of signed-in users are sent to
+ * Browser errors (docs/plans/LOGGING-PLAN.md §10 "Browser errors", B1–B7): JavaScript errors of signed-in users are sent to
  * Web.Bff (`POST /bff/client-errors`), which writes them as `web-frontend` documents next to the server logs. Each
  * report gets an error id made here, in the same shape as the server's (`Q4MZ-81RD`), so the error page can show it at
  * once. Not sent: API errors (the server logged them), network errors, errors of other origins (browser extensions),

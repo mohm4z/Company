@@ -4,7 +4,7 @@ namespace Platform.Integration.Client;
 public sealed record IntegrationRejection(string Code, string Message);
 
 /// <summary>
-/// The result of a sync capability call (docs/INTEGRATION-PLAN.md D7, §7): one type for the answers Integration decided
+/// The result of a sync capability call (docs/plans/INTEGRATION-PLAN.md D7, §7): one type for the answers Integration decided
 /// (<c>CallInfo</c>) and for transport failures (gRPC status), so a caller never catches <c>RpcException</c>. A caller
 /// continues only when <see cref="IsSuccess"/>; on any failure <see cref="ErrorId"/> is set (from Integration, or made
 /// and logged here when Integration could not be reached), so the user's message and the operator's logs meet.

@@ -16,7 +16,7 @@ namespace Platform.Integration.Client;
 internal sealed record IntegrationResultHandlerRegistration(string OperationId, Type HandlerType, Type ResultType);
 
 /// <summary>
-/// Reads this service's results topic (<c>integration.results.&lt;service&gt;.v1</c>, docs/INTEGRATION-PLAN.md §8), with
+/// Reads this service's results topic (<c>integration.results.&lt;service&gt;.v1</c>, docs/plans/INTEGRATION-PLAN.md §8), with
 /// the inbox de-duplication, retries and dead-lettering of <see cref="KafkaInboxConsumer{TDbContext}"/>, and hands each
 /// result to the handler registered for its operation. A result of an operation without a handler is skipped.
 /// </summary>

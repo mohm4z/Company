@@ -7,7 +7,7 @@ using Platform.Audit.Client.Configuration;
 namespace Integration.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// INT_INBOUND_MESSAGES (docs/INTEGRATION-PLAN.md D14, §9, §10). Not audited: the Gateway and the worker change it for
+/// INT_INBOUND_MESSAGES (docs/plans/INTEGRATION-PLAN.md D14, §9, §10). Not audited: the Gateway and the worker change it for
 /// every webhook; operators' replays are audited through <see cref="InboundMessageAction"/>.
 /// </summary>
 internal sealed class InboundMessageConfiguration : IEntityTypeConfiguration<InboundMessage>

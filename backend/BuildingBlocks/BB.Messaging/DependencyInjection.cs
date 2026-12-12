@@ -44,7 +44,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// <see cref="IMessagePurge"/> on <typeparamref name="TDbContext"/>: batched deletes of published OUTBOX_MESSAGES
-    /// rows and old INBOX_MESSAGES rows, for the service's messaging purge job (docs/BACKGROUND-JOBS-PLAN.md D17). Needs
+    /// rows and old INBOX_MESSAGES rows, for the service's messaging purge job (docs/plans/BACKGROUND-JOBS-PLAN.md D17). Needs
     /// no Kafka connection.
     /// </summary>
     public static IServiceCollection AddMessagePurge<TDbContext>(this IServiceCollection services)

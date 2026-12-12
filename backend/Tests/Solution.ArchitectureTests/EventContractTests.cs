@@ -8,7 +8,7 @@ using BB.Messaging;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// Round-3 B-05 (docs/EVENT-COMPATIBILITY.md). Each event on Kafka has a baseline sample payload in its producer's
+/// Round-3 B-05 (docs/reference/EVENT-COMPATIBILITY.md). Each event on Kafka has a baseline sample payload in its producer's
 /// contracts project, <c>Samples/&lt;topic&gt;/&lt;EventType&gt;.json</c>: the oldest shape that can still be on the
 /// topic. The current contract must read it (old messages, new consumer), write every field of it (new producer, old
 /// consumer), and ignore fields it does not know (a field a newer producer added). Every consumer's event type has one.

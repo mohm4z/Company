@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Integration.Infrastructure.Async;
 
 /// <summary>
-/// Integration.Worker (docs/INTEGRATION-PLAN.md §15, phase I9): every <see cref="Interval"/> it counts the async requests
+/// Integration.Worker (docs/plans/INTEGRATION-PLAN.md §15, phase I9): every <see cref="Interval"/> it counts the async requests
 /// that are not finished well (<c>Pending</c>, <c>WaitingRetry</c>, <c>Paused</c>, <c>Failed</c>) per operation and the
 /// inbound messages in <c>Failed</c>, for <c>integration_async_pending{operation,state}</c> and
 /// <c>integration_inbound_failed_current</c>. Every worker pod reports the same numbers: read them with <c>max by</c>.

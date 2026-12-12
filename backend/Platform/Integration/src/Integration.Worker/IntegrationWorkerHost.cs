@@ -19,7 +19,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Worker;
 
 /// <summary>
-/// How <c>Integration.Worker</c> is put together (docs/INTEGRATION-PLAN.md D21, §15; docs/BACKGROUND-JOBS-PLAN.md §5,
+/// How <c>Integration.Worker</c> is put together (docs/plans/INTEGRATION-PLAN.md D21, §15; docs/plans/BACKGROUND-JOBS-PLAN.md §5,
 /// §6). <c>Program.cs</c> calls these, and so do the tests, so both build the same host.
 /// </summary>
 public static class IntegrationWorkerHost
@@ -41,7 +41,7 @@ public static class IntegrationWorkerHost
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddPlatformObservability(ObservabilityName);
         // The job management API's document (/openapi/v1.json; Swagger UI in Development). Routes are /jobs/{service}/...,
-        // the same in every worker, so the frontend uses one client for all of them (docs/BACKGROUND-JOBS-PLAN.md §8, §10).
+        // the same in every worker, so the frontend uses one client for all of them (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §10).
         builder.Services.AddServiceApiDocs(ApiTitle, "Integration's background jobs: definitions, runs, run now / at, pause and resume, "
             + "retry and cancel. Every route is under /jobs/{service} (here `integration`). Errors are RFC 7807 problem details.");
 

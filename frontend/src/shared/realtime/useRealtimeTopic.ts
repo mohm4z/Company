@@ -9,7 +9,7 @@ export interface RealtimeTopicOptions {
 }
 
 /**
- * Keeps queries current from a realtime topic (docs/CACHING-REALTIME-PLAN.md §7): while mounted, the topic is
+ * Keeps queries current from a realtime topic (docs/plans/CACHING-REALTIME-PLAN.md §7): while mounted, the topic is
  * subscribed (shared with every other user of the same topic) and each `changed` message invalidates `queryKeys`.
  *
  * Returns `staleTime` for the covered query: 5 min for data loaded while the subscription was confirmed (a change

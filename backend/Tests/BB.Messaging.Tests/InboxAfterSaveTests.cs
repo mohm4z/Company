@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace BB.Messaging.Tests;
 
 /// <summary>
-/// <see cref="KafkaInboxConsumer{TDbContext}"/>'s after-save hook (docs/CACHING-REALTIME-PLAN.md §5 rule 2): projections
+/// <see cref="KafkaInboxConsumer{TDbContext}"/>'s after-save hook (docs/plans/CACHING-REALTIME-PLAN.md §5 rule 2): projections
 /// invalidate their cache only once the change and the inbox row are committed, and never for a redelivery, an unknown
 /// event or a failed attempt.
 /// </summary>

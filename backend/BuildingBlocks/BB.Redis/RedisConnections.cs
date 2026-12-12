@@ -6,7 +6,7 @@ namespace BB.Redis;
 
 /// <summary>
 /// The platform's Redis connections: one <see cref="IConnectionMultiplexer"/> per role, shared by the whole process
-/// (docs/CACHING-REALTIME-PLAN.md §4). Both are created at startup in the background
+/// (docs/plans/CACHING-REALTIME-PLAN.md §4). Both are created at startup in the background
 /// (<see cref="RedisConnectionStarter"/>) with <c>abortConnect=false</c>: the process starts while Redis is down and the
 /// multiplexers keep reconnecting. Never dispose them; the container does on shutdown.
 /// </summary>

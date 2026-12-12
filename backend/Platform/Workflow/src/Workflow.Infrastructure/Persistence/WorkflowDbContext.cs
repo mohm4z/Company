@@ -13,7 +13,7 @@ namespace Workflow.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core DbContext of the Workflow service. Every table lives in the WORKFLOW schema, which only this service reads or
-/// writes (docs/WORKFLOW-PLAN.md §4). For now it holds the platform tables alone, unchanged from the building blocks;
+/// writes (docs/plans/WORKFLOW-PLAN.md §4). For now it holds the platform tables alone, unchanged from the building blocks;
 /// the engine's own tables come with their configurations in this assembly, and the first migration is created then.
 /// </summary>
 public sealed class WorkflowDbContext(DbContextOptions<WorkflowDbContext> options) : DbContext(options)

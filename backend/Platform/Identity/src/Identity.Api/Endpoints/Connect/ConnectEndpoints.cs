@@ -147,7 +147,7 @@ public static class ConnectEndpoints
     }
 
     /// <summary>
-    /// A service token for a machine client (docs/INTEGRATION-PLAN.md §5.1). OpenIddict has already checked the client's
+    /// A service token for a machine client (docs/plans/INTEGRATION-PLAN.md §5.1). OpenIddict has already checked the client's
     /// secret, that it may use this grant and that it may ask for every requested scope. Here: at least one scope, only
     /// service scopes, and the token's audiences are the services those scopes give access to.
     /// </summary>

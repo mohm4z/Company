@@ -1,7 +1,7 @@
 namespace Integration.Connectors.Abstractions.Handlers;
 
 /// <summary>
-/// Validates a stored partner webhook and maps it to an internal event (docs/INTEGRATION-PLAN.md §9). Runs in
+/// Validates a stored partner webhook and maps it to an internal event (docs/plans/INTEGRATION-PLAN.md §9). Runs in
 /// Integration.Worker after the Gateway stored and acknowledged the message, never in the partner's request.
 /// </summary>
 public interface IInboundEventHandler

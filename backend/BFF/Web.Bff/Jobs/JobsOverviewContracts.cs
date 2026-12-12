@@ -23,7 +23,7 @@ public static class JobsOverviewStatus
 }
 
 /// <summary>
-/// The worker's <c>GET /jobs/{service}/summary</c> (<c>BB.Jobs.Management.JobsSummaryDto</c>, docs/BACKGROUND-JOBS-PLAN.md
+/// The worker's <c>GET /jobs/{service}/summary</c> (<c>BB.Jobs.Management.JobsSummaryDto</c>, docs/plans/BACKGROUND-JOBS-PLAN.md
 /// §14 "As built (phase J5)"), as the overview passes it on. Fields the worker adds later are dropped until added here.
 /// </summary>
 public sealed record JobsSummary(

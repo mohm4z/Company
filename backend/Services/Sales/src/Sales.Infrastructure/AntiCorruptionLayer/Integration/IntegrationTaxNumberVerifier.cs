@@ -5,7 +5,7 @@ using Sales.Application.Abstractions;
 namespace Sales.Infrastructure.AntiCorruptionLayer.Integration;
 
 /// <summary>
-/// <see cref="ITaxNumberVerifier"/> over Integration's <c>party-verification.verify</c> (docs/INTEGRATION-PLAN.md §7,
+/// <see cref="ITaxNumberVerifier"/> over Integration's <c>party-verification.verify</c> (docs/plans/INTEGRATION-PLAN.md §7,
 /// §16 flow 1), through <c>Platform.Integration.Client</c>: a sync gRPC call, round-robin over every Integration.Api
 /// pod. Success + valid → Valid; Success + not valid, or Rejected → Invalid; Timeout → TimedOut; every other outcome
 /// (Unavailable, Disabled, NotConfigured, Invalid, Forbidden) → Unavailable with the error id. The client already logged

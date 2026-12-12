@@ -11,7 +11,7 @@ using Microsoft.Extensions.Hosting;
 namespace BB.Grpc.Server;
 
 /// <summary>
-/// A service that serves internal gRPC services (docs/INTEGRATION-PLAN.md §5.2):
+/// A service that serves internal gRPC services (docs/plans/INTEGRATION-PLAN.md §5.2):
 /// <code>
 /// builder.AddPlatformGrpcServer();                                  // second Kestrel port, interceptors, drain
 /// var app = builder.Build();

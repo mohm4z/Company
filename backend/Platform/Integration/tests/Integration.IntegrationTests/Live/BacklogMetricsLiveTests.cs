@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Integration.IntegrationTests.Live;
 
 /// <summary>
-/// Phase I9 (docs/INTEGRATION-PLAN.md §15): the worker's backlog gauges count the real INTEGRATION tables —
+/// Phase I9 (docs/plans/INTEGRATION-PLAN.md §15): the worker's backlog gauges count the real INTEGRATION tables —
 /// <c>integration_async_pending{operation,state}</c> per open state (0 for a state with no rows) and
 /// <c>integration_inbound_failed_current</c>.
 /// </summary>

@@ -7,7 +7,7 @@ using Sales.Infrastructure.Persistence;
 namespace Sales.ArchitectureTests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md D11, D13 and the J4 reference decision: Sales.Api owns the job tables and declares the
+/// docs/plans/BACKGROUND-JOBS-PLAN.md D11, D13 and the J4 reference decision: Sales.Api owns the job tables and declares the
 /// job permissions, but never runs Hangfire. Sales.Infrastructure references BB.Jobs for the job definitions and the
 /// EF configurations of JOB_RUNS / JOB_RUN_EVENTS / JOB_SCHEDULES; those must not pull Hangfire into the API's process.
 /// </summary>

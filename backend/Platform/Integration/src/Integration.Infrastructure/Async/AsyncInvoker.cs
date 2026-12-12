@@ -51,7 +51,7 @@ internal sealed record AsyncAttemptResult(
     string? ResultJson, string? RejectionCode, PolicyValues Policy);
 
 /// <summary>
-/// One attempt of an async request (docs/INTEGRATION-PLAN.md §8 step 2): caller allowed → binding and connection (off →
+/// One attempt of an async request (docs/plans/INTEGRATION-PLAN.md §8 step 2): caller allowed → binding and connection (off →
 /// <see cref="AsyncAttemptKind.Paused"/>) → the contract's request message → the connector's async handler inside the
 /// connection's resilience (timeout → circuit breaker → concurrency and rate limits; no in-process retry: the worker
 /// schedules the next attempt) with the request id as idempotency key. Every attempt writes an <c>INT_CALLS</c> row

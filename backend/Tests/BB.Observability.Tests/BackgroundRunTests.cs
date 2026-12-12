@@ -10,7 +10,7 @@ using Serilog.Events;
 
 namespace BB.Observability.Tests;
 
-/// <summary>docs/LOGGING-PLAN.md §7 "Background jobs": a run is its own trace, with <c>labels.job</c>.</summary>
+/// <summary>docs/plans/LOGGING-PLAN.md §7 "Background jobs": a run is its own trace, with <c>labels.job</c>.</summary>
 public class BackgroundRunTests
 {
     [Fact]

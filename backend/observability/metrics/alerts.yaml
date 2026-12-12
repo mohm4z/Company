@@ -1,4 +1,4 @@
-# Prometheus alert rules for the platform (round-3 A-08, docs/METRICS.md). The source: the local Prometheus
+# Prometheus alert rules for the platform (round-3 A-08, docs/reference/METRICS.md). The source: the local Prometheus
 # (docker-compose.metrics.yml) loads this file, and deploy/observability/prometheus-rule.yaml carries the same groups
 # for the Prometheus Operator (Solution.ArchitectureTests keeps the two equal).
 # Every series has a `service` label (the ServiceMonitor sets it in Kubernetes, the scrape config locally). Gauges are
@@ -152,7 +152,7 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.service }}: pod {{ $labels.pod }} answers more than twice its peers' average gRPC calls, for 15 minutes"
-          description: "gRPC callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
+          description: "gRPC callers balance per call over every ready pod (docs/plans/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
   - name: company-workflow
     rules:
       - alert: WorkflowTimersStuck

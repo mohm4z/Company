@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using MockPartner;
 
-// The mock partner: a fake third party for the Integration service's reference flows (docs/INTEGRATION-PLAN.md §16).
+// The mock partner: a fake third party for the Integration service's reference flows (docs/plans/INTEGRATION-PLAN.md §16).
 var builder = WebApplication.CreateBuilder(args);
 if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("CI"))
 {

@@ -14,7 +14,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Api.Endpoints.AsyncRequests;
 
 /// <summary>
-/// Async requests (docs/INTEGRATION-PLAN.md §8, §11): what Integration.Worker received from callers' outboxes, its state
+/// Async requests (docs/plans/INTEGRATION-PLAN.md §8, §11): what Integration.Worker received from callers' outboxes, its state
 /// and attempts. <c>Failed</c> is the dead-letter state: an operator with <c>Integration.Messages.Replay</c> replays it
 /// (same request id) or cancels an unfinished one. Both actions are audited.
 /// </summary>

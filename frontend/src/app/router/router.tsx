@@ -24,7 +24,7 @@ function withPermissionGuards(routes: readonly ModuleRoute[]): RouteObject[] {
   });
 }
 
-/** `/__dev/crash`: a page that always fails, for the browser error demo (docs/LOGGING-PLAN.md §13 phase L5). Outside the signed-in shell, so it also shows the signed-out case. */
+/** `/__dev/crash`: a page that always fails, for the browser error demo (docs/plans/LOGGING-PLAN.md §13 phase L5). Outside the signed-in shell, so it also shows the signed-out case. */
 const devRoutes: RouteObject[] = [
   { path: '__dev/crash', lazy: () => import('../errors/DevCrashPage').then((m) => ({ Component: m.DevCrashPage })) },
 ];

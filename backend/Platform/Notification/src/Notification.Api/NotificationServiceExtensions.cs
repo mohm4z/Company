@@ -18,7 +18,7 @@ using SignalRRedisOptions = Microsoft.AspNetCore.SignalR.StackExchangeRedis.Redi
 namespace Notification.Api;
 
 /// <summary>
-/// The Notification service's composition (docs/CACHING-REALTIME-PLAN.md §6), shared by <c>Program.cs</c> and the
+/// The Notification service's composition (docs/plans/CACHING-REALTIME-PLAN.md §6), shared by <c>Program.cs</c> and the
 /// integration tests (which start several hosts on one Redis).
 /// </summary>
 public static class NotificationServiceExtensions

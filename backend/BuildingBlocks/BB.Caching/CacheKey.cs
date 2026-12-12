@@ -1,7 +1,7 @@
 namespace BB.Caching;
 
 /// <summary>
-/// Keys of cached reads (docs/CACHING-REALTIME-PLAN.md §4 "Configuration", §5 rule 3). Code passes
+/// Keys of cached reads (docs/plans/CACHING-REALTIME-PLAN.md §4 "Configuration", §5 rule 3). Code passes
 /// <c>{entity}:v{version}:{id}</c> to <c>HybridCache</c>; the service's cache adds the prefix <c>{env}:cache:{service}:</c>,
 /// so the key in memory and in Redis is <c>{env}:cache:{service}:{entity}:v{version}:{id}</c>, e.g.
 /// <c>dev:cache:inventory:warehouse:v1:6f0c…</c> (FusionCache appends its own wire-format marker in Redis only).

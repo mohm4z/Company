@@ -6,7 +6,7 @@ namespace BB.Redis;
 
 /// <summary>
 /// Logs the connection state of one role <b>once per transition</b>, never per command or per reconnect attempt
-/// (docs/CACHING-REALTIME-PLAN.md §4): connected or not reachable at startup, then failed → restored → failed …
+/// (docs/plans/CACHING-REALTIME-PLAN.md §4): connected or not reachable at startup, then failed → restored → failed …
 /// StackExchange.Redis raises one event per physical connection (interactive and subscription) and one per failed
 /// retry; they collapse into one line here. A switch of primary (Sentinel failover) is logged when it is broadcast, and
 /// a reconfiguration that finds the role connected again counts as restored.

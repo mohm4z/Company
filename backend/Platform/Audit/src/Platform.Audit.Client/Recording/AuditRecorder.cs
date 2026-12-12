@@ -9,7 +9,7 @@ namespace Platform.Audit.Client.Recording;
 
 /// <summary>
 /// Records an audit entry that is not an EF change of an <see cref="AuditableAttribute"/> entity: an operator action such
-/// as running, pausing or cancelling a background job (docs/BACKGROUND-JOBS-PLAN.md §11). The entry goes into the
+/// as running, pausing or cancelling a background job (docs/plans/BACKGROUND-JOBS-PLAN.md §11). The entry goes into the
 /// service's outbox through <paramref name="context"/> like the interceptor's entries, so it is committed by the caller's
 /// next <c>SaveChanges</c>, together with whatever else that save holds. Actor and correlation id follow the same rules as
 /// <see cref="AuditSaveChangesInterceptor"/>: the signed-in user of the request (or the service as a system actor) and the

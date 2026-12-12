@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Integration.IntegrationTests;
 
 /// <summary>
-/// The real <see cref="IntegrationDbContext"/> mapping on an in-memory SQLite database (docs/INTEGRATION-PLAN.md §10). SQLite
+/// The real <see cref="IntegrationDbContext"/> mapping on an in-memory SQLite database (docs/plans/INTEGRATION-PLAN.md §10). SQLite
 /// has no <c>IS JSON</c>, so those check constraints are left out of the create script; tables, columns, keys and indexes
 /// are as mapped. The Oracle run is the migration itself (<c>--migrate</c>, and Development start-up).
 /// </summary>

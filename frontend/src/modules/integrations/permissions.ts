@@ -1,5 +1,5 @@
 /**
- * Same strings as the backend (`IntegrationPermissions`, docs/INTEGRATION-PLAN.md §14). Show/hide only: the screens'
+ * Same strings as the backend (`IntegrationPermissions`, docs/plans/INTEGRATION-PLAN.md §14). Show/hide only: the screens'
  * buttons follow each DTO's `actions`, and the API checks every request itself.
  */
 export const integrationsPermissions = {
@@ -13,7 +13,7 @@ export const integrationsPermissions = {
   manageSecrets: 'Integration.Secrets.Manage',
   /** Replay and cancel async requests, replay inbound messages. */
   replay: 'Integration.Messages.Replay',
-  /** Background jobs of Integration (Integration.Worker, docs/INTEGRATION-PLAN.md I9); the Jobs module uses them. */
+  /** Background jobs of Integration (Integration.Worker, docs/plans/INTEGRATION-PLAN.md I9); the Jobs module uses them. */
   jobs: {
     view: 'Integration.Jobs.View',
     manage: 'Integration.Jobs.Manage',

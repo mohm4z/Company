@@ -4,7 +4,7 @@ using Platform.Audit.Client.Capture;
 
 namespace Platform.Audit.Client.Tests;
 
-/// <summary><see cref="ChangeExtractor"/>: what is recorded for a create, an update and a delete (docs/AUDIT-PLAN.md §5).</summary>
+/// <summary><see cref="ChangeExtractor"/>: what is recorded for a create, an update and a delete (docs/plans/AUDIT-PLAN.md §5).</summary>
 public sealed class ChangeExtractorTests : IDisposable
 {
     private static readonly DateTime Created = new(2026, 12, 8, 9, 30, 0, DateTimeKind.Utc);

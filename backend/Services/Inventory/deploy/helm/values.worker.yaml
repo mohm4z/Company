@@ -10,7 +10,7 @@ image:
 # worker publish at a time), and it reads the permission snapshot. It consumes no business topic.
 kafka:
   user: inventory-worker
-# Migration order (docs/BACKGROUND-JOBS-PLAN.md section 15): `Inventory.Worker.dll --migrate` applies the INVENTORY EF
+# Migration order (docs/plans/BACKGROUND-JOBS-PLAN.md section 15): `Inventory.Worker.dll --migrate` applies the INVENTORY EF
 # migrations (the same history as Inventory.Api) and then the HF_ job storage, so this hook needs nothing from the API
 # release. Both steps are idempotent. The pipeline deploys inventory-api first and inventory-worker after it, one
 # release at a time, so two migration Jobs never run against INVENTORY together.

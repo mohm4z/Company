@@ -3,7 +3,7 @@
 This guide is for partners who send events (webhooks) to Company's Integration Gateway or ask it questions (queries).
 It covers the address, the headers, how to sign a request, what each answer means and when to retry. Sections 2–6 are
 about events, section 7 about queries; both use the same key and the same signing. The design behind it is
-docs/INTEGRATION-PLAN.md §9 (D12–D15).
+docs/plans/INTEGRATION-PLAN.md §9 (D12–D15).
 
 ## 1. What you get from us
 

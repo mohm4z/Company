@@ -14,7 +14,7 @@ public sealed class CustomerOptions
 
     /// <summary>
     /// <see cref="CrmSync.Enabled"/> (default): a customer with a verified tax number is upserted into the partner CRM
-    /// through Integration's async <c>crm.upsert-customer</c> when it is created or changed (docs/INTEGRATION-PLAN.md §16
+    /// through Integration's async <c>crm.upsert-customer</c> when it is created or changed (docs/plans/INTEGRATION-PLAN.md §16
     /// flow 2). <see cref="CrmSync.Off"/>: nothing is sent (also implied by <see cref="TaxNumberVerification.Off"/>).
     /// </summary>
     public CrmSync CrmSync { get; set; } = CrmSync.Enabled;

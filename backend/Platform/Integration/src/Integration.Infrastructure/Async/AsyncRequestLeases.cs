@@ -8,7 +8,7 @@ using Oracle.ManagedDataAccess.Client;
 namespace Integration.Infrastructure.Async;
 
 /// <summary>
-/// Hands due async requests to one worker pod (docs/INTEGRATION-PLAN.md §8 step 3, §15). In one short transaction it locks
+/// Hands due async requests to one worker pod (docs/plans/INTEGRATION-PLAN.md §8 step 3, §15). In one short transaction it locks
 /// due rows with <c>FOR UPDATE SKIP LOCKED</c> (rows another pod is leasing at that moment are skipped, never waited for),
 /// stamps each with a new lease token and an end time, and commits. A row is due when it is <c>Pending</c>,
 /// <c>WaitingRetry</c> or <c>Paused</c>, its next attempt time has come and no live lease holds it, and (for ordered

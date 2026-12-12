@@ -3,7 +3,7 @@ using Workflow.Domain.Rules;
 
 namespace Workflow.Domain.Definitions.Model;
 
-/// <summary>How a new task finds its holder (docs/WORKFLOW-PLAN.md §8), in the plan's words.</summary>
+/// <summary>How a new task finds its holder (docs/plans/WORKFLOW-PLAN.md §8), in the plan's words.</summary>
 public enum TaskAssignment
 {
     Offer,

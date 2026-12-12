@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 namespace Integration.Api.Requests;
 
-/// <summary>A partner: who may send which webhooks and queries (docs/INTEGRATION-PLAN.md §9).</summary>
+/// <summary>A partner: who may send which webhooks and queries (docs/plans/INTEGRATION-PLAN.md §9).</summary>
 public sealed record PutPartnerRequest(
     [property: Description("The connector that maps this partner's traffic, e.g. mockpartner. Fixed once the partner exists.")] string? ConnectorId,
     [property: Description("Display name, at most 200 characters.")] string? Name,

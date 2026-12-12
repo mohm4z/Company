@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Jobs.Tests;
 
 /// <summary>
-/// The dispatcher without Hangfire (docs/BACKGROUND-JOBS-PLAN.md §14 J3): unknown definition, input errors, skipped on
+/// The dispatcher without Hangfire (docs/plans/BACKGROUND-JOBS-PLAN.md §14 J3): unknown definition, input errors, skipped on
 /// lock, timeout, failure with an error id. The Oracle tests run the same paths through a real Hangfire server.
 /// </summary>
 public sealed class JobDispatcherTests : IDisposable

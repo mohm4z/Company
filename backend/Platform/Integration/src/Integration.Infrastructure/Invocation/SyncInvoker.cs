@@ -26,7 +26,7 @@ using Polly.CircuitBreaker;
 namespace Integration.Infrastructure.Invocation;
 
 /// <summary>
-/// The shared invoke pipeline (docs/INTEGRATION-PLAN.md §7 "Inside Integration"), in this order:
+/// The shared invoke pipeline (docs/plans/INTEGRATION-PLAN.md §7 "Inside Integration"), in this order:
 /// <list type="number">
 /// <item>The caller (service token <c>client_id</c>) must be allowed for the capability (<c>Integration:Callers</c>), else
 /// <c>Forbidden</c>.</item>
@@ -500,7 +500,7 @@ internal sealed partial class SyncInvoker(
     private static partial void CallLogFailed(ILogger logger, Exception exception, Guid callId);
 }
 
-/// <summary>Log fields of a call (docs/INTEGRATION-PLAN.md §15), written as <c>labels.*</c>.</summary>
+/// <summary>Log fields of a call (docs/plans/INTEGRATION-PLAN.md §15), written as <c>labels.*</c>.</summary>
 internal static class LogLabels
 {
     public const string Connection = "integration_connection";

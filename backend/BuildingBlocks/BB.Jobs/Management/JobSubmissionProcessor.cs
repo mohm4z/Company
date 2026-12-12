@@ -62,7 +62,7 @@ internal sealed class JobSubmissionHooks
 }
 
 /// <summary>
-/// Turns an operator action into exactly one effect and one audit entry (docs/BACKGROUND-JOBS-PLAN.md §8, §11; PR 9
+/// Turns an operator action into exactly one effect and one audit entry (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §11; PR 9
 /// review findings 2 and 8):
 /// <list type="number">
 /// <item>the submission is committed (JOB_SUBMISSIONS) with the caller, action, target, fingerprint, correlation id and

@@ -13,8 +13,8 @@ using Web.Bff.Auth;
 namespace Web.Bff.RateLimiting;
 
 /// <summary>
-/// Rate limits of Web.Bff's own endpoints, fixed windows: the sign-in surface (docs/AUTH-PLAN.md §12), browser error
-/// reports (docs/LOGGING-PLAN.md §10, B6) per signed-in user. Round-2 A-07: a whole office behind one NAT or proxy shares
+/// Rate limits of Web.Bff's own endpoints, fixed windows: the sign-in surface (docs/plans/AUTH-PLAN.md §12), browser error
+/// reports (docs/plans/LOGGING-PLAN.md §10, B6) per signed-in user. Round-2 A-07: a whole office behind one NAT or proxy shares
 /// one IP address, so the buckets are per account (password posts), per sign-in (code exchange) and per session
 /// (refresh), each with a per-IP fallback for requests that carry none; password posts also have a much larger per-IP
 /// ceiling (<c>SignInPerIp</c>) against credential stuffing. Over the limit → <c>429</c>

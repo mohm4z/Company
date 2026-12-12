@@ -8,7 +8,7 @@ using Integration.Domain.Calls.Enums;
 namespace Integration.Api.GrpcServices;
 
 /// <summary>
-/// What every capability service does around the shared invoke pipeline (docs/INTEGRATION-PLAN.md §7): the call's
+/// What every capability service does around the shared invoke pipeline (docs/plans/INTEGRATION-PLAN.md §7): the call's
 /// caller, deadline and idempotency key from the gRPC context in, <see cref="CallInfo"/> out. Business outcomes travel
 /// with status OK; only <c>Forbidden</c> becomes a status (<c>PERMISSION_DENIED</c>, with the error id and call id as
 /// trailers), so the client's retry policy never retries an answer.

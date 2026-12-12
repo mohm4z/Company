@@ -5,7 +5,7 @@ using Notification.Contracts.Hub;
 namespace Notification.Api.Hubs;
 
 /// <summary>
-/// The realtime hub at <c>/hubs/notification</c> (docs/CACHING-REALTIME-PLAN.md §6 "Hub"). Signed-in users only (access
+/// The realtime hub at <c>/hubs/notification</c> (docs/plans/CACHING-REALTIME-PLAN.md §6 "Hub"). Signed-in users only (access
 /// token from the header or, under <c>/hubs/</c> only, the <c>access_token</c> query parameter); the connection closes
 /// when the token expires. Every connection is in its user's group (<c>sub</c>) automatically.
 /// <para>

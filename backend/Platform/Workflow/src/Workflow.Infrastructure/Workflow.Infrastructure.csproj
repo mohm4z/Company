@@ -20,7 +20,7 @@
     <ProjectReference Include="..\Workflow.Application\Workflow.Application.csproj" />
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Infrastructure\BB.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Messaging\BB.Messaging.csproj" />
-    <!-- The platform's audit interceptor (docs/WORKFLOW-PLAN.md §0): a client package, not the code of another service. -->
+    <!-- The platform's audit interceptor (docs/plans/WORKFLOW-PLAN.md §0): a client package, not the code of another service. -->
     <ProjectReference Include="..\..\..\Audit\src\Platform.Audit.Client\Platform.Audit.Client.csproj" />
   </ItemGroup>
 

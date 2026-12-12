@@ -1,6 +1,6 @@
 /**
  * Shapes the module's shared components accept. They match the Audit API's DTOs structurally; module-shared code may
- * not import the generated client (FRONTEND-STRUCTURE.md §7), so features pass the generated objects in as these.
+ * not import the generated client (docs/knowledge-base/06-FRONTEND.md §4), so features pass the generated objects in as these.
  */
 
 /** One property of a data change. */

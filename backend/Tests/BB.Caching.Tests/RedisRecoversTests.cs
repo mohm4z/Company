@@ -6,7 +6,7 @@ using Testcontainers.Redis;
 namespace BB.Caching.Tests;
 
 /// <summary>
-/// Redis stops, a pod writes and invalidates while it is down, Redis comes back (docs/CACHING-REALTIME-PLAN.md §9):
+/// Redis stops, a pod writes and invalidates while it is down, Redis comes back (docs/plans/CACHING-REALTIME-PLAN.md §9):
 /// once the memory copies expire, no pod may serve the value from before the write. Needs Docker (Testcontainers).
 /// </summary>
 public sealed class RedisRecoversTests : IAsyncLifetime

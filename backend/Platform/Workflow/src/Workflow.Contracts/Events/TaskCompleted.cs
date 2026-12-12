@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A person completed a task by taking one of its actions (docs/WORKFLOW-PLAN.md §6.2), on
+/// A person completed a task by taking one of its actions (docs/plans/WORKFLOW-PLAN.md §6.2), on
 /// <see cref="WorkflowTopics.Tasks"/>. The first ten fields are those of every case, task and job event
 /// (<see cref="CaseStarted"/>).
 /// </summary>

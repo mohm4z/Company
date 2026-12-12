@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Commands;
 
 /// <summary>
-/// Reports that an attempt of a job failed (docs/WORKFLOW-PLAN.md §6.3 and §6.4), on
+/// Reports that an attempt of a job failed (docs/plans/WORKFLOW-PLAN.md §6.3 and §6.4), on
 /// <see cref="WorkflowTopics.Commands"/>. Built with <see cref="WorkflowCommands.FailJob"/>. Its
 /// <paramref name="CommandKey"/> is the <c>CommandKey</c> of the <c>JobCreated</c> event that offered the job. The first
 /// three fields are those of every command (<see cref="StartCase"/>).

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace Integration.Infrastructure.Secrets;
 
 /// <summary>
-/// <c>Integration:Secrets</c> (docs/INTEGRATION-PLAN.md D16, §10): the master keys that encrypt connection secrets and
+/// <c>Integration:Secrets</c> (docs/plans/INTEGRATION-PLAN.md D16, §10): the master keys that encrypt connection secrets and
 /// partner keys. In Kubernetes they come from a Secret; development has a throwaway key in appsettings.Development.json.
 /// <code>
 /// "Integration": { "Secrets": { "Keys": [

@@ -18,7 +18,7 @@ using Yarp.ReverseProxy.Forwarder;
 namespace Integration.IntegrationTests.Live;
 
 /// <summary>
-/// Phase I7 exit (docs/INTEGRATION-PLAN.md §11, §12): every management route called through Web.Bff's integration routes
+/// Phase I7 exit (docs/plans/INTEGRATION-PLAN.md §11, §12): every management route called through Web.Bff's integration routes
 /// (read from <c>BFF/Web.Bff/appsettings.json</c>) to a real Integration.Api on the local Oracle, as an admin (every
 /// Integration permission) and as a View-only user. Reads answer both with the same data and only the admin gets
 /// <c>actions</c>; every change is refused to the View-only user (403) and reaches its handler for the admin (targets

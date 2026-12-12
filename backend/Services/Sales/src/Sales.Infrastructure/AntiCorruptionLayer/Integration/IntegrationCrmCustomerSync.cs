@@ -7,7 +7,7 @@ using Sales.Domain.Customers;
 namespace Sales.Infrastructure.AntiCorruptionLayer.Integration;
 
 /// <summary>
-/// <see cref="ICrmCustomerSync"/> over Integration's async <c>crm.upsert-customer</c> (docs/INTEGRATION-PLAN.md §8, §16
+/// <see cref="ICrmCustomerSync"/> over Integration's async <c>crm.upsert-customer</c> (docs/plans/INTEGRATION-PLAN.md §8, §16
 /// flow 2): the request goes to Sales' outbox, keyed and ordered by the customer id, so the upserts of one customer reach
 /// the CRM in the order they were saved.
 /// </summary>

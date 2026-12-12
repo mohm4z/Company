@@ -1,4 +1,4 @@
-# Local Prometheus + Grafana for the services' metrics (round-3 A-08, docs/METRICS.md).
+# Local Prometheus + Grafana for the services' metrics (round-3 A-08, docs/reference/METRICS.md).
 #
 #   docker compose -f docker-compose.metrics.yml up -d
 #

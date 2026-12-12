@@ -8,7 +8,7 @@ namespace BB.Grpc.Client;
 /// <see cref="TimeoutException"/>), which gRPC maps to <c>CANCELLED</c>, a status the retry policy does not retry. As an
 /// <see cref="HttpRequestException"/> over a <see cref="SocketException"/> (<see cref="SocketError.TimedOut"/>) it is
 /// <c>UNAVAILABLE</c>, like a refused connection (gRPC maps socket errors to <c>UNAVAILABLE</c>), so an idempotent call
-/// is retried on another pod (docs/INTEGRATION-PLAN.md §5.3). A call the caller cancelled stays cancelled.
+/// is retried on another pod (docs/plans/INTEGRATION-PLAN.md §5.3). A call the caller cancelled stays cancelled.
 /// </summary>
 internal sealed class ConnectTimeoutHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
 {

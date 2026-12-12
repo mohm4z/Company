@@ -2,7 +2,7 @@ namespace BB.Caching;
 
 /// <summary>
 /// The <c>Caching</c> section of appsettings: defaults of every cached read of the service
-/// (docs/CACHING-REALTIME-PLAN.md §5 "Defaults"). A call can override durations with <c>HybridCacheEntryOptions</c>.
+/// (docs/plans/CACHING-REALTIME-PLAN.md §5 "Defaults"). A call can override durations with <c>HybridCacheEntryOptions</c>.
 /// <code>
 /// "Caching": {
 ///   "MemoryDuration": "00:01:00",

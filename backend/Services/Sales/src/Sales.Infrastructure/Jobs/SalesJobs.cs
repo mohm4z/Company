@@ -4,7 +4,7 @@ using BB.Jobs.Definitions;
 namespace Sales.Infrastructure.Jobs;
 
 /// <summary>
-/// The background job definitions of Sales (docs/BACKGROUND-JOBS-PLAN.md §7 "Definition"). <c>Sales.Worker</c> registers
+/// The background job definitions of Sales (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "Definition"). <c>Sales.Worker</c> registers
 /// each with its job class; they live here, next to <see cref="Persistence.SalesDbContext"/>, because the context seeds
 /// one JOB_LOCK row per non-concurrent definition (<see cref="LockNames"/>) and the EF migration that adds a definition
 /// adds its row. Ids are stored in runs, schedules and queued jobs: <b>never rename one</b> once released.

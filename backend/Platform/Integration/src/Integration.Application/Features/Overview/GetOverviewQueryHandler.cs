@@ -8,7 +8,7 @@ using Integration.Domain.Connections;
 
 namespace Integration.Application.Features.Overview;
 
-/// <summary><c>GET /integration/overview</c>: the connections with their health and queues (docs/INTEGRATION-PLAN.md §11).</summary>
+/// <summary><c>GET /integration/overview</c>: the connections with their health and queues (docs/plans/INTEGRATION-PLAN.md §11).</summary>
 public sealed class GetOverviewQueryHandler(IConnectionReadStore connections, IOverviewReadStore store, IConnectorCatalog catalog, IClock clock)
 {
     public async Task<OverviewDto> Handle(IntegrationAccess access, CancellationToken cancellationToken)

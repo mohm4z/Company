@@ -4,7 +4,7 @@ export const inventoryPermissions = {
     view: 'Inventory.Warehouses.View',
     manage: 'Inventory.Warehouses.Manage',
   },
-  /** Background jobs of Inventory (Inventory.Worker, docs/BACKGROUND-JOBS-PLAN.md §11, J8); the Jobs module uses them. */
+  /** Background jobs of Inventory (Inventory.Worker, docs/plans/BACKGROUND-JOBS-PLAN.md §11, J8); the Jobs module uses them. */
   jobs: {
     view: 'Inventory.Jobs.View',
     manage: 'Inventory.Jobs.Manage',

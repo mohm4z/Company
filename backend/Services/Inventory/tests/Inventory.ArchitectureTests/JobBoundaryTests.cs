@@ -7,7 +7,7 @@ using Platform.Authorization.Client.Manifest;
 namespace Inventory.ArchitectureTests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md D11, D13 and the J4 reference decision, applied to Inventory in J8: Inventory.Api owns
+/// docs/plans/BACKGROUND-JOBS-PLAN.md D11, D13 and the J4 reference decision, applied to Inventory in J8: Inventory.Api owns
 /// the job tables and declares the job permissions, but never runs Hangfire. Inventory.Infrastructure references BB.Jobs
 /// for the job definitions and the EF configurations of JOB_RUNS / JOB_RUN_EVENTS / JOB_SCHEDULES; those must not pull
 /// Hangfire into the API's process.

@@ -4,7 +4,7 @@ using BB.Jobs.Definitions;
 namespace Integration.Infrastructure.Jobs;
 
 /// <summary>
-/// The background job definitions of Integration (docs/INTEGRATION-PLAN.md §10 "Retention", D21, phase I9).
+/// The background job definitions of Integration (docs/plans/INTEGRATION-PLAN.md §10 "Retention", D21, phase I9).
 /// <c>Integration.Worker</c> registers each with its job class; they live here, next to
 /// <see cref="Persistence.IntegrationDbContext"/>, because the context seeds one JOB_LOCK row per non-concurrent
 /// definition (<see cref="LockNames"/>) and the EF migration that adds a definition adds its row. Ids are stored in
@@ -54,7 +54,7 @@ public static class IntegrationJobs
     };
 
     /// <summary>
-    /// <c>integration.messaging.purge</c> (docs/BACKGROUND-JOBS-PLAN.md D17): published OUTBOX_MESSAGES and handled
+    /// <c>integration.messaging.purge</c> (docs/plans/BACKGROUND-JOBS-PLAN.md D17): published OUTBOX_MESSAGES and handled
     /// INBOX_MESSAGES rows older than 7 days, daily at 03:15 UTC.
     /// </summary>
     public static readonly JobDefinition PurgeMessages = new()

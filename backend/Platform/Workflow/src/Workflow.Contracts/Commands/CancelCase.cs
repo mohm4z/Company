@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Commands;
 
 /// <summary>
-/// Cancels a case with everything open under it (docs/WORKFLOW-PLAN.md §6.3), on
+/// Cancels a case with everything open under it (docs/plans/WORKFLOW-PLAN.md §6.3), on
 /// <see cref="WorkflowTopics.Commands"/>. Built with
 /// <see cref="WorkflowCommands.CancelCase(string, string, string, string, Guid?, string?, Guid?)"/> or
 /// <see cref="WorkflowCommands.CancelCase(string, string, Guid, string, Guid?, Guid?)"/>. It names its case one way:

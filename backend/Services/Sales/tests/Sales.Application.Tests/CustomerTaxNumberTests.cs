@@ -11,7 +11,7 @@ using Sales.Domain.Warehouses;
 namespace Sales.Application.Tests;
 
 /// <summary>
-/// docs/INTEGRATION-PLAN.md phase I3, flow 1: create/update verify a new or changed tax number and wait. Valid → saved
+/// docs/plans/INTEGRATION-PLAN.md phase I3, flow 1: create/update verify a new or changed tax number and wait. Valid → saved
 /// Verified; invalid → 422 (Unprocessable) and nothing saved; unavailable/timeout → 503 (Unavailable) with the error id
 /// and nothing saved; Off → saved Unverified without asking; an unchanged number is not asked again.
 /// </summary>

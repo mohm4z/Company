@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace BB.Messaging.Tests;
 
-/// <summary>docs/LOGGING-PLAN.md §7 "Kafka": the outbox row keeps the trace, and the publisher sends it on.</summary>
+/// <summary>docs/plans/LOGGING-PLAN.md §7 "Kafka": the outbox row keeps the trace, and the publisher sends it on.</summary>
 public sealed class OutboxTracingTests : IAsyncLifetime
 {
     private readonly TestServices _services = new();

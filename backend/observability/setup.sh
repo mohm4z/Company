@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-shot setup of Elasticsearch and Kibana for the Company technical logs (docs/LOGGING-PLAN.md §8).
+# One-shot setup of Elasticsearch and Kibana for the Company technical logs (docs/plans/LOGGING-PLAN.md §8).
 # Run by the company-elastic-setup container on every `docker compose -f docker-compose.observability.yml up`.
 #
 # Idempotent: every object carries a hash of its definition (_meta.setup_hash / metadata.setup_hash); an object whose

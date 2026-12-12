@@ -14,7 +14,7 @@ using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
 
 namespace BB.Caching;
 
-/// <summary>Registers the service's cache (docs/CACHING-REALTIME-PLAN.md §5 "BB.Caching").</summary>
+/// <summary>Registers the service's cache (docs/plans/CACHING-REALTIME-PLAN.md §5 "BB.Caching").</summary>
 public static partial class DependencyInjection
 {
     /// <summary>

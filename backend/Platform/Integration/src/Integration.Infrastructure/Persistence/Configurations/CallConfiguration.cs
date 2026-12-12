@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Integration.Infrastructure.Persistence.Configurations;
 
-/// <summary>INT_CALLS (docs/INTEGRATION-PLAN.md D19, §10): one row per call; not audited (it is itself a log).</summary>
+/// <summary>INT_CALLS (docs/plans/INTEGRATION-PLAN.md D19, §10): one row per call; not audited (it is itself a log).</summary>
 internal sealed class CallConfiguration : IEntityTypeConfiguration<Call>
 {
     public void Configure(EntityTypeBuilder<Call> builder)

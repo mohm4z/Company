@@ -5,7 +5,7 @@ import { NetworkError, toApiError } from './problemDetails';
 /**
  * The single HTTP client. Every backend call goes through here (generated clients use it as
  * their orval mutator). Adds base URL, Authorization, the W3C `traceparent` that starts the call's
- * trace (docs/LOGGING-PLAN.md §10), and turns failures into typed errors. The only reader of
+ * trace (docs/plans/LOGGING-PLAN.md §10), and turns failures into typed errors. The only reader of
  * tokenStorage outside app/auth.
  *
  * Silent refresh: when the access token is missing or about to expire, or the first answer is 401,
@@ -154,7 +154,7 @@ async function send(url: string, options: HttpRequestOptions = {}, traceId = new
 }
 
 /**
- * For reports about the app itself (browser errors, docs/LOGGING-PLAN.md §10): sent once, with the session's access
+ * For reports about the app itself (browser errors, docs/plans/LOGGING-PLAN.md §10): sent once, with the session's access
  * token and a new `traceparent`, and only when there is a session. Never retried, never refreshed after a 401, and a
  * 401 / 403 answer does not end the session or re-read the permissions. Resolves true when the server accepted it;
  * never rejects, so a failed report cannot become an error of its own.

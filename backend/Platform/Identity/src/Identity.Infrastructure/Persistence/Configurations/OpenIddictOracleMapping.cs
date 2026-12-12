@@ -6,7 +6,7 @@ using OpenIddict.EntityFrameworkCore.Models;
 namespace Identity.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Maps OpenIddict's entities to Oracle the way the rest of the schema is named (phase 0 spike, docs/AUTH-PLAN.md §13):
+/// Maps OpenIddict's entities to Oracle the way the rest of the schema is named (phase 0 spike, docs/plans/AUTH-PLAN.md §13):
 /// tables OIDC_*, upper snake case columns, keys and indexes, and NCLOB for every unbounded string. Oracle would map
 /// those to NVARCHAR2(2000), and an authorization-code payload (~3.5 KB) fails with ORA-12899.
 /// </summary>

@@ -23,7 +23,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Worker.Tests;
 
 /// <summary>
-/// docs/INTEGRATION-PLAN.md §10 "Retention", D21, phase I9: Integration.Worker is the job server of Integration's purges
+/// docs/plans/INTEGRATION-PLAN.md §10 "Retention", D21, phase I9: Integration.Worker is the job server of Integration's purges
 /// (BB.Jobs on the INTEGRATION schema) and keeps everything it ran before (the async consumer, the pumps, the outbox).
 /// The container is the real one (<see cref="IntegrationWorkerHost.AddIntegrationWorker"/>), validated on build.
 /// </summary>

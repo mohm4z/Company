@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace BB.Jobs.History;
 
 /// <summary>
-/// The state of a run as the UI and the API see it (docs/BACKGROUND-JOBS-PLAN.md §7 "Run identity and states"), mapped
+/// The state of a run as the UI and the API see it (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "Run identity and states"), mapped
 /// from Hangfire's states by <see cref="JobStateMapper"/>. Stored by name in JOB_RUNS.STATE and JOB_RUN_EVENTS.STATE.
 /// Serialized by name in the management API.
 /// </summary>

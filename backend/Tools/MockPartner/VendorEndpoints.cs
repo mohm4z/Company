@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 namespace MockPartner;
 
 /// <summary>
-/// The "vendor API" the mockpartner connector calls (docs/INTEGRATION-PLAN.md §16). <c>X-Api-Key</c> is required. Tax
+/// The "vendor API" the mockpartner connector calls (docs/plans/INTEGRATION-PLAN.md §16). <c>X-Api-Key</c> is required. Tax
 /// numbers decide the registry's answer: ending <c>000</c> → not valid; <c>503</c> → HTTP 503; <c>999</c> → answers
 /// after <see cref="MockPartnerOptions.SlowDelay"/> (a timeout for the caller); anything else → valid with a fake legal
 /// name. <c>PUT /admin/mode</c> overrides all of it with "all 503" or "slow".

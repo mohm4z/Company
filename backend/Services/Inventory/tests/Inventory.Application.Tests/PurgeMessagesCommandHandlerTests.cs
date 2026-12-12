@@ -6,7 +6,7 @@ using Inventory.Application.Features.Maintenance.Commands.PurgeMessages;
 namespace Inventory.Application.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md D17, J8: Inventory's messaging purge (the same use case as Sales', on the shared
+/// docs/plans/BACKGROUND-JOBS-PLAN.md D17, J8: Inventory's messaging purge (the same use case as Sales', on the shared
 /// port) deletes published outbox rows and old inbox rows in batches, outbox first, until a batch comes back short,
 /// reports progress after every batch, and validates its input.
 /// </summary>

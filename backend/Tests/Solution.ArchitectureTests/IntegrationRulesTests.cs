@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// docs/INTEGRATION-PLAN.md §4: a connector is vendor code that only maps and calls, so it sees the SDK and the
+/// docs/plans/INTEGRATION-PLAN.md §4: a connector is vendor code that only maps and calls, so it sees the SDK and the
 /// contracts and nothing else; only the three Integration hosts load connectors; and business services reach the
 /// Integration service only through <c>Platform.Integration.Client</c> and <c>Integration.Contracts</c>. Projects are
 /// read from disk, so a new connector or service is checked without changing this file.

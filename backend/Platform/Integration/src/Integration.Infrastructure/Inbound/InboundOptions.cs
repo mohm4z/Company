@@ -1,6 +1,6 @@
 namespace Integration.Infrastructure.Inbound;
 
-/// <summary><c>Integration:Inbound</c>: the worker's inbound pump (docs/INTEGRATION-PLAN.md §9 step 5).</summary>
+/// <summary><c>Integration:Inbound</c>: the worker's inbound pump (docs/plans/INTEGRATION-PLAN.md §9 step 5).</summary>
 public sealed class IntegrationInboundOptions
 {
     public const string SectionName = "Integration:Inbound";

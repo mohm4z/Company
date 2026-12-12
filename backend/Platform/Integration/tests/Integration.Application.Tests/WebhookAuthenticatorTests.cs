@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace Integration.Application.Tests;
 
 /// <summary>
-/// Phase I5 (docs/INTEGRATION-PLAN.md D13, §9): the Gateway's webhook checks, in their order, on a fixed clock. Each
+/// Phase I5 (docs/plans/INTEGRATION-PLAN.md D13, §9): the Gateway's webhook checks, in their order, on a fixed clock. Each
 /// refusal is a bare 401 to the partner except the rate limit (429); the reason is only logged.
 /// </summary>
 public sealed class WebhookAuthenticatorTests : IDisposable

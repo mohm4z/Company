@@ -98,7 +98,7 @@ public static class DependencyInjection
         AddConnectors(services);
         AddSyncInvocation(services, configuration);
 
-        // Runtime configuration: L1 per pod + Redis, invalidated through the backplane (docs/INTEGRATION-PLAN.md §10).
+        // Runtime configuration: L1 per pod + Redis, invalidated through the backplane (docs/plans/INTEGRATION-PLAN.md §10).
         services.AddPlatformCaching(configuration, serviceName: "integration");
         services.AddSingleton<IConnectionConfigStore, CachedConnectionConfigStore>();
         services.AddSingleton<ISecretStore, CachedSecretStore>();
@@ -108,7 +108,7 @@ public static class DependencyInjection
         services.AddKafkaOutbox<IntegrationDbContext>();
         services.AddPlatformAudit(configuration, serviceName: "Integration");
 
-        // Retention (docs/INTEGRATION-PLAN.md §10, I9): the calls log, finished async requests and handled inbound
+        // Retention (docs/plans/INTEGRATION-PLAN.md §10, I9): the calls log, finished async requests and handled inbound
         // messages, and the published outbox / handled inbox rows; deleted by Integration.Worker's purge jobs.
         services.AddScoped<IIntegrationRetention, Persistence.Retention.EfIntegrationRetention>();
         services.AddMessagePurge<IntegrationDbContext>();
@@ -125,7 +125,7 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>The sync invoke pipeline (docs/INTEGRATION-PLAN.md §7) with this pod's resilience state and metrics.</summary>
+    /// <summary>The sync invoke pipeline (docs/plans/INTEGRATION-PLAN.md §7) with this pod's resilience state and metrics.</summary>
     private static void AddSyncInvocation(IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<IntegrationCallerOptions>(options => configuration.GetSection(IntegrationCallerOptions.SectionName).Bind(options.Callers));

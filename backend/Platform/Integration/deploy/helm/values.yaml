@@ -1,4 +1,4 @@
-# Integration management API on the shared chart (backend/deploy/helm/platform-service), docs/INTEGRATION-PLAN.md §17.
+# Integration management API on the shared chart (backend/deploy/helm/platform-service), docs/plans/INTEGRATION-PLAN.md §17.
 #   helm upgrade --install integration-api deploy/helm/platform-service -f Platform/Integration/deploy/helm/values.yaml \
 #     --set image.tag=<version> -n company
 # The Worker and the Gateway use values.worker.yaml and values.gateway.yaml with the same chart.

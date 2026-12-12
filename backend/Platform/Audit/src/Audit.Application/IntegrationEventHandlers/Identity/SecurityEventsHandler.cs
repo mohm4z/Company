@@ -12,11 +12,11 @@ namespace Audit.Application.IntegrationEventHandlers.Identity;
 /// Turns Identity's security events (<c>identity.security-events.v1</c>) into audit records of category <c>Security</c>.
 /// The record is about the user (<c>User</c> / user id / user name). The actor is that user for what they did themselves
 /// (sign-in, failed sign-in, lockout, own password change); the platform for an expired session; and "unknown" when an
-/// administrator acted, because the event does not name them (docs/AUDIT-PLAN.md §14). Names come from the event, or from
+/// administrator acted, because the event does not name them (docs/plans/AUDIT-PLAN.md §14). Names come from the event, or from
 /// the user copy for events that carry only an id. Does not save: the consumer saves once, with its inbox row.
 /// <para>
 /// The record's correlation id is the current trace id: the consumer handles the event inside the trace of the request
-/// that caused it (its <c>traceparent</c> header, docs/LOGGING-PLAN.md §7), so the record and the request's logs share
+/// that caused it (its <c>traceparent</c> header, docs/plans/LOGGING-PLAN.md §7), so the record and the request's logs share
 /// one id, as data-change records already do.
 /// </para>
 /// </summary>

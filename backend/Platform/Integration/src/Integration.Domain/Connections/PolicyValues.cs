@@ -3,7 +3,7 @@ using BB.Domain;
 namespace Integration.Domain.Connections;
 
 /// <summary>
-/// The resilience and limit settings of one operation on one connection (docs/INTEGRATION-PLAN.md §10
+/// The resilience and limit settings of one operation on one connection (docs/plans/INTEGRATION-PLAN.md §10
 /// <c>INT_CONNECTION_POLICIES</c>, §7 sync pipeline, §8 async back-off). Validated against the ranges below on every change.
 /// </summary>
 public sealed record PolicyValues(

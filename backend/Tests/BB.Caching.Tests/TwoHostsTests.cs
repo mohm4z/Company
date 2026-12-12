@@ -4,7 +4,7 @@ using BB.Redis;
 namespace BB.Caching.Tests;
 
 /// <summary>
-/// Two pods of one service on one Redis (docs/CACHING-REALTIME-PLAN.md §5, §9): L2 is shared, and an invalidation on
+/// Two pods of one service on one Redis (docs/plans/CACHING-REALTIME-PLAN.md §5, §9): L2 is shared, and an invalidation on
 /// pod A evicts pod B's memory copy through the backplane. Needs Docker (Testcontainers).
 /// </summary>
 [Collection(RedisCollection.Name)]

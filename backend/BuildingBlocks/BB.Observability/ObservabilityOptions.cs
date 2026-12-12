@@ -1,6 +1,6 @@
 namespace BB.Observability;
 
-/// <summary>The <c>Observability</c> section of appsettings (docs/LOGGING-PLAN.md §5 "Configuration").</summary>
+/// <summary>The <c>Observability</c> section of appsettings (docs/plans/LOGGING-PLAN.md §5 "Configuration").</summary>
 public sealed class ObservabilityOptions
 {
     public const string SectionName = "Observability";

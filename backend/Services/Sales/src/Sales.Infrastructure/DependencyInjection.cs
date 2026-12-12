@@ -29,13 +29,13 @@ using Sales.Infrastructure.Time;
 namespace Sales.Infrastructure;
 
 /// <summary>
-/// Registers the Sales infrastructure for its two hosts (docs/BACKGROUND-JOBS-PLAN.md §6):
+/// Registers the Sales infrastructure for its two hosts (docs/plans/BACKGROUND-JOBS-PLAN.md §6):
 /// <list type="bullet">
 /// <item><see cref="AddSalesPersistence"/>: what both <c>Sales.Api</c> and <c>Sales.Worker</c> need (Oracle persistence,
 /// repositories, cached reads, clock, idempotency store, the outbox with its Kafka publisher, audit capture, the
 /// messaging purge);</item>
 /// <item><see cref="AddSalesIntegration"/>: the API only (the Integration client: tax-number verification, the CRM
-/// sync and the two Integration consumers, docs/INTEGRATION-PLAN.md §16);</item>
+/// sync and the two Integration consumers, docs/plans/INTEGRATION-PLAN.md §16);</item>
 /// <item><see cref="AddSalesKafkaConsumers"/>: the API only (the Kafka consumers, D12);</item>
 /// <item><see cref="AddSalesInfrastructure"/>: all three, what <c>Sales.Api</c> calls.</item>
 /// </list>
@@ -99,17 +99,17 @@ public static class DependencyInjection
         services.TryAddSingleton<ITaxNumberVerifier, NoTaxNumberVerifier>();
         services.TryAddSingleton<ICrmCustomerSync, NoCrmCustomerSync>();
 
-        // Changes of customers → audit.entries.v1, through Sales' own outbox (docs/AUDIT-PLAN.md §5).
+        // Changes of customers → audit.entries.v1, through Sales' own outbox (docs/plans/AUDIT-PLAN.md §5).
         services.AddKafkaOutbox<SalesDbContext>();
         services.AddPlatformAudit(configuration, serviceName: "Sales");
 
-        // Published outbox rows and old inbox rows, deleted by sales.messaging.purge (docs/BACKGROUND-JOBS-PLAN.md D17).
+        // Published outbox rows and old inbox rows, deleted by sales.messaging.purge (docs/plans/BACKGROUND-JOBS-PLAN.md D17).
         services.AddMessagePurge<SalesDbContext>();
         return services;
     }
 
     /// <summary>
-    /// The Kafka consumers of Sales, <c>Sales.Api</c> only (docs/BACKGROUND-JOBS-PLAN.md D12): Inventory's warehouse
+    /// The Kafka consumers of Sales, <c>Sales.Api</c> only (docs/plans/BACKGROUND-JOBS-PLAN.md D12): Inventory's warehouse
     /// events (topic inventory.warehouses.v1) → SALES.WAREHOUSES. Needs <see cref="AddSalesPersistence"/>.
     /// </summary>
     public static IServiceCollection AddSalesKafkaConsumers(this IServiceCollection services)
@@ -119,7 +119,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// <c>Sales.Api</c> only. Tax numbers are checked with the registry through Integration (docs/INTEGRATION-PLAN.md
+    /// <c>Sales.Api</c> only. Tax numbers are checked with the registry through Integration (docs/plans/INTEGRATION-PLAN.md
     /// §16 flow 1) unless <c>Sales:Customers:TaxNumberVerification = Off</c>; only then is no Integration client (address,
     /// service token) needed. Verified customers also go to the partner CRM (flow 2) unless
     /// <c>Sales:Customers:CrmSync = Off</c>; revoked tax numbers come back from the registry partner (flow 3). Needs

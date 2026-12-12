@@ -1,6 +1,6 @@
 namespace Integration.Connectors.Abstractions;
 
-/// <summary>Kinds of <see cref="ConnectorResult{T}"/> (docs/INTEGRATION-PLAN.md §6).</summary>
+/// <summary>Kinds of <see cref="ConnectorResult{T}"/> (docs/plans/INTEGRATION-PLAN.md §6).</summary>
 public enum ConnectorResultKind
 {
     Success = 1,

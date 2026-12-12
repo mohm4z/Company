@@ -1,7 +1,7 @@
 namespace BB.Security;
 
 /// <summary>
-/// Claim names of our access token (docs/AUTH-PLAN.md §5), kept as the JWT names (no mapping to the long
+/// Claim names of our access token (docs/plans/AUTH-PLAN.md §5), kept as the JWT names (no mapping to the long
 /// <c>http://schemas.xmlsoap.org/...</c> names).
 /// </summary>
 public static class TokenClaimTypes

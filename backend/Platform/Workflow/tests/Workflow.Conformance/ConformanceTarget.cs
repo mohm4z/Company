@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 namespace Workflow.Conformance;
 
 /// <summary>
-/// Where the kit points (docs/WORKFLOW-PLAN.md §9): the base address of a running Workflow service, reached directly
+/// Where the kit points (docs/plans/WORKFLOW-PLAN.md §9): the base address of a running Workflow service, reached directly
 /// or through the gateway, and the access token its calls carry. Both come from the environment, so the same kit runs
 /// against any deployment over plain HTTP and knows nothing of the engine's code.
 /// </summary>

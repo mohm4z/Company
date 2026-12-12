@@ -9,7 +9,7 @@ using Workflow.Contracts.Events;
 namespace Workflow.Application.Tests.Contracts;
 
 /// <summary>
-/// The baseline samples of the contract (docs/WORKFLOW-PLAN.md §6.2, platform contract rules, and §9 invariant 15) and
+/// The baseline samples of the contract (docs/plans/WORKFLOW-PLAN.md §6.2, platform contract rules, and §9 invariant 15) and
 /// the topic each record belongs to. A sample is what another team reads first and what the solution's compatibility
 /// tests hold every later version of a record against, so it shows every field of its record with a value, under the
 /// topic the plan gives the record.

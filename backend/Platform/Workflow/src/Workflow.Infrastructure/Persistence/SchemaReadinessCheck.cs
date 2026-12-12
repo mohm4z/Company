@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Workflow.Infrastructure.Persistence;
 
 /// <summary>
-/// Readiness: every migration this build carries is applied to the WORKFLOW schema (docs/WORKFLOW-PLAN.md §6.7). A pod
+/// Readiness: every migration this build carries is applied to the WORKFLOW schema (docs/plans/WORKFLOW-PLAN.md §6.7). A pod
 /// that starts before the migration job of its release has finished takes no request, instead of failing on a table or
 /// a column that is not there yet. It stands beside the platform's <c>database</c> check, which only opens a connection.
 /// On a database made from the model instead of by migrations (a SQLite test host) every migration counts as pending:

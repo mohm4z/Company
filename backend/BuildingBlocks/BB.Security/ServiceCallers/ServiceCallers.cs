@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace BB.Security.ServiceCallers;
 
-/// <summary>Names shared by Identity's service tokens and the services that accept them (docs/INTEGRATION-PLAN.md §5.1).</summary>
+/// <summary>Names shared by Identity's service tokens and the services that accept them (docs/plans/INTEGRATION-PLAN.md §5.1).</summary>
 public static class ServiceCallerDefaults
 {
     /// <summary>
@@ -23,7 +23,7 @@ public static class ServiceCallerDefaults
 
 /// <summary>
 /// Only a <b>service</b> token (<c>token_use = service</c>) with <paramref name="scope"/> may call the endpoint or gRPC
-/// service: user tokens are refused, whatever their permissions (docs/INTEGRATION-PLAN.md §5.1). Usable as an attribute
+/// service: user tokens are refused, whatever their permissions (docs/plans/INTEGRATION-PLAN.md §5.1). Usable as an attribute
 /// on a gRPC service class, or through <see cref="ServiceCallerExtensions.RequireServiceCaller{TBuilder}"/>. It is what
 /// <c>VerifyEveryEndpointRequiresAPermission()</c> accepts in place of a permission.
 /// </summary>

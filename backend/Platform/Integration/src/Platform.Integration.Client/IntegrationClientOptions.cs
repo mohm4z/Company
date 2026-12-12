@@ -1,7 +1,7 @@
 namespace Platform.Integration.Client;
 
 /// <summary>
-/// Section <c>Integration:Client</c> of a calling service (docs/INTEGRATION-PLAN.md §7 "Client side defaults"): per
+/// Section <c>Integration:Client</c> of a calling service (docs/plans/INTEGRATION-PLAN.md §7 "Client side defaults"): per
 /// capability timeouts, e.g. <c>Integration:Client:Timeouts:party-verification = 00:00:05</c>. A capability without one
 /// uses <c>Grpc:Clients:integration:Timeout</c> (10 s by default for Integration). The transport settings (address
 /// <c>dns:///integration-api-grpc.&lt;namespace&gt;.svc.cluster.local:8081</c>, retries, circuit breaker) are

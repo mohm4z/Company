@@ -1,7 +1,7 @@
 # BB.Jobs.OracleStorage
 
 Hangfire 1.8 job storage on Oracle, used by `BB.Jobs` and the `*.Worker` hosts
-(see [docs/BACKGROUND-JOBS-PLAN.md](../../../docs/BACKGROUND-JOBS-PLAN.md)).
+(see [docs/plans/BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md)).
 
 ## Origin
 

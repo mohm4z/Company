@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace Platform.Integration.Client.Tests;
 
 /// <summary>
-/// The caller's side of docs/INTEGRATION-PLAN.md §7: a reply's <see cref="CallInfo"/> and a failed call's gRPC status
+/// The caller's side of docs/plans/INTEGRATION-PLAN.md §7: a reply's <see cref="CallInfo"/> and a failed call's gRPC status
 /// both become one <see cref="IntegrationResult{T}"/>; the idempotency key and the deadline are sent; Integration down
 /// is Unavailable with an error id; <see cref="IntegrationResultHttpExtensions.ToProblem{T}"/> maps outcomes to HTTP.
 /// </summary>

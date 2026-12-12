@@ -1,7 +1,7 @@
 namespace Sales.Application.Abstractions;
 
 /// <summary>
-/// Asks the tax registry about a tax number and waits for the answer (docs/INTEGRATION-PLAN.md §16 flow 1). Implemented
+/// Asks the tax registry about a tax number and waits for the answer (docs/plans/INTEGRATION-PLAN.md §16 flow 1). Implemented
 /// in Infrastructure over Integration's <c>party-verification.verify</c> capability; the use case never sees Integration.
 /// </summary>
 public interface ITaxNumberVerifier

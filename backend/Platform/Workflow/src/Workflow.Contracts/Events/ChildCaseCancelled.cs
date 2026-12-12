@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A child case — a branch or a called process — was cancelled (docs/WORKFLOW-PLAN.md §6.2), on
+/// A child case — a branch or a called process — was cancelled (docs/plans/WORKFLOW-PLAN.md §6.2), on
 /// <see cref="WorkflowTopics.Cases"/>. The first ten fields are those of every case, task and job event
 /// (<see cref="CaseStarted"/>).
 /// </summary>

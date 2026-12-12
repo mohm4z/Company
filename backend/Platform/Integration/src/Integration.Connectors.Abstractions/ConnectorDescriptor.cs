@@ -3,7 +3,7 @@ using Integration.Contracts.Operations;
 namespace Integration.Connectors.Abstractions;
 
 /// <summary>
-/// What a connector is and what it does (docs/INTEGRATION-PLAN.md §6), read by the connector registry at start and
+/// What a connector is and what it does (docs/plans/INTEGRATION-PLAN.md §6), read by the connector registry at start and
 /// shown by <c>GET /integration/connectors</c>. Ids are stable: connections and bindings in the database point to them.
 /// </summary>
 public sealed record ConnectorDescriptor
@@ -43,7 +43,7 @@ public sealed record ConnectorDescriptor
 
     /// <summary>
     /// Header names and JSON property paths masked in logs and the calls log, besides every secret value
-    /// (docs/INTEGRATION-PLAN.md §14).
+    /// (docs/plans/INTEGRATION-PLAN.md §14).
     /// </summary>
     public IReadOnlyList<string> SensitiveFields { get; init; } = [];
 

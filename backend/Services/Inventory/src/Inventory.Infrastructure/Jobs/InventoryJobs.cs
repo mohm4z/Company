@@ -4,7 +4,7 @@ using BB.Jobs.Definitions;
 namespace Inventory.Infrastructure.Jobs;
 
 /// <summary>
-/// The background job definitions of Inventory (docs/BACKGROUND-JOBS-PLAN.md §7 "Definition", J8).
+/// The background job definitions of Inventory (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "Definition", J8).
 /// <c>Inventory.Worker</c> registers each with its job class; they live here, next to
 /// <see cref="Persistence.InventoryDbContext"/>, because the context seeds one JOB_LOCK row per non-concurrent definition
 /// (<see cref="LockNames"/>) and the EF migration that adds a definition adds its row. Ids are stored in runs, schedules

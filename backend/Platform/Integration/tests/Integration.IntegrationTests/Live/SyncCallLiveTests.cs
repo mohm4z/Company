@@ -10,7 +10,7 @@ using Integration.Contracts.V1;
 namespace Integration.IntegrationTests.Live;
 
 /// <summary>
-/// Phase I3 of docs/INTEGRATION-PLAN.md through the real Integration.Api (gRPC capability service, Oracle, Redis, the
+/// Phase I3 of docs/plans/INTEGRATION-PLAN.md through the real Integration.Api (gRPC capability service, Oracle, Redis, the
 /// mockpartner connector calling the real MockPartner app): every row of the §7 outcome table a caller can meet, the
 /// vendor call cancelled at the caller's deadline, the per-pod circuit breaker, and the calls log behind GET
 /// /integration/calls.

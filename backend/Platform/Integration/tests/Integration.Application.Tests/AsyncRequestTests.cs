@@ -8,7 +8,7 @@ using Integration.Infrastructure.Async;
 namespace Integration.Application.Tests;
 
 /// <summary>
-/// The states of an async request (docs/INTEGRATION-PLAN.md §8): pause is not an attempt; replay only from Failed, with a
+/// The states of an async request (docs/plans/INTEGRATION-PLAN.md §8): pause is not an attempt; replay only from Failed, with a
 /// new round of attempts and the same request id; cancel only before the end; the result message per final state; the
 /// back-off between attempts.
 /// </summary>

@@ -11,7 +11,7 @@ public sealed partial class IdempotencyRulesTests
 
     /// <summary>
     /// Create endpoints that must not keep their response: BB.Web's idempotency filter stores the first response for 24 h,
-    /// and these return a secret that is shown once (docs/INTEGRATION-PLAN.md §9). Each is documented as not idempotent.
+    /// and these return a secret that is shown once (docs/plans/INTEGRATION-PLAN.md §9). Each is documented as not idempotent.
     /// </summary>
     private static readonly string[] Exempt = ["PartnerEndpoints.cs: CreateKey"];
 

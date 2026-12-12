@@ -148,7 +148,7 @@ tests:
               summary: "sales-worker: sales.messaging.purge has not succeeded in 2 days"
               description: "The job ran (failed, timed out, was skipped or cancelled) but no attempt succeeded in 2 days, twice the interval of the daily recurring jobs. Open its runs in Administration, Background jobs."
 
-  # Integration (docs/INTEGRATION-PLAN.md §15, phase I9). 1 call/s succeeds and 0.5/s is Unavailable (33 %): fires after 10 min.
+  # Integration (docs/plans/INTEGRATION-PLAN.md §15, phase I9). 1 call/s succeeds and 0.5/s is Unavailable (33 %): fires after 10 min.
   - interval: 1m
     input_series:
       - series: 'integration_calls_total{service="integration-api", pod="a", connection="mockpartner", operation="tax-registry.verify", direction="Sync", outcome="Success"}'
@@ -247,7 +247,7 @@ tests:
           - exp_labels: { severity: warning, service: integration-api, pod: a }
             exp_annotations:
               summary: "integration-api: pod a answers more than twice its peers' average gRPC calls, for 15 minutes"
-              description: "gRPC callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
+              description: "gRPC callers balance per call over every ready pod (docs/plans/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
 
   # An even spread (and a single pod) never fires; neither does a quiet target (< 1 call/s in all).
   - interval: 1m

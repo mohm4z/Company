@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Platform.Integration.Client;
 
 /// <summary>
-/// RFC 7807 for a caller that just passes a failed capability call on (docs/INTEGRATION-PLAN.md §7 table): Rejected →
+/// RFC 7807 for a caller that just passes a failed capability call on (docs/plans/INTEGRATION-PLAN.md §7 table): Rejected →
 /// 422, Disabled / NotConfigured / Unavailable → 503, Timeout → 504, Invalid and Forbidden → 500 (a bug or a
 /// configuration error of the caller). <c>errorId</c>, <c>callId</c>, <c>outcome</c> and <c>codes</c> are extensions.
 /// </summary>

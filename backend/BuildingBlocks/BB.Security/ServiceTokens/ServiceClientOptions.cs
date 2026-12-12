@@ -2,7 +2,7 @@ namespace BB.Security.ServiceTokens;
 
 /// <summary>
 /// Settings of the "ServiceClient" section: this deployable's machine client at the Identity service, used to get
-/// service tokens for calls to other services (docs/INTEGRATION-PLAN.md §5.1). The secret comes from a Kubernetes Secret
+/// service tokens for calls to other services (docs/plans/INTEGRATION-PLAN.md §5.1). The secret comes from a Kubernetes Secret
 /// (<c>ServiceClient__ClientSecret</c>); development values live in appsettings.Development.json.
 /// </summary>
 public sealed class ServiceClientOptions
