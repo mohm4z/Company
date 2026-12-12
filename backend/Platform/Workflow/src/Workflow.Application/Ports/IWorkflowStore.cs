@@ -105,6 +105,12 @@ public interface IWorkflowStore
     /// </summary>
     Task<TimerPostponement> PostponeTimerAsync(Guid timerId, string owner, DateTime now, TimeSpan backoff, TimeSpan maxBackoff, int maxAttempts, string error, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The roots that hold kept messages which have not expired, the longest kept first: a page of them, so that a
+    /// pass is bounded and the next pass goes on where this one stopped.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> TreesWithKeptMessagesAsync(DateTime now, int skip, int take, CancellationToken cancellationToken);
+
     /// <summary>The business keys that have kept messages and no case yet.</summary>
     Task<IReadOnlyList<(string DefinitionKey, string Scope, string BusinessKey)>> KeysWithKeptMessagesAsync(int take, CancellationToken cancellationToken);
 

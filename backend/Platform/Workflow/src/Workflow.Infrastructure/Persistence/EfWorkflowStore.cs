@@ -296,6 +296,20 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         return [.. keys.Select(key => (key.DefinitionKey, key.Scope, key.BusinessKey!))];
     }
 
+    public async Task<IReadOnlyList<Guid>> TreesWithKeptMessagesAsync(DateTime now, int skip, int take, CancellationToken cancellationToken)
+    {
+        var trees = await db.KeptMessages.AsNoTracking()
+            .Where(message => message.CaseId != null && message.ParkedFor == null && (message.ExpiresAt == null || message.ExpiresAt > now))
+            .GroupBy(message => message.CaseId)
+            .Select(group => new { CaseId = group.Key, Since = group.Min(message => message.ReceivedAt) })
+            .OrderBy(tree => tree.Since)
+            .ThenBy(tree => tree.CaseId)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+        return [.. trees.Select(tree => tree.CaseId!.Value)];
+    }
+
     public Task<int> DeleteExpiredMessagesAsync(DateTime now, CancellationToken cancellationToken) =>
         db.KeptMessages.Where(message => message.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
 

@@ -319,6 +319,31 @@ public static class SampleDocuments
         }
         """;
 
+    /// <summary>
+    /// A gate: the case waits for the message `go`, and takes it only once it is ready or its opening time has come.
+    /// </summary>
+    public const string Gate = """
+        {
+          "schemaVersion": 1,
+          "key": "buying.gate",
+          "owner": "buying",
+          "name": { "en": "Gate", "ar": "بوابة" },
+          "variables": { "ready": { "type": "boolean" }, "openAt": { "type": "datetime" } },
+          "messages": [ { "name": "go", "payload": { "level": { "type": "string" } }, "whenNotAwaited": "keep", "keepFor": "P7D" } ],
+          "steps": [
+            { "code": "START", "kind": "start", "name": { "en": "Start", "ar": "البداية" } },
+            { "code": "WAIT", "kind": "wait", "name": { "en": "Wait", "ar": "انتظار" } },
+            { "code": "DONE", "kind": "end", "name": { "en": "Done", "ar": "تم" }, "outcome": "DONE" }
+          ],
+          "transitions": [
+            { "code": "BEGIN", "from": "START", "to": "WAIT", "trigger": "automatic", "order": 1 },
+            { "code": "GO", "from": "WAIT", "to": "DONE", "trigger": "message", "order": 1, "message": "go",
+              "condition": { "any": [ { "field": "vars.ready", "op": "eq", "value": true },
+                                      { "field": "now", "op": "gte", "valueOf": "vars.openAt" } ] } }
+          ]
+        }
+        """;
+
     /// <summary>A leave request: the requester names the employee, then the manager of that employee answers.</summary>
     public const string Leave = """
         {

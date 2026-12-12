@@ -451,6 +451,9 @@ public static class CaseEngine
             run.Take(values);
             run.Line(HistoryKind.VariablesChanged, line => line.Inputs = run.Masked(values));
             run.Advance();
+
+            // A kept message whose condition reads the variables may be taken now: no step is entered, so it is offered here.
+            run.OfferTree();
             return Result.Success();
         });
 
@@ -1089,10 +1092,31 @@ public static class CaseEngine
                 work.Adopt(message);
             }
 
-            run.OfferKept();
+            run.OfferTree();
             run.Advance();
             return Result.Success();
         });
+
+    /// <summary>
+    /// The kept messages of the tree are offered again to every case of it that stands at a step waiting for one. A
+    /// condition can come to hold without a move — time passes, a setting changes — and then no step entry offers the
+    /// message: the pending pass does, here. Nobody took one: Message.NotAwaited, and nothing is written.
+    /// </summary>
+    public static Result OfferKept(EngineContext context, CaseWork work)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(work);
+        var root = work.Root;
+        if (!root.Case.IsOpen)
+        {
+            return Result.Failure(WorkflowErrors.Case.Closed);
+        }
+
+        return new Run(context, root, null).Guarded(run =>
+        {
+            return run.OfferTree() ? Result.Success() : Result.Failure(WorkflowErrors.Message.NotAwaited);
+        });
+    }
 
     /// <summary>
     /// A message whose declaration has `starts` opens a case: the variables of the case are read from its payload.
@@ -1856,12 +1880,53 @@ public static class CaseEngine
                 {
                     holder.Remove(kept);
                 }
-                else if (Receive(kept.Name, kept.MessageId, DataValue.Parse(kept.Payload), kept))
+                else if (Accepts(kept, out var payload) && Receive(kept.Name, kept.MessageId, payload, kept))
                 {
                     // The case moved; the step it entered was offered the rest.
                     return;
                 }
             }
+        }
+
+        /// <summary>
+        /// A kept message is read as a delivery is: by the definition of the case that would take it. A case whose
+        /// definition does not declare the name, or declares it with a payload this one does not fit, is no receiver
+        /// of it, though a step of it waits for a message of that name.
+        /// </summary>
+        private bool Accepts(KeptMessage kept, out DataValue payload)
+        {
+            payload = DataValue.Parse(kept.Payload);
+            return Problems(_definition, new IncomingMessage(kept.MessageId, kept.Name, payload), out var declared).Length == 0 && declared is not null;
+        }
+
+        /// <summary>
+        /// Offers the kept messages of the tree to every case of it that stands at a step waiting for one, the root
+        /// first: what a step entry does for the case that entered, done for all. True when a case took one.
+        /// </summary>
+        public bool OfferTree()
+        {
+            var root = _work.Root;
+            var taken = false;
+            foreach (var member in root.Tree().Where(member => member.Case.IsOpen).ToList())
+            {
+                var names = root.Messages.Where(message => !message.IsParked).Select(message => message.Name).ToHashSet(StringComparer.Ordinal);
+                if (!member.Case.IsOpen
+                    || !_context.Of(member.Case).Compiled.ExitsOf(member.Case.Step).Any(exit => exit.Trigger == TransitionTrigger.Message && exit.Message is { } name && names.Contains(name)))
+                {
+                    continue;
+                }
+
+                var visit = member.Case.StepVisit;
+                var receiver = For(member);
+                receiver.OfferKept();
+                if (member.Case.StepVisit != visit)
+                {
+                    receiver.Advance();
+                    taken = true;
+                }
+            }
+
+            return taken;
         }
 
         /// <summary>A closed case keeps no message.</summary>

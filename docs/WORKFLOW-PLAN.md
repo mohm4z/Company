@@ -1081,8 +1081,12 @@ rows (PENDING_MESSAGES)
     refused message can be sent again with the same id.
     a kept row (PARKED_FOR = the all-zero id) belongs to its tree, or to a key while no tree exists. It is offered
     again without a request key: when a step with a matching message transition is entered (5.2 step 8), when a
-    case starts for its key (5.3: the row moves under the new root), by a Continue (5.2a) and by the pending pass
-    (OfferKept). The run that applies it deletes it; an offer nobody takes leaves it; it expires at EXPIRES_AT.
+    case starts for its key (5.3: the row moves under the new root), when the variables of a case are set
+    (SetVariables: a condition may hold now), by a Continue (5.2a) and by the pending pass (OfferKept). An offer
+    reads the row as a delivery does: a case takes it only when its own pinned definition declares the name and
+    accepts the payload, so a called child that declares the same name with another payload never takes a message
+    kept for the root. The run that applies it deletes it; an offer nobody takes leaves it; it expires at
+    EXPIRES_AT.
     A kept row whose own offer faults (OfferKept) is replaced by parked rows, as a delivery's would be.
     a parked row belongs to one case and never expires. Only that case's Continue offers it: the case takes its
     first eligible message transition of that name and the row is deleted; with no eligible transition the row
@@ -1094,7 +1098,10 @@ pending pass   every Messages:PendingPassSeconds on every pod: each kept row tha
                5.1 (OfferKept) to its tree. A row kept by key goes to the open tree whose OPEN_SLOT is its
                key|scope|businessKey: that attempt writes the root's id on the row whether or not a case takes it —
                the row belongs to that tree from then on. For a row already under its root nothing is written when
-               nobody takes it. Expired rows are deleted outside the pipeline, one statement per row:
+               nobody takes it. The trees that hold kept rows are taken a page a pass (Workers:TimerBatch), the
+               longest kept first, and the next pass goes on with the next page: an offer a step entry could not
+               make — a condition on `now` or on a setting that came to hold without a move — is made within one
+               turn of the pages. Expired rows are deleted outside the pipeline, one statement per row:
                DELETE … WHERE ID = :id AND EXPIRES_AT <= :now (a metric counts them).
 lost race: a move that enters the waiting step and a delivery are two attempts on one tree: the move sees the kept
            row, or the delivery sees the new step. A delivery that arrives while the start is still open is kept by

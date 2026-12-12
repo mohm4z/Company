@@ -108,9 +108,13 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
         return fired;
     }
 
+    // Where the pending pass stands among the trees that hold kept messages: a page each pass, then from the start.
+    private int _keptPage;
+
     /// <summary>
-    /// Drops the kept messages that expired, and gives the messages kept for a business key to the case that has
-    /// opened for it since. Answers how many keys found their case.
+    /// Drops the kept messages that expired, gives the messages kept for a business key to the case that has opened
+    /// for it since, and offers the messages a tree keeps to its cases again — a page of trees each pass, every tree
+    /// in its turn. Answers how many keys found their case and how many trees took a message.
     /// </summary>
     public async Task<int> OfferKeptMessagesAsync(CancellationToken cancellationToken)
     {
@@ -135,6 +139,27 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
             catch (DbUpdateConcurrencyException)
             {
                 logger.LogDebug("The case of {DefinitionKey} {BusinessKey} changed meanwhile; its kept messages wait for the next pass", definitionKey, businessKey);
+            }
+        }
+
+        var page = options.Workers.TimerBatch;
+        var skip = _keptPage;
+        var trees = await InScopeAsync(store => store.TreesWithKeptMessagesAsync(now, skip, page, cancellationToken));
+        _keptPage = trees.Count < page ? 0 : skip + page;
+        foreach (var tree in trees)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await using var unit = scopes.CreateAsyncScope();
+                if (await unit.ServiceProvider.GetRequiredService<TimerService>().OfferKeptAsync(tree, cancellationToken))
+                {
+                    adopted++;
+                }
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogDebug("Case {CaseId} changed meanwhile; its kept messages wait for the next pass", tree);
             }
         }
 

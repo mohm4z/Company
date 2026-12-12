@@ -84,7 +84,7 @@ public sealed class OperationsFlowTests : IAsyncLifetime
 
         var clerk = new PersonRecord("buying", Clerk, null, [("CLERKS", "*")], []);
         Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(clerk, default))).IsSuccess);
-        foreach (var document in new[] { SampleDocuments.Settlement, Pair, SampleDocuments.Signing, Scoped, SampleDocuments.Leave, SampleDocuments.DualControl })
+        foreach (var document in new[] { SampleDocuments.Settlement, Pair, SampleDocuments.Signing, Scoped, SampleDocuments.Leave, SampleDocuments.DualControl, SampleDocuments.Gate })
         {
             var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
             Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
@@ -494,6 +494,34 @@ public sealed class OperationsFlowTests : IAsyncLifetime
         Task<BB.Domain.Result<TaskDto>> Claim(Guid person) => In(services => services.GetRequiredService<TaskService>().ClaimAsync(taskId, person, default));
         Assert.True((await Claim(south)).IsFailure);
         Assert.True((await Claim(north)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task The_pending_pass_offers_a_kept_message_whose_time_has_come()
+    {
+        // The gate opens in an hour. The message comes now: its condition does not hold, and the case keeps it.
+        var opens = _clock.GetUtcNow().UtcDateTime.AddHours(1).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.gate", "GT-1", null, null, "{\"openAt\":\"" + opens + "\"}", Requester, null), default));
+        Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+        var id = started.Value.Case.Id;
+        var delivered = await In(services => services.GetRequiredService<MessageService>().DeliverAsync(
+            new MessageInput(Guid.NewGuid(), "go", null, "buying.gate", "GT-1", null, "{\"level\":\"high\"}", null, null), default));
+        Assert.True(delivered.IsSuccess, string.Join("; ", delivered.Errors));
+        Assert.Equal("Kept", delivered.Value.Outcome);
+
+        // Too early: the pass offers it, nobody takes it, and nothing of the case is written.
+        var before = await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.AsNoTracking().SingleAsync(row => row.Id == id));
+        Assert.Equal(0, await Rounds().OfferKeptMessagesAsync(default));
+        var after = await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.AsNoTracking().SingleAsync(row => row.Id == id));
+        Assert.Equal(("WAIT", before.Version), (after.Step, after.Version));
+
+        // The hour passes and nothing moves the case: no step is entered, so only the pass can offer the message.
+        _clock.Advance(TimeSpan.FromHours(2));
+        Assert.Equal(1, await Rounds().OfferKeptMessagesAsync(default));
+        var done = await Case(id);
+        Assert.Equal(("Completed", "DONE"), (done.Status, done.Step));
+        Assert.Equal(0, await In(services => services.GetRequiredService<WorkflowDbContext>().KeptMessages.CountAsync(row => row.CaseId == id)));
     }
 
     [Fact]

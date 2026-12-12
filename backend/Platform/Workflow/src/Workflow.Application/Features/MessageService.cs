@@ -211,4 +211,14 @@ public sealed class TimerService(IWorkflowStore store, CaseRunner runner)
         var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.Adopt(context, work, kept), cancellationToken);
         return run.IsSuccess;
     }
+
+    /// <summary>
+    /// The kept messages of a tree are offered again to its cases: an offer that no step entry made, because a
+    /// condition came to hold without a move, is made here. True when a case took one; otherwise nothing is written.
+    /// </summary>
+    public async Task<bool> OfferKeptAsync(Guid rootId, CancellationToken cancellationToken)
+    {
+        var run = await runner.RunAsync(rootId, null, null, CaseEngine.OfferKept, cancellationToken);
+        return run.IsSuccess;
+    }
 }
