@@ -193,16 +193,21 @@ public static class CaseEngine
                 return WorkflowErrors.Task.NotHolder;
             }
 
-            task.Status = WorkTaskStatus.Ready;
-            task.Assignee = null;
-            task.AssignedAt = null;
-            task.Version++;
+            run.Free(task);
             run.Line(HistoryKind.TaskReleased, line =>
             {
                 line.TaskId = task.Id;
                 line.Subject = actor.Id;
             });
             run.Tell(FactKind.TaskReleased, fact => fact with { Task = task, Subject = actor.Id, Cause = "Released" });
+
+            // A task of a push queue goes to a colleague who is free now, not back to who gave it up. With nobody
+            // free it waits for the distribution round like a new task.
+            if (task.AwaitsAllocation)
+            {
+                run.Distribute(task, except: actor.Id);
+            }
+
             return Result.Success();
         });
 
@@ -277,17 +282,19 @@ public static class CaseEngine
 
             if (task.Assignee is { } previous)
             {
-                task.Status = WorkTaskStatus.Ready;
-                task.Assignee = null;
-                task.AssignedAt = null;
+                run.Free(task);
                 task.DelegatedBy = null;
-                task.Version++;
                 run.Line(HistoryKind.TaskReassigned, line =>
                 {
                     line.TaskId = task.Id;
                     line.CommentText = reason;
                 });
                 run.Tell(FactKind.TaskReleased, fact => fact with { Task = task, Subject = previous, Cause = "Reassigned" });
+                if (task.AwaitsAllocation)
+                {
+                    run.Distribute(task, except: previous);
+                }
+
             }
 
             return Result.Success();
@@ -2088,8 +2095,26 @@ public static class CaseEngine
             || (Ballot().People.Contains(person)
                 && !ballot.Candidates.Any(candidate => candidate.Kind == CandidateKind.User && candidate.Value == person.ToString("D")));
 
-        /// <summary>Gives a waiting task to the person its queue's strategy picks; false when nobody is free.</summary>
-        public bool Distribute(WorkTask task)
+        /// <summary>
+        /// A task nobody holds any more: it is Ready, and a task the distribution round gives out waits for the round
+        /// again. Only the round gives such a task to a person, so without the mark it would wait for ever.
+        /// </summary>
+        public void Free(WorkTask task)
+        {
+            task.Status = WorkTaskStatus.Ready;
+            task.Assignee = null;
+            task.AssignedAt = null;
+            task.AwaitsAllocation = _definition.FindQueue(task.QueueCode) is { IsPush: true }
+                && _definition.FindStep(task.Step)?.Task is { } block
+                && block.EffectiveAssignment(true) is TaskAssignment.Distribute or TaskAssignment.Retain;
+            task.Version++;
+        }
+
+        /// <summary>
+        /// Gives a waiting task to the person its queue's strategy picks; false when nobody is free.
+        /// <paramref name="except"/>: the person the task was just taken from, who is not asked now.
+        /// </summary>
+        public bool Distribute(WorkTask task, Guid? except = null)
         {
             if (_definition.FindStep(task.Step)?.Task is not { } block || _definition.FindQueue(task.QueueCode) is not { IsPush: true } queue)
             {
@@ -2100,6 +2125,11 @@ public static class CaseEngine
             if (people.Count == 0 && block.Fallback is { } fallback)
             {
                 people = People(fallback, task, members: true);
+            }
+
+            if (except is { } gone)
+            {
+                people.Remove(gone);
             }
 
             if (Distribution.Choose(queue.EffectiveDistribution, people, Loads(queue.Code), queue.CapacityPerPerson) is not { } chosen)
@@ -2634,6 +2664,9 @@ public static class CaseEngine
                     task.Assignee = null;
                     task.AssignedAt = null;
                     task.DelegatedBy = null;
+                    // The escalation named who takes the task now: it is offered to them, and the distribution round,
+                    // which knows the people of the queue only, leaves it alone.
+                    task.AwaitsAllocation = false;
                     task.Version++;
                     Escalated();
                     if (candidates is [(CandidateKind.User, var only, _)])

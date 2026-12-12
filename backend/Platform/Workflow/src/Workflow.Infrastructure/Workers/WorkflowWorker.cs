@@ -111,6 +111,9 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
     // Where the pending pass stands among the trees that hold kept messages: a page each pass, then from the start.
     private int _keptPage;
 
+    // Where the last distribution pass stopped in each queue (definition key, queue code).
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string DefinitionKey, string QueueCode), int> _waitingBehind = new();
+
     /// <summary>
     /// Drops the kept messages that expired, gives the messages kept for a business key to the case that has opened
     /// for it since, and offers the messages a tree keeps to its cases again — a page of trees each pass, every tree
@@ -173,23 +176,52 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
     /// </summary>
     public async Task<int> DistributeAsync(CancellationToken cancellationToken)
     {
-        var waiting = await InScopeAsync(store => store.TasksAwaitingAllocationAsync(options.Distribution.BatchPerQueue, cancellationToken));
-        var given = 0;
-        foreach (var (taskId, caseId) in waiting)
+        var batch = options.Distribution.BatchPerQueue;
+        var queues = await InScopeAsync(store => store.QueuesAwaitingAllocationAsync(cancellationToken));
+        foreach (var emptied in _waitingBehind.Keys.Except(queues).ToList())
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
+            _waitingBehind.TryRemove(emptied, out _);
+        }
+
+        var given = 0;
+        foreach (var queue in queues)
+        {
+            // Every queue has its own share of the pass: one whose tasks find nobody takes no turn from another.
+            var behind = _waitingBehind.GetValueOrDefault(queue);
+            var waiting = await InScopeAsync(store => store.TasksAwaitingAllocationAsync(queue.DefinitionKey, queue.QueueCode, behind, batch, cancellationToken));
+            if (waiting.Count == 0 && behind > 0)
             {
-                await using var unit = scopes.CreateAsyncScope();
-                if (await unit.ServiceProvider.GetRequiredService<TaskService>().AllocateAsync(taskId, cancellationToken))
+                // The end of the queue: the pass begins at its head again.
+                behind = 0;
+                waiting = await InScopeAsync(store => store.TasksAwaitingAllocationAsync(queue.DefinitionKey, queue.QueueCode, 0, batch, cancellationToken));
+            }
+
+            var left = 0;
+            foreach (var (taskId, caseId) in waiting)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
                 {
-                    given++;
+                    await using var unit = scopes.CreateAsyncScope();
+                    if (await unit.ServiceProvider.GetRequiredService<TaskService>().AllocateAsync(taskId, cancellationToken))
+                    {
+                        given++;
+                    }
+                    else
+                    {
+                        left++;
+                    }
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    left++;
+                    logger.LogDebug("Case {CaseId} changed meanwhile; task {TaskId} waits for the next distribution round", caseId, taskId);
                 }
             }
-            catch (DbUpdateConcurrencyException)
-            {
-                logger.LogDebug("Case {CaseId} changed meanwhile; task {TaskId} waits for the next distribution round", caseId, taskId);
-            }
+
+            // What found nobody stays at the head of its queue: the next pass looks behind it, so a task further back
+            // that someone can take is reached, and after the end the pass begins at the head again.
+            _waitingBehind[queue] = waiting.Count < batch ? 0 : behind + left;
         }
 
         return given;

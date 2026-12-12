@@ -170,7 +170,12 @@ public interface IWorkflowStore
     Task<IReadOnlyDictionary<Guid, QueueLoad>> QueueLoadsAsync(string definitionKey, string queueCode, CancellationToken cancellationToken);
 
     /// <summary>The tasks of push queues that have nobody yet, in running cases: the most urgent first.</summary>
-    Task<IReadOnlyList<(Guid TaskId, Guid CaseId)>> TasksAwaitingAllocationAsync(int take, CancellationToken cancellationToken);
+    /// <summary>The push queues that have a task waiting for a person, each by its definition key and its code.</summary>
+    Task<IReadOnlyList<(string DefinitionKey, string QueueCode)>> QueuesAwaitingAllocationAsync(CancellationToken cancellationToken);
+
+    /// <summary>The waiting tasks of one queue, the most urgent first, behind the first <paramref name="skip"/> of them.</summary>
+    Task<IReadOnlyList<(Guid TaskId, Guid CaseId)>> TasksAwaitingAllocationAsync(
+        string definitionKey, string queueCode, int skip, int take, CancellationToken cancellationToken);
 
     /// <summary>The open tasks, the most urgent first: every one, or those of one definition, or of one of its queues.</summary>
     Task<IReadOnlyList<WorkTask>> ListOpenTasksAsync(string? definitionKey, string? queueCode, int take, CancellationToken cancellationToken);

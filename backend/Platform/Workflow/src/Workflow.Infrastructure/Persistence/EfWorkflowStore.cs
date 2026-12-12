@@ -482,11 +482,23 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         return rows.ToDictionary(row => row.Person!.Value, row => new QueueLoad(row.Held, row.Last));
     }
 
-    public async Task<IReadOnlyList<(Guid TaskId, Guid CaseId)>> TasksAwaitingAllocationAsync(int take, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<(string DefinitionKey, string QueueCode)>> QueuesAwaitingAllocationAsync(CancellationToken cancellationToken) =>
+        [.. (await db.Tasks.AsNoTracking()
+            .Where(task => task.AwaitsAllocation && task.Status == WorkTaskStatus.Ready && task.QueueCode != null
+                && db.Cases.Any(@case => @case.Id == task.CaseId && @case.Status == CaseStatus.Running))
+            .Select(task => new { task.DefinitionKey, task.QueueCode })
+            .Distinct()
+            .OrderBy(queue => queue.DefinitionKey).ThenBy(queue => queue.QueueCode)
+            .ToListAsync(cancellationToken)).Select(queue => (queue.DefinitionKey, queue.QueueCode!))];
+
+    public async Task<IReadOnlyList<(Guid TaskId, Guid CaseId)>> TasksAwaitingAllocationAsync(
+        string definitionKey, string queueCode, int skip, int take, CancellationToken cancellationToken) =>
         [.. (await db.Tasks.AsNoTracking()
             .Where(task => task.AwaitsAllocation && task.Status == WorkTaskStatus.Ready
+                && task.DefinitionKey == definitionKey && task.QueueCode == queueCode
                 && db.Cases.Any(@case => @case.Id == task.CaseId && @case.Status == CaseStatus.Running))
-            .OrderByDescending(task => task.Priority).ThenBy(task => task.CreatedAt)
+            .OrderByDescending(task => task.Priority).ThenBy(task => task.CreatedAt).ThenBy(task => task.Id)
+            .Skip(skip)
             .Take(take)
             .Select(task => new { task.Id, task.CaseId })
             .ToListAsync(cancellationToken)).Select(row => (row.Id, row.CaseId))];
