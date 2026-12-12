@@ -66,6 +66,9 @@ public sealed class WorkflowDbContext(DbContextOptions<WorkflowDbContext> option
         // INBOX_MESSAGES: commands already applied, so a redelivered one does nothing.
         modelBuilder.ApplyConfiguration(new InboxMessageConfiguration());
 
+        // The retention round deletes the commands handled longest ago first.
+        modelBuilder.Entity<InboxMessage>().HasIndex(message => message.HandledAtUtc).HasDatabaseName("IX_INBOX_MESSAGES_HANDLED");
+
         // JOB_LOCK: one row for each job that must run on one pod at a time (WorkflowJobs).
         modelBuilder.ApplyConfiguration(new JobLockConfiguration(WorkflowJobs.Retention, WorkflowJobs.Migrations));
     }

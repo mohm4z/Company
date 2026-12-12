@@ -128,6 +128,9 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                     b.HasKey("MessageId")
                         .HasName("PK_INBOX_MESSAGES");
 
+                    b.HasIndex("HandledAtUtc")
+                        .HasDatabaseName("IX_INBOX_MESSAGES_HANDLED");
+
                     b.ToTable("INBOX_MESSAGES", "WORKFLOW");
                 });
 
@@ -472,6 +475,9 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                     b.HasKey("RequestKey")
                         .HasName("PK_APPLIED_REQUESTS");
 
+                    b.HasIndex("AppliedAt")
+                        .HasDatabaseName("IX_APPLIED_REQUESTS_APPLIED");
+
                     b.ToTable("APPLIED_REQUESTS", "WORKFLOW");
                 });
 
@@ -646,6 +652,9 @@ namespace Workflow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_INCIDENTS");
+
+                    b.HasIndex("ResolvedAt")
+                        .HasDatabaseName("IX_INCIDENTS_RESOLVED");
 
                     b.HasIndex("CaseId", "Status")
                         .HasDatabaseName("IX_INCIDENTS_CASE");
@@ -1228,6 +1237,9 @@ namespace Workflow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_CASES");
+
+                    b.HasIndex("ClosedAt")
+                        .HasDatabaseName("IX_CASES_CLOSED");
 
                     b.HasIndex("DefinitionId");
 

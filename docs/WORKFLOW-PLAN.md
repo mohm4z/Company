@@ -1193,6 +1193,13 @@ lost race: a person's action or a timer commits first → the attempt restarts c
 | migration runner | on demand + `Workers:MigrationPassSeconds` 60 s | 5.10 |
 | retention | daily, under `IJobLock` (`retention`) | closed trees older than `Retention:HistoryDays` from `CLOSED_AT` with their history; technical rows by their own age (AO-07) |
 
+The retention round works in bounded passes until nothing is left or its time is spent: a pass looks at 200 trees,
+deletes what hangs on them (history first) in statements of 500 rows and about 5000 rows in all, and deletes the cases
+themselves only when nothing hangs on them any more; technical rows and resolved incidents go the oldest first, about
+5000 of each kind in a pass, on the index of their time (`IX_APPLIED_REQUESTS_APPLIED`, `IX_INBOX_MESSAGES_HANDLED`,
+`IX_OUTBOX_MESSAGES_PENDING`, `IX_INCIDENTS_RESOLVED`; the trees by `IX_CASES_CLOSED`). A pass that is cut leaves a
+closed tree with a shorter record, and the next pass takes it up.
+
 Timers and migration plans are claimed by lease. The job watchdog, the distribution pass, the absence return
 and the pending pass claim nothing: every pod reads the same candidates and applies each through 5.1, where the
 tree's guard lets one pod win and the other find nothing left to do. Tasks are served highest `PRIORITY` first,
@@ -1229,7 +1236,7 @@ Commands on an existing definition, case or task carry `version` in the body (§
 | | `POST /definitions` (import: body `{ document, scope? }`, 5.9) · `PUT /definitions/{id}` (save draft) · `POST …/{id}/validate` · `POST …/{id}/new-version` · `DELETE …/{id}` | `Workflow.Definitions.Manage` |
 | | `POST …/{id}/publish` · `POST …/{id}/retire` | `Workflow.Definitions.Publish` |
 | Cases | `POST /cases` (start) | `Workflow.Cases.Start` |
-| | `GET /cases` · `GET /cases/{id}` (step, data, tasks, timers, incidents, **every action with a reason for each one withheld**) · `GET /cases/{id}/history` | `Workflow.Cases.Read` |
+| | `GET /cases` · `GET /cases/{id}` (step, data, tasks, timers, incidents, **every action with a reason for each one withheld**) · `GET /cases/{id}/history?after=&take=` (a page: 200 lines when not said, 1000 at most, after the line whose `seq` is `after`) | `Workflow.Cases.Read` |
 | | `POST /cases/{id}/actions/{code}` (case actions only; the body names `stepVisit` as `GET /cases/{id}` answered it: 400 `Action.StepVisitRequired` without it, 409 `Action.StepMoved` when the case has left that visit) | `Workflow.Cases.Act` |
 | Case control | `POST /cases/{id}/cancel` · `/suspend` · `/resume` · `/move` · `/variables` | `Workflow.Cases.Operate` |
 | Tasks | `GET /tasks?view=mine|available|queue|administer&queue=<queue id>&status=` · `GET /tasks/{id}` (form, actions, due, version, case id, business key, case title) · `POST /tasks/{id}/claim` · `/release` · `/delegate` · `/complete` · `GET /queues` (id, definition key, scope, code, name, counts — the caller's) · `PUT /directory/me/availability` | `Workflow.Tasks.Work` |

@@ -744,8 +744,8 @@
         "tags": [
           "Cases"
         ],
-        "summary": "The record of a case, in order",
-        "description": "Permission: `Workflow.Cases.Read`.",
+        "summary": "The record of a case, in order, a page at a time",
+        "description": "Up to take lines (200 when not said, 1000 at most) after the line whose seq is after. A page that comes back full is followed by asking again with the seq of its last line. Permission: `Workflow.Cases.Read`.",
         "operationId": "GetCaseHistory",
         "parameters": [
           {
@@ -755,6 +755,22 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],

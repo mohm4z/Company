@@ -180,9 +180,10 @@ public static class WorkflowEndpoints
                 Ok(await service.GetAsync(id, user.UserId, ct)))
             .WithName("GetCase").WithSummary("A case with its step, variables, open tasks and the actions the caller may take")
             .RequirePermission(WorkflowPermissions.CasesRead);
-        cases.MapGet("/{id:guid}/history", async (Guid id, CaseService service, ICurrentUser user, CancellationToken ct) =>
-                Ok(await service.HistoryAsync(id, user.UserId, ct)))
-            .WithName("GetCaseHistory").WithSummary("The record of a case, in order")
+        cases.MapGet("/{id:guid}/history", async (Guid id, long? after, int? take, CaseService service, ICurrentUser user, CancellationToken ct) =>
+                Ok(await service.HistoryAsync(id, user.UserId, after, take, ct)))
+            .WithName("GetCaseHistory").WithSummary("The record of a case, in order, a page at a time")
+            .WithDescription("Up to take lines (200 when not said, 1000 at most) after the line whose seq is after. A page that comes back full is followed by asking again with the seq of its last line.")
             .RequirePermission(WorkflowPermissions.CasesRead);
         cases.MapPost("/{id:guid}/actions/{code}", async (Guid id, string code, ActionRequest? request, CaseService service, ICurrentUser user, CancellationToken ct) =>
                 Ok(await service.ActAsync(id, user.RequiredUserId, Action(code, request), ct)))

@@ -16,6 +16,9 @@ namespace Workflow.Infrastructure.Persistence;
 /// <summary>The store over the service's own schema. The scoped context is the unit of work.</summary>
 internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
 {
+    /// <summary>How many rows one statement of the retention round deletes by their ids (an Oracle list holds 1000).</summary>
+    private const int TrimPart = 500;
+
     public void Add(Definition definition) => db.Definitions.Add(definition);
 
     public Task<Definition?> FindDefinitionAsync(Guid id, CancellationToken cancellationToken) =>
@@ -51,25 +54,61 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         db.Definitions.AnyAsync(
             definition => definition.Key == key && definition.Version == version && definition.Status != DefinitionStatus.Draft, cancellationToken);
 
-    public async Task<CaseWork?> LoadCaseAsync(Guid caseId, CancellationToken cancellationToken)
+    public Task<CaseWork?> LoadCaseAsync(Guid caseId, CancellationToken cancellationToken) => TreeAsync(caseId, forChange: true, cancellationToken);
+
+    public Task<CaseWork?> ReadCaseAsync(Guid caseId, CancellationToken cancellationToken) => TreeAsync(caseId, forChange: false, cancellationToken);
+
+    /// <summary>
+    /// A case with the open cases of its tree and their open work: one read for each kind of work of the whole tree,
+    /// not one for each case of it. A tree that is only read is not tracked.
+    /// </summary>
+    private async Task<CaseWork?> TreeAsync(Guid caseId, bool forChange, CancellationToken cancellationToken)
     {
-        var target = await db.Cases.FirstOrDefaultAsync(candidate => candidate.Id == caseId, cancellationToken);
+        var target = await Of(db.Cases).FirstOrDefaultAsync(candidate => candidate.Id == caseId, cancellationToken);
         if (target is null)
         {
             return null;
         }
 
         // The open cases of its tree come with it: a command on one of them may move its parent or stop its children.
-        var others = await db.Cases
-            .Where(candidate => candidate.RootCaseId == target.RootCaseId && candidate.Id != caseId && (candidate.Status == CaseStatus.Running || candidate.Status == CaseStatus.Suspended))
+        var rootId = target.RootCaseId;
+        var others = await Of(db.Cases)
+            .Where(candidate => candidate.RootCaseId == rootId && candidate.Id != caseId && (candidate.Status == CaseStatus.Running || candidate.Status == CaseStatus.Suspended))
             .ToListAsync(cancellationToken);
         var members = others.Append(target)
             .OrderBy(member => member.Depth).ThenBy(member => member.StartedAt).ThenBy(member => member.BranchCode, StringComparer.Ordinal)
             .ToList();
+
+        var inTree = db.Cases.Where(candidate => candidate.RootCaseId == rootId
+            && (candidate.Id == caseId || candidate.Status == CaseStatus.Running || candidate.Status == CaseStatus.Suspended));
+        var tasks = (await Of(db.Tasks)
+            .Where(task => inTree.Any(member => member.Id == task.CaseId)
+                && (task.Status == WorkTaskStatus.Ready || task.Status == WorkTaskStatus.Reserved || task.Status == WorkTaskStatus.Suspended))
+            .OrderBy(task => task.CreatedAt)
+            .ToListAsync(cancellationToken)).ToLookup(task => task.CaseId);
+        var jobs = (await Of(db.Jobs)
+            .Where(job => inTree.Any(member => member.Id == job.CaseId)
+                && (job.Status == WorkJobStatus.Ready || job.Status == WorkJobStatus.Waiting || job.Status == WorkJobStatus.Leased || job.Status == WorkJobStatus.Incident))
+            .ToListAsync(cancellationToken)).ToLookup(job => job.CaseId);
+
+        // A timer that was given up comes too: the incident about it can put it back.
+        var timers = (await Of(db.Timers)
+            .Where(timer => inTree.Any(member => member.Id == timer.CaseId)
+                && (timer.Status == TimerStatus.Pending || timer.Status == TimerStatus.Held || timer.Status == TimerStatus.Failed))
+            .ToListAsync(cancellationToken)).ToLookup(timer => timer.CaseId);
+        var messages = (await Of(db.KeptMessages)
+            .Where(message => message.CaseId != null && inTree.Any(member => member.Id == message.CaseId))
+            .ToListAsync(cancellationToken)).ToLookup(message => message.CaseId);
+        var incidents = (await Of(db.Incidents)
+            .Where(incident => incident.Status == IncidentStatus.Open && inTree.Any(member => member.Id == incident.CaseId))
+            .ToListAsync(cancellationToken)).ToLookup(incident => incident.CaseId);
+
         var works = new Dictionary<Guid, CaseWork>();
         foreach (var member in members)
         {
-            works[member.Id] = await WorkOfAsync(member, cancellationToken);
+            var work = new CaseWork(member, tasks[member.Id].ToList(), jobs[member.Id].ToList(), timers[member.Id].ToList(), messages[member.Id].ToList());
+            work.Adopt(incidents[member.Id].ToList());
+            works[member.Id] = work;
         }
 
         foreach (var member in members)
@@ -81,28 +120,9 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         }
 
         return works[caseId];
-    }
 
-    private async Task<CaseWork> WorkOfAsync(WorkflowCase @case, CancellationToken cancellationToken)
-    {
-        var caseId = @case.Id;
-        var tasks = await db.Tasks
-            .Where(task => task.CaseId == caseId && (task.Status == WorkTaskStatus.Ready || task.Status == WorkTaskStatus.Reserved || task.Status == WorkTaskStatus.Suspended))
-            .OrderBy(task => task.CreatedAt)
-            .ToListAsync(cancellationToken);
-        var jobs = await db.Jobs
-            .Where(job => job.CaseId == caseId
-                && (job.Status == WorkJobStatus.Ready || job.Status == WorkJobStatus.Waiting || job.Status == WorkJobStatus.Leased || job.Status == WorkJobStatus.Incident))
-            .ToListAsync(cancellationToken);
-
-        // A timer that was given up comes too: the incident about it can put it back.
-        var timers = await db.Timers
-            .Where(timer => timer.CaseId == caseId && (timer.Status == TimerStatus.Pending || timer.Status == TimerStatus.Held || timer.Status == TimerStatus.Failed))
-            .ToListAsync(cancellationToken);
-        var messages = await db.KeptMessages.Where(message => message.CaseId == caseId).ToListAsync(cancellationToken);
-        var work = new CaseWork(@case, tasks, jobs, timers, messages);
-        work.Adopt(await db.Incidents.Where(incident => incident.CaseId == caseId && incident.Status == IncidentStatus.Open).ToListAsync(cancellationToken));
-        return work;
+        IQueryable<T> Of<T>(DbSet<T> set)
+            where T : class => forChange ? set : set.AsNoTracking();
     }
 
     public Task<Guid?> FindOpenCaseIdAsync(string openSlot, CancellationToken cancellationToken) =>
@@ -411,11 +431,15 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             [.. actor.Memberships]);
     }
 
-    public async Task<IReadOnlyList<HistoryEntry>> HistoryAsync(Guid caseId, CancellationToken cancellationToken) =>
-        await db.History.AsNoTracking().Where(line => line.CaseId == caseId).OrderBy(line => line.Seq).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<HistoryEntry>> HistoryAsync(Guid caseId, long after, int take, CancellationToken cancellationToken) =>
+        await db.History.AsNoTracking()
+            .Where(line => line.CaseId == caseId && line.Seq > after)
+            .OrderBy(line => line.Seq)
+            .Take(take)
+            .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<WorkTask>> TasksOfCaseAsync(Guid caseId, CancellationToken cancellationToken) =>
-        await db.Tasks.AsNoTracking().Where(task => task.CaseId == caseId).OrderBy(task => task.CreatedAt).ToListAsync(cancellationToken);
+    public Task<WorkTask?> FindTaskAsync(Guid taskId, CancellationToken cancellationToken) =>
+        db.Tasks.AsNoTracking().FirstOrDefaultAsync(task => task.Id == taskId, cancellationToken);
 
     public async Task<IReadOnlyList<WorkTask>> ListTasksAsync(TaskView view, Actor actor, int take, CancellationToken cancellationToken)
     {
@@ -618,7 +642,8 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             .Select(membership => (membership.Qualified, membership.Scope, membership.Subject))];
     }
 
-    public async Task<RetentionSwept> DeleteExpiredAsync(DateTime historyBefore, DateTime technicalBefore, DateTime incidentsBefore, int trees, CancellationToken cancellationToken)
+    public async Task<RetentionSwept> DeleteExpiredAsync(
+        DateTime historyBefore, DateTime technicalBefore, DateTime incidentsBefore, int trees, int rows, CancellationToken cancellationToken)
     {
         // A tree goes as a whole, and only when its root is closed: a call that still runs keeps its parent's history.
         var roots = await db.Cases.AsNoTracking()
@@ -627,33 +652,112 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             .Select(@case => @case.Id)
             .Take(trees)
             .ToListAsync(cancellationToken);
+        var more = roots.Count == trees;
         var cases = 0;
+        var caseRows = 0;
         if (roots.Count > 0)
         {
-            await using var transaction = db.Database.CurrentTransaction is null
-                ? await db.Database.BeginTransactionAsync(cancellationToken)
-                : null;
+            // What hangs on the trees goes first, a bounded part in each statement: the record of one long case can be
+            // larger than everything else of the pass. A pass that reaches its bound leaves the cases themselves
+            // for the next one, which finds a closed tree with less on it and goes on.
             var doomed = db.Cases.Where(@case => roots.Contains(@case.RootCaseId));
-            await db.Timers.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
-            await db.KeptMessages.Where(row => row.CaseId != null && doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
-            await db.Incidents.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
-            await db.History.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
-            await db.Jobs.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
-            await db.Tasks.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
-            cases = await db.Cases.Where(@case => roots.Contains(@case.RootCaseId)).ExecuteDeleteAsync(cancellationToken);
-            if (transaction is not null)
+            caseRows += await TrimAsync(db.History.Where(row => doomed.Any(@case => @case.Id == row.CaseId)), rows - caseRows, cancellationToken);
+            caseRows += await TrimAsync(db.Tasks.Where(row => doomed.Any(@case => @case.Id == row.CaseId)), rows - caseRows, cancellationToken);
+            caseRows += await TrimAsync(db.Jobs.Where(row => doomed.Any(@case => @case.Id == row.CaseId)), rows - caseRows, cancellationToken);
+            caseRows += await TrimAsync(db.Timers.Where(row => doomed.Any(@case => @case.Id == row.CaseId)), rows - caseRows, cancellationToken);
+            caseRows += await TrimAsync(db.KeptMessages.Where(row => row.CaseId != null && doomed.Any(@case => @case.Id == row.CaseId)), rows - caseRows, cancellationToken);
+            caseRows += await TrimAsync(db.Incidents.Where(row => doomed.Any(@case => @case.Id == row.CaseId)), rows - caseRows, cancellationToken);
+            if (caseRows >= rows)
             {
-                await transaction.CommitAsync(cancellationToken);
+                more = true;
+            }
+            else
+            {
+                // Nothing hangs on them any more; the statements before the last one are there for a row that came in between.
+                await using var transaction = db.Database.CurrentTransaction is null
+                    ? await db.Database.BeginTransactionAsync(cancellationToken)
+                    : null;
+                await db.Timers.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
+                await db.KeptMessages.Where(row => row.CaseId != null && doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
+                await db.Incidents.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
+                await db.History.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
+                await db.Jobs.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
+                await db.Tasks.Where(row => doomed.Any(@case => @case.Id == row.CaseId)).ExecuteDeleteAsync(cancellationToken);
+                cases = await db.Cases.Where(@case => roots.Contains(@case.RootCaseId)).ExecuteDeleteAsync(cancellationToken);
+                if (transaction is not null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
             }
         }
 
-        var technical = await db.AppliedRequests.Where(request => request.AppliedAt <= technicalBefore).ExecuteDeleteAsync(cancellationToken)
-            + await db.Set<InboxMessage>().Where(message => message.HandledAtUtc <= technicalBefore).ExecuteDeleteAsync(cancellationToken)
-            + await db.Set<OutboxMessage>().Where(message => message.ProcessedAtUtc != null && message.ProcessedAtUtc <= technicalBefore).ExecuteDeleteAsync(cancellationToken);
-        var incidents = await db.Incidents
-            .Where(incident => incident.Status != IncidentStatus.Open && incident.ResolvedAt != null && incident.ResolvedAt <= incidentsBefore)
-            .ExecuteDeleteAsync(cancellationToken);
-        return new RetentionSwept(cases, technical, incidents);
+        // The technical rows and the resolved incidents: the oldest first, up to the bound, each on the index of its time.
+        var applied = await SweepAsync(
+            db.AppliedRequests.Where(request => request.AppliedAt <= technicalBefore).OrderBy(request => request.AppliedAt).Select(request => (DateTime?)request.AppliedAt),
+            until => db.AppliedRequests.Where(request => request.AppliedAt <= until),
+            technicalBefore,
+            rows,
+            cancellationToken);
+        var handled = await SweepAsync(
+            db.Set<InboxMessage>().Where(message => message.HandledAtUtc <= technicalBefore).OrderBy(message => message.HandledAtUtc).Select(message => (DateTime?)message.HandledAtUtc),
+            until => db.Set<InboxMessage>().Where(message => message.HandledAtUtc <= until),
+            technicalBefore,
+            rows,
+            cancellationToken);
+        var sent = await SweepAsync(
+            db.Set<OutboxMessage>().Where(message => message.ProcessedAtUtc != null && message.ProcessedAtUtc <= technicalBefore).OrderBy(message => message.ProcessedAtUtc).Select(message => message.ProcessedAtUtc),
+            until => db.Set<OutboxMessage>().Where(message => message.ProcessedAtUtc != null && message.ProcessedAtUtc <= until),
+            technicalBefore,
+            rows,
+            cancellationToken);
+        var resolved = await SweepAsync(
+            db.Incidents.Where(incident => incident.Status != IncidentStatus.Open && incident.ResolvedAt != null && incident.ResolvedAt <= incidentsBefore)
+                .OrderBy(incident => incident.ResolvedAt).Select(incident => incident.ResolvedAt),
+            until => db.Incidents.Where(incident => incident.Status != IncidentStatus.Open && incident.ResolvedAt != null && incident.ResolvedAt <= until),
+            incidentsBefore,
+            rows,
+            cancellationToken);
+        return new RetentionSwept(
+            cases, caseRows, applied.Deleted + handled.Deleted + sent.Deleted, resolved.Deleted, more || applied.More || handled.More || sent.More || resolved.More);
+    }
+
+    /// <summary>
+    /// Deletes up to <paramref name="limit"/> of the rows, a statement for each part of <see cref="TrimPart"/> ids:
+    /// no statement of the retention round is larger than that, whatever hangs on a tree.
+    /// </summary>
+    private async Task<int> TrimAsync<T>(IQueryable<T> rows, int limit, CancellationToken cancellationToken)
+        where T : class
+    {
+        var deleted = 0;
+        while (deleted < limit)
+        {
+            var part = Math.Min(TrimPart, limit - deleted);
+            var ids = await rows.Select(row => EF.Property<Guid>(row, "Id")).Take(part).ToListAsync(cancellationToken);
+            if (ids.Count == 0)
+            {
+                break;
+            }
+
+            deleted += await db.Set<T>().Where(row => ids.Contains(EF.Property<Guid>(row, "Id"))).ExecuteDeleteAsync(cancellationToken);
+            if (ids.Count < part)
+            {
+                break;
+            }
+        }
+
+        return deleted;
+    }
+
+    /// <summary>
+    /// Deletes the oldest rows up to the time of the <paramref name="limit"/>-th one, or all of them when there are
+    /// fewer. Rows of the very same moment go together, so a pass can take a few more than its bound.
+    /// </summary>
+    private static async Task<(int Deleted, bool More)> SweepAsync<T>(
+        IQueryable<DateTime?> oldestFirst, Func<DateTime, IQueryable<T>> upTo, DateTime before, int limit, CancellationToken cancellationToken)
+        where T : class
+    {
+        var cut = await oldestFirst.Skip(limit - 1).Take(1).FirstOrDefaultAsync(cancellationToken);
+        return (await upTo(cut ?? before).ExecuteDeleteAsync(cancellationToken), cut is not null);
     }
 
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);

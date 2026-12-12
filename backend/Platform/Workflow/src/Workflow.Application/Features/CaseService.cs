@@ -31,6 +31,12 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
 {
     public const int MaxBusinessKeyLength = 128;
 
+    /// <summary>How many lines of a record one call answers when it does not say.</summary>
+    public const int HistoryPage = 200;
+
+    /// <summary>The most lines of a record one call answers.</summary>
+    public const int HistoryPageMax = 1000;
+
     /// <summary>The permission that lets its holder read every case.</summary>
     public const string ReadAllPermission = "Workflow.Cases.ReadAll";
 
@@ -125,7 +131,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
     {
         // A case the caller may not read is answered like one that does not exist.
         var actor = reader is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
-        return await runner.LoadAsync(id, null, actor, cancellationToken) is { } found && await MayReadAsync(found.Context, found.Work, actor, cancellationToken)
+        return await runner.ReadAsync(id, actor, cancellationToken) is { } found && await MayReadAsync(found.Context, found.Work, actor, cancellationToken)
             ? Describe(found.Context, found.Work, actor)
             : WorkflowErrors.Case.NotFound;
     }
@@ -183,18 +189,24 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
         return [.. (await store.ListReadableCasesAsync(actor, open, scoped, managed, take, cancellationToken)).Select(CaseSummaryDto.Of)];
     }
 
-    public async Task<Result<IReadOnlyList<HistoryDto>>> HistoryAsync(Guid id, Guid? reader, CancellationToken cancellationToken)
+    public Task<Result<IReadOnlyList<HistoryDto>>> HistoryAsync(Guid id, Guid? reader, CancellationToken cancellationToken) =>
+        HistoryAsync(id, reader, null, null, cancellationToken);
+
+    /// <summary>
+    /// The record of a case in order, a page at a time: up to <paramref name="take"/> lines (<see cref="HistoryPage"/>
+    /// when not said, <see cref="HistoryPageMax"/> at most) after the line numbered <paramref name="after"/>. A page
+    /// that comes back full is followed by asking again with the number of its last line.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<HistoryDto>>> HistoryAsync(Guid id, Guid? reader, long? after, int? take, CancellationToken cancellationToken)
     {
         var actor = reader is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
-        if (await runner.LoadAsync(id, null, actor, cancellationToken) is not { } found || !await MayReadAsync(found.Context, found.Work, actor, cancellationToken))
+        if (await runner.ReadAsync(id, actor, cancellationToken) is not { } found || !await MayReadAsync(found.Context, found.Work, actor, cancellationToken))
         {
             return WorkflowErrors.Case.NotFound;
         }
 
-        var lines = await store.HistoryAsync(id, cancellationToken);
-        return lines.Count == 0
-            ? WorkflowErrors.Case.NotFound
-            : Result.Success<IReadOnlyList<HistoryDto>>([.. lines.Select(HistoryDto.Of)]);
+        var lines = await store.HistoryAsync(id, after ?? 0, Math.Clamp(take ?? HistoryPage, 1, HistoryPageMax), cancellationToken);
+        return Result.Success<IReadOnlyList<HistoryDto>>([.. lines.Select(HistoryDto.Of)]);
     }
 
     /// <summary>A case action: a manual transition the step offers on the case itself.</summary>

@@ -58,13 +58,13 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
     {
         var actor = await runner.ActorAsync(subject, cancellationToken);
         if (await store.CaseIdOfTaskAsync(taskId, cancellationToken) is not { } caseId
-            || await runner.LoadAsync(caseId, null, actor, cancellationToken) is not { } found)
+            || await runner.ReadAsync(caseId, actor, cancellationToken) is not { } found)
         {
             return WorkflowErrors.Task.NotFound;
         }
 
         var task = found.Work.Tasks.FirstOrDefault(candidate => candidate.Id == taskId)
-            ?? (await store.TasksOfCaseAsync(caseId, cancellationToken)).FirstOrDefault(candidate => candidate.Id == taskId);
+            ?? await store.FindTaskAsync(taskId, cancellationToken);
         // A task is read by who may read its case: who holds it, may take it or completed it is among them.
         if (task is null
             || !(actor.Permissions.Contains(CaseService.ReadAllPermission)
@@ -128,7 +128,7 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
         // A repeat of a request that was applied before finds the task closed: it is read as it stands.
         var (done, engine) = result.Value;
         var task = done.Tasks.FirstOrDefault(candidate => candidate.Id == taskId)
-            ?? (await store.TasksOfCaseAsync(caseId, cancellationToken)).FirstOrDefault(candidate => candidate.Id == taskId);
+            ?? await store.FindTaskAsync(taskId, cancellationToken);
         if (task is null)
         {
             return WorkflowErrors.Task.NotFound;

@@ -181,6 +181,9 @@ internal sealed class WorkflowCaseConfiguration : IEntityTypeConfiguration<Workf
         builder.HasIndex(c => c.OpenSlot).IsUnique().HasDatabaseName("UX_CASES_OPEN_SLOT");
         builder.HasIndex(c => new { c.Status, c.DefinitionKey, c.Step }).HasDatabaseName("IX_CASES_STATUS_STEP");
         builder.HasIndex(c => new { c.StartedBy, c.Status }).HasDatabaseName("IX_CASES_STARTED_BY");
+
+        // The retention round asks for the trees that closed longest ago.
+        builder.HasIndex(c => c.ClosedAt).HasDatabaseName("IX_CASES_CLOSED");
         Columns.Conventions(builder,
             (nameof(WorkflowCase.DefinitionKey), "DEF_KEY"),
             (nameof(WorkflowCase.DefinitionVersion), "DEF_VERSION"),
@@ -319,6 +322,7 @@ internal sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
         builder.HasOne<WorkflowCase>().WithMany().HasForeignKey(i => i.CaseId).HasConstraintName("FK_INCIDENTS_CASE").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(i => new { i.CaseId, i.Status }).HasDatabaseName("IX_INCIDENTS_CASE");
         builder.HasIndex(i => new { i.Status, i.LastSeenAt }).HasDatabaseName("IX_INCIDENTS_OPEN");
+        builder.HasIndex(i => i.ResolvedAt).HasDatabaseName("IX_INCIDENTS_RESOLVED");
         Columns.Conventions(builder, (nameof(Incident.Version), "ROW_VERSION"));
     }
 }
@@ -368,6 +372,9 @@ internal sealed class AppliedRequestConfiguration : IEntityTypeConfiguration<App
         builder.ToTable("APPLIED_REQUESTS");
         builder.HasKey(r => r.RequestKey).HasName("PK_APPLIED_REQUESTS");
         builder.Property(r => r.RequestKey).HasMaxLength(Columns.Key);
+
+        // The retention round deletes the oldest receipts first.
+        builder.HasIndex(r => r.AppliedAt).HasDatabaseName("IX_APPLIED_REQUESTS_APPLIED");
         Columns.Conventions(builder);
     }
 }

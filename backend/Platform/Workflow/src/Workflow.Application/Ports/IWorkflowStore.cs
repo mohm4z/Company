@@ -51,8 +51,11 @@ public interface IWorkflowStore
     /// <summary>True when the key has this version number, published or retired, at some scope.</summary>
     Task<bool> HasUsableVersionAsync(string key, int version, CancellationToken cancellationToken);
 
-    /// <summary>A case with its open tasks and jobs, ready for the engine.</summary>
+    /// <summary>A case with the open cases of its tree and their open work, ready for the engine.</summary>
     Task<CaseWork?> LoadCaseAsync(Guid caseId, CancellationToken cancellationToken);
+
+    /// <summary>The same tree for a read: nothing of it is tracked, so nothing of it is saved.</summary>
+    Task<CaseWork?> ReadCaseAsync(Guid caseId, CancellationToken cancellationToken);
 
     Task<Guid?> FindOpenCaseIdAsync(string openSlot, CancellationToken cancellationToken);
 
@@ -140,9 +143,11 @@ public interface IWorkflowStore
     /// <summary>True when the person completed a task of the tree of this root case.</summary>
     Task<bool> CompletedInTreeAsync(Guid rootCaseId, Guid person, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<HistoryEntry>> HistoryAsync(Guid caseId, CancellationToken cancellationToken);
+    /// <summary>The record of a case in order: up to <paramref name="take"/> lines after the one numbered <paramref name="after"/>.</summary>
+    Task<IReadOnlyList<HistoryEntry>> HistoryAsync(Guid caseId, long after, int take, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<WorkTask>> TasksOfCaseAsync(Guid caseId, CancellationToken cancellationToken);
+    /// <summary>One task as it is stored, open or closed; not tracked.</summary>
+    Task<WorkTask?> FindTaskAsync(Guid taskId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<WorkTask>> ListTasksAsync(TaskView view, Actor actor, int take, CancellationToken cancellationToken);
 
@@ -216,9 +221,12 @@ public interface IWorkflowStore
     /// Deletes what is no longer kept, a bounded part for each call: the closed trees that closed before
     /// <paramref name="historyBefore"/> with everything of theirs, the technical rows (applied requests, handled
     /// commands, sent events) older than <paramref name="technicalBefore"/>, and the incidents resolved before
-    /// <paramref name="incidentsBefore"/>.
+    /// <paramref name="incidentsBefore"/>. One call looks at up to <paramref name="trees"/> trees and deletes about
+    /// <paramref name="rows"/> rows of each kind at most, the oldest first; <see cref="RetentionSwept.More"/> says
+    /// that a bound was reached and another call finds more.
     /// </summary>
-    Task<RetentionSwept> DeleteExpiredAsync(DateTime historyBefore, DateTime technicalBefore, DateTime incidentsBefore, int trees, CancellationToken cancellationToken);
+    Task<RetentionSwept> DeleteExpiredAsync(
+        DateTime historyBefore, DateTime technicalBefore, DateTime incidentsBefore, int trees, int rows, CancellationToken cancellationToken);
 
     Task SaveAsync(CancellationToken cancellationToken);
 
@@ -236,9 +244,14 @@ public interface IWorkflowStore
 }
 
 /// <summary>What one pass of the retention round deleted.</summary>
-public sealed record RetentionSwept(int Cases, int TechnicalRows, int Incidents)
+/// <param name="Cases">Cases deleted with their trees.</param>
+/// <param name="CaseRows">Rows that hung on closed trees (history, tasks, jobs, timers, messages, incidents) deleted ahead of their cases.</param>
+/// <param name="TechnicalRows">Applied requests, handled commands and sent events.</param>
+/// <param name="Incidents">Resolved incidents.</param>
+/// <param name="More">A bound of the pass was reached: another pass finds more.</param>
+public sealed record RetentionSwept(int Cases, int CaseRows, int TechnicalRows, int Incidents, bool More)
 {
-    public int Total => Cases + TechnicalRows + Incidents;
+    public int Total => Cases + CaseRows + TechnicalRows + Incidents;
 }
 
 /// <summary>The permission codes of the caller of the current request; empty outside a request.</summary>

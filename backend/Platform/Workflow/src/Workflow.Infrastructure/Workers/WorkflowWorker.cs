@@ -25,6 +25,9 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
     /// <summary>How many closed trees one pass deletes; the next pass takes the next ones.</summary>
     private const int RetentionTrees = 200;
 
+    /// <summary>About how many rows of each kind one pass of the retention round deletes.</summary>
+    private const int RetentionRows = 5000;
+
     private readonly string _owner = $"{Environment.MachineName}:{Guid.NewGuid():N}";
 
     public IReadOnlyList<BackgroundRound> Rounds { get; } =
@@ -417,25 +420,40 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
     {
         var keep = options.Retention;
         var now = time.GetUtcNow().UtcDateTime;
+        var budget = Budget();
         var swept = 0;
+        var more = false;
         await using var scope = scopes.CreateAsyncScope();
         var outcome = await scope.ServiceProvider.GetRequiredService<IJobLock>().RunAsync(
             WorkflowJobs.Retention,
             TimeSpan.FromMinutes(30),
             async token =>
             {
-                var result = await scope.ServiceProvider.GetRequiredService<IWorkflowStore>().DeleteExpiredAsync(
-                    now.AddDays(-keep.HistoryDays), now.AddDays(-keep.MessagingDays), now.AddDays(-keep.IncidentDays), RetentionTrees, token);
-                swept = result.Total;
-                if (swept > 0)
+                // Pass after pass, each one bounded, until nothing is left or the time of the round is spent.
+                var store = scope.ServiceProvider.GetRequiredService<IWorkflowStore>();
+                do
                 {
-                    logger.LogInformation(
-                        "Retention deleted {Cases} cases, {Technical} technical rows and {Incidents} incidents", result.Cases, result.TechnicalRows, result.Incidents);
+                    var result = await store.DeleteExpiredAsync(
+                        now.AddDays(-keep.HistoryDays), now.AddDays(-keep.MessagingDays), now.AddDays(-keep.IncidentDays), RetentionTrees, RetentionRows, token);
+                    swept += result.Total;
+                    more = result.More;
+                    if (result.Total > 0)
+                    {
+                        logger.LogInformation(
+                            "Retention deleted {Cases} cases, {CaseRows} rows of closed cases, {Technical} technical rows and {Incidents} incidents",
+                            result.Cases,
+                            result.CaseRows,
+                            result.TechnicalRows,
+                            result.Incidents);
+                    }
                 }
+                while (more && !Spent(budget));
             },
             cancellationToken);
         logger.LogDebug("Retention round: {Outcome}", outcome);
-        return new RoundOutcome(outcome == JobLockOutcome.Ran ? RoundResult.Completed : RoundResult.Deferred, swept);
+
+        // What is left is not counted: 1 says that the next run finds more.
+        return outcome == JobLockOutcome.Ran ? Ended(swept, more ? 1 : 0) : new RoundOutcome(RoundResult.Deferred, swept);
     }
 
     /// <summary>

@@ -254,13 +254,17 @@ public sealed class CaseRunner(
 
     /// <summary>The case with the context of its pinned definition version.</summary>
     public Task<(CaseWork Work, EngineContext Context)?> LoadAsync(Guid caseId, string? client, Actor? actor, CancellationToken cancellationToken) =>
-        LoadAsync(caseId, client, actor, [], cancellationToken);
+        LoadAsync(caseId, client, actor, [], forChange: true, cancellationToken);
+
+    /// <summary>The same for a read that changes nothing: the tree is not tracked, so nothing of it can be saved.</summary>
+    public Task<(CaseWork Work, EngineContext Context)?> ReadAsync(Guid caseId, Actor? actor, CancellationToken cancellationToken) =>
+        LoadAsync(caseId, null, actor, [], forChange: false, cancellationToken);
 
     /// <summary><paramref name="named"/>: people whose manager links are loaded besides the ones the case itself names.</summary>
     private async Task<(CaseWork Work, EngineContext Context)?> LoadAsync(
-        Guid caseId, string? client, Actor? actor, IReadOnlyCollection<Guid> named, CancellationToken cancellationToken)
+        Guid caseId, string? client, Actor? actor, IReadOnlyCollection<Guid> named, bool forChange, CancellationToken cancellationToken)
     {
-        var work = await store.LoadCaseAsync(caseId, cancellationToken);
+        var work = forChange ? await store.LoadCaseAsync(caseId, cancellationToken) : await store.ReadCaseAsync(caseId, cancellationToken);
         if (work is null)
         {
             return null;
@@ -443,7 +447,7 @@ public sealed class CaseRunner(
         {
             named.UnionWith(found.Context.ManagersMissing);
             store.Discard();
-            if (await LoadAsync(caseId, client, actor, named, cancellationToken) is not { } again)
+            if (await LoadAsync(caseId, client, actor, named, forChange: true, cancellationToken) is not { } again)
             {
                 return WorkflowErrors.Case.NotFound;
             }
