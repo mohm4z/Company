@@ -248,7 +248,12 @@ has no definition), and `ObservabilityRulesTests` (`No_host_program_sets_up_prob
 `ErrorRulesTests` (`Errors_come_only_from_catalog_definitions`: no typed code, no string factory, no `new ErrorCode(`
 outside the generated files and tests, `Error` closed by the compiler; `No_hand_made_problem_answers`: no
 `Results.Problem`, `new ProblemDetails`, bare error status and the like outside `BB.Web` / `BB.Observability` and an
-allowlist with a reason per entry). `No_catch_all_in_services` arrives with phase E5.
+allowlist with a reason per entry; `No_catch_all_in_services`: no bare `catch` or `catch (Exception …)` without a `when`
+filter that names the specific types (`when (e is X or Y)`) in `Services/`, `Platform/` and `BFF/`, outside an allowlist
+with a count and a reason per file: hosted loops, a partner's connector code, after-the-fact log writes, filters whose
+predicate names the types). `BB.Grpc.Tests`, `BB.Messaging.Tests` `DeadLetterTests`, `BB.Jobs.Tests`
+`JobDispatcherTests` and `BB.Observability.Tests` `ErrorCodeObservabilityTests` prove that the code and the error id
+travel over gRPC, to `.dlq`, onto a job run, onto the request line and into the failure counter.
 
 ## Article 6. Security by default
 

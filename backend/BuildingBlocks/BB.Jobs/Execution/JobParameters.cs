@@ -24,23 +24,26 @@ internal static class JobParameters
 }
 
 /// <summary>
-/// The error id and safe message of a failed attempt, carried from the dispatcher (on the exception) through the retry
+/// The error id, safe message and error code of a failed attempt, carried from the dispatcher (on the exception) through the retry
 /// filter (<see cref="JobFailureHandoff"/>) to the history filter, all in the process that ran the attempt.
 /// </summary>
-internal sealed record JobFailure(string? ErrorId, string Message)
+internal sealed record JobFailure(string? ErrorId, string Message, string? Code = null)
 {
     private const string ErrorIdKey = "BB.Jobs.ErrorId";
     private const string MessageKey = "BB.Jobs.SafeMessage";
+    private const string CodeKey = "BB.Jobs.ErrorCode";
 
-    public static void Attach(Exception exception, ErrorId errorId, string safeMessage)
+    public static void Attach(Exception exception, ErrorId errorId, string safeMessage, string code)
     {
         exception.Data[ErrorIdKey] = errorId.Value;
         exception.Data[MessageKey] = safeMessage;
+        exception.Data[CodeKey] = code;
     }
 
     public static JobFailure FromException(Exception exception) => new(
         exception.Data[ErrorIdKey] as string,
-        exception.Data[MessageKey] as string ?? JobErrorMessages.Sanitize(exception));
+        exception.Data[MessageKey] as string ?? JobErrorMessages.Sanitize(exception),
+        exception.Data[CodeKey] as string ?? JobErrorMessages.CodeOf(exception));
 
     /// <summary>The failure behind a state change: the one handed over by the election, or the Failed state's exception.</summary>
     public static JobFailure? Find(JobFailure? handedOver, IState state)

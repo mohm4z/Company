@@ -54,6 +54,12 @@ internal static class TestService
         app.MapGet("/orders/{id}/fail", string (string id) => throw new InvalidOperationException($"ORA-12541: no listener for order {id}"));
         // Like BB.Web's Result failures: 400 with field errors, 404, 409 problems.
         app.MapPost("/customers", () => TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["Name"] = ["Required"] }));
+        // A refusal with two catalog errors (BB.Web's Result.ToProblem() builds the same answer).
+        app.MapPost("/refused", () => TypedResults.Problem(BB.Observability.Errors.ErrorProblems.Create(
+        [
+            BB.Domain.Errors.PlatformErrorCodes.Concurrency.VersionRequired.ToError(),
+            BB.Domain.Errors.PlatformErrorCodes.Idempotency.KeyRequired.ToError(),
+        ])));
         app.MapGet("/missing", () => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found"));
         app.MapGet("/conflict", () => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Conflict"));
         // Pipeline answers without a body (the status-code pages give them one) and requests that cannot be read.

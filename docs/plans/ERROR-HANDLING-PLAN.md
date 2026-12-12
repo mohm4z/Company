@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **E0–E4 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6; catalogs of Sales, Inventory, Identity, Authorization, Audit, BB.Jobs, Web.Bff, Workflow and Integration; string factories removed, `ErrorRulesTests` on). E5–E7 to do. |
+| Status | **E0–E5 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6; catalogs of Sales, Inventory, Identity, Authorization, Audit, BB.Jobs, Web.Bff, Workflow and Integration; string factories removed, `ErrorRulesTests` on; codes and error ids travel over gRPC, to `.dlq`, onto job runs, onto the request line and into a failure counter; `No_catch_all_in_services` on). E6–E7 to do. |
 | Date | 2026-12-12 |
 | Branch | `feature/error-handling` (from `main` @ `b3a4355`) |
 | Scope | One standard for every failure the platform reports: **error codes** (format, categories, service prefixes, numbering, one catalog per owner, a tool that allocates and generates), **HTTP status codes** (one closed table), **the Problem Details answer** (one shape for every non-2xx), **exception handling at every boundary** (HTTP, gRPC, Kafka consumers, background jobs, outbound integration calls), the **frontend** (generated codes and Arabic/English messages, one generic mapping) and the **rules** (Constitution Article 5, layer files, architecture tests) |
@@ -356,7 +356,8 @@ the `INT-ITG` error on. `vendorCode` is kept for support and logs, never shown a
   (07 §2 fields). 4xx are still not `Error` logs (07 §2 rule unchanged).
 - Metric `company.http.server.failures` (counter; tags `error.code`, `http.response.status_code`, `service`) on the
   `Company.Web` meter, or the existing request metric gets an `error.code` tag, whichever 07 §5 allows with less
-  cardinality risk (decided in E5). Documented in `docs/reference/METRICS.md`.
+  cardinality risk (decided in E5). Documented in `docs/reference/METRICS.md`. *Decided in E5:* a counter of its own on
+  the meter `Company.Http` in `BB.Observability` (see its As built note).
 - `ERROR-CATALOG.md` is the support page: code → owner, meaning, what the user was told.
 
 ## 11. Rules and enforcement
@@ -770,6 +771,117 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 - Request log field `error.code`, failure metric, 07 and `METRICS.md` updated.
 - Done when: each boundary has a test proving the code and error id travel; gates pass.
 
+#### As built (phase E5, 2026-12-12)
+
+- **One sanctioned path for a received code (§14, D8):** `Error.Received(code, kind, message, field, params, errorId)`,
+  internal to `BB.Domain` and visible only to `BB.Grpc` (`InternalsVisibleTo`). It returns null for a code that is not
+  `^(VAL|BUS|SEC|INT|SYS)-[A-Z]{3}-[0-9]{4}$` or a kind that is not defined, so nothing else can invent a code and
+  `Error` stays closed.
+- **gRPC (`BB.Grpc.GrpcErrors`).** Server: `throw result.ToRpcException([trailers])` writes a `google.rpc.Status` in
+  `grpc-status-details-bin` with one `ErrorInfo` per error (`reason` = code, `domain` = owner, `metadata` = params as
+  invariant strings plus the reserved `error-kind`, `error-message`, `error-field`, `error-id`: hyphenated, so a camelCase
+  placeholder never collides) and a `BadRequest` for field errors; the status is the most severe kind's
+  (`GrpcErrors.Statuses`, one row per `ErrorType`, tested): Validation / PayloadTooLarge / UriTooLong `INVALID_ARGUMENT`,
+  Unauthenticated, Forbidden `PERMISSION_DENIED`, NotFound, Conflict **`ABORTED`** (the plan allowed `ALREADY_EXISTS` or
+  `ABORTED`; one was needed, and ours mean "the state changed or the value is in use: re-read"), Precondition* and
+  Unprocessable `FAILED_PRECONDITION`, TooManyRequests `RESOURCE_EXHAUSTED`, Unexpected `INTERNAL`, Unavailable
+  `UNAVAILABLE`. PayloadTooLarge is not `RESOURCE_EXHAUSTED` because the client's circuit breaker counts that one as the
+  server's failure. `ServerExceptionInterceptor` answers `INTERNAL` with `ErrorInfo(SYS-PLT-0001)` (the fixed message,
+  never the exception's) and the `error-id` trailer; `ValidationInterceptor` answers `INVALID_ARGUMENT` with one
+  `SYS-PLT-0009` per field (its message the validator's description) and keeps its old status text. Client:
+  `exception.ToErrors()` / `ToError()` (most severe) / `ToResult()` / `ToResult<T>()` decode the `ErrorInfo`s (an
+  entry without a well-formed code is ignored); without any, `UNAVAILABLE`, `DEADLINE_EXCEEDED`, `RESOURCE_EXHAUSTED`
+  (circuit open) and an unrequested `CANCELLED` are `INT-PLT-0001`, anything else `SYS-PLT-0001`, both with the error id.
+  That id comes from the new `ClientErrorInterceptor` (unary calls, outside the deadline and breaker interceptors): for a
+  failure that carries no error of ours and was not cancelled by the caller, it logs **once** (`Warning` when the target
+  did not answer, `Error` otherwise; category `BB.Grpc.Client`, `error.id` in scope) and adds the id as the `error-id`
+  trailer, or keeps the server's. Used by Sales' `SalesInternalGrpcService` (`throw result.ToRpcException()`),
+  Integration's capability services and their client, and Integration's `SalesCustomerDirectory` (Sales' validation
+  error stays the partner's invalid input with Sales' message, the rest is transient with the code and error id; the
+  tax-number mapping is unchanged).
+- **Integration codes cross gRPC (§14 item closed).** Business outcomes travel in `OK` replies, so the `ITG` error
+  (`SyncResult.Error` = `CallOutcomeErrors.Of(outcome, rejectionCode, errorId)`) goes in a new **optional** field
+  `CallInfo.error_status = 6` (`bytes`: the `google.rpc.Status` above, written with `ToRpcStatus([error]).ToByteString()`
+  and read with `GrpcErrors.ErrorsOf(bytes, errorId)`). A `bytes` field rather than an imported `google.rpc.Status`
+  message keeps the protos free of a new Buf dependency; an additive optional field is compatible both ways (an older
+  client ignores it, a newer client falls back to the platform codes without it). Forbidden is `PERMISSION_DENIED`
+  with `ErrorInfo(SEC-ITG-0001)` and the two trailers. `Platform.Integration.Client`: `IntegrationResult.Error` (from
+  the field, or from the failure status); `ToProblem()` passes a received Unprocessable / Unavailable error on (`422
+  INT-ITG-0001` with `vendorCode`, `503 INT-ITG-0002`…`0005`, the call's error id); a reply without it keeps E4's
+  platform codes; Invalid and Forbidden stay `500 SYS-PLT-0001` (the caller's bug or configuration, never the user's
+  input, even though their `VAL` / `SEC` code arrives). A reply without `CallInfo`, or a `Success` without a result, is
+  `INT-PLT-0001` with a new error id.
+- **Kafka (`BB.Messaging`, §14 item closed).** `HandleAsync` returns an `InboxHandling` (`bool` and `Result` convert
+  implicitly; every consumer changed its signature only). A refusal saves nothing and writes no inbox row, so a replay
+  from `.dlq` is handled normally. All-permanent errors (any kind but Unavailable / Unexpected) → logged at `Warning`
+  with `error.code` and `error.id` and dead-lettered **at the first attempt**; a refusal with an Unavailable or
+  Unexpected error is retried like an exception (its code on the retry line and on the `.dlq` copy). With
+  `Kafka:ConsumerMaxAttempts = 0` (dead-lettering off) a permanent refusal is retried too, as that switch promises.
+  Exceptions keep the retry policy. Every `.dlq` copy adds `error.code`, `error.id` (the id of its log line) and
+  `error.kind` (`transient` / `permanent`, `MessageHeaders.ErrorKinds`). `dlq-error` was `Type: message` of the
+  exception, against Constitution 5.7; it is now the type only, or `code: message` per refusal error.
+- **Jobs (`BB.Jobs`).** A failed attempt records its code: `JOB_RUNS.ERROR_CODE` (`VARCHAR2(20)`, nullable, cleared on
+  success or skip; migration `20261212180000_JobRunErrorCode` in Sales, Inventory and Integration, written by hand
+  like the earlier job-history migrations because no `dotnet-ef` tool is installed; the model snapshots were updated),
+  `errorCode` at the end of `JobRunDto` and `JobRunDetailsDto` (nullable with a default: additive), and `error.code` on
+  the failure line. Code: the first error of `JobFailedException(Result)` (new; `result.ThrowIfFailed()`) or
+  `JobInputException(errors)` (new; the purge jobs of Sales, Inventory and Integration now throw it, so their run records
+  their `VAL` code and the text is unchanged), `VAL-JOB-0001` for an input BB.Jobs refused, `BUS-JOB-0002` for an
+  unknown definition, `SYS-PLT-0001` for anything else (timeouts and `JobFailedException(string)` included).
+  `JOB_RUN_EVENTS` has no code (its rows keep the error id). The frontend's generated jobs client is not regenerated:
+  orval reads the document from a running worker, the field is additive, and E6 (the screens that show codes) does it.
+- **`No_catch_all_in_services`** (`ErrorRulesTests`): in `Services/`, `Platform/` and `BFF/` (tests and `*.g.cs`
+  excepted), a bare `catch` or `catch (Exception …)` is a catch-all unless its `when` filter, or one top-level `&&`
+  part of it, is `e is X [or Y …]` without `Exception` and without `not`. 21 files are allowed with a count and a reason
+  each: Web.Bff's key-ring and Redis predicates (`IsKeyRingUnavailable`, `IsRedisFailure`: they name the types), hosted
+  loops that must outlive one failed pass (Audit retention, AuthZ snapshot reconciler and client snapshot consumer, the
+  Integration pumps and backlog monitor, Notification's consumers and backplane resync, Workflow's metrics collector and
+  worker), the outbound-integration boundary of §7 (Integration's invokers, connection test, inbound mapper and query
+  runner: a partner's connector code, plus calls-log writes that must not undo the call) and Workflow's
+  `IsContention` predicate. Companion tests: every entry still exists, has a reason and a positive count; a theory pins
+  the classification. Fixed instead of allowed: Workflow's `SchemaReadinessCheck` (narrowed to `DbException`,
+  `InvalidOperationException`, `TimeoutException`) and `WorkflowWorker`'s timer failure, which stored the exception's
+  message on the timer and now stores `SYS-PLT-0001 (error id …)` and logs once with `error.id` and `error.code`.
+- **Observability.** The problem details hook of `AddPlatformObservability` keeps the answer's `codes` in
+  `HttpContext.Items` (`SetErrorCodes`, the same pattern as the error id) and counts them; the request line adds
+  `error.code` (the most severe code, ECS) and, for several, `error_codes` (comma-separated; `labels.error_codes` in
+  Elasticsearch, since ECS has no such field: the plan's `error.codes`). Metric: counter `company.http.server.failures`
+  (Prometheus `company_http_server_failures_total{error_code, http_response_status_code}`) on a new meter
+  **`Company.Http`** in `BB.Observability` (the plan named `Company.Web`, but Web.Bff and the gateways have no `BB.Web`,
+  and the hook is in `BB.Observability`), one count per distinct code of every problem the host writes itself (Web.Bff
+  does not count a service's problem it passes on). A counter of its own rather than an `error.code` tag on
+  `http.server.request.duration`: that histogram has a dozen buckets per series, and a code tag would multiply them for
+  every route; here the label values are the closed list of catalog codes. No `service` tag: the exporter adds the
+  resource's `service_name`. `MetricsDeployRulesTests` unchanged and green (no alert or panel uses the series yet).
+- **Tests added:** `BB.Grpc.Tests` (a failed `Result` reaches the caller with codes, fields, params and the most severe
+  status; `SYS-PLT-0001` with the server's error id and no exception text; `SYS-PLT-0009` per field; a dead target and a
+  passed deadline are `INT-PLT-0001` with the id of the one `BB.Grpc.Client` log line; a server failure is not logged
+  again by the client; malformed received codes are ignored; every kind has a status), `Integration.IntegrationTests`
+  `CallInfoErrorTests` (each failed outcome's `ITG` code and error id in `CallInfo.error_status`, Forbidden's
+  `ErrorInfo`), `Platform.Integration.Client.Tests` (the `ITG` code up to `ToProblem()` for a refusal and an outage;
+  Forbidden stays 500), `Integration.Application.Tests` `SalesCustomerDirectoryTests`, `BB.Messaging.Tests`
+  `DeadLetterTests` (the error headers and the log line's id; a permanent refusal dead-lettered at attempt 1 with no
+  inbox row and no `Error` line; a transient refusal retried then dead-lettered as `transient`; dead-lettering off; the
+  exception's text no longer in `dlq-error`), `BB.Jobs.Tests` (each path's code on the failure and its log line, a
+  failed `Result` through `ThrowIfFailed`, the purge jobs' `JobInputException(errors)`; the Oracle tests assert the
+  run's `ErrorCode` and the API's `errorCode`), `BB.Observability.Tests` `ErrorCodeObservabilityTests` (the request line's
+  `error.code` / `error_codes` / `error.id` for a refusal, a 500 and a pipeline 403, none on a success, the series in
+  `/metrics`), `ErrorRulesTests` (the rule, its allowlist test and the classification theory).
+- **Docs:** Constitution 5.7, 02 §10, 05 §5 / §7 / §8, 07 §2 / §5, 08 §3, 10, `METRICS.md`, `EVENT-COMPATIBILITY.md`,
+  `INTEGRATION-PLAN.md` §7.
+- **Gates** (2026-12-12, same environment as E1–E4: `--artifacts-path` outside the tree,
+  `COMPANY_BACKEND_ROOT=backend`): `dotnet build Company.sln` 0 warnings, 0 errors. `dotnet test Company.sln`: 51 test
+  projects, 2,433 passed, 175 skipped (environment-gated, Oracle / live Kafka / live partner: `BB.Jobs.OracleStorage.Tests`
+  83, `Integration.IntegrationTests` 43, `BB.Jobs.Tests` 29 (its Oracle tests, which now also assert `ErrorCode`),
+  `BB.Messaging.Tests` 7, `Workflow.IntegrationTests` 7, `Workflow.Conformance` 3, `Sales.IntegrationTests` 3), 2 failed:
+  `ErrorRulesTests.Errors_come_only_from_catalog_definitions` caught typed codes in the new tests (now generated
+  definitions, test-only codes borrowing a platform code's `.Code`, and `Platform.Integration.Client.Tests` references
+  `Integration.Domain` for the real `ITG` codes); after the fix the eight changed test projects were rerun and pass
+  (`Solution.ArchitectureTests` 213). `Workflow.IntegrationTests.OpenApiFileTests` (§14, unchanged) passes with
+  artifacts under `backend/bin/`. No timing test flaked this time. `ErrorCatalog check`: catalogs valid, generated files
+  current (no code added in E5). Frontend not changed (no gates run). `buf` is not installed here: the CI job `protos`
+  checks the new `CallInfo` field.
+
 ### Phase E6: Frontend
 
 - `errors` i18n namespace from the generated bundles; generic `fieldErrorsFor(error)`; shared failure presenter with
@@ -799,14 +911,16 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 - ~~E4: `BB.Web.Tests` on the string factories~~ Done in E4 (definitions; test-only `ErrorCode`s borrow a platform code).
 - ~~E4: Integration's `Preconditions`; Workflow's step-visit check~~ Done in E4: `PlatformProblems` (412 / 428 / 400), the
   SPA's `isStale` checked; the step visit has its own code `VAL-WFL-0002`.
-- **E5:** Integration's failed outcomes travel over gRPC as `CallInfo.Outcome` (and `PERMISSION_DENIED` for
-  Forbidden), not as codes. When E5 carries codes across gRPC (`ErrorInfo`, or a code in `CallInfo`), the invokers use
-  `CallOutcomeErrors.Of` and `Platform.Integration.Client`'s `ToProblem()` can pass the `ITG` code on instead of
-  `INT-PLT-0001` / `0002`. Making an `Error` from a code received over the wire then needs a sanctioned path in
-  `BB.Domain` (the constructor is internal since E4), for example one that `BB.Grpc` alone may use and that checks the
-  code's format.
-- **E5:** Workflow's Kafka `CommandRejected` and Integration's job input failures now carry numbered codes; the
-  `.dlq` headers and job runs of §7 are still E5's.
+- ~~E5: Integration's failed outcomes as codes over gRPC; a sanctioned path for a received code~~ Done in E5:
+  `CallInfo.error_status`, `Error.Received` (`BB.Grpc` only), `ToProblem()` passes the `ITG` code on.
+- ~~E5: `.dlq` headers and job runs of §7~~ Done in E5 (`error.code` / `error.id` / `error.kind`; `JOB_RUNS.ERROR_CODE`).
+- **E6:** regenerate the jobs orval client (the run DTOs gained `errorCode`; orval reads the document from a running
+  worker) and show the code next to the error id on the jobs screen.
+- Some catch-alls allowed in E5 log at `Error` without an error id (Notification's consumers and `BackplaneResync`,
+  `Platform.Authorization.Client`'s `SnapshotConsumer`, the metrics collectors); giving them one is a logging change
+  outside E5's boundaries (LOGGING-PLAN).
+- A gRPC streaming call gets no client-side error id (the `ClientErrorInterceptor` handles unary calls, the only kind
+  the platform uses today).
 - **E6:** register the generated `messages.*.json` as the i18n namespace `errors` (they use i18next `{{name}}`).
 - `Workflow.IntegrationTests.OpenApiFileTests` locates `Company.sln` only by walking up from its binaries and does not
   read `COMPANY_BACKEND_ROOT` like `Solution.ArchitectureTests` does, so it fails under `--artifacts-path` outside the

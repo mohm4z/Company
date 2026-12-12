@@ -109,9 +109,19 @@ internal sealed class WhoRequestValidator : IGrpcRequestValidator<WhoRequest>
 
 internal sealed class EchoService(EchoService.Identity identity, EchoService.Counter counter) : Echo.EchoBase
 {
+    /// <summary>A catalog-style code of the tests, with a field and a placeholder (BB.Domain checks both).</summary>
+    internal static readonly BB.Domain.ErrorCode LimitExceeded = new(
+        BB.Domain.Errors.PlatformErrorCodes.Dependency.Rejected.Code, "Test.LimitExceeded", BB.Domain.ErrorType.Unprocessable, "amount", "The amount is over the limit of {limit}.", ["limit"]);
+
     public override async Task<WhoResponse> Who(WhoRequest request, ServerCallContext context)
     {
         counter.Increment();
+        if (request.Note == "refuse")
+        {
+            // A handler's failed Result, as SalesInternalGrpcService returns it (docs/plans/ERROR-HANDLING-PLAN.md E5).
+            throw BB.Domain.Result.Failure(LimitExceeded.ToError(("limit", 250)), BB.Domain.Errors.PlatformErrorCodes.Record.Duplicate.ToError()).ToRpcException();
+        }
+
         if (request.DelayMs > 0)
         {
             await Task.Delay(request.DelayMs, context.CancellationToken);

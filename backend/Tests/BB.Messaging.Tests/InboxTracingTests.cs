@@ -191,7 +191,7 @@ public sealed class InboxTracingTests : IAsyncLifetime
     {
         protected override string Topic => InboxTracingTests.Topic;
 
-        protected override Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken) =>
-            Task.FromResult(handle(eventType, services));
+        protected override Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken) =>
+            Task.FromResult<InboxHandling>(handle(eventType, services));
     }
 }

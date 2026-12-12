@@ -444,7 +444,8 @@ public static partial class JobManagementEndpoints
                 run.UpdatedAtUtc,
                 [.. events.Select(e => new JobRunEventDto(e.AtUtc, e.State, e.Attempt, e.Reason, e.ErrorId))],
                 JobRunAttempts.From(events),
-                new JobRunActionsDto(canManage && IsRetryable(state), canManage && IsCancellable(state))));
+                new JobRunActionsDto(canManage && IsRetryable(state), canManage && IsCancellable(state)),
+                run.ErrorCode));
         }
 
         public Task<Results<Accepted<JobRunAcceptedDto>, ProblemHttpResult>> Retry(
@@ -647,7 +648,8 @@ public static partial class JobManagementEndpoints
                 run.Attempt,
                 Progress(run),
                 run.ErrorId,
-                run.ErrorMessage);
+                run.ErrorMessage,
+                run.ErrorCode);
         }
 
         private static JobProgressDto? Progress(JobRun run) =>

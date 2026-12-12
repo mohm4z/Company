@@ -97,9 +97,19 @@ public static class ObservabilityExtensions
         // gave none: an empty 401 / 403 / 404 / 413 / 429 / 5xx of the pipeline gets its body from the status-code
         // pages), its details, the bare trace id, and the error id when the failure has one (500 from the exception
         // handler, 502 / 503 / 504 from Web.Bff's proxy). 4xx problems never have one (L8). Constitution 5.6.
+        // Its codes go on the request line (error.code, error_codes) and into company.http.server.failures
+        // (docs/plans/ERROR-HANDLING-PLAN.md E5).
         builder.Services.AddProblemDetails(problem => problem.CustomizeProblemDetails = context =>
         {
-            ErrorProblems.Complete(context.ProblemDetails, context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode);
+            var status = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
+            ErrorProblems.Complete(context.ProblemDetails, status);
+            var codes = ErrorProblems.CodesOf(context.ProblemDetails);
+            if (codes.Count > 0)
+            {
+                context.HttpContext.SetErrorCodes(codes);
+                FailureMetrics.Record(codes, status);
+            }
+
             if (context.HttpContext.GetErrorId() is { } errorId)
             {
                 context.ProblemDetails.Extensions[ErrorProblems.ErrorIdMember] = errorId.Value;

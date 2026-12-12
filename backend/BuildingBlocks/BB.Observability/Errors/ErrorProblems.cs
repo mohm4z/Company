@@ -210,6 +210,12 @@ public static class ErrorProblems
         problem.Type ??= TypeOf(status);
         problem.Title ??= TitleOf(status);
     }
+
+    /// <summary>The <c>codes</c> of a problem (most severe first), or an empty list when it has none.</summary>
+    internal static IReadOnlyList<string> CodesOf(ProblemDetails problem) =>
+        problem.Extensions.TryGetValue(CodesMember, out var codes) && codes is IEnumerable<string> list
+            ? list.Where(code => !string.IsNullOrEmpty(code)).ToArray()
+            : [];
 }
 
 /// <summary>

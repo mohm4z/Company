@@ -1,3 +1,4 @@
+using BB.Grpc;
 using BB.Security.ServiceCallers;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
@@ -27,7 +28,10 @@ public sealed class SalesInternalGrpcService(TimeProvider time, GetTaxNumberStat
             Note = request.Note,
         });
 
-    /// <summary>§16 flow 4: exists + status only. An invalid number → <c>INVALID_ARGUMENT</c>.</summary>
+    /// <summary>
+    /// §16 flow 4: exists + status only. An invalid number → <c>INVALID_ARGUMENT</c> with the Sales error (its code in an
+    /// <c>ErrorInfo</c>, docs/plans/ERROR-HANDLING-PLAN.md §7), which the caller reads with <c>exception.ToErrors()</c>.
+    /// </summary>
     public override async Task<GetCustomerStatusByTaxNumberResponse> GetCustomerStatusByTaxNumber(
         GetCustomerStatusByTaxNumberRequest request, ServerCallContext context)
     {
@@ -36,7 +40,8 @@ public sealed class SalesInternalGrpcService(TimeProvider time, GetTaxNumberStat
         var result = await taxNumberStatus.Handle(new GetTaxNumberStatusQuery(request.TaxNumber), context.CancellationToken);
         if (result.IsFailure)
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "tax_number: " + result.Errors[0].Message));
+            // INVALID_ARGUMENT with the Sales code in an ErrorInfo and the field in a BadRequest (BB.Grpc, plan §7).
+            throw result.ToRpcException();
         }
 
         return new GetCustomerStatusByTaxNumberResponse

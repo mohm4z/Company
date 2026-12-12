@@ -36,7 +36,8 @@ public sealed partial class PurgeMessagesJob(PurgeMessagesCommandHandler handler
         if (result.IsFailure)
         {
             // The dispatcher validated the same ranges already; a failure here is a bad input, never worth a retry.
-            throw new JobInputException(string.Join(" ", result.Errors.Select(error => $"{error.Field}: {error.Message} ({error.Code})")));
+            // The run records the first code (docs/plans/ERROR-HANDLING-PLAN.md §7); the text names field, message and code.
+            throw new JobInputException(result.Errors);
         }
 
         var purged = result.Value;

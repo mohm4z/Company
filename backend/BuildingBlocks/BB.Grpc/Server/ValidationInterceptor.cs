@@ -1,5 +1,4 @@
-using Google.Protobuf.WellKnownTypes;
-using Google.Rpc;
+using BB.Domain.Errors;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,9 +18,10 @@ public interface IGrpcRequestValidator<in TRequest>
 }
 
 /// <summary>
-/// Runs the request's <see cref="IGrpcRequestValidator{TRequest}"/>, if any: invalid → <c>INVALID_ARGUMENT</c>, with the
-/// field errors as a <c>google.rpc.BadRequest</c> in the <c>grpc-status-details-bin</c> trailer (readable with
-/// <c>RpcException.GetRpcStatus()</c>).
+/// Runs the request's <see cref="IGrpcRequestValidator{TRequest}"/>, if any: invalid → <c>INVALID_ARGUMENT</c>, with one
+/// <c>ErrorInfo</c> per field (<c>SYS-PLT-0009</c>, the field and its description) and the field errors as a
+/// <c>google.rpc.BadRequest</c> in the <c>grpc-status-details-bin</c> trailer (<see cref="GrpcErrors"/>; readable with
+/// <c>RpcException.ToErrors()</c> or <c>GetRpcStatus()</c>).
 /// </summary>
 internal sealed class ValidationInterceptor(IServiceProvider services) : Interceptor
 {
@@ -51,17 +51,11 @@ internal sealed class ValidationInterceptor(IServiceProvider services) : Interce
             return;
         }
 
-        var badRequest = new BadRequest();
-        badRequest.FieldViolations.AddRange(errors.Select(e => new BadRequest.Types.FieldViolation
-        {
-            Field = e.Field,
-            Description = e.Description,
-        }));
-        throw new Google.Rpc.Status
-        {
-            Code = (int)Code.InvalidArgument,
-            Message = "The request is invalid: " + string.Join("; ", errors.Select(e => $"{e.Field}: {e.Description}")),
-            Details = { Any.Pack(badRequest) },
-        }.ToRpcException();
+        // One ErrorInfo per field (SYS-PLT-0009: the request of another service broke the contract) and the BadRequest.
+        var status = GrpcErrors.ToRpcStatus(errors
+            .Select(e => PlatformErrorCodes.Request.Malformed.ToError() with { Field = e.Field, Message = e.Description })
+            .ToList());
+        status.Message = "The request is invalid: " + string.Join("; ", errors.Select(e => $"{e.Field}: {e.Description}"));
+        throw status.ToRpcException();
     }
 }

@@ -39,7 +39,7 @@ internal sealed class IntegrationResultConsumer<TDbContext>(
     protected override string Topic => client.Value.ResultsTopic
         ?? throw new InvalidOperationException("Integration:Client:ResultsTopic could not be worked out: set Integration:Client:Caller or ServiceClient:ClientId.");
 
-    protected override async Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
+    protected override async Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
         if (eventType != nameof(IntegrationResultMessage))
         {
@@ -65,7 +65,7 @@ internal sealed class IntegrationResultConsumer<TDbContext>(
     /// <summary>For tests: one message through <see cref="HandleAsync"/> and <see cref="AfterSaveAsync"/> without Kafka or a database.</summary>
     internal async Task<bool> HandleForTestsAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var known = await HandleAsync(eventType, payload, services, cancellationToken);
+        var known = (await HandleAsync(eventType, payload, services, cancellationToken)).Known;
         if (known)
         {
             await AfterSaveAsync(eventType, services, cancellationToken);

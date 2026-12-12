@@ -25,6 +25,25 @@ public static class MessageHeaders
     public const string DeadLetterSource = "dlq-source";
     public const string DeadLetterAtUtc = "dlq-at-utc";
 
+    /// <summary>
+    /// Error headers of a dead-lettered copy (docs/plans/ERROR-HANDLING-PLAN.md §7): the error code
+    /// (<c>SYS-PLT-0001</c> for an exception, the handler's code for a refusal), the error id of the log line that tells
+    /// why, and <see cref="ErrorKinds"/>. Dots, as the plan names them: Kafka header names are free text.
+    /// </summary>
+    public const string ErrorCode = "error.code";
+    public const string ErrorId = "error.id";
+    public const string ErrorKind = "error.kind";
+
+    /// <summary>The values of <see cref="ErrorKind"/>.</summary>
+    public static class ErrorKinds
+    {
+        /// <summary>It failed after its retries (an exception, a dependency away): replaying it may work once the cause is fixed.</summary>
+        public const string Transient = "transient";
+
+        /// <summary>The handler refused it on a business rule, at once and without retries: replaying it gives the same answer.</summary>
+        public const string Permanent = "permanent";
+    }
+
     /// <summary>Length of a W3C <c>traceparent</c> of version 00 (the size of the outbox's TRACE_PARENT column).</summary>
     public const int TraceParentLength = 55;
 

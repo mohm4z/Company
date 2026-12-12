@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using BB.Jobs.Errors;
+using BB.Domain.Errors;
 using BB.Jobs.Definitions;
 using BB.Jobs.Execution;
 using BB.Jobs.History;
@@ -129,6 +131,8 @@ public sealed partial class JobsOnOracleTests(ITestOutputHelper output)
         var failed = await host.WaitForRunAsync(runId, JobRunState.Failed, Slow);
         Assert.Equal(WorkJob.SafeMessage, failed.ErrorMessage);
         Assert.Matches(ErrorIdPattern(), failed.ErrorId!);
+        // A JobFailedException without a use case's errors records the platform's code (docs/plans/ERROR-HANDLING-PLAN.md E5).
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, failed.ErrorCode);
         Assert.NotNull(failed.FinishedAtUtc);
         Assert.False(scheduler.Cancel(runId, "tester"), "A failed run cannot be cancelled.");
 
@@ -137,6 +141,7 @@ public sealed partial class JobsOnOracleTests(ITestOutputHelper output)
         var retried = await host.WaitForRunAsync(runId, JobRunState.Succeeded, Slow);
         Assert.Equal(2, retried.Attempt);
         Assert.Null(retried.ErrorId);
+        Assert.Null(retried.ErrorCode);
         var events = await host.EventsAsync(runId);
         Assert.Equal(
             [JobRunState.Queued, JobRunState.Running, JobRunState.Failed, JobRunState.Queued, JobRunState.Running, JobRunState.Succeeded],
@@ -159,9 +164,11 @@ public sealed partial class JobsOnOracleTests(ITestOutputHelper output)
         var unknownRun = await host.WaitForRunAsync(unknown, JobRunState.Failed, Slow);
         Assert.Contains("test.e2e.removed", unknownRun.ErrorMessage, StringComparison.Ordinal);
         Assert.Equal(1, unknownRun.Attempt);
+        Assert.Equal(JobErrorCodes.Definition.NotFound.Code, unknownRun.ErrorCode);
         var badRun = await host.WaitForRunAsync(badInput, JobRunState.Failed, Slow);
         Assert.Equal(1, badRun.Attempt);
         Assert.NotNull(badRun.ErrorId);
+        Assert.Equal(JobErrorCodes.Run.Input.Invalid.Code, badRun.ErrorCode);
 
         // Give a retry the time it would need (1 s delay, 1 s polling): none comes.
         await Task.Delay(TimeSpan.FromSeconds(4));

@@ -296,6 +296,7 @@ message CallInfo {               // in every reply
   string error_id = 3;           // set on any failure
   Rejection rejection = 4;       // set when REJECTED
   bool outcome_unknown = 5;      // TIMEOUT on a non-idempotent operation
+  optional bytes error_status = 6; // set on any failure: google.rpc.Status with the outcome's ITG ErrorInfo (ERROR-HANDLING-PLAN.md E5)
 }
 
 // Integration.Contracts/Protos/integration/v1/party_verification.proto
@@ -387,6 +388,10 @@ never retries a business answer.
 
 Every result carries `CallId` (the `INT_CALLS` row shown in the dashboard) and, on any failure, an `ErrorId`
 (LOGGING-PLAN; from `CallInfo` or the `error-id` trailer), so the user's error message and the operator's call log meet.
+Since ERROR-HANDLING-PLAN.md E5 every failure also carries its `ITG` code (`CallOutcomeErrors.Of`): in
+`CallInfo.error_status` (a `google.rpc.Status` with one `ErrorInfo`, written and read by `BB.Grpc`), or in the
+`ErrorInfo` of a `PERMISSION_DENIED`. The client exposes it as `IntegrationResult.Error`, and `ToProblem()` passes a
+Rejected / Disabled / NotConfigured / Unavailable / Timeout code on (422 / 503).
 
 ### Inside Integration (gRPC service `integration.v1.<Capability>` on port 8081)
 

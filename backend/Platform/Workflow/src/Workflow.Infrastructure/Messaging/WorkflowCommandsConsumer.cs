@@ -73,7 +73,7 @@ internal sealed class WorkflowCommandsConsumer(
                 || oracle.Message.Contains("PK_INBOX", StringComparison.Ordinal)));
     }
 
-    protected override async Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
+    protected override async Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
         IWorkflowCommand? command = eventType switch
         {

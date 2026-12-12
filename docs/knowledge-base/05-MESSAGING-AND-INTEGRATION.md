@@ -183,7 +183,18 @@ Rules:
    `InboxMessageConfiguration` in the `DbContext`. Override `AfterSaveAsync` whenever the handler's change affects a
    cache.
 2. The base class gives: exactly-once processing by message id (`INBOX_MESSAGES` in the same transaction), retries, then
-   a copy to `<topic>.dlq` so the partition is not blocked, trace context continued, consumer-lag metrics.
+   a copy to `<topic>.dlq` so the partition is not blocked, trace context continued, consumer-lag metrics. A `.dlq` copy
+   keeps the message's headers and adds `dlq-consumer-group`, `dlq-attempts`, `dlq-source`, `dlq-at-utc`, `dlq-error`
+   (an exception's **type** only, or `code: message` per refusal error; never an exception's text) and
+   `error.code`, `error.id` (the id of its log line), `error.kind` (`transient` / `permanent`)
+   ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §7).
+
+   `HandleAsync` returns an `InboxHandling`: `true` (handled), `false` (an event type it does not handle) or the failed
+   `Result` of the use case (`return result;` converts). A refusal saves nothing and writes no inbox row. One whose errors
+   are all permanent (any kind but `Unavailable` / `Unexpected`: a business rule, a missing record, a bad value) is
+   logged at `Warning` with its code and sent to `.dlq` **at once**, without retries; one with an `Unavailable` /
+   `Unexpected` error is retried like an exception. Exceptions keep the retry policy (`Kafka:ConsumerMaxAttempts`,
+   `0` = never dead-letter: then a permanent refusal is retried too). Never throw for a business refusal.
 3. Handlers are **idempotent** and tolerate out-of-order or old events: apply full state and ignore events older than the
    copy (`LAST_EVENT_AT_UTC`).
 4. Deserialize with `MessageHeaders.JsonOptions`.
@@ -223,8 +234,14 @@ app.MapPlatformGrpcService<SalesInternalGrpcService>().RequireServiceCaller("sal
   module to `buf.yaml`.
 - Mark read methods `option idempotency_level = NO_SIDE_EFFECTS;` (and safe writes `IDEMPOTENT`), so the client may
   retry them on another pod.
-- Validation through `IGrpcRequestValidator<T>` → `INVALID_ARGUMENT` with field errors. Unexpected exceptions →
-  `INTERNAL` with an `error-id` trailer (automatic).
+- A handler's failed `Result` leaves as `throw result.ToRpcException();` (`BB.Grpc.GrpcErrors`): a `google.rpc.Status`
+  with one `ErrorInfo` per error (`reason` = the code, `domain` = its owner, `metadata` = its params plus `error-kind`,
+  `error-message`, `error-field`, `error-id`) and a `BadRequest` for field errors; the status follows from the most
+  severe kind (Validation `INVALID_ARGUMENT`, NotFound `NOT_FOUND`, Conflict `ABORTED`, Forbidden `PERMISSION_DENIED`,
+  Unprocessable / Precondition `FAILED_PRECONDITION`, Unavailable `UNAVAILABLE`, Unexpected `INTERNAL`; the table is
+  `GrpcErrors.Statuses`). Never build a `Status` or an `RpcException` by hand.
+- Validation through `IGrpcRequestValidator<T>` → `INVALID_ARGUMENT` with field errors (`SYS-PLT-0009` per field).
+  Unexpected exceptions → `INTERNAL` with `ErrorInfo(SYS-PLT-0001)` and an `error-id` trailer (automatic).
 - Answer only what the caller needs (a partner query gets a status, not the customer).
 - Helm: `grpc.enabled: true` (headless `<release>-grpc` Service, NetworkPolicy, preStop drain).
 
@@ -239,8 +256,13 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
 - Deadline on every call (`Grpc:Clients:<target>:Timeout`, default 5 s); inside a gRPC call the incoming deadline
   applies. Round-robin per call over every pod, retries only `UNAVAILABLE` on idempotent methods, a circuit breaker per
   target.
-- The caller wraps the client in an anti-corruption adapter in its Infrastructure and maps failures to an
-  `Unavailable` error of its own catalog with the error id (`XxxErrorCodes.….ToError() with { ErrorId = errorId }`).
+- The caller wraps the client in an anti-corruption adapter in its Infrastructure and turns an `RpcException` into a
+  `Result` with `exception.ToResult()` / `ToError()`: the server's own codes, fields and params (from its `ErrorInfo`),
+  or `INT-PLT-0001` (dependency unavailable) for `UNAVAILABLE`, `DEADLINE_EXCEEDED`, an open circuit and an unrequested
+  `CANCELLED`, `SYS-PLT-0001` for anything else, both with the error id of the line BB.Grpc's client interceptor logged
+  (or the server's `error-id` trailer). Where its user needs a specific message it maps that to its own code
+  (`XxxErrorCodes.….ToError() with { ErrorId = error.ErrorId }`). Only `BB.Grpc` makes an `Error` from a received code
+  (`Error.Received`, which refuses a malformed one).
 - Only `BB.Grpc` creates channels or clients; no Web.Bff route or ingress reaches a gRPC port (`GrpcRulesTests`).
 
 ## 8. Third parties: the Integration service
@@ -265,8 +287,11 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
 - Error codes (plan §8, D15): a failed call outcome is one `ITG` code (`Call.Rejected`, `Call.Invalid`, `Call.Disabled`,
   `Call.NotConfigured`, `Call.Unavailable`, `Call.Timeout`, `Call.Forbidden`; `CallOutcomeErrors.Of`), the vendor's
   own code only as `vendorCode` in the params. A business service maps the outcomes its user must understand to codes of
-  its own catalog (Sales: `Customer.TaxNumber.*`); `ToProblem()` of the client package passes the rest on with platform
-  codes (`INT-PLT-0002` refused, `INT-PLT-0001` unavailable). The gateway answers partners one generic `ITG` code per
+  its own catalog (Sales: `Customer.TaxNumber.*`); `ToProblem()` of the client package passes the rest on with
+  Integration's own code, which travels in the reply's `CallInfo.error_status` (a `google.rpc.Status` written by
+  `BB.Grpc`; `IntegrationResult.Error`): `422 INT-ITG-0001` refused (`vendorCode` in the params), `503 INT-ITG-0002`…`0005`
+  unavailable, with the call's error id; a reply from an older Integration without it falls back to the platform codes
+  (`INT-PLT-0002` refused, `INT-PLT-0001` unavailable). Invalid and Forbidden are the caller's own bug: `500 SYS-PLT-0001`. The gateway answers partners one generic `ITG` code per
   status (`Gateway.*`), never our reason (Constitution 6.1). `IntegrationResultMessage.RejectionCode` on Kafka stays the
   vendor's code.
 - Details: [docs/plans/INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md), `backend/README.md` "Platform service: Integration".

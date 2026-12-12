@@ -102,6 +102,36 @@ public sealed record Error
     /// </summary>
     public IReadOnlyDictionary<string, object> Params { get; init; } = NoParams;
 
+    /// <summary>
+    /// The one sanctioned path for an error that another of our services produced and sent over the wire (gRPC,
+    /// docs/plans/ERROR-HANDLING-PLAN.md §7, D14): the caller keeps the server's code. Internal to <c>BB.Domain</c> and
+    /// visible only to <c>BB.Grpc</c>, which decodes the <c>google.rpc.ErrorInfo</c> of an answer; it accepts only a
+    /// well-formed <c>&lt;CAT&gt;-&lt;SVC&gt;-&lt;NNNN&gt;</c> code and a defined kind, so no other path can invent a code.
+    /// </summary>
+    /// <returns>Null when <paramref name="code"/> is not a well-formed code or <paramref name="kind"/> is not defined.</returns>
+    internal static Error? Received(
+        string? code, ErrorType kind, string message, string? field, IReadOnlyDictionary<string, object>? parameters, string? errorId)
+    {
+        if (!IsWellFormedCode(code) || !Enum.IsDefined(kind))
+        {
+            return null;
+        }
+
+        return new Error(code!, message, kind, string.IsNullOrEmpty(field) ? null : field)
+        {
+            ErrorId = string.IsNullOrEmpty(errorId) ? null : errorId,
+            Params = parameters is { Count: > 0 } ? new Dictionary<string, object>(parameters, StringComparer.Ordinal) : NoParams,
+        };
+    }
+
+    /// <summary>True for <c>^(VAL|BUS|SEC|INT|SYS)-[A-Z]{3}-[0-9]{4}$</c> (Constitution 5.2).</summary>
+    internal static bool IsWellFormedCode(string? code) =>
+        code is { Length: 12 }
+        && code[..3] is "VAL" or "BUS" or "SEC" or "INT" or "SYS"
+        && code[3] == '-' && code[7] == '-'
+        && code[4..7].All(c => c is >= 'A' and <= 'Z')
+        && code[8..].All(c => c is >= '0' and <= '9');
+
     /// <summary>Value equality that compares <see cref="Params"/> by content (a dictionary compares by reference).</summary>
     public bool Equals(Error? other) =>
         other is not null

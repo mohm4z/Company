@@ -1,3 +1,5 @@
+using BB.Domain.Errors;
+using BB.Grpc;
 using BB.Observability;
 using BB.Observability.Errors;
 using Grpc.Core;
@@ -65,7 +67,7 @@ internal sealed partial class SyncInvocation(IOptionsMonitor<IntegrationClientOp
     {
         if (info is null)
         {
-            return Transport<TResult>(operation, IntegrationOutcome.Unavailable, "The reply has no CallInfo.", null, null);
+            return Unreadable(Transport<TResult>(operation, IntegrationOutcome.Unavailable, "The reply has no CallInfo.", null, null));
         }
 
         var outcome = info.Outcome switch
@@ -80,7 +82,7 @@ internal sealed partial class SyncInvocation(IOptionsMonitor<IntegrationClientOp
         };
         if (outcome == IntegrationOutcome.Unavailable && info.Outcome == Outcome.Success)
         {
-            return Transport<TResult>(operation, outcome, "A Success reply without a result.", info.CallId, null);
+            return Unreadable(Transport<TResult>(operation, outcome, "A Success reply without a result.", info.CallId, null));
         }
 
         var answer = new IntegrationResult<TResult>
@@ -92,6 +94,11 @@ internal sealed partial class SyncInvocation(IOptionsMonitor<IntegrationClientOp
             ErrorId = outcome == IntegrationOutcome.Success ? null : Empty(info.ErrorId) ?? ErrorId.New().Value,
             OutcomeUnknown = info.OutcomeUnknown,
         };
+        if (!answer.IsSuccess && info.HasErrorStatus && GrpcErrors.ErrorsOf(info.ErrorStatus, answer.ErrorId) is [var error, ..])
+        {
+            // Integration's own ITG code of the outcome (plan §7, §8); its error id is the one of the call.
+            answer = answer with { Error = error with { ErrorId = error.ErrorId ?? answer.ErrorId } };
+        }
         if (!answer.IsSuccess)
         {
             NotSuccessful(logger, operation.Id, answer.Outcome, answer.CallId, answer.ErrorId);
@@ -115,6 +122,9 @@ internal sealed partial class SyncInvocation(IOptionsMonitor<IntegrationClientOp
             operation, outcome, $"{exception.StatusCode}: {exception.Status.Detail}",
             Empty(exception.Trailers.GetValue(IntegrationMetadata.CallIdTrailer)),
             Empty(exception.Trailers.GetValue(IntegrationMetadata.ErrorIdTrailer)));
+        // The server's code (SEC-ITG Call.Forbidden in the ErrorInfo of PERMISSION_DENIED), else the platform's (plan §7).
+        var error = exception.ToError();
+        result = result with { Error = error with { ErrorId = error.ErrorId ?? result.ErrorId } };
         return outcome == IntegrationOutcome.Timeout ? result with { OutcomeUnknown = !operation.Idempotent } : result;
     }
 
@@ -130,6 +140,11 @@ internal sealed partial class SyncInvocation(IOptionsMonitor<IntegrationClientOp
 
         return new IntegrationResult<TResult> { Outcome = outcome, CallId = callId, ErrorId = id, Detail = detail };
     }
+
+    /// <summary>A reply this client cannot use: the dependency did not give an answer (<c>INT-PLT-0001</c>).</summary>
+    private static IntegrationResult<TResult> Unreadable<TResult>(IntegrationResult<TResult> result)
+        where TResult : class =>
+        result with { Error = PlatformErrorCodes.Dependency.Unavailable.ToError() with { ErrorId = result.ErrorId } };
 
     private static string? Empty(string? value) => string.IsNullOrEmpty(value) ? null : value;
 

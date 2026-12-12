@@ -44,4 +44,9 @@ message CallInfo {
   Rejection rejection = 4;
   // TIMEOUT on a non-idempotent operation: the vendor may have applied it.
   bool outcome_unknown = 5;
+  // Set on every outcome but SUCCESS (docs/plans/ERROR-HANDLING-PLAN.md §7, §8): a google.rpc.Status in its binary form,
+  // with one google.rpc.ErrorInfo whose reason is the outcome's Integration error code (INT-ITG-…, VAL-ITG-…), the
+  // vendor's own code only as the metadata entry "vendorCode", and the error id; written and read by BB.Grpc
+  // (GrpcErrors.ToRpcStatus / ErrorsOf), so the caller keeps Integration's code. Unset from servers older than this field.
+  optional bytes error_status = 6;
 }

@@ -521,7 +521,11 @@ holds no business code.
 - No controllers, MediatR, AutoMapper, FluentValidation, repositories that return `IQueryable`, generic repositories.
 - No `try/catch` that swallows an exception or turns it into a success, and no catch-all (`catch (Exception)`) in a
   service: the building blocks handle the unexpected at each boundary (Constitution 5.7). Catch only a specific,
-  known technical failure to translate it into a typed `Error` (and log it once with its error id).
+  known technical failure to translate it into a typed `Error` (and log it once with its error id): `catch (XException)`
+  or `catch (Exception e) when (e is XException or YException)`. A gRPC call's failure is `exception.ToResult()`
+  (05 §7), a consumer's refusal is `return result;` (05 §5), a job's is `result.ThrowIfFailed()` (08 §3).
+  `ErrorRulesTests.No_catch_all_in_services` fails on any other catch-all outside its allowlist (a hosted loop, a
+  partner's connector code, an after-the-fact log write: each entry with its reason).
 - No static mutable state, no `Task.Run` fire-and-forget, no `async void`.
 - No reading `IConfiguration` inside handlers: bind an options class at registration.
 - No business logic in `Web.Bff`.

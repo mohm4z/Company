@@ -1,4 +1,5 @@
 using System.Net;
+using BB.Domain.Errors;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -268,6 +269,7 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         var details = JsonSerializer.Deserialize<JobRunDetailsDto>(raw, Json)!;
         Assert.Equal(JobRunState.Failed, details.State);
         Assert.Matches(ErrorIdPattern(), details.ErrorId!);
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, details.ErrorCode);
         Assert.Equal("The job failed with InvalidOperationException; the details are in the logs under the error id.", details.ErrorMessage);
         var attempt = Assert.Single(details.Attempts);
         Assert.Equal((JobRunState.Failed, details.ErrorId), (attempt.Outcome, attempt.ErrorId));
@@ -275,7 +277,7 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
 
         // The list carries the error id and message too.
         var listed = Assert.Single((await GetAsync<PagedResult<JobRunDto>>(host, $"{Base}/runs?state=Failed", Viewer)).Items);
-        Assert.Equal((details.ErrorId, details.ErrorMessage), (listed.ErrorId, listed.ErrorMessage));
+        Assert.Equal((details.ErrorId, details.ErrorCode, details.ErrorMessage), (listed.ErrorId, listed.ErrorCode, listed.ErrorMessage));
 
         // Retry: same run id and operation id, a second attempt, which succeeds.
         var retry = await PostAsync(host, $"{Base}/runs/{accepted.RunId}/retry");
@@ -286,6 +288,7 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         var after = await GetAsync<JobRunDetailsDto>(host, accepted.StatusUrl, Viewer);
         Assert.Equal([JobRunState.Failed, JobRunState.Succeeded], after.Attempts.Select(a => a.Outcome!.Value));
         Assert.Null(after.ErrorId);
+        Assert.Null(after.ErrorCode);
         Assert.Equal(1, await host.WithDbAsync(db => db.Set<JobRun>().CountAsync()));
     }
 

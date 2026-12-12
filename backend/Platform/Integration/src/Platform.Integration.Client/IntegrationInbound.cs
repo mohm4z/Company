@@ -56,7 +56,7 @@ internal sealed class IntegrationInboundConsumer<TDbContext, TEvent>(
 
     protected override string Topic => string.Format(CultureInfo.InvariantCulture, client.Value.InboundTopicFormat, registration.CapabilityId);
 
-    protected override async Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
+    protected override async Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
         if (eventType != nameof(IntegrationInboundEvent))
         {
@@ -88,7 +88,7 @@ internal sealed class IntegrationInboundConsumer<TDbContext, TEvent>(
     /// <summary>For tests: one message through HandleAsync and AfterSaveAsync without Kafka or a database.</summary>
     internal async Task<bool> HandleForTestsAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var known = await HandleAsync(eventType, payload, services, cancellationToken);
+        var known = (await HandleAsync(eventType, payload, services, cancellationToken)).Known;
         if (known)
         {
             await AfterSaveAsync(eventType, services, cancellationToken);
