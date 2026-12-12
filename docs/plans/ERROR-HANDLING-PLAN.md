@@ -1044,7 +1044,17 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
   screen shows a server code's catalog message on its field in English and Arabic; `ErrorAlert` shows code and error id
   for `500` / `503` in both languages; a stale save), and the live answers above. The jobs client's `errorCode` was not
   regenerated from a worker of the new build (the same reason); E6's two lines stand.
-<!-- E7-GATES -->
+- **Gates** (2026-12-12, one final run after every change, same environment as E1–E6: `--artifacts-path` outside the
+  tree, `COMPANY_BACKEND_ROOT=backend`): `dotnet build Company.sln` 0 warnings, 0 errors. `dotnet test Company.sln`: 51
+  test projects, **2,433 passed, 175 skipped** (environment-gated: Oracle, live Kafka, live partner; 83 of them
+  `BB.Jobs.OracleStorage.Tests`, whose summary line was lost in the interleaved output and which was rerun alone),
+  **2 failed in the full run and passed alone**, neither in a file E7 touched: `BB.Caching.Tests`
+  `RedisDownTests.Memory_still_caches_hits` (the known timing flake of E3; 42/42 alone) and `Web.Bff.Tests`
+  `ForwardedHeadersTests.Without_the_ingress_network_configured_every_browser_shares_the_ingress_bucket` (expected `429`,
+  got `200` while 51 projects ran at once: the rate limiter's window; 99/99 alone; added to G17).
+  `Workflow.IntegrationTests` passed in the full run from the out-of-tree path (91 passed, 7 skipped). `ErrorCatalog
+  check`: catalogs valid, generated files current. Frontend: `npm run typecheck`, `npm run lint` (ESLint + stylelint),
+  `npm test` (43 files, 332 tests; run twice) and `npm run build` pass.
 
 ## 14. Still open
 
