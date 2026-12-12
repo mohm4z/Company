@@ -1,3 +1,4 @@
+using Inventory.Application.Features.Maintenance.Commands.PurgeMessages;
 using Inventory.Application.Features.Warehouses.Commands.CreateWarehouse;
 using Inventory.Application.Features.Warehouses.Commands.DeleteWarehouse;
 using Inventory.Application.Features.Warehouses.Commands.RepublishWarehouses;
@@ -19,6 +20,9 @@ public static class DependencyInjection
         services.AddScoped<UpdateWarehouseCommandHandler>();
         services.AddScoped<DeleteWarehouseCommandHandler>();
         services.AddScoped<RepublishWarehousesCommandHandler>();
+
+        // Housekeeping, run by Inventory.Worker's jobs (docs/BACKGROUND-JOBS-PLAN.md D17, J8).
+        services.AddScoped<PurgeMessagesCommandHandler>();
         return services;
     }
 }

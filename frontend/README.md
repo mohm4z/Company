@@ -1,9 +1,10 @@
 # Company — Frontend
 
 Built from `FRONTEND-STRUCTURE.md`. Modules: `sales` (customers), `inventory` (warehouses), and the admin console
-`authz-admin` (overview, roles, user roles, user permissions, permission catalog) and `identity-admin` (users,
-sessions). The two admin modules set `navSection: 'common:nav.administration'`, so the sidebar shows them as one
-**Administration** section.
+`authz-admin` (overview, roles, user roles, user permissions, permission catalog), `identity-admin` (users,
+sessions), `audit` (audit log, security events) and `jobs` (background jobs: overview, definitions, runs, run details;
+docs/BACKGROUND-JOBS-PLAN.md §10). These admin modules set `navSection: 'common:nav.administration'`, so the sidebar
+shows them as one **Administration** section.
 
 ## Run
 
@@ -20,7 +21,7 @@ The dev server proxies `/api`, `/bff`, `/hubs` (WebSockets) and `/identity/` (an
 | `npm run build` | Typecheck + production build to `dist/` |
 | `npm test` | Vitest (jsdom + MSW) |
 | `npm run lint` | ESLint (incl. folder boundaries) + stylelint |
-| `npm run generate:api` | Orval: OpenAPI of Sales, Inventory, Identity and Authorization (through Web.Bff, which must run) → `src/shared/api/generated/<service>/` |
+| `npm run generate:api` | Orval: OpenAPI of Sales, Inventory, Identity, Authorization and the jobs API (through Web.Bff, which must run; the `jobs` client also needs `Sales.Worker`) → `src/shared/api/generated/<service>/` |
 | `npm run generate:module -- <name>` | New business module |
 | `npm run generate:feature -- <module> <feature> [page\|action]` | New feature slice + route |
 
@@ -75,6 +76,9 @@ refetches through the normal, permission-checked APIs. No data travels over the 
 9. Added `src/shared/realtime/` (the realtime client and `useRealtimeTopic`, business-agnostic) and
    `modules/<m>/shared/api/realtimeTopics.ts`. Features call `useRealtimeTopic` from their `/api` query hooks; the
    context is filled by `app/providers/RealtimeProvider.tsx` (same pattern as the permissions context).
+10. Permission rules in `handle.permission` and `nav.ts` may use `*` for one whole segment (`*.Jobs.View` = the View
+   permission of any job service), so the Jobs menu entry needs no list of services. `has()`, `hasAll()` and `<Can>`
+   still take exact codes only.
 
 ## Open items for the backend team
 

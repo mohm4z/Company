@@ -6,6 +6,7 @@ using Platform.Authorization.Client;
 using Platform.Authorization.Client.Enforcement;
 using Platform.Notification.Client;
 using Inventory.Api.Permissions;
+using Inventory.Infrastructure.Realtime;
 using Inventory.Api.Endpoints.Warehouses;
 using Inventory.Application;
 using Inventory.Infrastructure;
@@ -25,7 +26,7 @@ builder.Services.AddInventoryInfrastructure(builder.Configuration);
 // Every endpoint needs a valid access token from the Identity service (BB.Security); health and OpenAPI opt out.
 builder.Services.AddPlatformAuthentication(builder.Configuration);
 // Every endpoint also needs a permission: declared here (manifest to Authorization), checked from the Kafka snapshot cache.
-builder.Services.AddPlatformAuthorization(builder.Configuration, InventoryPermissions.Declare);
+builder.Services.AddPlatformAuthorization(builder.Configuration, InventoryPermissionManifest.Declare);
 // Thin "changed" messages through the outbox to Notification; topics and their permissions published at startup.
 builder.Services.AddPlatformRealtime(builder.Configuration, InventoryRealtimeTopics.Service, InventoryRealtimeTopics.Declare);
 

@@ -19,7 +19,7 @@ namespace Sales.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("SALES")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             OracleModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -70,6 +70,351 @@ namespace Sales.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_IDEMPOTENCY_KEYS_EXPIRES");
 
                     b.ToTable("IDEMPOTENCY_KEYS", "SALES");
+                });
+
+            modelBuilder.Entity("BB.Infrastructure.Jobs.JobLock", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)")
+                        .HasColumnName("NAME");
+
+                    b.Property<DateTime?>("LastRunUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("LAST_RUN_UTC");
+
+                    b.Property<string>("LockedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)")
+                        .HasColumnName("LOCKED_BY");
+
+                    b.HasKey("Name")
+                        .HasName("PK_JOB_LOCK");
+
+                    b.ToTable("JOB_LOCK", "SALES");
+
+                    b.HasData(
+                        new
+                        {
+                            Name = "sales.messaging.purge"
+                        },
+                        new
+                        {
+                            Name = "sales.jobs.history-purge"
+                        });
+                });
+
+            modelBuilder.Entity("BB.Jobs.History.JobRun", b =>
+                {
+                    b.Property<string>("RunId")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("RUN_ID");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("ATTEMPT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("DefinitionId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("DEFINITION_ID");
+
+                    b.Property<string>("ErrorId")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("ERROR_ID");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("NVARCHAR2(1000)")
+                        .HasColumnName("ERROR_MESSAGE");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("FINISHED_AT_UTC");
+
+                    b.Property<string>("InputJson")
+                        .HasColumnType("NCLOB")
+                        .HasColumnName("INPUT_JSON");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("OPERATION_ID");
+
+                    b.Property<DateTime?>("ProgressAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("PROGRESS_AT_UTC");
+
+                    b.Property<long?>("ProgressDone")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("PROGRESS_DONE");
+
+                    b.Property<string>("ProgressStep")
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)")
+                        .HasColumnName("PROGRESS_STEP");
+
+                    b.Property<long?>("ProgressTotal")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("PROGRESS_TOTAL");
+
+                    b.Property<string>("RequestedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)")
+                        .HasColumnName("REQUESTED_BY");
+
+                    b.Property<DateTime?>("ScheduledForUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("SCHEDULED_FOR_UTC");
+
+                    b.Property<string>("ServerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)")
+                        .HasColumnName("SERVER_NAME");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("STARTED_AT_UTC");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("STATE");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(32)")
+                        .HasColumnName("TRACE_ID");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("TRIGGER");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.HasKey("RunId")
+                        .HasName("PK_JOB_RUNS");
+
+                    b.HasIndex("OperationId")
+                        .HasDatabaseName("IX_JOB_RUNS_OPERATION");
+
+                    b.HasIndex("DefinitionId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_JOB_RUNS_DEFINITION");
+
+                    b.HasIndex("State", "CreatedAtUtc")
+                        .HasDatabaseName("IX_JOB_RUNS_STATE");
+
+                    b.ToTable("JOB_RUNS", "SALES");
+                });
+
+            modelBuilder.Entity("BB.Jobs.History.JobRunEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("ID");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("AT_UTC");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("ATTEMPT");
+
+                    b.Property<string>("ErrorId")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("ERROR_ID");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("NVARCHAR2(1000)")
+                        .HasColumnName("REASON");
+
+                    b.Property<string>("RunId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("RUN_ID");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("STATE");
+
+                    b.HasKey("Id")
+                        .HasName("PK_JOB_RUN_EVENTS");
+
+                    b.HasIndex("RunId", "Id")
+                        .HasDatabaseName("IX_JOB_RUN_EVENTS_RUN");
+
+                    b.ToTable("JOB_RUN_EVENTS", "SALES");
+                });
+
+            modelBuilder.Entity("BB.Jobs.History.JobSchedule", b =>
+                {
+                    b.Property<string>("DefinitionId")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("DEFINITION_ID");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("CHANGED_AT_UTC");
+
+                    b.Property<string>("ChangedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)")
+                        .HasColumnName("CHANGED_BY");
+
+                    b.Property<bool>("Paused")
+                        .HasColumnType("BOOLEAN")
+                        .HasColumnName("PAUSED");
+
+                    b.HasKey("DefinitionId")
+                        .HasName("PK_JOB_SCHEDULES");
+
+                    b.ToTable("JOB_SCHEDULES", "SALES");
+                });
+
+            modelBuilder.Entity("BB.Jobs.Management.JobSubmission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("ACTION");
+
+                    b.Property<string>("Caller")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)")
+                        .HasColumnName("CALLER");
+
+                    b.Property<string>("CallerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)")
+                        .HasColumnName("CALLER_NAME");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("COMPLETED_AT_UTC");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("DefinitionId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("DEFINITION_ID");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("FINGERPRINT");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("OPERATION_ID");
+
+                    b.Property<string>("RequestJson")
+                        .HasColumnType("NCLOB")
+                        .HasColumnName("REQUEST_JSON");
+
+                    b.Property<string>("RequestKeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("REQUEST_KEY_HASH");
+
+                    b.Property<string>("ResultCode")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("RESULT_CODE");
+
+                    b.Property<string>("ResultDetail")
+                        .HasMaxLength(1000)
+                        .HasColumnType("NVARCHAR2(1000)")
+                        .HasColumnName("RESULT_DETAIL");
+
+                    b.Property<int?>("ResultStatus")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("RESULT_STATUS");
+
+                    b.Property<string>("RunId")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("RUN_ID");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("STATE");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("TARGET");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(32)")
+                        .HasColumnName("TRACE_ID");
+
+                    b.HasKey("Id")
+                        .HasName("PK_JOB_SUBMISSIONS");
+
+                    b.HasIndex("State", "CreatedAtUtc")
+                        .HasDatabaseName("IX_JOB_SUBMISSIONS_STATE");
+
+                    b.HasIndex("Caller", "Action", "RequestKeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_JOB_SUBMISSIONS_KEY");
+
+                    b.ToTable("JOB_SUBMISSIONS", "SALES");
                 });
 
             modelBuilder.Entity("BB.Messaging.Inbox.InboxMessage", b =>

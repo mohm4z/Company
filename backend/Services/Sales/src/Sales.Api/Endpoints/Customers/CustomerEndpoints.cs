@@ -4,7 +4,6 @@ using BB.Web;
 using BB.Web.Idempotency;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Platform.Authorization.Client.Enforcement;
-using Sales.Api.Permissions;
 using Sales.Api.Requests;
 using Sales.Application.Features.Customers;
 using Sales.Application.Features.Customers.Commands.CreateCustomer;
@@ -12,6 +11,7 @@ using Sales.Application.Features.Customers.Commands.DeleteCustomer;
 using Sales.Application.Features.Customers.Commands.UpdateCustomer;
 using Sales.Application.Features.Customers.Queries.GetCustomerById;
 using Sales.Application.Features.Customers.Queries.ListCustomers;
+using Sales.Application.Permissions;
 
 namespace Sales.Api.Endpoints.Customers;
 

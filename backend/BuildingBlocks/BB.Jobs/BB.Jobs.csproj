@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Business background jobs (docs/BACKGROUND-JOBS-PLAN.md §5): Hangfire on the service's own Oracle schema (HF_ objects,
+    BB.Jobs.OracleStorage), one stable dispatcher, job definitions with stable ids, run history in JOB_RUNS /
+    JOB_RUN_EVENTS / JOB_SCHEDULES, progress, logs and metrics. Hangfire types stay inside this project and the workers
+    (D6, checked by Solution.ArchitectureTests).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hangfire.AspNetCore" />
+    <PackageReference Include="Hangfire.Core" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BB.Application\BB.Application.csproj" />
+    <ProjectReference Include="..\BB.Infrastructure\BB.Infrastructure.csproj" />
+    <ProjectReference Include="..\BB.Jobs.OracleStorage\BB.Jobs.OracleStorage.csproj" />
+    <ProjectReference Include="..\BB.Observability\BB.Observability.csproj" />
+    <!-- The management API (Management/, J5): endpoints, idempotency, permissions, audit of operator actions. -->
+    <ProjectReference Include="..\BB.Web\BB.Web.csproj" />
+    <ProjectReference Include="..\..\Platform\Authorization\src\Platform.Authorization.Client\Platform.Authorization.Client.csproj" />
+    <ProjectReference Include="..\..\Platform\Audit\src\Platform.Audit.Client\Platform.Audit.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BB.Jobs.Tests" />
+  </ItemGroup>
+
+</Project>

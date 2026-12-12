@@ -8,8 +8,14 @@
   <ItemGroup>
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+    <!-- Used by BB.Jobs.OracleStorage: the vendored fork of DevDad.Hangfire.Oracle 1.0.4 (MIT), which is tested with
+         Dapper 2.1.79. The DevDad package itself is not usable (ORA-01745); see docs/BACKGROUND-JOBS-PLAN.md, phase J1. -->
+    <PackageVersion Include="Dapper" Version="2.1.79" />
     <PackageVersion Include="Elastic.CommonSchema.Serilog" Version="9.0.0" />
     <PackageVersion Include="Elastic.Serilog.Sinks" Version="9.0.0" />
+    <!-- Background jobs (docs/BACKGROUND-JOBS-PLAN.md): only BB.Jobs, BB.Jobs.OracleStorage, *.Worker and their test projects may reference Hangfire. -->
+    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
@@ -29,6 +35,8 @@
     <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <!-- Transitive only (Hangfire.Core asks for 11.0.1, which has GHSA-5crp-9r3c-p9vr, high). -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />

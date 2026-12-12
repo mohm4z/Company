@@ -5,12 +5,13 @@
 #   docker compose -f docker-compose.multipod.yml up -d --build
 #   open http://localhost:5180
 #
-# Several replicas of Inventory, Sales, Notification and Web.Bff, built from their Dockerfiles, behind one nginx that
-# plays the production ingress (multipod/nginx.conf): /hubs straight to Notification, everything else to Web.Bff,
-# the SPA from frontend/dist. Identity and Authorization run once. The containers run as **Production** (the settings
-# C5 requires outside Development: a Data Protection certificate, a Redis password; Identity also needs its signing and
-# encryption certificates): certs-init creates one self-signed test certificate in the volume company-multipod-certs
-# and every container reads it from /certs. Test values only; never a real certificate or password here.
+# Several replicas of Inventory, Sales, the Sales and Inventory job servers, Notification and Web.Bff, built from their Dockerfiles,
+# behind one nginx that plays the production ingress (multipod/nginx.conf): /hubs straight to Notification, everything
+# else to Web.Bff, the SPA from frontend/dist. Identity and Authorization run once. The containers run as **Production**
+# (the settings C5 requires outside Development: a Data Protection certificate, a Redis password; Identity also needs
+# its signing and encryption certificates): certs-init creates one self-signed test certificate in the volume
+# company-multipod-certs and every container reads it from /certs. Test values only; never a real certificate or
+# password here.
 #
 # Needs, already running: Oracle (company-oracle, published on the host's 1521), Kafka (docker-compose.kafka.yml) and
 # Redis (docker-compose.redis.yml). The containers join their compose networks. Redis keys and channels use the
@@ -117,6 +118,32 @@ services:
     environment:
       <<: *dotnet-env
       ConnectionStrings__SalesDb: User Id=SALES;Password=SalesDev123;Data Source=host.docker.internal:1521/FREEPDB1
+
+  # Background jobs (phase J4): two Sales job servers on the SALES schema's HF_ tables. Every recurring occurrence runs
+  # once, on one of them. As Production they do not migrate at start: run the worker once with --migrate (or start it
+  # with `dotnet run` in Development) before the first `up`.
+  sales-worker:
+    <<: *dotnet-service
+    build:
+      context: .
+      dockerfile: Services/Sales/deploy/Dockerfile.worker
+    deploy:
+      replicas: 2
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__SalesDb: User Id=SALES;Password=SalesDev123;Data Source=host.docker.internal:1521/FREEPDB1
+
+  # Background jobs (phase J8): two Inventory job servers on the INVENTORY schema's HF_ tables, like sales-worker.
+  inventory-worker:
+    <<: *dotnet-service
+    build:
+      context: .
+      dockerfile: Services/Inventory/deploy/Dockerfile.worker
+    deploy:
+      replicas: 2
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__InventoryDb: User Id=INVENTORY;Password=InventoryDev123;Data Source=host.docker.internal:1521/FREEPDB1
 
   notification-api:
     <<: *dotnet-service

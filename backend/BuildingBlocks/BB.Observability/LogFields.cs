@@ -32,6 +32,9 @@ public static class LogFields
     /// <summary><c>labels.job</c>: the background job of a run (<see cref="BackgroundRun"/>), e.g. <c>audit-retention</c>.</summary>
     public const string Job = "job";
 
+    /// <summary><c>labels.job_run_id</c>: the run of a business job (BB.Jobs: the Hangfire job id), e.g. <c>1042</c>.</summary>
+    public const string JobRunId = "job_run_id";
+
     public const string KafkaTopic = "kafka_topic";
     public const string KafkaPartition = "kafka_partition";
     public const string KafkaOffset = "kafka_offset";

@@ -1,0 +1,32 @@
+# Sales job server (background jobs phase J4) on the shared chart (backend/deploy/helm/platform-service). Install
+# after sales-api, never at the same time (see "Migration order" below):
+#   helm upgrade --install sales-worker deploy/helm/platform-service -f Services/Sales/deploy/helm/values.worker.yaml \
+#     --set image.tag=<version> -n company
+service: sales-worker
+image:
+  repository: registry.example.com/company/sales-worker
+# Its own Strimzi user (backend/deploy/kafka/kafka-users.yaml): writes audit entries and realtime notifications through
+# the outbox, reads the permission snapshot. It consumes no business topic; Sales.Api keeps the consumers.
+kafka:
+  user: sales-worker
+# Migration order (docs/BACKGROUND-JOBS-PLAN.md section 15): `Sales.Worker.dll --migrate` applies the SALES EF
+# migrations (the same history as Sales.Api) and then the HF_ job storage, so this hook needs nothing from the API
+# release. Both steps are idempotent. The pipeline deploys sales-api first and sales-worker after it, one release at a
+# time, so two migration Jobs never run against SALES together.
+migrations:
+  enabled: true
+# A fixed pair, not CPU autoscaling: two job servers give fail-over, and Hangfire's own worker count sets the throughput.
+replicas: 2
+autoscaling:
+  enabled: false
+# Hangfire stops within its 30 s ShutdownTimeout; the host waits 5 s more.
+terminationGracePeriodSeconds: 45
+# Secret keys: ConnectionStrings__SalesDb, Redis__Configuration, Redis__Password, plus the observability settings.
+# The same keys as sales-api-settings; a separate Secret so the worker can get its own database pool and credentials.
+envFromSecrets: [sales-worker-settings]
+env:
+  Database__MaxPoolSize: "20"
+  # Web.Bff forwards /api/jobs/sales/... here with X-Forwarded-Prefix: /api (background jobs phase J6). Trusting the
+  # pod network (the same value as web-bff) makes the worker apply it, so statusUrl / Location and the OpenAPI server
+  # URL come back under /api. Without it only loopback is trusted and the links lose the /api prefix.
+  ForwardedHeaders__KnownNetworks__0: "10.0.0.0/8"

@@ -1,0 +1,39 @@
+@use '@shared/styles' as *;
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.item {
+  dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.value {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.json {
+  padding: var(--space-3);
+  margin: 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+}

@@ -1,0 +1,67 @@
+@use '@shared/styles' as *;
+
+.timeline {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-5);
+
+  // The line and dot, on the reading-start side (right in Arabic).
+  &::before {
+    position: absolute;
+    inset-block: 0 calc(-1 * var(--space-3));
+    inset-inline-start: 0.4rem;
+    content: '';
+    border-inline-start: 2px solid var(--color-border);
+  }
+
+  &:last-child::before {
+    inset-block-end: 0;
+  }
+
+  &::after {
+    position: absolute;
+    inset-block-start: 0.35rem;
+    inset-inline-start: 0.1rem;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    content: '';
+    background: var(--color-primary);
+    border-radius: var(--radius-full);
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.time {
+  font-weight: 600;
+}
+
+.reason {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.code {
+  font-family: var(--font-mono);
+}

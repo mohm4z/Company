@@ -4,6 +4,7 @@ using Sales.Application.Features.Customers.Commands.DeleteCustomer;
 using Sales.Application.Features.Customers.Commands.UpdateCustomer;
 using Sales.Application.Features.Customers.Queries.GetCustomerById;
 using Sales.Application.Features.Customers.Queries.ListCustomers;
+using Sales.Application.Features.Maintenance.Commands.PurgeMessages;
 using Sales.Application.Features.Warehouses.Queries.ListWarehouses;
 using Sales.Application.IntegrationEventHandlers.Inventory;
 
@@ -20,6 +21,9 @@ public static class DependencyInjection
         services.AddScoped<UpdateCustomerCommandHandler>();
         services.AddScoped<DeleteCustomerCommandHandler>();
         services.AddScoped<ListWarehousesQueryHandler>();
+
+        // Housekeeping, run by Sales.Worker's jobs (docs/BACKGROUND-JOBS-PLAN.md D17).
+        services.AddScoped<PurgeMessagesCommandHandler>();
 
         // Integration events from other services (called by the Kafka consumers in Infrastructure).
         services.AddScoped<WarehouseEventsHandler>();

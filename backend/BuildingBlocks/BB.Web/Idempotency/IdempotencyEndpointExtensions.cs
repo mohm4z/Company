@@ -21,9 +21,12 @@ namespace BB.Web.Idempotency;
 /// <list type="bullet">
 /// <item>The key is scoped to the user and the path: two users, or two paths, never share one.</item>
 /// <item>The same key with a different request (body, route values) → 422.</item>
-/// <item>The same key while the first request still runs → 409, try again shortly.</item>
+/// <item>The same key while the first request still runs → 409 with <c>Retry-After</c> and the code
+/// <see cref="IdempotencyProblems.InProgressCode"/>: send the same request with the same key again after the delay
+/// (a client must keep its key for that answer).</item>
 /// <item>5xx and exceptions are not kept: a retry runs again. Everything else (201, 400, 409 …) is.</item>
-/// <item>No header → the endpoint runs as before (the key is optional).</item>
+/// <item>No header → the endpoint runs as before (the key is optional), unless the endpoint requires one
+/// (<c>WithIdempotency(required: true)</c>, e.g. the job management API): then 400.</item>
 /// </list>
 /// Needs an <see cref="IIdempotencyStore"/> (BB.Infrastructure <c>AddIdempotencyStore&lt;TDbContext&gt;</c>).
 /// </summary>
@@ -37,13 +40,17 @@ public static class IdempotencyEndpointExtensions
 
     private const int MaxKeyLength = 128;
 
-    public static TBuilder WithIdempotency<TBuilder>(this TBuilder builder)
+    /// <param name="required">
+    /// True: a request without the header is refused with 400 (operator actions that must never run twice by accident).
+    /// False (default): the key is optional.
+    /// </param>
+    public static TBuilder WithIdempotency<TBuilder>(this TBuilder builder, bool required = false)
         where TBuilder : IEndpointConventionBuilder
     {
         builder.AddEndpointFilterFactory((factory, next) =>
         {
             var requestValues = RequestValueIndexes(factory.MethodInfo, factory.ApplicationServices.GetService<IServiceProviderIsService>());
-            return context => InvokeAsync(context, next, requestValues);
+            return context => InvokeAsync(context, next, requestValues, required);
         });
         builder.WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status422UnprocessableEntity, typeof(ProblemDetails), ["application/problem+json"]));
         builder.AddOpenApiOperationTransformer((operation, _, _) =>
@@ -53,10 +60,11 @@ public static class IdempotencyEndpointExtensions
             {
                 Name = HeaderName,
                 In = ParameterLocation.Header,
-                Required = false,
-                Description = "One value per submit (a UUID), the same when that submit is retried. The first response is "
-                    + "kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with "
-                    + "this key is still running. 422: the key was used with a different request.",
+                Required = required,
+                Description = (required ? "Required. " : string.Empty) + "One value per submit (a UUID), the same when that submit is retried. The first response is "
+                    + "kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code "
+                    + "`idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with "
+                    + "the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
                 Schema = new OpenApiSchema { Type = JsonSchemaType.String, MaxLength = MaxKeyLength },
             });
             return Task.CompletedTask;
@@ -89,11 +97,19 @@ public static class IdempotencyEndpointExtensions
         return services?.IsService(type) != true;
     }
 
-    private static async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next, int[] requestValues)
+    private static async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next, int[] requestValues, bool required)
     {
         var http = context.HttpContext;
         if (!http.Request.Headers.TryGetValue(HeaderName, out var values))
         {
+            if (required)
+            {
+                return TypedResults.Problem(
+                    statusCode: StatusCodes.Status400BadRequest,
+                    title: "Idempotency-Key is required.",
+                    detail: $"Send one value of 1-{MaxKeyLength} visible ASCII characters per action, e.g. a UUID, and the same value when the action is retried.");
+            }
+
             return await next(context);
         }
 
@@ -115,16 +131,9 @@ public static class IdempotencyEndpointExtensions
             case IdempotencyClaimStatus.Completed:
                 return new ReplayResult(claim.Response!);
             case IdempotencyClaimStatus.InProgress:
-                http.Response.Headers.RetryAfter = "1";
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
-                    title: "A request with this Idempotency-Key is still running.",
-                    detail: "Send it again in a moment to get its response.");
+                return IdempotencyProblems.InProgress(http.Response);
             case IdempotencyClaimStatus.Mismatch:
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status422UnprocessableEntity,
-                    title: "This Idempotency-Key was used with a different request.",
-                    detail: "Use a new key for a new request.");
+                return IdempotencyProblems.KeyReused();
         }
 
         object? result;
@@ -235,4 +244,42 @@ public static class IdempotencyEndpointExtensions
             await http.Body.WriteAsync(response.Body, httpContext.RequestAborted);
         }
     }
+}
+
+/// <summary>
+/// The two answers of an <c>Idempotency-Key</c> that cannot run now, with stable problem codes (in <c>codes</c>, as
+/// every BB.Web problem carries them), so a client can tell them from the endpoint's own 409 / 422.
+/// </summary>
+public static class IdempotencyProblems
+{
+    /// <summary>409: a request with the key is still running. Keep the key and send the request again after <c>Retry-After</c>.</summary>
+    public const string InProgressCode = "idempotency.in-progress";
+
+    /// <summary>422: the key was used with a different request. Use a new key for a new request.</summary>
+    public const string KeyReusedCode = "idempotency.key-reused";
+
+    /// <summary>Seconds of the in-progress answer's <c>Retry-After</c>.</summary>
+    public const int RetryAfterSeconds = 1;
+
+    /// <summary>409 <see cref="InProgressCode"/>; sets <c>Retry-After</c> on <paramref name="response"/>.</summary>
+    public static ProblemHttpResult InProgress(HttpResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        response.Headers.RetryAfter = RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Problem(
+            StatusCodes.Status409Conflict,
+            "A request with this Idempotency-Key is still running.",
+            "Send it again, with the same Idempotency-Key, after the Retry-After delay to get its response.",
+            InProgressCode);
+    }
+
+    /// <summary>422 <see cref="KeyReusedCode"/>.</summary>
+    public static ProblemHttpResult KeyReused() => Problem(
+        StatusCodes.Status422UnprocessableEntity,
+        "This Idempotency-Key was used with a different request.",
+        "Use a new key for a new request.",
+        KeyReusedCode);
+
+    private static ProblemHttpResult Problem(int status, string title, string detail, string code) =>
+        TypedResults.Problem(new ProblemDetails { Status = status, Title = title, Detail = detail, Extensions = { ["codes"] = new[] { code } } });
 }

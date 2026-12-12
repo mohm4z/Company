@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>BB.Jobs.OracleStorage.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Every test runs against real Oracle, only when COMPANY_ORACLE_TEST_CONNECTION is set (see Support/OracleTestDatabase.cs). -->
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Hangfire.Core" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The schema of DevDad.Hangfire.Oracle 1.0.3, for the upgrade test. -->
+    <EmbeddedResource Include="Resources\Install-1.0.3.sql" LogicalName="BB.Jobs.OracleStorage.Tests.Install-1.0.3.sql" />
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\BB.Jobs.OracleStorage\BB.Jobs.OracleStorage.csproj" />
+    <!-- The child process the "kill a server mid-job" test starts and kills; its job type is shared with the tests. -->
+    <ProjectReference Include="..\BB.Jobs.OracleStorage.Tests.Host\BB.Jobs.OracleStorage.Tests.Host.csproj" />
+  </ItemGroup>
+
+</Project>

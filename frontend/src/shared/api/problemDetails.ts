@@ -23,14 +23,17 @@ export class ApiError extends Error {
   readonly traceId: string | null;
   /** The server's error reference; only 5xx answers have one. */
   readonly errorId: string | null;
+  /** The answer's `Retry-After`, in milliseconds; null without one. */
+  readonly retryAfterMs: number | null;
 
-  constructor(status: number, problem: ProblemDetails, sentTraceId: string | null) {
+  constructor(status: number, problem: ProblemDetails, sentTraceId: string | null, retryAfterMs: number | null = null) {
     super(problem.title ?? problem.detail ?? `Request failed with status ${status}`);
     this.name = 'ApiError';
     this.status = status;
     this.problem = problem;
     this.traceId = problem.traceId ?? sentTraceId;
     this.errorId = problem.errorId ?? null;
+    this.retryAfterMs = retryAfterMs;
   }
 
   /** 5xx: the server (or the gateway) failed. The user gets a reference; 4xx answers are not errors (L8). */
@@ -87,6 +90,25 @@ export const CONCURRENCY_CONFLICT_CODE = 'Concurrency.Conflict';
 export const isConcurrencyConflict = (error: unknown): boolean =>
   isApiError(error) && error.status === 409 && (error.problem.codes ?? []).includes(CONCURRENCY_CONFLICT_CODE);
 
+/**
+ * Error code of the 409 an `Idempotency-Key` gets while a request with that key is still running (backend BB.Web
+ * `IdempotencyProblems.InProgressCode`). Not a refusal: send the same request with the same key after `Retry-After`.
+ */
+export const IDEMPOTENCY_IN_PROGRESS_CODE = 'idempotency.in-progress';
+
+/** 409 `idempotency.in-progress`: the first request with this key has not finished yet. */
+export const isIdempotencyInProgress = (error: unknown): error is ApiError =>
+  isApiError(error) && error.status === 409 && (error.problem.codes ?? []).includes(IDEMPOTENCY_IN_PROGRESS_CODE);
+
+/** `Retry-After` (delay in seconds, or an HTTP date) in milliseconds; null when absent or unreadable. */
+export function parseRetryAfter(value: string | null, now: number = Date.now()): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed) * 1000;
+  const date = Date.parse(trimmed);
+  return Number.isNaN(date) ? null : Math.max(0, date - now);
+}
+
 export async function toApiError(response: Response, sentTraceId: string | null): Promise<ApiError> {
   let problem: ProblemDetails = { status: response.status, title: response.statusText || undefined };
   const contentType = response.headers.get('content-type') ?? '';
@@ -97,7 +119,7 @@ export async function toApiError(response: Response, sentTraceId: string | null)
       // Body was not valid JSON; keep the status-only problem.
     }
   }
-  return new ApiError(response.status, problem, sentTraceId);
+  return new ApiError(response.status, problem, sentTraceId, parseRetryAfter(response.headers.get('Retry-After')));
 }
 
 /** Known error code → the form field it belongs to and the i18n key of its message. */

@@ -57,11 +57,20 @@ ts("Permission cache age", [(f'max by (service) (company_permission_cache_age_se
 ts("Cache hit ratio", [(f'sum by (service) (rate(fusioncache_cache_hit_total{{{S}}}[{RI}])) / (sum by (service) (rate(fusioncache_cache_hit_total{{{S}}}[{RI}])) + sum by (service) (rate(fusioncache_cache_miss_total{{{S}}}[{RI}])))', "{{service}}")], "percentunit", w=12, x=12,
    desc="FusionCache hits / (hits + misses), memory and Redis together.")
 nextrow()
+row("Background jobs")
+ts("Finished attempts (last hour)", [(f'sum by (service, definition, outcome) (increase(company_jobs_runs_total{{{S}}}[1h]))', "{{definition}} {{outcome}}")], "short",
+   desc="Job attempts by outcome (succeeded, skipped, failed, timeout, cancelled). Alert: JobNotSucceeding.")
+ts("Attempt duration p95 (last hour)", [(f'histogram_quantile(0.95, sum by (le, service, definition) (rate(company_jobs_run_duration_seconds_bucket{{{S}}}[1h])))', "{{definition}}")], "s", x=8)
+ts("Queued, failed and job servers", [(f'max by (service) (company_jobs_queued{{{S}}})', "{{service}} queued"),
+                                      (f'max by (service) (company_jobs_failed_current{{{S}}})', "{{service}} failed (no retry left)"),
+                                      (f'max by (service) (company_jobs_servers{{{S}}})', "{{service}} servers")], "short", x=16,
+   desc="Hangfire's numbers for the service's schema, read by every pod. Alerts: JobRunsFailed, JobServerMissing.")
+nextrow()
 
 dashboard = {
     "uid": "company-services",
     "title": "Company services",
-    "description": "Requests, runtime, Oracle pool, outbox, Kafka lag and caches per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
+    "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches and background jobs per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
     "tags": ["company"],
     "schemaVersion": 39,
     "version": 1,

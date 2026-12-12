@@ -69,6 +69,7 @@ readiness fixes are listed in [docs/ROUND2-FIXES.md](docs/ROUND2-FIXES.md) and [
 | **Authorization** (`AuthZ.Api`) | Permission catalog built from the manifests every service publishes (Arabic and English names; removed permissions are marked deprecated). Roles made of permissions, roles given to users (never permissions directly; create and assign take an `Idempotency-Key`), read-only system role **Platform Administrator**. Publishes every user's effective permissions to a compacted topic, so services and the gateway apply a change within about a second, without a new sign-in. |
 | **Audit** (`Audit.Api`) | Append-only store of **data changes** (who changed which record, from which value to which value) from every service, and of Identity's **security events**. Search with filters and keyset paging, one record's details, history of one record, everything done in one request (by correlation / trace id), filter values, user picker. Retention job (2 years by default, deleted in batches), run by one pod per cycle (`IJobLock`). |
 | **Notification** (`Notification.Api`) | Realtime hub (SignalR, `/hubs/notification`) with a Redis backplane, so it runs as many pods. Consumes `notification.realtime.v1` and tells the subscribed browsers "this changed, refetch it"; who may subscribe to a topic comes from each service's topic manifest (`notification.realtime-topics.v1`). |
+| **Background jobs** (`Sales.Worker`, `Inventory.Worker`, `BB.Jobs`) | One job server per business service (Hangfire on the service's own Oracle schema, 2 pods). Recurring housekeeping jobs (old outbox/inbox rows, job history), run history with progress, retries, timeouts and one-runner locks. Management API per worker under `/api/jobs/{service}` (View / Manage permissions, `Idempotency-Key`, audited) and **Administration → Background jobs** in the app: overview of every service, run now / run at, pause / resume, run details, retry / cancel. A killed pod's run resumes on another pod; docs/BACKGROUND-JOBS-PLAN.md. |
 | Files, MasterData, Scheduler, Workflow | Folders reserved, nothing built yet. |
 
 ### Building blocks (shared libraries)
@@ -144,7 +145,8 @@ Read it top to bottom:
 - **Edge.** HTTP (`/api/*`, `/bff/*`, `/identity/*`) goes to `Web.Bff`; the WebSocket `/hubs/*` goes straight to
   `Notification.Api` in production (in development `Web.Bff` proxies it). Every service runs as many pods, with no
   sticky sessions.
-- **Middle: the services.** Two business services and four platform services. The colored chips on each box name what
+- **Middle: the services.** Two business services, each with its background-jobs worker (`Sales.Worker`,
+  `Inventory.Worker`, the dashed box), and four platform services. The colored chips on each box name what
   it uses below: its own Oracle schema, a Redis role, Kafka, and logs to Elasticsearch.
 - **Kafka.** Every topic with who publishes it (`from`) and who consumes it (`to`). Services publish through their
   outbox and consume through their inbox.

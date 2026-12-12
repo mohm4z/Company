@@ -36,8 +36,9 @@ public sealed partial class MetricsDeployRulesTests
         var used = PrometheusName().Matches(Alerts + Dashboard).Select(m => m.Value).Distinct().ToList();
         Assert.NotEmpty(used);
 
-        // The exporter adds the unit (_seconds) to some names.
-        var unknown = used.Where(name => !instruments.Any(instrument => name == instrument || name == instrument + "_seconds")).ToList();
+        // The exporter adds the unit (_seconds) to some names, _total to counters and _bucket/_sum/_count to histograms.
+        string[] suffixes = ["", "_total", "_seconds", "_seconds_bucket", "_seconds_sum", "_seconds_count"];
+        var unknown = used.Where(name => !instruments.Any(instrument => suffixes.Any(suffix => name == instrument + suffix))).ToList();
         Assert.True(unknown.Count == 0, "Metrics used but not defined in code: " + string.Join(", ", unknown));
     }
 

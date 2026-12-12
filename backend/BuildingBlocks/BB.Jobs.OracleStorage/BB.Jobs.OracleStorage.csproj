@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Vendored fork of DevDad.Hangfire.Oracle v1.0.4 (MIT, github.com/wouternijenhuis/Hangfire.Storage.Oracle, commit
+    6cb2b8c). Namespace Hangfire.Oracle.Core kept. Every change against upstream is listed in README.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Hangfire.Oracle.Core</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Hangfire.Core" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Logical names kept from upstream: OracleSchemaManager loads them by these names. -->
+    <EmbeddedResource Include="Scripts\Install.sql" LogicalName="Hangfire.Oracle.Core.Scripts.Install.sql" />
+    <EmbeddedResource Include="Scripts\Uninstall.sql" LogicalName="Hangfire.Oracle.Core.Scripts.Uninstall.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BB.Jobs.OracleStorage.Tests" />
+  </ItemGroup>
+
+</Project>

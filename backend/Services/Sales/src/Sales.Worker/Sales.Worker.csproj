@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Sales' background jobs (docs/BACKGROUND-JOBS-PLAN.md §6): the Hangfire server on the SALES schema, the jobs as thin
+    wrappers over Sales.Application use cases, the outbox publisher, health, readiness and metrics. Its own image and
+    Helm release (deploy/Dockerfile.worker, deploy/helm/values.worker.yaml). The job management API (BB.Jobs, J5) at
+    /jobs/sales/..., described at /openapi/v1.json.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sales.Application\Sales.Application.csproj" />
+    <ProjectReference Include="..\Sales.Infrastructure\Sales.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Jobs\BB.Jobs.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Web\BB.Web.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Security\BB.Security.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Observability\BB.Observability.csproj" />
+    <ProjectReference Include="..\..\..\..\Platform\Authorization\src\Platform.Authorization.Client\Platform.Authorization.Client.csproj" />
+    <ProjectReference Include="..\..\..\..\Platform\Notification\src\Platform.Notification.Client\Platform.Notification.Client.csproj" />
+  </ItemGroup>
+
+</Project>

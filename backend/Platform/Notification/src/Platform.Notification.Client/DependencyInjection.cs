@@ -30,6 +30,20 @@ public static class DependencyInjection
     public static IServiceCollection AddPlatformRealtime(
         this IServiceCollection services, IConfiguration configuration, string serviceName, Action<RealtimeTopicsRegistry> declareTopics)
     {
+        services.AddPlatformRealtimeNotifier(configuration, serviceName, declareTopics);
+        services.AddHostedService<RealtimeTopicManifestPublisher>();
+        return services;
+    }
+
+    /// <summary>
+    /// <see cref="IRealtimeNotifier"/> only, without publishing the topic manifest: for a second host of the same
+    /// service (<c>Sales.Worker</c>, docs/BACKGROUND-JOBS-PLAN.md D13). Its use cases write realtime changes through the
+    /// outbox like the API's, but only the API publishes the manifest (keyed by service name: a second publisher would
+    /// overwrite it). Declare the same topics as the API.
+    /// </summary>
+    public static IServiceCollection AddPlatformRealtimeNotifier(
+        this IServiceCollection services, IConfiguration configuration, string serviceName, Action<RealtimeTopicsRegistry> declareTopics)
+    {
         ArgumentNullException.ThrowIfNull(declareTopics);
         if (services.Any(descriptor => descriptor.ServiceType == typeof(RealtimeTopicsRegistry)))
         {
@@ -47,7 +61,6 @@ public static class DependencyInjection
         services.AddKafkaMessaging(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<IRealtimeNotifier, RealtimeOutboxNotifier>();
-        services.AddHostedService<RealtimeTopicManifestPublisher>();
         return services;
     }
 }

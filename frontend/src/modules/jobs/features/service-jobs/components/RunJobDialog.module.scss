@@ -1,0 +1,36 @@
+@use '@shared/styles' as *;
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: min(28rem, 80vw);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.checkbox {
+  display: grid;
+  gap: var(--space-1);
+
+  label {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-weight: 600;
+  }
+
+  input {
+    inline-size: 1rem;
+    block-size: 1rem;
+    accent-color: var(--color-primary);
+  }
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}

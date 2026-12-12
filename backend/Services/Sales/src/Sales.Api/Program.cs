@@ -11,6 +11,7 @@ using Sales.Api.Endpoints.Warehouses;
 using Sales.Application;
 using Sales.Infrastructure;
 using Sales.Infrastructure.Persistence;
+using Sales.Infrastructure.Realtime;
 
 const string ApiTitle = "Sales";
 
@@ -26,7 +27,7 @@ builder.Services.AddSalesInfrastructure(builder.Configuration);
 // Every endpoint needs a valid access token from the Identity service (BB.Security); health and OpenAPI opt out.
 builder.Services.AddPlatformAuthentication(builder.Configuration);
 // Every endpoint also needs a permission: declared here (manifest to Authorization), checked from the Kafka snapshot cache.
-builder.Services.AddPlatformAuthorization(builder.Configuration, SalesPermissions.Declare);
+builder.Services.AddPlatformAuthorization(builder.Configuration, SalesPermissionManifest.Declare);
 // Thin "changed" messages through the outbox to Notification; topics and their permissions published at startup.
 builder.Services.AddPlatformRealtime(builder.Configuration, SalesRealtimeTopics.Service, SalesRealtimeTopics.Declare);
 
