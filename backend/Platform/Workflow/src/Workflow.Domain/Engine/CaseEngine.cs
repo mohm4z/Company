@@ -448,14 +448,38 @@ public static class CaseEngine
                 return Result.Failure([.. problems.Select(key => WorkflowErrors.Case.VariablesInvalid with { Field = key })]);
             }
 
-            run.Take(values);
-            run.Line(HistoryKind.VariablesChanged, line => line.Inputs = run.Masked(values));
-            run.Advance();
+            // The addressed case and, for the same keys, its open branches and theirs: a branch reads the copy the
+            // fork gave it, and would wait on the old value for ever. A called case has variables of its own.
+            var reached = WithBranches(work).Select(run.For).ToList();
+            foreach (var target in reached)
+            {
+                target.Take(values);
+                target.Retitle();
+                target.Line(HistoryKind.VariablesChanged, line => line.Inputs = target.Masked(values));
+            }
+
+            foreach (var target in reached)
+            {
+                target.Advance();
+            }
 
             // A kept message whose condition reads the variables may be taken now: no step is entered, so it is offered here.
             run.OfferTree();
             return Result.Success();
         });
+
+    /// <summary>The case and the open branches under it, at any depth; the cases it called are left out.</summary>
+    private static IEnumerable<CaseWork> WithBranches(CaseWork work)
+    {
+        yield return work;
+        foreach (var branch in work.Children.Where(child => child.Case.IsOpen && child.Case.BranchCode is not null).ToList())
+        {
+            foreach (var member in WithBranches(branch))
+            {
+                yield return member;
+            }
+        }
+    }
 
     /// <summary>Stops the case: its open tasks and jobs are cancelled and it never moves again.</summary>
     public static Result Cancel(EngineContext context, CaseWork work, string reason, Actor? actor) =>
@@ -2311,6 +2335,26 @@ public static class CaseEngine
             foreach (var entry in values)
             {
                 Set(entry.Key, entry.Value);
+            }
+        }
+
+        /// <summary>The titles of the open tasks of the step are rendered again: a variable they show may have changed.</summary>
+        public void Retitle()
+        {
+            if (!Case.IsOpen || _definition.StepOf(Case.Step).Task is not { } block)
+            {
+                return;
+            }
+
+            foreach (var task in _work.Tasks.Where(task => task.IsOpen && task.Step == Case.Step && task.StepVisit == Case.StepVisit))
+            {
+                var (english, arabic) = (Render(block.Title.En), Render(block.Title.Ar));
+                if (english != task.TitleEn || arabic != task.TitleAr)
+                {
+                    task.TitleEn = english;
+                    task.TitleAr = arabic;
+                    task.Version++;
+                }
             }
         }
 
