@@ -12,7 +12,7 @@
     <InternalsVisibleTo Include="Platform.Workflow.Client.Tests" />
   </ItemGroup>
 
-  <!-- What a host service references to use the Workflow service (docs/WORKFLOW-PLAN.md §7): the contracts and the
+  <!-- What a host service references to use the Workflow service (docs/plans/WORKFLOW-PLAN.md §7): the contracts and the
        application building block only. No EF Core and no engine code. -->
   <ItemGroup>
     <ProjectReference Include="..\Workflow.Contracts\Workflow.Contracts.csproj" />

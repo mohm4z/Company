@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BB.Jobs.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md J8: <c>&lt;service&gt;.diagnostics.fail</c> fails the first attempts on purpose and then
+/// docs/plans/BACKGROUND-JOBS-PLAN.md J8: <c>&lt;service&gt;.diagnostics.fail</c> fails the first attempts on purpose and then
 /// succeeds; it exists in Development (and a test stage that asks for it), <b>never in Production</b>.
 /// </summary>
 public sealed class DiagnosticJobTests

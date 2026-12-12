@@ -1,7 +1,7 @@
 namespace Notification.Contracts.Hub;
 
 /// <summary>
-/// What a client sees of the Notification hub (docs/CACHING-REALTIME-PLAN.md §6 "Hub"): the path, the methods it may call
+/// What a client sees of the Notification hub (docs/plans/CACHING-REALTIME-PLAN.md §6 "Hub"): the path, the methods it may call
 /// and the events it receives. Shared by the hub, its tests and .NET clients; the browser uses the same strings.
 /// </summary>
 public static class NotificationHubContract

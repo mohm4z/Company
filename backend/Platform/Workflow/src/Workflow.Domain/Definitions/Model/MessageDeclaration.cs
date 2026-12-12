@@ -3,7 +3,7 @@ using Workflow.Domain.Rules;
 
 namespace Workflow.Domain.Definitions.Model;
 
-/// <summary>What happens to a message no step waits for (docs/WORKFLOW-PLAN.md §3.1).</summary>
+/// <summary>What happens to a message no step waits for (docs/plans/WORKFLOW-PLAN.md §3.1).</summary>
 public enum WhenNotAwaited
 {
     Keep,

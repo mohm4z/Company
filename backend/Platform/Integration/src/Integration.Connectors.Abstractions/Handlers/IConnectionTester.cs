@@ -1,7 +1,7 @@
 namespace Integration.Connectors.Abstractions.Handlers;
 
 /// <summary>
-/// "Test connection" from the dashboard (docs/INTEGRATION-PLAN.md §6, §11): one cheap, read-only vendor call that
+/// "Test connection" from the dashboard (docs/plans/INTEGRATION-PLAN.md §6, §11): one cheap, read-only vendor call that
 /// proves the settings and secrets work. Never changes anything at the vendor.
 /// </summary>
 public interface IConnectionTester

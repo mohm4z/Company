@@ -11,7 +11,7 @@ internal sealed class MockPartnerOptions
     /// <summary>How long "slow" answers take (test numbers ending 999, mode <c>slow</c>).</summary>
     public TimeSpan SlowDelay { get; set; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>Where and how <c>/admin/send-webhook</c> and <c>/admin/query-customer</c> send (the partner's side of docs/INTEGRATION-PLAN.md D13).</summary>
+    /// <summary>Where and how <c>/admin/send-webhook</c> and <c>/admin/query-customer</c> send (the partner's side of docs/plans/INTEGRATION-PLAN.md D13).</summary>
     public WebhookOptions Webhook { get; set; } = new();
 
     internal sealed class WebhookOptions

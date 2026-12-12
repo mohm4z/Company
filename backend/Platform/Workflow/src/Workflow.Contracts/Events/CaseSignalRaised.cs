@@ -2,7 +2,7 @@ namespace Workflow.Contracts.Events;
 
 /// <summary>
 /// A process tells the client systems something in their own words: the definition raised a signal
-/// (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. The first ten fields are those of every case,
+/// (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. The first ten fields are those of every case,
 /// task and job event (<see cref="CaseStarted"/>).
 /// </summary>
 /// <param name="Type">The type of the signal, as the definition names it.</param>

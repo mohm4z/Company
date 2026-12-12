@@ -9,7 +9,7 @@ namespace Integration.Connectors.MockPartner;
 
 /// <summary>
 /// <c>crm.upsert-customer</c> (async) against the mock CRM (<c>PUT /crm/customers/{externalRef}</c>,
-/// docs/INTEGRATION-PLAN.md §16). Integration.Worker runs it with retries; the request id travels as
+/// docs/plans/INTEGRATION-PLAN.md §16). Integration.Worker runs it with retries; the request id travels as
 /// <c>Idempotency-Key</c>, so a repeated attempt (a retry after a timeout, or after a killed worker) has one effect at the
 /// vendor. 401/403 → permanent failure (wrong key); 400 → invalid; 422 → rejected; 5xx and 429 → transient (retried later).
 /// </summary>

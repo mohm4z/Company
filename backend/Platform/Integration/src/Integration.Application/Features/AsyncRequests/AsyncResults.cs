@@ -5,7 +5,7 @@ using Integration.Domain.AsyncRequests.Enums;
 
 namespace Integration.Application.Features.AsyncRequests;
 
-/// <summary>Publishes a request's final state to its caller (docs/INTEGRATION-PLAN.md §8 step 6), in the same save as the state.</summary>
+/// <summary>Publishes a request's final state to its caller (docs/plans/INTEGRATION-PLAN.md §8 step 6), in the same save as the state.</summary>
 public static class AsyncResults
 {
     public static IntegrationResultMessage For(AsyncRequest request)

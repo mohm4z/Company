@@ -38,10 +38,10 @@ resources:
 containerPort: 8080
 
 # How long Kubernetes waits after SIGTERM before it kills the pod. A job server (a <Service>.Worker) sets 45: Hangfire's
-# ShutdownTimeout is 30 s and the host waits 5 s more (docs/BACKGROUND-JOBS-PLAN.md section 12).
+# ShutdownTimeout is 30 s and the host waits 5 s more (docs/plans/BACKGROUND-JOBS-PLAN.md section 12).
 terminationGracePeriodSeconds: 30
 
-# Internal gRPC (docs/INTEGRATION-PLAN.md §5, D23/D24): a second container port, cleartext HTTP/2 only (h2c), served by
+# Internal gRPC (docs/plans/INTEGRATION-PLAN.md §5, D23/D24): a second container port, cleartext HTTP/2 only (h2c), served by
 # BB.Grpc (Grpc__Port). When enabled the chart adds:
 #  - a headless Service <release>-grpc (clusterIP: None, ready pods only). Callers use
 #    dns:///<release>-grpc.<namespace>.svc.cluster.local:<port> and balance every call round-robin over the pods it
@@ -59,7 +59,7 @@ grpc:
     # Extra namespaces (by labels) whose pods may call the gRPC port, e.g. {kubernetes.io/metadata.name: integration}.
     allowFromNamespaces: []
 
-# Prometheus (round-3 A-08, docs/METRICS.md): every .NET service serves /metrics on containerPort, to direct requests
+# Prometheus (round-3 A-08, docs/reference/METRICS.md): every .NET service serves /metrics on containerPort, to direct requests
 # only (anything that came through the ingress or Web.Bff gets 404). Turn off for an image without it (the frontend).
 metrics:
   enabled: true

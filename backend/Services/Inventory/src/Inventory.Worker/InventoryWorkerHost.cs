@@ -18,7 +18,7 @@ using Inventory.Worker.Jobs;
 namespace Inventory.Worker;
 
 /// <summary>
-/// How <c>Inventory.Worker</c> is put together (docs/BACKGROUND-JOBS-PLAN.md §5, §6). <c>Program.cs</c> calls these, and
+/// How <c>Inventory.Worker</c> is put together (docs/plans/BACKGROUND-JOBS-PLAN.md §5, §6). <c>Program.cs</c> calls these, and
 /// so do the tests, so both build the same host.
 /// </summary>
 public static class InventoryWorkerHost
@@ -39,7 +39,7 @@ public static class InventoryWorkerHost
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddPlatformObservability(ObservabilityName);
         // The job management API's document (/openapi/v1.json; Swagger UI in Development). Routes are /jobs/{service}/...,
-        // the same in every worker, so the frontend generates one client from it (docs/BACKGROUND-JOBS-PLAN.md §8, §10).
+        // the same in every worker, so the frontend generates one client from it (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §10).
         builder.Services.AddServiceApiDocs(ApiTitle, "Inventory's background jobs: definitions, runs, run now / at, pause and resume, "
             + "retry and cancel. Every route is under /jobs/{service} (here `inventory`). Errors are RFC 7807 problem details.");
         builder.Services.AddInventoryApplication();

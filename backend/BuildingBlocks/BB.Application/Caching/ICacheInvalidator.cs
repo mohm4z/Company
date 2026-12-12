@@ -1,7 +1,7 @@
 namespace BB.Application.Caching;
 
 /// <summary>
-/// Evicts cached reads by tag (docs/CACHING-REALTIME-PLAN.md §5 rule 2). Call it <b>after</b> the unit of work
+/// Evicts cached reads by tag (docs/plans/CACHING-REALTIME-PLAN.md §5 rule 2). Call it <b>after</b> the unit of work
 /// committed, never before: an invalidation before the commit lets another request cache the old row again, and one for
 /// a change that then rolls back is wasted. Projections call it after their inbox save.
 /// <para>

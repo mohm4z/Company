@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Grpc.Server;
 
 /// <summary>
-/// An unexpected exception in a gRPC service (docs/LOGGING-PLAN.md §6, applied to gRPC): a new error id, one error log
+/// An unexpected exception in a gRPC service (docs/plans/LOGGING-PLAN.md §6, applied to gRPC): a new error id, one error log
 /// with the exception and <c>error.id</c>, and <c>INTERNAL</c> to the caller with the error id in the message and in
 /// the <c>error-id</c> trailer. Never the exception's message, type or stack trace. An <see cref="RpcException"/> the
 /// service throws on purpose, and a call the client cancelled, pass through unchanged.

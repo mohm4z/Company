@@ -3,7 +3,7 @@ using Integration.Domain.Secrets;
 namespace Integration.Application.Abstractions;
 
 /// <summary>
-/// Encrypts and decrypts secrets with the master keys of <c>Integration:Secrets:Keys</c> (docs/INTEGRATION-PLAN.md D16):
+/// Encrypts and decrypts secrets with the master keys of <c>Integration:Secrets:Keys</c> (docs/plans/INTEGRATION-PLAN.md D16):
 /// AES-256-GCM, a fresh nonce per value, the active key for new values, the row's key id to decrypt.
 /// </summary>
 public interface ISecretProtector

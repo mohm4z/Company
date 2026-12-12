@@ -3,7 +3,7 @@ using BB.Jobs.History;
 namespace BB.Jobs.Execution;
 
 /// <summary>
-/// What a running job knows about its run (docs/BACKGROUND-JOBS-PLAN.md §5 <c>Execution/</c>, §7 "Progress"), and how
+/// What a running job knows about its run (docs/plans/BACKGROUND-JOBS-PLAN.md §5 <c>Execution/</c>, §7 "Progress"), and how
 /// it reports progress:
 /// <code>
 /// await context.ReportProgressAsync("outbox", done: 4000, total: 12000, cancellationToken: ct);

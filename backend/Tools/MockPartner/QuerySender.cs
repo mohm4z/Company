@@ -22,7 +22,7 @@ internal sealed record QueryCustomerRequest(
 internal sealed record QueryCustomerResult(string Url, int Status, JsonElement? Answer, string? Text, long DurationMs);
 
 /// <summary>
-/// Plays the partner's side of a query (docs/INTEGRATION-PLAN.md D13, §9 "Query", §16 flow 4; PARTNER-GUIDE.md §3):
+/// Plays the partner's side of a query (docs/plans/INTEGRATION-PLAN.md D13, §9 "Query", §16 flow 4; PARTNER-GUIDE.md §3):
 /// signs <c>timestamp + "." + "GET" + path + query</c> with HMAC-SHA256 under the key's secret and sends
 /// <c>GET /partners/v1/queries/customer-status?taxNumber=...</c> to the Gateway with <c>X-Partner-Key</c>,
 /// <c>X-Partner-Timestamp</c> and <c>X-Partner-Signature</c>. Written from the partner guide alone.

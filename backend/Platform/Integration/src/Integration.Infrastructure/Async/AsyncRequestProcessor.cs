@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Integration.Infrastructure.Async;
 
 /// <summary>
-/// Runs one attempt of one leased request and stores what follows (docs/INTEGRATION-PLAN.md §8 steps 2-6): success →
+/// Runs one attempt of one leased request and stores what follows (docs/plans/INTEGRATION-PLAN.md §8 steps 2-6): success →
 /// <c>Succeeded</c>; rejected or permanent → <c>Failed</c>; transient → <c>WaitingRetry</c> with exponential back-off and
 /// jitter, or <c>Failed</c> after the policy's maximum attempts; connection or binding off → <c>Paused</c> (not counted).
 /// A final state publishes the result to the caller through the outbox in the same save. The save needs the lease token

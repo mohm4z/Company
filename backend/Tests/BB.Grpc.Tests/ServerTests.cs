@@ -9,7 +9,7 @@ using Grpc.Net.Client;
 namespace BB.Grpc.Tests;
 
 /// <summary>
-/// The server side of BB.Grpc on a real Kestrel (docs/INTEGRATION-PLAN.md §5.1, §5.2): service tokens only, the two
+/// The server side of BB.Grpc on a real Kestrel (docs/plans/INTEGRATION-PLAN.md §5.1, §5.2): service tokens only, the two
 /// ports kept apart, errors with an error id, validation, and the startup permission guard.
 /// </summary>
 public sealed class ServerTests : IAsyncLifetime

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Integration.Infrastructure.Secrets;
 
 /// <summary>
-/// AES-256-GCM (docs/INTEGRATION-PLAN.md D16): a random 12-byte nonce per value, a 16-byte tag appended to the cipher
+/// AES-256-GCM (docs/plans/INTEGRATION-PLAN.md D16): a random 12-byte nonce per value, a 16-byte tag appended to the cipher
 /// text, and the key id as associated data, so a row whose key id was changed fails to decrypt instead of decrypting
 /// under another key. Keys live only in this object's memory.
 /// </summary>

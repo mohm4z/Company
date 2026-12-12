@@ -10,7 +10,7 @@ namespace Integration.Infrastructure.Connectors;
 
 /// <summary>
 /// The connectors this host was built with (<c>services.AddConnector&lt;T&gt;()</c>), checked once at start
-/// (docs/INTEGRATION-PLAN.md §6): ids valid and unique, every operation part of the contract and listed once, every
+/// (docs/plans/INTEGRATION-PLAN.md §6): ids valid and unique, every operation part of the contract and listed once, every
 /// handler registered for a declared operation (of the right mode), event or query, a handler of the right mode for every
 /// declared operation, settings schema exportable,
 /// secret names unique. <see cref="Validate"/> lists every problem; the start-up check refuses to start on any.

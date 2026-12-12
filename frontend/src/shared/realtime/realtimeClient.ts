@@ -32,7 +32,7 @@ interface TopicEntry {
 }
 
 /**
- * The browser's single connection to the Notification hub (docs/CACHING-REALTIME-PLAN.md §7). Framework-free so it can
+ * The browser's single connection to the Notification hub (docs/plans/CACHING-REALTIME-PLAN.md §7). Framework-free so it can
  * be tested with a fake connection; `RealtimeProvider` (app/providers) starts it when the user is signed in, stops it
  * on sign-out, and invalidates React Query queries from its callbacks.
  *

@@ -4,7 +4,7 @@ using Workflow.Domain.Definitions.Model;
 namespace Workflow.Domain.Definitions.Validation;
 
 /// <summary>
-/// Everything the rules of docs/WORKFLOW-PLAN.md §3.5 need from outside the document. The caller of
+/// Everything the rules of docs/plans/WORKFLOW-PLAN.md §3.5 need from outside the document. The caller of
 /// <c>DefinitionValidator.Validate(document, catalog)</c> loads it; the validator itself reads nothing else, so it
 /// stays pure. A plain value: a test fills it by hand, starting from <see cref="Empty"/>.
 /// <code>

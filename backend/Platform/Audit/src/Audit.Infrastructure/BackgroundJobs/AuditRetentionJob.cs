@@ -10,11 +10,11 @@ using Microsoft.Extensions.Options;
 namespace Audit.Infrastructure.BackgroundJobs;
 
 /// <summary>
-/// Retention (docs/AUDIT-PLAN.md §11): at startup and then every <see cref="AuditRetentionOptions.Interval"/> (a day by
+/// Retention (docs/plans/AUDIT-PLAN.md §11): at startup and then every <see cref="AuditRetentionOptions.Interval"/> (a day by
 /// default), deletes the audit records older than <see cref="AuditRetentionOptions.Days"/>, in batches. Oracle
 /// partitioning (instant deletion of a whole month) is deferred until the production edition is known; this job replaces
 /// the scaffold's partition maintenance until then. A failed run is logged and tried again at the next interval.
-/// Each run is a <see cref="BackgroundRun"/> (docs/LOGGING-PLAN.md §7): its own trace, <c>labels.job: audit-retention</c>,
+/// Each run is a <see cref="BackgroundRun"/> (docs/plans/LOGGING-PLAN.md §7): its own trace, <c>labels.job: audit-retention</c>,
 /// and a failure logged once with an error id.
 /// Every pod runs the timer, but a run goes through <see cref="IJobLock"/> (round-3 A-02): one pod at a time, and a pod
 /// skips the run when another one ran it less than half an interval ago, so there is one run per cycle.

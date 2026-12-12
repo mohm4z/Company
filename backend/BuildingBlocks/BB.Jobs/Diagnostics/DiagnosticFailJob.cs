@@ -21,7 +21,7 @@ public sealed record DiagnosticFailInput(
     [property: Range(0, 600)] int DurationSeconds = 0);
 
 /// <summary>
-/// <c>&lt;service&gt;.diagnostics.fail</c> (docs/BACKGROUND-JOBS-PLAN.md J8): fails on purpose, so the failure path can be
+/// <c>&lt;service&gt;.diagnostics.fail</c> (docs/plans/BACKGROUND-JOBS-PLAN.md J8): fails on purpose, so the failure path can be
 /// checked end to end in a real worker (error id and trace id on the run, automatic retries, the Failed state, the
 /// operator's Retry, then Succeeded), and, with <see cref="DiagnosticFailInput.DurationSeconds"/>, a long run to stop a
 /// pod under. It changes no data. Registered only where <see cref="JobDiagnostics.IsEnabled"/> allows it, never in

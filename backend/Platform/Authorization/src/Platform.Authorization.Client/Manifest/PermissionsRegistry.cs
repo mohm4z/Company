@@ -5,7 +5,7 @@ using AuthZ.Contracts.Events;
 namespace Platform.Authorization.Client.Manifest;
 
 /// <summary>
-/// Where a service declares its permissions (docs/AUTH-PLAN.md §7), with the English and Arabic names the admin console
+/// Where a service declares its permissions (docs/plans/AUTH-PLAN.md §7), with the English and Arabic names the admin console
 /// shows. <see cref="ManifestPublisher"/> sends them to Authorization at startup. Declare every code the service checks:
 /// <code>
 /// services.AddPlatformAuthorization(configuration, permissions => permissions

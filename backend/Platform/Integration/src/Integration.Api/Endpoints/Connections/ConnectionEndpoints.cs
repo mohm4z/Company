@@ -18,7 +18,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Api.Endpoints.Connections;
 
 /// <summary>
-/// Connections (docs/INTEGRATION-PLAN.md §11): settings, policies, write-only secrets, enable/disable, test. Reads need
+/// Connections (docs/plans/INTEGRATION-PLAN.md §11): settings, policies, write-only secrets, enable/disable, test. Reads need
 /// View (or Manage); changes Manage; secrets ManageSecrets. Every change needs <c>If-Match</c> and every POST an
 /// <c>Idempotency-Key</c>; responses that carry a connection carry its <c>ETag</c>.
 /// </summary>

@@ -13,7 +13,7 @@ namespace BB.Jobs.Scheduling;
 public sealed record JobRunRequest(JobTrigger? Trigger = null, string? RequestedBy = null, Guid? OperationId = null);
 
 /// <summary>
-/// Starts and steers runs (docs/BACKGROUND-JOBS-PLAN.md §5 <c>Scheduling/</c>): run now, run at, retry, cancel. The
+/// Starts and steers runs (docs/plans/BACKGROUND-JOBS-PLAN.md §5 <c>Scheduling/</c>): run now, run at, retry, cancel. The
 /// management API (J5) and later the JOB_REQUESTS pump (D14) call it; nothing outside BB.Jobs sees Hangfire.
 /// </summary>
 public interface IJobScheduler

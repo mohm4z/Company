@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Commands;
 
 /// <summary>
-/// Writes variables of a case (docs/WORKFLOW-PLAN.md §6.3), on <see cref="WorkflowTopics.Commands"/>. Built with
+/// Writes variables of a case (docs/plans/WORKFLOW-PLAN.md §6.3), on <see cref="WorkflowTopics.Commands"/>. Built with
 /// <see cref="WorkflowCommands.UpdateCaseVariables(string, string, string, string, Guid?, string?, Guid?)"/> or
 /// <see cref="WorkflowCommands.UpdateCaseVariables(string, string, Guid, string, Guid?, Guid?)"/>. It names its case
 /// one way: by <paramref name="CaseId"/>, or by <paramref name="DefinitionKey"/> and <paramref name="BusinessKey"/>

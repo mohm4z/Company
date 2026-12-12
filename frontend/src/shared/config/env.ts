@@ -30,9 +30,9 @@ export const env = Object.freeze({
   authBaseUrl: parsed.data.VITE_AUTH_BASE_URL.replace(/\/$/, ''),
   /** Identity's sign-in pages (`/account/*`) through the gateway, same origin as the SPA. */
   identityBaseUrl: parsed.data.VITE_IDENTITY_BASE_URL.replace(/\/$/, ''),
-  /** Web.Bff's endpoint for JavaScript errors of signed-in users (docs/LOGGING-PLAN.md §10 "Browser errors"). */
+  /** Web.Bff's endpoint for JavaScript errors of signed-in users (docs/plans/LOGGING-PLAN.md §10 "Browser errors"). */
   clientErrorsUrl: parsed.data.VITE_CLIENT_ERRORS_URL,
-  /** The Notification hub (docs/CACHING-REALTIME-PLAN.md §6): Web.Bff proxies it in development, the ingress in production. */
+  /** The Notification hub (docs/plans/CACHING-REALTIME-PLAN.md §6): Web.Bff proxies it in development, the ingress in production. */
   realtimeHubUrl: parsed.data.VITE_REALTIME_HUB_URL,
   /** This build: package version + git short hash (`0.0.0+7438c48`), set by vite.config.ts. */
   appVersion: __APP_VERSION__,

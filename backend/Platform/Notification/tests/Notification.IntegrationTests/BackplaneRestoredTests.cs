@@ -7,7 +7,7 @@ using Testcontainers.Redis;
 namespace Notification.IntegrationTests;
 
 /// <summary>
-/// Redis stops and comes back while clients stay connected to their pod (docs/CACHING-REALTIME-PLAN.md §6, §9): the pod
+/// Redis stops and comes back while clients stay connected to their pod (docs/plans/CACHING-REALTIME-PLAN.md §6, §9): the pod
 /// sends <c>resync</c> to its connections once its backplane connection is restored, and changes flow again. Needs Docker.
 /// </summary>
 public sealed class BackplaneRestoredTests : IAsyncLifetime

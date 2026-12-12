@@ -28,6 +28,7 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
 
     // Resume past holders whose grace period spans multiple bounded worker rounds.
     private int _absenceOffset;
+    private int _keptOffset;
 
 
 
@@ -190,6 +191,33 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
                 logger.LogDebug("Receiver of message {MessageId} changed during delivery", copy.MessageId);
             }
         }
+
+        // A message a case keeps because its condition did not hold is offered when a step is entered. A condition
+        // that reads the time or a setting can come true while nothing moves the case: those are offered again here,
+        // a page a pass, and the page moves on past the cases that took nothing.
+        var offset = Volatile.Read(ref _keptOffset);
+        var roots = await InScopeAsync(store => store.RootsWithKeptMessagesAsync(now, offset, options.Workers.TimerBatch, cancellationToken));
+        foreach (var root in roots)
+        {
+            if (budget?.Expired() == true) break;
+            await using var unit = scopes.CreateAsyncScope();
+            try
+            {
+                if (await unit.ServiceProvider.GetRequiredService<TimerService>().OfferKeptAsync(root, cancellationToken))
+                {
+                    adopted++;
+                    continue;
+                }
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogDebug("Case {CaseId} changed while its kept messages were offered", root);
+            }
+
+            offset++;
+        }
+
+        Volatile.Write(ref _keptOffset, roots.Count < options.Workers.TimerBatch ? 0 : offset);
         return adopted;
     }
 

@@ -26,7 +26,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Integration.IntegrationTests.Live;
 
 /// <summary>
-/// Phase I4 of docs/INTEGRATION-PLAN.md: the async path through real Integration.Worker hosts (Oracle INTEGRATION,
+/// Phase I4 of docs/plans/INTEGRATION-PLAN.md: the async path through real Integration.Worker hosts (Oracle INTEGRATION,
 /// Kafka, Redis), the CRM upsert going to the real MockPartner app (in memory), and the operator endpoints of
 /// Integration.Api. Every test runs on topics of its own (Kafka auto-create is off: the test creates and deletes them)
 /// and a consumer group of its own, so nothing else on the shared broker sees its requests. Exit: the CRM upsert reaches

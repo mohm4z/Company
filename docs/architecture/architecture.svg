@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="730" viewBox="0 0 1120 730" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">Company architecture: the first Kafka example (historical, focused view)</title>
+  <desc id="desc">Browser to Web.Bff gateway to Sales.Api and Inventory.Api, each with its own Oracle schema. Kafka sits above the services: Inventory publishes warehouse events to topic inventory.warehouses.v1 and Sales consumes them.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-kafka" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/>
+    </marker>
+  </defs>
+
+  <!-- Card background (keeps the diagram readable in light and dark themes) -->
+  <rect x="0.5" y="0.5" width="1119" height="729" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+
+  <!-- Scope of this diagram -->
+  <text x="30" y="22" font-size="11" font-style="italic" fill="#64748b">Historical, focused view: the first Kafka example (Inventory → Sales). The whole platform: architecture-full.svg</text>
+
+  <!-- ============ Left column: browser and gateway ============ -->
+  <rect x="30" y="60" width="200" height="96" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="130" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="#14532d">Browser</text>
+  <text x="130" y="116" text-anchor="middle" font-size="12" fill="#166534">React 19 app (Vite)</text>
+  <text x="130" y="139" text-anchor="middle" font-size="13" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#14532d">:5173</text>
+
+  <line x1="130" y1="156" x2="130" y2="408" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="142" y="276" font-size="12" font-family="Consolas, Menlo, monospace" fill="#334155">/api/*</text>
+  <text x="142" y="293" font-size="11" fill="#64748b">Vite dev proxy</text>
+
+  <rect x="30" y="410" width="200" height="96" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="130" y="444" text-anchor="middle" font-size="15" font-weight="700" fill="#4c1d95">Web.Bff</text>
+  <text x="130" y="466" text-anchor="middle" font-size="12" fill="#5b21b6">YARP gateway (BFF)</text>
+  <text x="130" y="489" text-anchor="middle" font-size="13" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#4c1d95">:5016</text>
+
+  <rect x="30" y="540" width="200" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="44" y="564" font-size="11.5" font-weight="700" fill="#334155">Rule</text>
+  <text x="44" y="583" font-size="11" fill="#475569">Services never call each other.</text>
+  <text x="44" y="600" font-size="11" fill="#475569">They share data through Kafka</text>
+  <text x="44" y="617" font-size="11" fill="#475569">events; each keeps its own copy</text>
+  <text x="44" y="634" font-size="11" fill="#475569">in its own schema.</text>
+
+  <!-- ============ Top row: Kafka ============ -->
+  <rect x="290" y="30" width="800" height="165" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+  <text x="306" y="52" font-size="12.5" font-weight="700" fill="#9a3412">Kafka · Docker · KRaft (no ZooKeeper)</text>
+
+  <rect x="380" y="80" width="340" height="66" rx="33" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+  <text x="550" y="108" text-anchor="middle" font-size="14" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">inventory.warehouses.v1</text>
+  <text x="550" y="130" text-anchor="middle" font-size="11" fill="#9a3412">topic · 6 partitions · key = warehouse id</text>
+
+  <line x1="720" y1="113" x2="760" y2="113" stroke="#ea580c" stroke-width="2"/>
+  <rect x="760" y="72" width="150" height="82" rx="10" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="835" y="99" text-anchor="middle" font-size="13.5" font-weight="700" fill="#7c2d12">Kafka broker</text>
+  <text x="835" y="121" text-anchor="middle" font-size="13" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">:9092</text>
+  <text x="835" y="141" text-anchor="middle" font-size="10" fill="#9a3412">kafka:19092 inside Docker</text>
+
+  <line x1="940" y1="113" x2="912" y2="113" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-muted)"/>
+  <rect x="940" y="72" width="130" height="82" rx="10" fill="#ffffff" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="1005" y="99" text-anchor="middle" font-size="13.5" font-weight="700" fill="#7c2d12">Kafka UI</text>
+  <text x="1005" y="121" text-anchor="middle" font-size="13" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">:8080</text>
+  <text x="1005" y="141" text-anchor="middle" font-size="10" fill="#9a3412">topics, messages, lag</text>
+
+  <!-- ============ Middle row: services ============ -->
+  <rect x="290" y="245" width="800" height="170" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="306" y="267" font-size="12.5" font-weight="700" fill="#1e3a8a">Services · .NET 10</text>
+  <text x="1074" y="267" text-anchor="end" font-size="11" fill="#1e40af">one service per bounded context</text>
+
+  <rect x="320" y="282" width="200" height="90" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="420" y="310" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Sales.Api</text>
+  <text x="420" y="332" text-anchor="middle" font-size="13" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#1e40af">:5087</text>
+  <text x="420" y="354" text-anchor="middle" font-size="11" fill="#475569">Customers + warehouse copy</text>
+
+  <rect x="560" y="282" width="200" height="90" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="660" y="310" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Inventory.Api</text>
+  <text x="660" y="332" text-anchor="middle" font-size="13" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#1e40af">:5071</text>
+  <text x="660" y="354" text-anchor="middle" font-size="11" fill="#475569">Warehouses (owner)</text>
+
+  <rect x="800" y="282" width="260" height="90" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="930" y="318" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">Payments · AuthZ · Audit …</text>
+  <text x="930" y="342" text-anchor="middle" font-size="11" font-style="italic" fill="#64748b">scaffolded, not routed yet</text>
+
+  <!-- Kafka arrows between the top row and the services -->
+  <line x1="440" y1="146" x2="440" y2="280" stroke="#ea580c" stroke-width="3" marker-end="url(#arrow-kafka)"/>
+  <text x="452" y="220" font-size="12" font-weight="700" fill="#c2410c">consume</text>
+  <text x="452" y="236" font-size="11" fill="#9a3412">group sales-service (inbox)</text>
+
+  <line x1="660" y1="282" x2="660" y2="148" stroke="#ea580c" stroke-width="3" marker-end="url(#arrow-kafka)"/>
+  <text x="672" y="220" font-size="12" font-weight="700" fill="#c2410c">publish (outbox)</text>
+  <text x="672" y="236" font-size="11" fill="#9a3412">WarehouseCreated / Updated / Deleted</text>
+
+  <!-- ============ Gateway routing bus (under the services) ============ -->
+  <line x1="230" y1="458" x2="600" y2="458" stroke="#475569" stroke-width="2"/>
+  <line x1="600" y1="458" x2="860" y2="458" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <line x1="360" y1="458" x2="360" y2="375" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="600" y1="458" x2="600" y2="375" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="860" y1="458" x2="860" y2="375" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-muted)"/>
+  <text x="368" y="448" font-size="11" font-family="Consolas, Menlo, monospace" fill="#334155">/api/sales/*</text>
+  <text x="608" y="448" font-size="11" font-family="Consolas, Menlo, monospace" fill="#334155">/api/inventory/*</text>
+  <text x="868" y="448" font-size="11" font-style="italic" fill="#64748b">future routes</text>
+
+  <!-- ============ Bottom row: Oracle ============ -->
+  <rect x="290" y="510" width="800" height="160" rx="14" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="306" y="532" font-size="12.5" font-weight="700" fill="#991b1b">Oracle Free 23 · :1521</text>
+  <text x="1074" y="532" text-anchor="end" font-size="11" fill="#b91c1c">Docker · one schema per service</text>
+
+  <!-- service → own schema (white halo where they cross the routing bus) -->
+  <line x1="480" y1="446" x2="480" y2="470" stroke="#ffffff" stroke-width="10"/>
+  <line x1="720" y1="446" x2="720" y2="470" stroke="#ffffff" stroke-width="10"/>
+  <line x1="480" y1="372" x2="480" y2="543" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="720" y1="372" x2="720" y2="543" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <path d="M370,555 V637 A110,10 0 0,0 590,637 V555" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <ellipse cx="480" cy="555" rx="110" ry="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="480" y="589" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">SALES schema</text>
+  <text x="480" y="608" text-anchor="middle" font-size="11" fill="#7f1d1d">CUSTOMERS · WAREHOUSES (copy)</text>
+  <text x="480" y="626" text-anchor="middle" font-size="11" font-family="Consolas, Menlo, monospace" fill="#991b1b">INBOX_MESSAGES</text>
+
+  <path d="M610,555 V637 A110,10 0 0,0 830,637 V555" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <ellipse cx="720" cy="555" rx="110" ry="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="720" y="589" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">INVENTORY schema</text>
+  <text x="720" y="608" text-anchor="middle" font-size="11" fill="#7f1d1d">WAREHOUSES</text>
+  <text x="720" y="626" text-anchor="middle" font-size="11" font-family="Consolas, Menlo, monospace" fill="#991b1b">OUTBOX_MESSAGES</text>
+
+  <!-- ============ Legend ============ -->
+  <line x1="300" y1="700" x2="340" y2="700" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="350" y="704" font-size="11.5" fill="#334155">HTTP request (synchronous)</text>
+  <line x1="530" y1="700" x2="570" y2="700" stroke="#ea580c" stroke-width="3" marker-end="url(#arrow-kafka)"/>
+  <text x="582" y="704" font-size="11.5" fill="#334155">Kafka event (asynchronous)</text>
+  <line x1="770" y1="700" x2="810" y2="700" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-muted)"/>
+  <text x="820" y="704" font-size="11.5" fill="#334155">tooling / not wired yet</text>
+</svg>

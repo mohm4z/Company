@@ -68,7 +68,7 @@ internal sealed class RecurringJobSyncHooks
 }
 
 /// <summary>
-/// Registers the recurring definitions in Hangfire (docs/BACKGROUND-JOBS-PLAN.md §5 <c>Scheduling/</c>, D10): for every
+/// Registers the recurring definitions in Hangfire (docs/plans/BACKGROUND-JOBS-PLAN.md §5 <c>Scheduling/</c>, D10): for every
 /// recurring definition, under its JOB_SCHEDULES row lock (<see cref="IJobScheduleStore.SyncAsync"/>), <c>AddOrUpdate</c>
 /// when it is not paused and <c>RemoveIfExists</c> when it is; <c>RemoveIfExists</c> for recurring jobs whose id no
 /// definition has any more (a removed definition, or one that is no longer recurring). Every replica does it at start

@@ -22,7 +22,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Integration.Application.Tests;
 
 /// <summary>
-/// Phase I7 (docs/INTEGRATION-PLAN.md §11, §13, §14): the DTOs' <c>actions</c> follow the caller's permissions and the
+/// Phase I7 (docs/plans/INTEGRATION-PLAN.md §11, §13, §14): the DTOs' <c>actions</c> follow the caller's permissions and the
 /// row's state; the overview's health, badges and actions; the callers list; the Gateway's service-token warm-up.
 /// </summary>
 public sealed class ManagementActionsTests

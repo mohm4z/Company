@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace Platform.Integration.Client;
 
-/// <summary>An inbound partner event of a capability, as a subscriber gets it (docs/INTEGRATION-PLAN.md §9 step 6).</summary>
+/// <summary>An inbound partner event of a capability, as a subscriber gets it (docs/plans/INTEGRATION-PLAN.md §9 step 6).</summary>
 /// <param name="ReceiptId">Integration's receipt: the same when an operator replays the message (de-duplicate on it).</param>
 public sealed record IntegrationInboundEvent<TEvent>(
     Guid ReceiptId, string PartnerId, string EventType, string EventId, string CapabilityId, TEvent Event, DateTime ReceivedAtUtc)

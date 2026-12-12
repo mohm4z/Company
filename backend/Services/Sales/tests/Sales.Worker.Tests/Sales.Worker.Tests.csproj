@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <!-- Job wiring, input mapping and the management API's surface (OpenAPI document, permissions, 401) of Sales.Worker
-       (docs/BACKGROUND-JOBS-PLAN.md §6, §8). No database: hosts are built, or served on a test server without their hosted
+       (docs/plans/BACKGROUND-JOBS-PLAN.md §6, §8). No database: hosts are built, or served on a test server without their hosted
        services; the use case is tested in Sales.Application.Tests, the API's behaviour on Oracle in BB.Jobs.Tests. -->
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />

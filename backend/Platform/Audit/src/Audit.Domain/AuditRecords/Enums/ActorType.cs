@@ -13,7 +13,7 @@ public enum ActorType
     Anonymous,
 
     /// <summary>
-    /// A person did it, but the event does not say who (e.g. an administrator reset a password). See docs/AUDIT-PLAN.md §14.
+    /// A person did it, but the event does not say who (e.g. an administrator reset a password). See docs/plans/AUDIT-PLAN.md §14.
     /// </summary>
     Unknown,
 }

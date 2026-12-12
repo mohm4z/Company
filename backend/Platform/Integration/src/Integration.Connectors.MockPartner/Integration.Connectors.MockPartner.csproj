@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
-  <!-- The reference connector (docs/INTEGRATION-PLAN.md §16) for backend/Tools/MockPartner. A connector references only
+  <!-- The reference connector (docs/plans/INTEGRATION-PLAN.md §16) for backend/Tools/MockPartner. A connector references only
        the SDK and the contracts (Solution.ArchitectureTests). -->
   <ItemGroup>
     <ProjectReference Include="..\Integration.Connectors.Abstractions\Integration.Connectors.Abstractions.csproj" />

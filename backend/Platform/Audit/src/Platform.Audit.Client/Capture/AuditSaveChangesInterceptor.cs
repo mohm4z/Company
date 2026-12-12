@@ -11,7 +11,7 @@ using Platform.Audit.Client.Outbox;
 namespace Platform.Audit.Client.Capture;
 
 /// <summary>
-/// EF Core interceptor that records the changes of audited entities (docs/AUDIT-PLAN.md §5). When a context starts saving,
+/// EF Core interceptor that records the changes of audited entities (docs/plans/AUDIT-PLAN.md §5). When a context starts saving,
 /// it asks <see cref="ChangeExtractor"/> what changed and adds one <see cref="AuditEntryRecorded"/> per aggregate to the
 /// outbox through <see cref="AuditOutboxWriter"/>, inside the same SaveChanges and so the same transaction.
 /// <list type="bullet">

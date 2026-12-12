@@ -180,6 +180,84 @@
         "http"
       ],
       "port": 5016
+    },
+    {
+      "name": "inventory-worker",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/Services/Inventory/src/Inventory.Worker",
+        "--no-build",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5072
+    },
+    {
+      "name": "sales-worker",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/Services/Sales/src/Sales.Worker",
+        "--no-build",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5088
+    },
+    {
+      "name": "integration-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/Platform/Integration/src/Integration.Api",
+        "--no-build",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5081
+    },
+    {
+      "name": "integration-worker",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/Platform/Integration/src/Integration.Worker",
+        "--no-build",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5082
+    },
+    {
+      "name": "integration-gateway",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/Platform/Integration/src/Integration.Gateway",
+        "--no-build",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5083
+    },
+    {
+      "name": "mockpartner",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/Tools/MockPartner",
+        "--no-build",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5099
     }
   ]
 }

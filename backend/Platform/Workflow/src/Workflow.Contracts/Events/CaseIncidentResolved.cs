@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// An incident of a case was closed (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. The first ten
+/// An incident of a case was closed (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. The first ten
 /// fields are those of every case, task and job event (<see cref="CaseStarted"/>).
 /// </summary>
 /// <param name="IncidentId">The incident, as <see cref="CaseIncidentRaised"/> named it.</param>

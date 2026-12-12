@@ -37,13 +37,13 @@ export const authHandlers = [
       : HttpResponse.json({ title: 'Unauthorized', status: 401 }, { status: 401 }),
   ),
   http.post(`${auth}/logout`, () => new HttpResponse(null, { status: 204 })),
-  // Browser error reports (docs/LOGGING-PLAN.md §10): accepted, kept nowhere.
+  // Browser error reports (docs/plans/LOGGING-PLAN.md §10): accepted, kept nowhere.
   http.post(env.clientErrorsUrl, () => new HttpResponse(null, { status: 202 })),
 ];
 
 export const handlers = [
   ...authHandlers,
   // ...salesHandlers,
-  // Integration admin screens (docs/INTEGRATION-PLAN.md §13): one in-memory state for dev mode; tests use their own.
+  // Integration admin screens (docs/plans/INTEGRATION-PLAN.md §13): one in-memory state for dev mode; tests use their own.
   ...createIntegrationMock().handlers,
 ];

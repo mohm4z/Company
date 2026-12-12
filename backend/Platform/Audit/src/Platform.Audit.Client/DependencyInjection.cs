@@ -9,7 +9,7 @@ using Platform.Audit.Client.Recording;
 namespace Platform.Audit.Client;
 
 /// <summary>
-/// Adds automatic audit of data changes to a service (docs/AUDIT-PLAN.md §5):
+/// Adds automatic audit of data changes to a service (docs/plans/AUDIT-PLAN.md §5):
 /// <code>
 /// services.AddPlatformAudit(configuration, serviceName: "Sales");
 /// services.AddDbContext&lt;SalesDbContext&gt;((sp, options) => options.UseOracle(...)

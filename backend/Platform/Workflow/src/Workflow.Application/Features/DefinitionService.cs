@@ -90,6 +90,14 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
             return WorkflowErrors.Definition.OwnerMismatch;
         }
 
+        // A key belongs to its owner from the first draft: a draft under the prefix of another owner would hold
+        // that key against them, since the owner of a key is read from every version of it, drafts included.
+        if (!document.Key.StartsWith(document.Owner + ".", StringComparison.Ordinal))
+        {
+            return Invalid([ValidationFinding.Error(
+                ValidationCodes.WF001, DefinitionPath.Root.Property("key"), $"The key must start with the owner: '{document.Owner}.'.")]);
+        }
+
         var newest = await store.FindNewestDefinitionAsync(document.Key, scope, cancellationToken);
         var hash = DefinitionHash.Of(document);
         var live = await store.FindLiveDefinitionAsync(document.Key, scope, cancellationToken);

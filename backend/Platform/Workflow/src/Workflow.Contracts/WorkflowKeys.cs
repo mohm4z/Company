@@ -1,7 +1,7 @@
 namespace Workflow.Contracts;
 
 /// <summary>
-/// The Kafka keys of the Workflow topics (docs/WORKFLOW-PLAN.md §6.2 and §6.3), as pure functions. Kafka keeps the
+/// The Kafka keys of the Workflow topics (docs/plans/WORKFLOW-PLAN.md §6.2 and §6.3), as pure functions. Kafka keeps the
 /// sequence of one key only, so everything that is sent to one case tree carries one string, and so does everything
 /// that is published about it.
 /// </summary>

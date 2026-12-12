@@ -18,7 +18,7 @@ using static Audit.IntegrationTests.SqliteAuditDatabase;
 
 namespace Audit.IntegrationTests;
 
-/// <summary>The retention job (docs/AUDIT-PLAN.md §11) against a real database: the real batched <c>DELETE</c>.</summary>
+/// <summary>The retention job (docs/plans/AUDIT-PLAN.md §11) against a real database: the real batched <c>DELETE</c>.</summary>
 public sealed class RetentionJobTests : IDisposable
 {
     private readonly SqliteAuditDatabase _db = new();

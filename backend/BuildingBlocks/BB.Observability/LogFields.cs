@@ -1,7 +1,7 @@
 namespace BB.Observability;
 
 /// <summary>
-/// ECS field names (docs/LOGGING-PLAN.md §4). Used as log property / scope keys: the ECS formatter puts each value in
+/// ECS field names (docs/plans/LOGGING-PLAN.md §4). Used as log property / scope keys: the ECS formatter puts each value in
 /// its ECS field instead of under <c>labels</c>.
 /// </summary>
 public static class LogFields
@@ -46,7 +46,7 @@ public static class LogFields
     public const string MessageId = "message_id";
     public const string EventType = "event_type";
 
-    // Browser errors (docs/LOGGING-PLAN.md §10 "Browser errors").
+    // Browser errors (docs/plans/LOGGING-PLAN.md §10 "Browser errors").
 
     /// <summary><c>labels.error_kind</c>: <c>render</c>, <c>uncaught</c>, <c>promise</c> or <c>chunk-load</c>.</summary>
     public const string ErrorKind = "error_kind";

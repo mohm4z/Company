@@ -2,7 +2,7 @@ using Workflow.Domain.Data;
 
 namespace Workflow.Domain.Rules;
 
-/// <summary>The closed catalogue of effects (docs/WORKFLOW-PLAN.md §3.4): the words of <c>"do"</c>.</summary>
+/// <summary>The closed catalogue of effects (docs/plans/WORKFLOW-PLAN.md §3.4): the words of <c>"do"</c>.</summary>
 public enum EffectKind
 {
     SetVariables,

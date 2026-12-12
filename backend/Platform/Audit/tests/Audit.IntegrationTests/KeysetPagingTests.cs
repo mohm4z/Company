@@ -5,7 +5,7 @@ using static Audit.IntegrationTests.SqliteAuditDatabase;
 
 namespace Audit.IntegrationTests;
 
-/// <summary>"Load more" against a real database: the cursor condition as translated to SQL (docs/AUDIT-PLAN.md §8).</summary>
+/// <summary>"Load more" against a real database: the cursor condition as translated to SQL (docs/plans/AUDIT-PLAN.md §8).</summary>
 public sealed class KeysetPagingTests : IDisposable
 {
     private readonly SqliteAuditDatabase _db = new();

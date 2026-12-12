@@ -4,7 +4,7 @@ using Integration.Domain.AsyncRequests.Enums;
 namespace Integration.Domain.AsyncRequests;
 
 /// <summary>
-/// An async request received from <c>integration.requests.v1</c> (docs/INTEGRATION-PLAN.md §8 <c>INT_ASYNC_REQUESTS</c>).
+/// An async request received from <c>integration.requests.v1</c> (docs/plans/INTEGRATION-PLAN.md §8 <c>INT_ASYNC_REQUESTS</c>).
 /// The request id is the idempotency key end to end. Integration.Worker leases a due row (<see cref="LeaseToken"/>,
 /// <see cref="LeaseUntilUtc"/>), runs one attempt and records it here; a final state (<see cref="AsyncRequestState.Succeeded"/>,
 /// <see cref="AsyncRequestState.Failed"/>, <see cref="AsyncRequestState.Cancelled"/>) is published to the caller.

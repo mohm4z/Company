@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A job is no longer wanted: its step was left or its case closed (docs/WORKFLOW-PLAN.md §6.2), on
+/// A job is no longer wanted: its step was left or its case closed (docs/plans/WORKFLOW-PLAN.md §6.2), on
 /// <see cref="WorkflowTopics.Jobs"/>. The first ten fields are those of every case, task and job event
 /// (<see cref="CaseStarted"/>).
 /// </summary>

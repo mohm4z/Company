@@ -4,7 +4,7 @@ using Workflow.Domain.Rules;
 namespace Workflow.Domain.Definitions.Model;
 
 /// <summary>
-/// The eight words of a transition's <c>trigger</c> (docs/WORKFLOW-PLAN.md §3.4). A word of the document model: it is
+/// The eight words of a transition's <c>trigger</c> (docs/plans/WORKFLOW-PLAN.md §3.4). A word of the document model: it is
 /// never stored (what a history line stores is the engine's <c>TriggerKind</c>).
 /// </summary>
 public enum TransitionTrigger

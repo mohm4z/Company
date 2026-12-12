@@ -5,7 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- Integration.Worker as a job server (docs/INTEGRATION-PLAN.md I9): job wiring, input mapping and the management API's
+  <!-- Integration.Worker as a job server (docs/plans/INTEGRATION-PLAN.md I9): job wiring, input mapping and the management API's
        surface (permissions, 401). No database: hosts are built, or served on a test server without their hosted
        services; the purge use cases are tested in Integration.Application.Tests, the deletes on Oracle in the live tests. -->
   <ItemGroup>

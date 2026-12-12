@@ -3,7 +3,7 @@ using Integration.Domain.Secrets;
 namespace Integration.Domain.Partners;
 
 /// <summary>
-/// An API key of a partner (docs/INTEGRATION-PLAN.md D13, §9 <c>INT_PARTNER_KEYS</c>): the public key id sent in
+/// An API key of a partner (docs/plans/INTEGRATION-PLAN.md D13, §9 <c>INT_PARTNER_KEYS</c>): the public key id sent in
 /// <c>X-Partner-Key</c> and the HMAC secret, encrypted like connection secrets (it must be decryptable to verify
 /// signatures). At most two active keys per partner (rotation). Used from phase I5.
 /// </summary>

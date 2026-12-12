@@ -1,7 +1,7 @@
 namespace Workflow.Contracts;
 
 /// <summary>
-/// Kafka topics of the Workflow service (docs/WORKFLOW-PLAN.md §6.2 and §6.3). Producers and consumers reference these
+/// Kafka topics of the Workflow service (docs/plans/WORKFLOW-PLAN.md §6.2 and §6.3). Producers and consumers reference these
 /// constants, never a string copy. The service publishes the first four and reads the last one. Every event goes to
 /// exactly one topic: the one that names it here.
 /// </summary>

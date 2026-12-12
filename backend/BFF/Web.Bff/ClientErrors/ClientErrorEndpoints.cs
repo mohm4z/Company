@@ -11,7 +11,7 @@ namespace Web.Bff.ClientErrors;
 
 /// <summary>
 /// <c>POST /bff/client-errors</c>: JavaScript errors of signed-in users, written as <c>web-frontend</c> documents
-/// (docs/LOGGING-PLAN.md §10 "Browser errors", B1–B6). Web.Bff's own endpoint (not proxied), for signed-in users only,
+/// (docs/plans/LOGGING-PLAN.md §10 "Browser errors", B1–B6). Web.Bff's own endpoint (not proxied), for signed-in users only,
 /// at most 30 reports a minute per user, 16 KB per report. Answers <c>202</c> with no body; <c>400</c> for an invalid
 /// error id, kind or body, <c>413</c> when too large. The user is the token's, never a value of the body.
 /// </summary>

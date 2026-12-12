@@ -10,7 +10,7 @@ import { ConnectionCard } from './components/ConnectionCard';
 import styles from './OverviewPage.module.scss';
 
 /**
- * `/integrations` (docs/INTEGRATION-PLAN.md §13): a card per connection with health, 24 h calls and failures, async and
+ * `/integrations` (docs/plans/INTEGRATION-PLAN.md §13): a card per connection with health, 24 h calls and failures, async and
  * inbound counts and the Disabled / Circuit open / Not bound badges, refreshed every 10 s while visible.
  */
 export function OverviewPage() {

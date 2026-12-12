@@ -9,7 +9,7 @@ using Integration.Domain.Connections;
 
 namespace Integration.Application.Features.Bindings.Commands.SetBinding;
 
-/// <summary>Points a capability to a connection whose connector implements it (docs/INTEGRATION-PLAN.md D4, §11).</summary>
+/// <summary>Points a capability to a connection whose connector implements it (docs/plans/INTEGRATION-PLAN.md D4, §11).</summary>
 public sealed class SetBindingCommandHandler(
     IBindingRepository bindings,
     IConnectionRepository connections,

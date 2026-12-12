@@ -1,7 +1,7 @@
 namespace Integration.Connectors.Abstractions;
 
 /// <summary>
-/// Everything a handler or tester gets for one call (docs/INTEGRATION-PLAN.md §6). HTTP only through <see cref="Http"/>
+/// Everything a handler or tester gets for one call (docs/plans/INTEGRATION-PLAN.md §6). HTTP only through <see cref="Http"/>
 /// (logging, masking and, from phase I3, the connection's resilience pipeline come with it); secrets only through
 /// <see cref="Secrets"/>.
 /// </summary>

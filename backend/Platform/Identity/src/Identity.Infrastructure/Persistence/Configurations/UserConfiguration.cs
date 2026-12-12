@@ -9,7 +9,7 @@ namespace Identity.Infrastructure.Persistence.Configurations;
 /// <summary>
 /// Maps the User aggregate (upper-case names: Oracle's unquoted convention):
 /// IDENTITY.USERS, its optional password in LOCAL_CREDENTIALS (one row per local user), and EXTERNAL_LOGINS (SSO).
-/// Audited (docs/AUDIT-PLAN.md §4): profile, status and external logins. Never the credential (password hash, failed
+/// Audited (docs/plans/AUDIT-PLAN.md §4): profile, status and external logins. Never the credential (password hash, failed
 /// attempts, lockout: those are security events) nor the last sign-in time (also a security event).
 /// </summary>
 internal sealed class UserConfiguration : IEntityTypeConfiguration<User>

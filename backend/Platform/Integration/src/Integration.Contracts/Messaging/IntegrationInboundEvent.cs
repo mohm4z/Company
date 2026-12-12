@@ -2,7 +2,7 @@ namespace Integration.Contracts.Messaging;
 
 /// <summary>
 /// An inbound partner event as Integration.Worker publishes it on <c>integration.inbound.&lt;capability&gt;.v1</c>
-/// (docs/INTEGRATION-PLAN.md D14, §9 step 5). <see cref="Payload"/> is the capability's event message as protobuf JSON
+/// (docs/plans/INTEGRATION-PLAN.md D14, §9 step 5). <see cref="Payload"/> is the capability's event message as protobuf JSON
 /// (e.g. <c>integration.v1.PartyVerificationRevoked</c>, named in <see cref="MessageType"/>); a subscriber reads it with
 /// <c>Platform.Integration.Client</c>'s <c>AddIntegrationInboundHandler</c>. The receipt id is unique per event: an
 /// operator's replay publishes again with the same receipt id, so subscribers de-duplicate on it.

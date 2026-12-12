@@ -1,7 +1,7 @@
 namespace Integration.Application.Permissions;
 
 /// <summary>
-/// The background-job permissions of Integration (docs/INTEGRATION-PLAN.md I9, docs/BACKGROUND-JOBS-PLAN.md §11): here,
+/// The background-job permissions of Integration (docs/plans/INTEGRATION-PLAN.md I9, docs/plans/BACKGROUND-JOBS-PLAN.md §11): here,
 /// so Integration.Worker (which enforces them on its job management API) and Integration.Api (which declares them in its
 /// manifest) share the codes. Same strings as the frontend.
 /// </summary>

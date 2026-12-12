@@ -7,7 +7,7 @@ using Platform.Audit.Client.Configuration;
 
 namespace Integration.Infrastructure.Persistence.Configurations;
 
-/// <summary>INT_BINDINGS (docs/INTEGRATION-PLAN.md §10). Audited.</summary>
+/// <summary>INT_BINDINGS (docs/plans/INTEGRATION-PLAN.md §10). Audited.</summary>
 internal sealed class BindingConfiguration : IEntityTypeConfiguration<Binding>
 {
     public void Configure(EntityTypeBuilder<Binding> builder)

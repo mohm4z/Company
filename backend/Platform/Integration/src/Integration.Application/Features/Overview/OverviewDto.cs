@@ -3,7 +3,7 @@ using Integration.Domain.Calls.Enums;
 namespace Integration.Application.Features.Overview;
 
 /// <summary>
-/// <c>GET /integration/overview</c> (docs/INTEGRATION-PLAN.md §11, §13 Overview): one card per connection, and the totals
+/// <c>GET /integration/overview</c> (docs/plans/INTEGRATION-PLAN.md §11, §13 Overview): one card per connection, and the totals
 /// of the async and inbound queues (requests not yet attempted have no connection, partners' messages may not map to one).
 /// </summary>
 public sealed record OverviewDto(DateTime GeneratedAtUtc, IReadOnlyList<ConnectionOverviewDto> Connections, OverviewTotalsDto Totals);

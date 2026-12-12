@@ -14,7 +14,7 @@ using Serilog.Debugging;
 
 namespace BB.Observability.Logging;
 
-/// <summary>Builds the one Serilog logger of a service from <see cref="ObservabilityOptions"/> (docs/LOGGING-PLAN.md §5).</summary>
+/// <summary>Builds the one Serilog logger of a service from <see cref="ObservabilityOptions"/> (docs/plans/LOGGING-PLAN.md §5).</summary>
 internal static partial class PlatformLoggerFactory
 {
     private const string TextTemplate = "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}";

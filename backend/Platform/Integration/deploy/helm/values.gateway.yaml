@@ -1,4 +1,4 @@
-# Integration.Gateway on the shared chart (docs/INTEGRATION-PLAN.md §4, §14, §17): the only Integration host partners
+# Integration.Gateway on the shared chart (docs/plans/INTEGRATION-PLAN.md §4, §14, §17): the only Integration host partners
 # reach (webhooks and inbound queries, phases I5-I6), on its own host name, never through Web.Bff. No gRPC, no
 # migrations.
 #   helm upgrade --install integration-gateway deploy/helm/platform-service \
@@ -16,7 +16,7 @@ migrations:
 envFromSecrets: [integration-gateway-settings]
 env:
   Database__MaxPoolSize: "10"
-  # Phase I5 webhooks (docs/INTEGRATION-PLAN.md §9): body cap (413 above it) and the signature's timestamp window.
+  # Phase I5 webhooks (docs/plans/INTEGRATION-PLAN.md §9): body cap (413 above it) and the signature's timestamp window.
   Integration__Gateway__MaxBodyBytes: "262144"
   Integration__Gateway__TimestampTolerance: "00:05:00"
   # Phase I6 queries (§9 "Query", D15): the whole budget of a partner query, also the deadline of the call to Sales'

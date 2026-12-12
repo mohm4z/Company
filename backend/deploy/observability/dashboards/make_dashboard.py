@@ -78,7 +78,7 @@ nextrow()
 # `exported_pod`; label_replace prefers it. In Kubernetes both are the same pod.
 GRPC = f'label_replace(sum by (service, pod, exported_pod) (rate(grpc_server_calls_total{{{S}}}[{RI}])), "pod", "$1", "exported_pod", "(.+)")'
 ts("gRPC calls / s per answering pod", [(f'sum by (service, pod) ({GRPC})', "{{service}} {{pod}}")], "reqps",
-   desc="grpc_server_calls_total per pod of each gRPC target: callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3), so the lines of one service should be close. Alert: GrpcPodImbalance (a pod above twice its peers' average for 15 min).")
+   desc="grpc_server_calls_total per pod of each gRPC target: callers balance per call over every ready pod (docs/plans/INTEGRATION-PLAN.md §5.3), so the lines of one service should be close. Alert: GrpcPodImbalance (a pod above twice its peers' average for 15 min).")
 ts("Circuit state", [(f'max by (connection, operation) (integration_circuit_state{{{S}}})', "{{connection}} {{operation}}")], "short", x=8,
    desc="Worst pod per (connection, operation): 0 closed, 1 open, 2 half-open, 3 isolated. Alert: IntegrationCircuitOpen (open for 5 min).")
 ts("Async requests and inbound failures", [(f'max by (operation, state) (integration_async_pending{{{S}}})', "{{operation}} {{state}}"),
@@ -89,7 +89,7 @@ nextrow()
 dashboard = {
     "uid": "company-services",
     "title": "Company services",
-    "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches, background jobs and integration per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
+    "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches, background jobs and integration per service (round-3 A-08, docs/reference/METRICS.md). Generated; edit the generator, not this file.",
     "tags": ["company"],
     "schemaVersion": 39,
     "version": 1,

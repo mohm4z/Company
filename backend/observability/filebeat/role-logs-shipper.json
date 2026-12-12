@@ -1,5 +1,5 @@
 {
-  "description": "Production log shipper (Filebeat, docs/LOGGING-PLAN.md §9): reads the cluster version, creates documents in logs-company.* only. No read, no delete, no template changes.",
+  "description": "Production log shipper (Filebeat, docs/plans/LOGGING-PLAN.md §9): reads the cluster version, creates documents in logs-company.* only. No read, no delete, no template changes.",
   "cluster": ["monitor"],
   "indices": [
     {

@@ -1,13 +1,13 @@
 namespace BB.Grpc.Server;
 
-/// <summary>Settings of the "Grpc" section for a service that serves gRPC (docs/INTEGRATION-PLAN.md §5.2).</summary>
+/// <summary>Settings of the "Grpc" section for a service that serves gRPC (docs/plans/INTEGRATION-PLAN.md §5.2).</summary>
 public sealed class GrpcServerOptions
 {
     public const string SectionName = "Grpc";
 
     /// <summary>
     /// The gRPC port: its own Kestrel endpoint, HTTP/2 only (h2c). Containers use 8081 (the Helm chart's
-    /// <c>grpc.port</c>); local development ports are in docs/INTEGRATION-PLAN.md §2 (Sales: 5086). REST, health and
+    /// <c>grpc.port</c>); local development ports are in docs/plans/INTEGRATION-PLAN.md §2 (Sales: 5086). REST, health and
     /// metrics stay on the HTTP/1.1 port.
     /// </summary>
     public int Port { get; set; } = 8081;

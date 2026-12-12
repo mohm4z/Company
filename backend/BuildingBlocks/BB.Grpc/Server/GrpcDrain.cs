@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Grpc.Server;
 
 /// <summary>
-/// Graceful shutdown of the gRPC port (docs/INTEGRATION-PLAN.md §5.2): on SIGTERM keep serving for
+/// Graceful shutdown of the gRPC port (docs/plans/INTEGRATION-PLAN.md §5.2): on SIGTERM keep serving for
 /// <c>Grpc:Shutdown:DrainDelay</c> (callers re-resolve and move away), then let the host stop Kestrel, which sends
 /// HTTP/2 GOAWAY and finishes running calls within the shutdown timeout. In Kubernetes the chart's <c>preStop</c> sleep
 /// does the waiting, before SIGTERM.

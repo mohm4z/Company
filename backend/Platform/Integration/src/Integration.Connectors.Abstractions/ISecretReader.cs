@@ -1,7 +1,7 @@
 namespace Integration.Connectors.Abstractions;
 
 /// <summary>
-/// The connection's secrets, decrypted on demand (docs/INTEGRATION-PLAN.md D16). Never log a value, never put one in an
+/// The connection's secrets, decrypted on demand (docs/plans/INTEGRATION-PLAN.md D16). Never log a value, never put one in an
 /// exception message or a result.
 /// </summary>
 public interface ISecretReader

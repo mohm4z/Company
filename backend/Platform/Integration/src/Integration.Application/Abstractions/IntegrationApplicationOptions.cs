@@ -4,7 +4,7 @@ namespace Integration.Application.Abstractions;
 public sealed class IntegrationApplicationOptions
 {
     /// <summary>
-    /// Settings URLs must point to the connector's allowed hosts (docs/INTEGRATION-PLAN.md §14). True outside
+    /// Settings URLs must point to the connector's allowed hosts (docs/plans/INTEGRATION-PLAN.md §14). True outside
     /// Development; set by the host from its environment.
     /// </summary>
     public bool EnforceAllowedHosts { get; set; } = true;

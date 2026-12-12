@@ -3,7 +3,7 @@ using Workflow.Domain.Rules;
 
 namespace Workflow.Domain.Definitions.Model;
 
-/// <summary>The life of a definition version (docs/WORKFLOW-PLAN.md §4 <c>DEFINITIONS.STATUS</c>). Never written in the document.</summary>
+/// <summary>The life of a definition version (docs/plans/WORKFLOW-PLAN.md §4 <c>DEFINITIONS.STATUS</c>). Never written in the document.</summary>
 public enum DefinitionStatus
 {
     Draft,
@@ -12,7 +12,7 @@ public enum DefinitionStatus
 }
 
 /// <summary>
-/// One definition document (docs/WORKFLOW-PLAN.md §3.1, <c>schemaVersion</c> 1) as it is written. The whole model is
+/// One definition document (docs/plans/WORKFLOW-PLAN.md §3.1, <c>schemaVersion</c> 1) as it is written. The whole model is
 /// immutable and compares by content. A property the document may omit is nullable, and null means "not written": the
 /// parser never applies a default. Where the plan gives a default, a member named <c>Effective…</c> beside the raw
 /// value returns the value in force. Lists and maps keep the order of the document.

@@ -1,7 +1,7 @@
 namespace Integration.Contracts;
 
 /// <summary>
-/// Kafka topics of the Integration service (docs/INTEGRATION-PLAN.md D11, D14, §17): async requests and their results
+/// Kafka topics of the Integration service (docs/plans/INTEGRATION-PLAN.md D11, D14, §17): async requests and their results
 /// (phase I4), inbound events (I5). Every topic is listed in deploy/kafka with its ACLs.
 /// </summary>
 public static class Topics

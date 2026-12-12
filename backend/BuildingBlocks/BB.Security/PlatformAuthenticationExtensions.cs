@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace BB.Security;
 
 /// <summary>
-/// Trust in our own access tokens, the same way in every service and in Web.Bff (docs/AUTH-PLAN.md §4, §6.3):
+/// Trust in our own access tokens, the same way in every service and in Web.Bff (docs/plans/AUTH-PLAN.md §4, §6.3):
 /// <list type="bullet">
 /// <item>JWT bearer validation against the Identity service (Authority = its issuer): signature through its JWKS, read
 /// once and cached (no call per request), issuer, audience <c>company-api</c>, lifetime, token type <c>at+jwt</c>.</item>

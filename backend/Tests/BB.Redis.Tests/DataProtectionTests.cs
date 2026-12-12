@@ -15,7 +15,7 @@ using StackExchange.Redis;
 namespace BB.Redis.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §8 "Data Protection key rings": <see cref="PlatformDataProtection.AddPlatformDataProtection"/>
+/// docs/plans/CACHING-REALTIME-PLAN.md §8 "Data Protection key rings": <see cref="PlatformDataProtection.AddPlatformDataProtection"/>
 /// keeps the ring in the Coordination Redis and encrypts it at rest with a certificate, required outside Development.
 /// The shared ring itself is exercised with two Web.Bff hosts (Web.Bff.Tests, SharedStateTests).
 /// </summary>

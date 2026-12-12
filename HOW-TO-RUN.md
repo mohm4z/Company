@@ -7,7 +7,7 @@ on top of that.
 |---|---|
 | Updated | 2026-12-09 (after the caching + realtime work, branch `feature/caching-realtime`) |
 | Details | [README.md](README.md) (features, design), [backend/README.md](backend/README.md) (per-service notes, runbooks), [frontend/README.md](frontend/README.md) |
-| Known gaps | [docs/PLATFORM-CHALLENGES.md](docs/PLATFORM-CHALLENGES.md), [docs/CACHING-REALTIME-PLAN.md §12](docs/CACHING-REALTIME-PLAN.md#12-still-open) |
+| Known gaps | [docs/reviews/readiness/PLATFORM-CHALLENGES.md](docs/reviews/readiness/PLATFORM-CHALLENGES.md), [docs/plans/CACHING-REALTIME-PLAN.md §12](docs/plans/CACHING-REALTIME-PLAN.md#12-still-open) |
 
 ## Contents
 
@@ -29,7 +29,7 @@ on top of that.
 | `AuthZ.Api` | Permissions, roles, user roles | 5063 | Oracle `AUTHZ`, Kafka |
 | `Audit.Api` | Audit trail | 5097 | Oracle `AUDITLOG`, Kafka, Redis |
 | `Notification.Api` | Realtime hub (SignalR) `/hubs/notification` | 5065 | Kafka, Redis |
-| `Workflow.Api` | Workflow engine: cases, tasks, timers, jobs (`docs/WORKFLOW-PLAN.md`) | 5067 | Oracle `WORKFLOW`, Kafka |
+| `Workflow.Api` | Workflow engine: cases, tasks, timers, jobs (`docs/plans/WORKFLOW-PLAN.md`) | 5067 | Oracle `WORKFLOW`, Kafka |
 | `Sales.Api` | Customers (+ copy of warehouses); internal gRPC API on its own port | 5087, gRPC 5086 | Oracle `SALES`, Kafka, Redis |
 | `Sales.Worker` | Sales background jobs (Hangfire): message purge, job history purge | 5088 | Oracle `SALES` (+ `HF_*` tables), Kafka, Redis |
 | `Inventory.Api` | Warehouses | 5071 | Oracle `INVENTORY`, Kafka, Redis |
@@ -78,6 +78,15 @@ docker exec company-oracle createAppUser AUTHZ AuthzDev123 FREEPDB1
 docker exec company-oracle createAppUser AUDITLOG AuditDev123 FREEPDB1
 docker exec company-oracle createAppUser WORKFLOW WorkflowDev123 FREEPDB1
 docker exec company-oracle createAppUser INTEGRATION IntegrationDev123 FREEPDB1
+
+# Workflow's migrations change column types online (DBMS_REDEFINITION); without these grants Workflow.Api stops at start
+# with PLS-00201 "identifier 'DBMS_REDEFINITION' must be declared" (Git Bash: prefix MSYS_NO_PATHCONV=1)
+docker exec -i company-oracle sqlplus -s "/ as sysdba" <<'SQL'
+alter session set container=FREEPDB1;
+grant execute on sys.dbms_redefinition to WORKFLOW;
+grant create materialized view, create trigger, create table to WORKFLOW;
+exit
+SQL
 ```
 
 **Kafka, Redis (and optionally the logs stack)**, from `backend/`:
@@ -153,8 +162,8 @@ cd ../frontend && npm install
    (Swagger: http://localhost:5016/swagger → "Sales jobs" / "Inventory jobs"), and `GET /api/jobs/overview` lists
    every job service the signed-in user may see, each `ok`, `unavailable` (worker stopped or slower than 3 s) or
    `forbidden`. A user needs `Sales.Jobs.View` / `Inventory.Jobs.View` / `Integration.Jobs.View` (read) or
-   `Sales.Jobs.Manage` / `Inventory.Jobs.Manage` / `Integration.Jobs.Manage` (run, pause, retry, cancel); neither Platform Administrator nor the local demo role has
-   them, so give them through a role in the Authorization screens. They reach the catalog once Sales.Api /
+   `Sales.Jobs.Manage` / `Inventory.Jobs.Manage` / `Integration.Jobs.Manage` (run, pause, retry, cancel). `admin` has them
+   through the Super Administrator role; other users need them through a role in the Authorization screens. They reach the catalog once Sales.Api /
    Inventory.Api has started. With one
    of them, **Administration → Background jobs** (`/jobs`) appears in the app: the overview card per service, the
    definitions (run now, run at, pause, resume) and runs of a service, and each run's details (retry, cancel). Only
@@ -180,15 +189,17 @@ cd ../frontend && npm install
 - Open http://localhost:5173 and sign in as **`admin`**. On a fresh `IDENTITY` schema the first password is
   `ChangeMe-Admin1` (from `Identity:Seed` in `appsettings.Development.json`) and you must change it at the first
   sign-in. If someone already changed it on your database, ask them or recreate the `IDENTITY` user.
-- `admin` has the Platform Administrator role plus, in Development, "Sales and Inventory (local demo)". That role also
-  lists the Workflow permissions. A seed role is created once: on an `AUTHZ` schema older than the Workflow service,
-  add them to the role by hand (Roles screen, after `Workflow.Api` has run once and sent its manifest).
+- `admin` is the root user: it has the system roles **Super Administrator** (every permission of every service, so every
+  screen) and Platform Administrator, plus, in Development, "Sales and Inventory (local demo)". Super Administrator follows
+  the permission catalog by itself: a permission a service declares (its manifest, sent when it starts) is added at once
+  and `admin` sees the new screen after a page reload. Authorization gives `admin` these roles back at every start if
+  someone took them away. Users other than `admin` get only what their roles list.
 - First time only (or after `docker compose -f docker-compose.kafka.yml down`): copy the warehouses to Sales with
   `POST http://localhost:5016/api/inventory/warehouses/republish` (Swagger: http://localhost:5016/swagger → Inventory).
 - Integrations (management API, phase I7): through the gateway at `http://localhost:5016/api/integration/...` (e.g.
   `GET /api/integration/overview`), Swagger: http://localhost:5016/swagger → Integration. Needs Integration.Api (:5081);
-  the user needs a role with the `Integration.*` permissions (Platform Administrator has none of them; create one in
-  Administration → Roles and assign it).
+  the user needs the `Integration.*` permissions (`admin` has them through Super Administrator; for anyone else create
+  a role in Administration → Roles and assign it).
 
 ### 2.5 Check that it works
 
@@ -278,7 +289,7 @@ configuration and secrets, and real TLS.
 | TLS certificate | For the public host name (e.g. `staging.company.example`) | All browser traffic over HTTPS |
 | Secrets store | Kubernetes Secrets at least | For the passwords and certificates in 3.5 |
 | Elasticsearch + Kibana (recommended) | Logs shipped from stdout by Filebeat | [backend/README.md](backend/README.md#production-ecs-json-on-stdout-shipped-by-filebeat-logging-plan-9) |
-| Prometheus Operator + Grafana (recommended) | e.g. kube-prometheus-stack | The chart creates a ServiceMonitor per service; `kubectl apply -k backend/deploy/observability` adds the alert rules and the dashboard ([docs/METRICS.md](docs/METRICS.md)) |
+| Prometheus Operator + Grafana (recommended) | e.g. kube-prometheus-stack | The chart creates a ServiceMonitor per service; `kubectl apply -k backend/deploy/observability` adds the alert rules and the dashboard ([docs/reference/METRICS.md](docs/reference/METRICS.md)) |
 
 ### 3.2 Build what you deploy
 
@@ -356,7 +367,7 @@ before the first deploy:
 | every `<topic>.dlq` | 1 | — |
 
 The partition count limits how many pods of one consumer group do work, and raising it later breaks per-key ordering:
-a topic that needs more partitions gets a new versioned topic ([docs/EVENT-COMPATIBILITY.md](docs/EVENT-COMPATIBILITY.md)).
+a topic that needs more partitions gets a new versioned topic ([docs/reference/EVENT-COMPATIBILITY.md](docs/reference/EVENT-COMPATIBILITY.md)).
 
 ### 3.5 Configuration and secrets
 
@@ -386,11 +397,11 @@ secrets store, never from the image.**
 | `Identity:WebBffClient:ClientSecret` and `BffAuth:ClientSecret` | Identity and Web.Bff | **the same** generated secret |
 | `Identity:WebBffClient:RedirectUris` / `PostLogoutRedirectUris` and `BffAuth:RedirectUris` | Identity and Web.Bff | `https://<host>/auth/callback` / `https://<host>/` |
 | `Identity:Seed:Password` (+ `UserName`, `Email`) | Identity | first administrator, **first deploy only**. Remove it afterwards; the user must change it at first sign-in |
-| `AuthZ:Seed:AdministratorUserName` | AuthZ | the same user name (gets the Platform Administrator role) |
+| `AuthZ:Seed:AdministratorUserName` | AuthZ | the same user name: the root user, who gets the Super Administrator (every permission) and Platform Administrator roles, again at every start if taken away |
 | `ForwardedHeaders:KnownNetworks` | Web.Bff, Identity (and every service behind the ingress) | the pod network CIDR, so client IPs and HTTPS are taken from the ingress |
 | `ReverseProxy:Clusters:<name>:Destinations:primary:Address` | Web.Bff | in-cluster service URLs (defaults are `http://<service>-api:8080/`) |
 
-**Needed for internal gRPC calls (service tokens, [docs/INTEGRATION-PLAN.md](docs/INTEGRATION-PLAN.md) §5):**
+**Needed for internal gRPC calls (service tokens, [docs/plans/INTEGRATION-PLAN.md](docs/plans/INTEGRATION-PLAN.md) §5):**
 
 | Setting | Services | Value |
 |---|---|---|
@@ -451,7 +462,8 @@ The Integration service (phases I3–I8) was tested through its APIs and with th
 and Redis (46/46). Its screens were **never** walked through in a browser, because no one could sign in during the
 build. Do it once, before the first production release, then after big changes to `frontend/src/modules/integrations`.
 
-**Who.** Platform Administrator has none of the `Integration.*` permissions. Create a role with:
+**Who.** `admin` (Super Administrator) can do every step. To check that the screens also respect permissions, create a
+role with:
 
 - `Integration.Connections.View` and `Integration.Connections.Manage`;
 - `Integration.Secrets.Manage`;
@@ -522,8 +534,8 @@ Production needs everything in staging, **plus** the items below.
 
 ### 4.4 Must be fixed before go-live
 
-The code items of the readiness reviews are done ([docs/ROUND2-FIXES.md](docs/ROUND2-FIXES.md),
-[docs/ROUND3-FIXES.md](docs/ROUND3-FIXES.md)): one outbox publisher and one job runner at a time, migrations and
+The code items of the readiness reviews are done ([docs/reviews/readiness/ROUND2-FIXES.md](docs/reviews/readiness/ROUND2-FIXES.md),
+[docs/reviews/readiness/ROUND3-FIXES.md](docs/reviews/readiness/ROUND3-FIXES.md)): one outbox publisher and one job runner at a time, migrations and
 seeders as a release Job, readiness that checks Oracle, Kafka TLS / SASL, dead-letter topics, the Helm chart, CI,
 metrics with alerts and a dashboard, idempotent creates. Still to do before go-live:
 
@@ -539,7 +551,7 @@ metrics with alerts and a dashboard, idempotent creates. Still to do before go-l
 | **gRPC load spreading on Kubernetes: [§4.5](#45-grpc-load-spreading-on-a-real-kubernetes-cluster-required-before-the-first-production-release)** | Internal sync calls (Sales ↔ Integration) were proven to spread over every pod on Docker Compose only; the Helm chart's headless Services, DNS and drain were never checked on a cluster |
 
 Decisions still open: Valkey or Redis in production, the Data Protection key ring store, guaranteed (inbox)
-notifications, devices: [docs/CACHING-REALTIME-PLAN.md §12](docs/CACHING-REALTIME-PLAN.md#12-still-open).
+notifications, devices: [docs/plans/CACHING-REALTIME-PLAN.md §12](docs/plans/CACHING-REALTIME-PLAN.md#12-still-open).
 
 ### 4.5 gRPC load spreading on a real Kubernetes cluster (required before the first production release)
 
@@ -548,7 +560,7 @@ Integration.Gateway → Sales). gRPC uses HTTP/2, so one connection carries ever
 (kube-proxy) balances **connections**, not calls. Without the setup below, a Sales pod would open one connection to
 one Integration.Api pod and send it every call for days. That pod would take all the load, and pods added later
 would get none. The design that prevents this is in
-[docs/INTEGRATION-PLAN.md §5.3](docs/INTEGRATION-PLAN.md#53-how-the-spreading-over-pods-is-guaranteed-d23):
+[docs/plans/INTEGRATION-PLAN.md §5.3](docs/plans/INTEGRATION-PLAN.md#53-how-the-spreading-over-pods-is-guaranteed-d23):
 
 - a headless Service `<release>-grpc` (`clusterIP: None`, ready pods only);
 - per-call round-robin in BB.Grpc on `dns:///<release>-grpc:8081`, with DNS refreshed every 15 s;

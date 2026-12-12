@@ -3,7 +3,7 @@ using Integration.Contracts.Operations;
 namespace Integration.Application.Features.Invoke;
 
 /// <summary>
-/// One sync call as the capability service received it (docs/INTEGRATION-PLAN.md §7 "Inside Integration").
+/// One sync call as the capability service received it (docs/plans/INTEGRATION-PLAN.md §7 "Inside Integration").
 /// </summary>
 /// <param name="Operation">The contract operation (mode Sync).</param>
 /// <param name="Caller">The calling machine client (<c>client_id</c> of the service token).</param>

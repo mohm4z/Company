@@ -21,7 +21,7 @@ using Microsoft.Extensions.Options;
 namespace Integration.Application.Tests;
 
 /// <summary>
-/// The shared sync pipeline (docs/INTEGRATION-PLAN.md §7 "Inside Integration") against a scripted connector: every
+/// The shared sync pipeline (docs/plans/INTEGRATION-PLAN.md §7 "Inside Integration") against a scripted connector: every
 /// outcome of the §7 table, the budget and cancellation of the vendor call, the per-pod circuit breaker and limits, the
 /// one retry of an idempotent operation, the kept reply of a non-idempotent one, and the calls-log row with masking.
 /// </summary>

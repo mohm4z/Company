@@ -1,4 +1,4 @@
-# Production log shipping sample (docs/LOGGING-PLAN.md §9, phase L4). Not used in development, where each service
+# Production log shipping sample (docs/plans/LOGGING-PLAN.md §9, phase L4). Not used in development, where each service
 # sends to Elasticsearch directly.
 #
 # One Filebeat 9.6.0 per Docker host. Every service container runs with the production Observability settings

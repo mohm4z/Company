@@ -4,7 +4,7 @@ using Notification.IntegrationTests.Support;
 namespace Notification.IntegrationTests;
 
 /// <summary>
-/// Two Notification pods on one Redis (docs/CACHING-REALTIME-PLAN.md §6 "SignalR backplane", §9): the one consumer group
+/// Two Notification pods on one Redis (docs/plans/CACHING-REALTIME-PLAN.md §6 "SignalR backplane", §9): the one consumer group
 /// hands a message to <b>one</b> pod, and the backplane delivers it to clients connected to the other. <c>resync</c> goes
 /// to the restoring pod's own connections only. Needs Docker (Testcontainers).
 /// </summary>

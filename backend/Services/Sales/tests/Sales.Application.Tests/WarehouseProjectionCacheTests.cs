@@ -9,7 +9,7 @@ using Sales.Domain.Warehouses;
 namespace Sales.Application.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §5 rule 2 for a projection: applying an event never touches the cache (the consumer
+/// docs/plans/CACHING-REALTIME-PLAN.md §5 rule 2 for a projection: applying an event never touches the cache (the consumer
 /// has not saved yet); <see cref="WarehouseEventsHandler.AfterSaveAsync"/>, called after the inbox save, invalidates
 /// <c>sales:warehouses</c>. §6: every applied event queues a <c>sales.warehouses</c> realtime change in the same save.
 /// </summary>

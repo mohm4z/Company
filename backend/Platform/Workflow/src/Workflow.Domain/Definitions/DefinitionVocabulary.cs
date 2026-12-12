@@ -6,7 +6,7 @@ using Workflow.Domain.Rules;
 namespace Workflow.Domain.Definitions;
 
 /// <summary>
-/// The single place that knows the JSON spelling of a definition document (docs/WORKFLOW-PLAN.md §§3.1–3.4): for every
+/// The single place that knows the JSON spelling of a definition document (docs/plans/WORKFLOW-PLAN.md §§3.1–3.4): for every
 /// object type its property names, in the canonical order the serializer writes them, and for every closed word list
 /// its words. The parser and the serializer read nothing else, and the published schema is tested against it.
 /// <code>

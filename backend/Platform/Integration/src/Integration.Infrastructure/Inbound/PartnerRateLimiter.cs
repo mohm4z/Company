@@ -4,7 +4,7 @@ using System.Threading.RateLimiting;
 namespace Integration.Infrastructure.Inbound;
 
 /// <summary>
-/// The per-partner request limit of this Gateway pod (docs/INTEGRATION-PLAN.md §15 "Rate limits": per partner, per pod):
+/// The per-partner request limit of this Gateway pod (docs/plans/INTEGRATION-PLAN.md §15 "Rate limits": per partner, per pod):
 /// a fixed one-minute window of the partner's <c>RateLimitPerMinute</c>, no queue. A changed limit takes effect with the
 /// next request (a new window).
 /// </summary>

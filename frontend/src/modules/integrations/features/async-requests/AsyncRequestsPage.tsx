@@ -15,7 +15,7 @@ import styles from './AsyncRequestsPage.module.scss';
 const STATES: AsyncRequestState[] = ['Pending', 'WaitingRetry', 'Paused', 'Succeeded', 'Failed', 'Cancelled'];
 const FILTER_KEYS = ['state', 'operation', 'caller', 'correlationId'] as const;
 
-/** `/integrations/requests` (docs/INTEGRATION-PLAN.md §13): the async queue with Replay / Cancel per row from `actions`. */
+/** `/integrations/requests` (docs/plans/INTEGRATION-PLAN.md §13): the async queue with Replay / Cancel per row from `actions`. */
 export function AsyncRequestsPage() {
   const { t, i18n } = useTranslation('integrations');
   const { values, update, clear, isFiltered } = useUrlFilters(FILTER_KEYS);

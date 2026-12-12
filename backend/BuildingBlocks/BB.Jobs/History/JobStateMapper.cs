@@ -3,7 +3,7 @@ using Hangfire.States;
 
 namespace BB.Jobs.History;
 
-/// <summary>Hangfire's states → <see cref="JobRunState"/> (docs/BACKGROUND-JOBS-PLAN.md §7 table).</summary>
+/// <summary>Hangfire's states → <see cref="JobRunState"/> (docs/plans/BACKGROUND-JOBS-PLAN.md §7 table).</summary>
 public static class JobStateMapper
 {
     /// <summary>

@@ -20,7 +20,7 @@ public class RoleUseCaseTests
     private DeleteRoleCommandHandler Delete() => new(_f.Roles, _f.Users, _f.Snapshots, _f.UnitOfWork);
 
     private EnsureSystemRolesCommandHandler EnsureSystemRoles() =>
-        new(_f.Roles, _f.Users, _f.Snapshots, _f.Seed, _f.UnitOfWork, _f.Clock);
+        new(_f.Roles, _f.Users, _f.Snapshots, _f.Catalogs, _f.Seed, _f.UnitOfWork, _f.Clock);
 
     [Fact]
     public async Task A_role_is_created_from_catalog_permissions()
@@ -143,11 +143,18 @@ public class RoleUseCaseTests
         var first = await EnsureSystemRoles().Handle(new EnsureSystemRolesCommand(), default);
         var second = await EnsureSystemRoles().Handle(new EnsureSystemRolesCommand(), default);
 
-        Assert.Equal(["Platform Administrator", "Demo"], first.Value);
+        Assert.Equal(["Platform Administrator", "Super Administrator", "Demo"], first.Value);
         Assert.Empty(second.Value);
-        var admin = _f.Roles.All.Single(r => r.IsSystem);
+        var admin = _f.Roles.All.Single(r => r.Id == SystemRoles.PlatformAdministrator.Id);
         Assert.Equal(SystemRoles.PlatformAdministrator.Permissions.Order(StringComparer.Ordinal), admin.Permissions);
         Assert.DoesNotContain(admin.Permissions, p => p.StartsWith("Sales.", StringComparison.Ordinal) || p.Contains('*'));
+        var root = _f.Roles.All.Single(r => r.Id == SystemRoles.SuperAdministrator.Id);
+        Assert.True(root.IsSystem);
+        Assert.Equal(
+            SystemRoles.PlatformAdministrator.Permissions
+                .Concat(_f.Catalogs.All.SelectMany(c => c.Permissions).Where(p => !p.IsDeprecated).Select(p => p.Code))
+                .Distinct().Order(StringComparer.Ordinal),
+            root.Permissions);
     }
 
     [Fact]

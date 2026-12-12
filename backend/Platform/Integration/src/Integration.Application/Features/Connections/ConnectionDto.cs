@@ -5,7 +5,7 @@ using Integration.Domain.Connections.Enums;
 namespace Integration.Application.Features.Connections;
 
 /// <summary>
-/// A connection for the dashboard (docs/INTEGRATION-PLAN.md §11). Secrets appear only as names with "set on …";
+/// A connection for the dashboard (docs/plans/INTEGRATION-PLAN.md §11). Secrets appear only as names with "set on …";
 /// <see cref="Actions"/> lists what the caller may do; <see cref="Version"/> goes back in <c>If-Match</c>.
 /// </summary>
 public sealed record ConnectionDto(

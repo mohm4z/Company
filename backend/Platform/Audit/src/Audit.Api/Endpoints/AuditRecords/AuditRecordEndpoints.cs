@@ -13,7 +13,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Audit.Api.Endpoints.AuditRecords;
 
 /// <summary>
-/// The audit trail (docs/AUDIT-PLAN.md §8): search, one record, the history of one entity, and the filter values. Read
+/// The audit trail (docs/plans/AUDIT-PLAN.md §8): search, one record, the history of one entity, and the filter values. Read
 /// only: audit records cannot be changed or deleted through the API. Every endpoint needs <c>Audit.Records.View</c> or
 /// <c>Audit.SecurityEvents.View</c>, and returns only the categories the caller holds.
 /// </summary>

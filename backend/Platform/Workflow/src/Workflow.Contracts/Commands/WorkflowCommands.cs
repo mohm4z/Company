@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Commands;
 
 /// <summary>
-/// Builds the commands a client system sends to the Workflow service (docs/WORKFLOW-PLAN.md §6.3). A factory sets the
+/// Builds the commands a client system sends to the Workflow service (docs/plans/WORKFLOW-PLAN.md §6.3). A factory sets the
 /// <c>CommandId</c> once and the <c>CommandKey</c> by the rule of the plan, and the sender enqueues the result through
 /// its own outbox, in the transaction of its business change:
 /// <c>outbox.Enqueue(WorkflowTopics.Commands, command.CommandKey, command)</c>.

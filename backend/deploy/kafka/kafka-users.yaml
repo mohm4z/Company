@@ -59,7 +59,7 @@ spec:
           patternType: prefix
         operations: [Read, Describe]
 ---
-# Inventory.Worker (docs/BACKGROUND-JOBS-PLAN.md D12, D13, J8): the outbox publisher and the permission snapshot. Its
+# Inventory.Worker (docs/plans/BACKGROUND-JOBS-PLAN.md D12, D13, J8): the outbox publisher and the permission snapshot. Its
 # publisher sends whatever INVENTORY's outbox holds (the outbox lock lets one pod of inventory-api or inventory-worker
 # publish at a time), so it writes the warehouse topic too. No consumer group of a business topic and no manifest
 # topics: those stay with inventory-api.
@@ -185,7 +185,7 @@ spec:
           patternType: prefix
         operations: [Read, Describe]
 ---
-# Sales.Worker (docs/BACKGROUND-JOBS-PLAN.md D12, D13): the outbox publisher (audit entries, realtime changes written by
+# Sales.Worker (docs/plans/BACKGROUND-JOBS-PLAN.md D12, D13): the outbox publisher (audit entries, realtime changes written by
 # jobs) and the permission snapshot. No business consumer group and no manifest topics: those stay with sales-api.
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaUser
@@ -432,7 +432,7 @@ spec:
         operations: [Read, Describe]
 ---
 # Workflow: the only reader of workflow.commands.v1. A client system gets Write on that topic, in its own user, when it
-# is registered (Workflow:Clients, docs/WORKFLOW-PLAN.md §7).
+# is registered (Workflow:Clients, docs/plans/WORKFLOW-PLAN.md §7).
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaUser
 metadata:
@@ -535,7 +535,7 @@ spec:
           patternType: prefix
         operations: [Read, Describe]
 ---
-# Integration: the management API (docs/INTEGRATION-PLAN.md §5.4). Results and inbound topics come with phases I3 and I5.
+# Integration: the management API (docs/plans/INTEGRATION-PLAN.md §5.4). Results and inbound topics come with phases I3 and I5.
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaUser
 metadata:

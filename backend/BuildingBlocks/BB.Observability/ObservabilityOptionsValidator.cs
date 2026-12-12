@@ -2,7 +2,7 @@ using Microsoft.Extensions.Options;
 
 namespace BB.Observability;
 
-/// <summary>Invalid logging configuration stops the service at startup (docs/LOGGING-PLAN.md §5).</summary>
+/// <summary>Invalid logging configuration stops the service at startup (docs/plans/LOGGING-PLAN.md §5).</summary>
 internal sealed class ObservabilityOptionsValidator : IValidateOptions<ObservabilityOptions>
 {
     public ValidateOptionsResult Validate(string? name, ObservabilityOptions options)

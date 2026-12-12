@@ -9,7 +9,7 @@ using Sales.Domain.Customers;
 namespace Sales.Infrastructure.AntiCorruptionLayer.Integration;
 
 /// <summary>
-/// A registry partner revoked a tax number (docs/INTEGRATION-PLAN.md §16 flow 3, inbound event
+/// A registry partner revoked a tax number (docs/plans/INTEGRATION-PLAN.md §16 flow 3, inbound event
 /// <c>integration.inbound.party-verification.v1</c>): every customer with that number becomes
 /// <see cref="TaxNumberStatus.Revoked"/>. The inbox consumer saves the changes with its inbox row, so the audit entries
 /// (customers are audited) and one <c>sales.customers</c> realtime change per customer leave through Sales' outbox in the

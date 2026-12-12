@@ -3,7 +3,7 @@ using Integration.Contracts;
 namespace Integration.Application.Features.AsyncRequests;
 
 /// <summary>
-/// The async path (docs/INTEGRATION-PLAN.md §8), section <c>Integration:Async</c>. The topics are settings so tests can
+/// The async path (docs/plans/INTEGRATION-PLAN.md §8), section <c>Integration:Async</c>. The topics are settings so tests can
 /// use their own; production keeps the defaults.
 /// </summary>
 public sealed class IntegrationAsyncOptions

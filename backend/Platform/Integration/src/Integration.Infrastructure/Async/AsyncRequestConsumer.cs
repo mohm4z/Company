@@ -17,7 +17,7 @@ using Microsoft.Extensions.Options;
 namespace Integration.Infrastructure.Async;
 
 /// <summary>
-/// Reads <c>integration.requests.v1</c> (docs/INTEGRATION-PLAN.md §8 steps 1-2): each request becomes one
+/// Reads <c>integration.requests.v1</c> (docs/plans/INTEGRATION-PLAN.md §8 steps 1-2): each request becomes one
 /// <c>INT_ASYNC_REQUESTS</c> row in state <c>Pending</c>, saved with its inbox row, and only then is the offset stored, so
 /// retries never block the partition (the pump runs them). A request id already stored is a duplicate and adds nothing.
 /// </summary>

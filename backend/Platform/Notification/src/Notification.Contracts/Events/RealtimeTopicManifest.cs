@@ -1,7 +1,7 @@
 namespace Notification.Contracts.Events;
 
 /// <summary>
-/// The realtime topics of one service and who may subscribe to them (docs/CACHING-REALTIME-PLAN.md §6, decision D12), on
+/// The realtime topics of one service and who may subscribe to them (docs/plans/CACHING-REALTIME-PLAN.md §6, decision D12), on
 /// <see cref="RealtimeTopics.Manifests"/> with key = <see cref="Service"/>. Published by <c>Platform.Notification.Client</c>
 /// at every start; the latest one replaces the previous one.
 /// </summary>

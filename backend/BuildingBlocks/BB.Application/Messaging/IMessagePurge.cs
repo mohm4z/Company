@@ -1,7 +1,7 @@
 namespace BB.Application.Messaging;
 
 /// <summary>
-/// Deletes messaging rows that are no longer needed, one batch per call (docs/BACKGROUND-JOBS-PLAN.md D17): outbox rows
+/// Deletes messaging rows that are no longer needed, one batch per call (docs/plans/BACKGROUND-JOBS-PLAN.md D17): outbox rows
 /// the broker has acknowledged, and inbox rows (ids of handled messages) older than the redelivery window. Rows that are
 /// still waiting to be published are never deleted, however old. Each call is its own statement and commit, so a purge
 /// stopped between batches resumes where it was. Implemented for every service's DbContext by <c>BB.Messaging</c>

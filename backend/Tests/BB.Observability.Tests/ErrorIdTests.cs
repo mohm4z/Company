@@ -10,7 +10,7 @@ using Serilog.Events;
 
 namespace BB.Observability.Tests;
 
-/// <summary>docs/LOGGING-PLAN.md §6: the error id, the 500 answer and the one Error line per failure.</summary>
+/// <summary>docs/plans/LOGGING-PLAN.md §6: the error id, the 500 answer and the one Error line per failure.</summary>
 public class ErrorIdTests
 {
     private const string TraceId = "4bf92f3577b34da6a3ce929d0e0e4736";

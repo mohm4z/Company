@@ -2,7 +2,7 @@ using Integration.Contracts.Messaging;
 
 namespace Platform.Integration.Client;
 
-/// <summary>How an async request ended (docs/INTEGRATION-PLAN.md §8).</summary>
+/// <summary>How an async request ended (docs/plans/INTEGRATION-PLAN.md §8).</summary>
 public enum AsyncOutcome
 {
     Succeeded = 1,

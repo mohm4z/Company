@@ -1,6 +1,6 @@
 namespace BB.Redis;
 
-/// <summary>The two Redis roles (docs/CACHING-REALTIME-PLAN.md §4 "Roles", decision D9). The split follows behaviour.</summary>
+/// <summary>The two Redis roles (docs/plans/CACHING-REALTIME-PLAN.md §4 "Roles", decision D9). The split follows behaviour.</summary>
 public enum RedisRole
 {
     /// <summary><c>Redis:Cache</c>: evictable, no persistence. Losing it only makes reads slower until warm again.</summary>

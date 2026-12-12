@@ -5,7 +5,7 @@ import { integrationsRoutes } from './routes';
 
 /**
  * Public API of the module: the only thing app/ imports. The Integration service's admin screens
- * (docs/INTEGRATION-PLAN.md §13): connections, capabilities, the calls log, async requests, inbound messages, partners.
+ * (docs/plans/INTEGRATION-PLAN.md §13): connections, capabilities, the calls log, async requests, inbound messages, partners.
  */
 export const integrationsModule = {
   name: 'integrations',

@@ -3,7 +3,7 @@ using Integration.Domain.Calls.Enums;
 namespace Integration.Domain.Calls;
 
 /// <summary>
-/// One logged execution (docs/INTEGRATION-PLAN.md D19, §10 <c>INT_CALLS</c>): a sync call, an async attempt, an inbound
+/// One logged execution (docs/plans/INTEGRATION-PLAN.md D19, §10 <c>INT_CALLS</c>): a sync call, an async attempt, an inbound
 /// message or query, or a connection test. Payloads are masked and capped by the writer; retention 30 days. Written
 /// once, never changed.
 /// </summary>

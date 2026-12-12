@@ -4,7 +4,7 @@ namespace Integration.Domain.Secrets;
 
 /// <summary>
 /// One secret of a connection (<c>INT_SECRETS</c>, key: connection id + name), encrypted at rest and write-only: no read
-/// API returns it, and only the connector context decrypts it (docs/INTEGRATION-PLAN.md D16, §10). Audited without the
+/// API returns it, and only the connector context decrypts it (docs/plans/INTEGRATION-PLAN.md D16, §10). Audited without the
 /// value ("secret ApiKey replaced").
 /// </summary>
 public sealed class ConnectionSecret

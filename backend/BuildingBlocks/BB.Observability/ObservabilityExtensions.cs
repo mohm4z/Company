@@ -19,7 +19,7 @@ using SerilogLoggerConfiguration = Serilog.LoggerConfiguration;
 namespace BB.Observability;
 
 /// <summary>
-/// Technical logging and the error shape, the same in every service and in Web.Bff (docs/LOGGING-PLAN.md §5):
+/// Technical logging and the error shape, the same in every service and in Web.Bff (docs/plans/LOGGING-PLAN.md §5):
 /// <code>
 /// builder.AddPlatformObservability("sales");   // logging provider, enrichers, default levels, problem details
 /// var app = builder.Build();
@@ -110,7 +110,7 @@ public static class ObservabilityExtensions
     }
 
     /// <summary>
-    /// <see cref="IBrowserErrorLog"/> for Web.Bff's <c>/bff/client-errors</c> (docs/LOGGING-PLAN.md §10 "Browser errors"):
+    /// <see cref="IBrowserErrorLog"/> for Web.Bff's <c>/bff/client-errors</c> (docs/plans/LOGGING-PLAN.md §10 "Browser errors"):
     /// a second logger with the service's sinks and enrichers whose documents are <c>web-frontend</c>'s (data stream
     /// <c>logs-company.web_frontend-&lt;environment&gt;</c>). Call after <see cref="AddPlatformObservability{TBuilder}(TBuilder, string)"/>.
     /// </summary>

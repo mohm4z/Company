@@ -11,7 +11,7 @@ namespace BB.Grpc.Tests;
 
 /// <summary>
 /// The client side of BB.Grpc against three real "pods" (Kestrel on 127.0.0.1-3, one shared gRPC port), as a caller
-/// sees a headless Service (docs/INTEGRATION-PLAN.md §5.2, §5.3).
+/// sees a headless Service (docs/plans/INTEGRATION-PLAN.md §5.2, §5.3).
 /// <para>
 /// Category <c>Timing</c>: real servers, deadlines and load in wall-clock time. CI runs them in their own step, alone,
 /// after the other tests: next to 40+ test assemblies on a 4-CPU runner a 5 s deadline or a retry can run out while the

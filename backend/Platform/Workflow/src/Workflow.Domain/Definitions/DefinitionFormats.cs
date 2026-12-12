@@ -4,7 +4,7 @@ using Workflow.Domain.Rules;
 namespace Workflow.Domain.Definitions;
 
 /// <summary>
-/// The grammars of the texts a definition is made of (docs/WORKFLOW-PLAN.md §§3.0–3.3): each as the regular expression
+/// The grammars of the texts a definition is made of (docs/plans/WORKFLOW-PLAN.md §§3.0–3.3): each as the regular expression
 /// the plan gives, for the published schema, and as a test that never throws. The parser applies them; so can anything
 /// that meets the same text elsewhere (a scope in a command, a setting key in the settings API).
 /// </summary>

@@ -21,7 +21,7 @@ public static class DependencyInjection
         services.AddScoped<DeleteWarehouseCommandHandler>();
         services.AddScoped<RepublishWarehousesCommandHandler>();
 
-        // Housekeeping, run by Inventory.Worker's jobs (docs/BACKGROUND-JOBS-PLAN.md D17, J8).
+        // Housekeeping, run by Inventory.Worker's jobs (docs/plans/BACKGROUND-JOBS-PLAN.md D17, J8).
         services.AddScoped<PurgeMessagesCommandHandler>();
         return services;
     }

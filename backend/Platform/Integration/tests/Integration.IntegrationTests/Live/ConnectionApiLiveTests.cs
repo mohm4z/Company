@@ -13,7 +13,7 @@ namespace Integration.IntegrationTests.Live;
 
 /// <summary>
 /// Two Integration.Api instances (two hosts with their own memory caches, one Oracle schema, one Redis) and the real
-/// MockPartner app: the phase I2 exit checks of docs/INTEGRATION-PLAN.md. Everything the console shows (the Development
+/// MockPartner app: the phase I2 exit checks of docs/plans/INTEGRATION-PLAN.md. Everything the console shows (the Development
 /// log sink) while the hosts run is captured, so the tests can prove a secret never reaches a log.
 /// </summary>
 public sealed class LiveStack : IAsyncLifetime

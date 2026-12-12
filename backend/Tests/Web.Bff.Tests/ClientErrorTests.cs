@@ -23,7 +23,7 @@ using Web.Bff.RateLimiting;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/LOGGING-PLAN.md §10 "Browser errors": <c>POST /bff/client-errors</c> takes JavaScript errors of signed-in users
+/// docs/plans/LOGGING-PLAN.md §10 "Browser errors": <c>POST /bff/client-errors</c> takes JavaScript errors of signed-in users
 /// and writes one <c>web-frontend</c> <c>Error</c> document per report. The gateway runs on a TestServer with Web.Bff's
 /// own registration (<see cref="ClientErrorEndpoints"/>, <see cref="AuthRateLimiting"/>) and the pipeline order of
 /// Program.cs; a test scheme stands in for the access token.

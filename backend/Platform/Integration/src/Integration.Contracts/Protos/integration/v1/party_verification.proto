@@ -1,4 +1,4 @@
-// Capability "party-verification" (docs/INTEGRATION-PLAN.md §6, §16): checks a party's tax number with a registry.
+// Capability "party-verification" (docs/plans/INTEGRATION-PLAN.md §6, §16): checks a party's tax number with a registry.
 // Served by Integration.Api on its gRPC port (8081) to service tokens with the scope "integration.invoke"; callers use
 // it through Platform.Integration.Client, never directly.
 syntax = "proto3";
@@ -39,7 +39,7 @@ message VerifyResponse {
   VerifyPartyResult result = 2;
 }
 
-// Inbound event of the capability (docs/INTEGRATION-PLAN.md §9, §16 flow 3): a registry partner reports that a tax number
+// Inbound event of the capability (docs/plans/INTEGRATION-PLAN.md §9, §16 flow 3): a registry partner reports that a tax number
 // is no longer valid. Mapped by the partner's connector from its webhook and published by Integration.Worker on
 // integration.inbound.party-verification.v1 (protobuf JSON inside IntegrationInboundEvent).
 message PartyVerificationRevoked {

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace BB.Messaging.Tests;
 
-/// <summary>docs/LOGGING-PLAN.md §7 "Kafka": the inbox continues the producer's trace, with the Kafka fields in scope.</summary>
+/// <summary>docs/plans/LOGGING-PLAN.md §7 "Kafka": the inbox continues the producer's trace, with the Kafka fields in scope.</summary>
 public sealed class InboxTracingTests : IAsyncLifetime
 {
     private const string Topic = "inventory.warehouses.v1";

@@ -2,7 +2,7 @@ using BB.Domain;
 
 namespace Integration.Application.Features.Maintenance;
 
-/// <summary>Ranges every purge command shares (docs/INTEGRATION-PLAN.md §10 "Retention", phase I9).</summary>
+/// <summary>Ranges every purge command shares (docs/plans/INTEGRATION-PLAN.md §10 "Retention", phase I9).</summary>
 public static class RetentionLimits
 {
     public const int MinOlderThanDays = 1;

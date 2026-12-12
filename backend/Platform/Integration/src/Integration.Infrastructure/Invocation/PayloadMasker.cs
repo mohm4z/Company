@@ -5,7 +5,7 @@ using Google.Protobuf;
 namespace Integration.Infrastructure.Invocation;
 
 /// <summary>
-/// Request and response bodies for the calls log (docs/INTEGRATION-PLAN.md D19, §14): the contract message as protobuf
+/// Request and response bodies for the calls log (docs/plans/INTEGRATION-PLAN.md D19, §14): the contract message as protobuf
 /// JSON, with every property named in the connector's sensitive fields (and every tax number) masked to its last four
 /// characters, capped by the calls log at 16 KB.
 /// </summary>

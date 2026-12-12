@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BB.Web.Tests;
 
 /// <summary>
-/// Error types → HTTP (docs/INTEGRATION-PLAN.md phase I3): Unavailable → 503 with the error id, whatever else failed;
+/// Error types → HTTP (docs/plans/INTEGRATION-PLAN.md phase I3): Unavailable → 503 with the error id, whatever else failed;
 /// Unprocessable → 422 with the field messages; Conflict still wins over Unprocessable; validation stays 400.
 /// </summary>
 public sealed class ResultHttpExtensionsTests

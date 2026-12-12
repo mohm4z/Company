@@ -6,7 +6,7 @@ namespace Workflow.ArchitectureTests;
 
 /// <summary>
 /// The wire contract of the service, checked by reflection over the compiled Workflow.Contracts
-/// (docs/WORKFLOW-PLAN.md §6.2 and §6.3). Other systems build against these records and after release the contract
+/// (docs/plans/WORKFLOW-PLAN.md §6.2 and §6.3). Other systems build against these records and after release the contract
 /// may only grow, so the tables of the plan are written here once more: a record that is renamed, a field that is
 /// dropped, moved or made optional, and a type that does not belong on the wire each fail a test.
 /// A field is written as the plan writes it: its name, and "?" when it is optional.

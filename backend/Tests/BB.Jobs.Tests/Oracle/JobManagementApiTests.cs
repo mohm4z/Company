@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace BB.Jobs.Tests.Oracle;
 
 /// <summary>
-/// The management API (docs/BACKGROUND-JOBS-PLAN.md §8, §11) end to end on Oracle: a worker of the test service with
+/// The management API (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §11) end to end on Oracle: a worker of the test service with
 /// its endpoints on a test server, the real Hangfire server, history, idempotency store and audit outbox. Each test has
 /// its own table prefix and drops it.
 /// </summary>

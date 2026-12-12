@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md §5: Hangfire stays behind BB.Jobs. Only BB.Jobs, the storage fork
+/// docs/plans/BACKGROUND-JOBS-PLAN.md §5: Hangfire stays behind BB.Jobs. Only BB.Jobs, the storage fork
 /// (BB.Jobs.OracleStorage), the per-service workers (<c>*.Worker</c>) and the jobs' own test projects may reference
 /// Hangfire packages or the storage fork. The API, application and domain layers of every service reference neither
 /// Hangfire nor BB.Jobs: an API reaches jobs through the BFF and the worker's endpoints, business code through its own

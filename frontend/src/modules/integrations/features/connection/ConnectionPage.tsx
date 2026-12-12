@@ -16,7 +16,7 @@ import styles from './ConnectionPage.module.scss';
 const TABS = ['settings', 'secrets', 'policies', 'bindings', 'activity'] as const;
 type Tab = (typeof TABS)[number];
 
-/** `/integrations/connections/:id` (docs/INTEGRATION-PLAN.md §13): Settings, Secrets, Policies, Bindings, Activity. */
+/** `/integrations/connections/:id` (docs/plans/INTEGRATION-PLAN.md §13): Settings, Secrets, Policies, Bindings, Activity. */
 export function ConnectionPage() {
   const { t } = useTranslation('integrations');
   const { connectionId = '' } = useParams();

@@ -71,7 +71,7 @@ public sealed record CalendarRequest(string? TimeZone, Dictionary<string, string
 
 public sealed record PersonRequest(string? DisplayName, IReadOnlyList<PersonGroupRequest>? Groups, IReadOnlyList<PersonManagerRequest>? Managers);
 
-/// <summary>The HTTP door of the service (docs/WORKFLOW-PLAN.md §6.1). Every path starts with /v1.</summary>
+/// <summary>The HTTP door of the service (docs/plans/WORKFLOW-PLAN.md §6.1). Every path starts with /v1.</summary>
 public static class WorkflowEndpoints
 {
     public static IEndpointRouteBuilder MapWorkflowEndpoints(this IEndpointRouteBuilder app)
