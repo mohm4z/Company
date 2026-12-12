@@ -29,8 +29,6 @@ public interface IWorkflowCommands
 
     /// <summary>A person with the groups and managers the processes of this system need, under this system's own source.</summary>
     Guid UpsertPerson(Guid subject, string? displayName, IReadOnlyList<PersonGroup> groups, IReadOnlyList<PersonManager> managers);
-
-    Guid SetAvailability(Guid subject, bool? active = null, DateTimeOffset? awayFrom = null, DateTimeOffset? awayUntil = null, Guid? deputy = null);
 }
 
 /// <summary>The commands through the platform outbox, each under the key that keeps the commands of one case in order.</summary>
@@ -83,13 +81,6 @@ public sealed class OutboxWorkflowCommands(IOutbox outbox, WorkflowClientIdentit
     public Guid UpsertPerson(Guid subject, string? displayName, IReadOnlyList<PersonGroup> groups, IReadOnlyList<PersonManager> managers)
     {
         var command = WorkflowCommands.UpsertPerson(Client, subject, displayName, groups, managers);
-        outbox.Enqueue(WorkflowTopics.Commands, command.CommandKey, command);
-        return command.CommandId;
-    }
-
-    public Guid SetAvailability(Guid subject, bool? active = null, DateTimeOffset? awayFrom = null, DateTimeOffset? awayUntil = null, Guid? deputy = null)
-    {
-        var command = WorkflowCommands.SetAvailability(Client, subject, active, awayFrom, awayUntil, deputy);
         outbox.Enqueue(WorkflowTopics.Commands, command.CommandKey, command);
         return command.CommandId;
     }

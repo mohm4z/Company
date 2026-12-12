@@ -44,6 +44,34 @@ public sealed class OpenApiFileTests
         Assert.Contains("/v1/cases", paths.Select(entry => entry.Key));
         Assert.Contains("/v1/migrations/{id}/execute", paths.Select(entry => entry.Key));
         Assert.Contains("/v1/queues", paths.Select(entry => entry.Key));
+
+        // Every operation names the permission the service asks for, as the guide promises.
+        var operations = paths.SelectMany(entry => entry.Value!.AsObject().Select(verb => (Path: entry.Key + " " + verb.Key, Operation: verb.Value!.AsObject()))).ToList();
+        Assert.All(operations, operation =>
+        {
+            var permissions = operation.Operation[Api.Endpoints.WorkflowEndpoints.RequiredPermissions]?.AsArray();
+            Assert.True(permissions is { Count: > 0 }, operation.Path + " names no permission.");
+            Assert.Contains((string)permissions![0]!, (string?)operation.Operation["description"] ?? string.Empty, StringComparison.Ordinal);
+        });
+
+        // An operation that answers through a result says so: not found and conflict are answers like any other.
+        var act = paths["/v1/cases/{id}/actions/{code}"]!["post"]!["responses"]!.AsObject();
+        Assert.Superset(new HashSet<string> { "200", "400", "401", "403", "404", "409", "422" }, act.Select(response => response.Key).ToHashSet());
+        Assert.Contains("404", act.Select(response => response.Key));
+        Assert.Contains("409", act.Select(response => response.Key));
+    }
+
+    [Fact]
+    public void A_new_case_is_located_where_the_caller_reaches_it()
+    {
+        var id = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e");
+        var direct = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        Assert.Equal("/v1/cases/0f8fad5b-d9cb-469f-a165-70867728950e", Api.Endpoints.WorkflowEndpoints.CaseLocation(direct.Request, id));
+
+        // The gateway forwards its prefix, which the request carries as its path base: the link keeps it.
+        var behindGateway = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        behindGateway.Request.PathBase = "/api/workflow";
+        Assert.Equal("/api/workflow/v1/cases/0f8fad5b-d9cb-469f-a165-70867728950e", Api.Endpoints.WorkflowEndpoints.CaseLocation(behindGateway.Request, id));
     }
 
     private static async Task<string> ServedAsync()

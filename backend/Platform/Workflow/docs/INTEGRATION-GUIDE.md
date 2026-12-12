@@ -12,7 +12,7 @@ The two descriptions a system builds against are in `docs/api/`:
 
 | File | What it describes | Held true by |
 |---|---|---|
-| `openapi.json` | Every HTTP endpoint, with its request, its answers and its permission | `OpenApiFileTests` (it is what the service answers at `/openapi/v1.json`) |
+| `openapi.json` | Every HTTP endpoint, with its request, its answers (the problems 400, 404 and 409 included) and its permission (`x-required-permissions`, and the last sentence of the description) | `OpenApiFileTests` (it is what the service answers at `/openapi/v1.json`) |
 | `asyncapi.json` | The five topics, every event and command with its schema and a sample | `AsyncApiFileTests` (it is written from `Workflow.Contracts`) |
 
 A system that is not written in .NET generates its HTTP client from `openapi.json` and reads and writes the
@@ -47,8 +47,9 @@ client (`ClientPackageTests` holds that).
    and the rule above protects against a mistake, not against a producer that lies about its name. Give Write on
    the topic only to systems that are trusted with every case.
 2. **Register the client** in the host: `services.AddWorkflowClient("<code>")`.
-3. **Push people** the processes need (groups, managers) with `IWorkflowCommands.UpsertPerson`, and absences with
-   `SetAvailability`.
+3. **Push people** the processes need (groups, managers) with `IWorkflowCommands.UpsertPerson`. Absences and
+   deputies are not built yet: there is no command for them, and the package offers none, until the service
+   applies one.
 4. **Ship the definition.** The pipeline posts the JSON document to `POST /v1/definitions` and publishes
    it (`POST /v1/definitions/{id}/publish`). An unchanged document creates no version.
 5. **Start a case** in the same save as the system's own record:

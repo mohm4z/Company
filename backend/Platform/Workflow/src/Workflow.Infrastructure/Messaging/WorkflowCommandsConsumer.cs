@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using BB.Application.Messaging;
 using BB.Domain;
 using BB.Messaging;
@@ -35,67 +35,70 @@ internal sealed class WorkflowCommandsConsumer(
 
     protected override string Topic => WorkflowTopics.Commands;
 
+    /// <summary>
+    /// The commands the service applies, by name. This table is the whole of it: a command that is not here is not
+    /// applied, so the catalog of the topic and the client package may name these and no other (a test holds both).
+    /// </summary>
+    private static readonly Dictionary<string, Func<CommandDoor, string, CancellationToken, Task<Applied>>> Handlers = new(StringComparer.Ordinal)
+    {
+        [nameof(StartCase)] = async (door, payload, cancellationToken) =>
+        {
+            var command = Read<StartCase>(payload);
+            return new(await door.ApplyAsync(command, cancellationToken), command.CommandId, command.CommandKey, command.Client);
+        },
+        [nameof(CancelCase)] = async (door, payload, cancellationToken) =>
+        {
+            var command = Read<CancelCase>(payload);
+            return new(await door.ApplyAsync(command, cancellationToken), command.CommandId, command.CommandKey, command.Client);
+        },
+        [nameof(UpdateCaseVariables)] = async (door, payload, cancellationToken) =>
+        {
+            var command = Read<UpdateCaseVariables>(payload);
+            return new(await door.ApplyAsync(command, cancellationToken), command.CommandId, command.CommandKey, command.Client);
+        },
+        [nameof(CompleteJob)] = async (door, payload, cancellationToken) =>
+        {
+            var command = Read<CompleteJob>(payload);
+            return new(await door.ApplyAsync(command, cancellationToken), command.CommandId, command.CommandKey, command.Client);
+        },
+        [nameof(FailJob)] = async (door, payload, cancellationToken) =>
+        {
+            var command = Read<FailJob>(payload);
+            return new(await door.ApplyAsync(command, cancellationToken), command.CommandId, command.CommandKey, command.Client);
+        },
+        [nameof(DeliverMessage)] = async (door, payload, cancellationToken) =>
+        {
+            var command = Read<DeliverMessage>(payload);
+            return new(await door.ApplyAsync(command, cancellationToken), command.CommandId, command.CommandKey, command.Client);
+        },
+        [nameof(UpsertPerson)] = async (door, payload, cancellationToken) =>
+        {
+            var command = Read<UpsertPerson>(payload);
+            return new(await door.ApplyAsync(command, cancellationToken), command.CommandId, command.CommandKey, command.Client);
+        },
+    };
+
+    /// <summary>The names of the commands the service applies.</summary>
+    public static IReadOnlyCollection<string> Handled => Handlers.Keys;
+
     protected override async Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
+        if (!Handlers.TryGetValue(eventType, out var apply))
+        {
+            return false;
+        }
+
         // The base class saves once, together with the inbox row.
         services.GetRequiredService<CaseRunner>().DeferSave = true;
+
         // Every command passes the one door, which holds the rules of who may send what.
-        var door = services.GetRequiredService<CommandDoor>();
-        switch (eventType)
-        {
-            case nameof(StartCase):
-            {
-                var command = Read<StartCase>(payload);
-                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
-                return true;
-            }
-
-            case nameof(CancelCase):
-            {
-                var command = Read<CancelCase>(payload);
-                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
-                return true;
-            }
-
-            case nameof(UpdateCaseVariables):
-            {
-                var command = Read<UpdateCaseVariables>(payload);
-                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
-                return true;
-            }
-
-            case nameof(CompleteJob):
-            {
-                var command = Read<CompleteJob>(payload);
-                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
-                return true;
-            }
-
-            case nameof(FailJob):
-            {
-                var command = Read<FailJob>(payload);
-                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
-                return true;
-            }
-
-            case nameof(DeliverMessage):
-            {
-                var command = Read<DeliverMessage>(payload);
-                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
-                return true;
-            }
-
-            case nameof(UpsertPerson):
-            {
-                var command = Read<UpsertPerson>(payload);
-                Answer(services, await door.ApplyAsync(command, cancellationToken), command.CommandId, eventType, command.CommandKey, command.Client);
-                return true;
-            }
-
-            default:
-                return false;
-        }
+        var applied = await apply(services.GetRequiredService<CommandDoor>(), payload, cancellationToken);
+        Answer(services, applied.Result, applied.CommandId, eventType, applied.CommandKey, applied.Client);
+        return true;
     }
+
+    /// <summary>What became of a command, with what its answer needs.</summary>
+    private sealed record Applied(Result Result, Guid CommandId, string CommandKey, string Client);
 
     private static T Read<T>(string payload) =>
         JsonSerializer.Deserialize<T>(payload, MessageHeaders.JsonOptions) ?? throw new JsonException($"Empty {typeof(T).Name} payload.");

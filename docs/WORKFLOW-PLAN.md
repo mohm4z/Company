@@ -1354,7 +1354,7 @@ a case is never started for a change that rolled back and never missed for one t
 | `CancelCase` | `CaseId?` or `DefinitionKey` + `BusinessKey` + `Scope?`, `Reason`, `ActingUserId?` |
 | `UpdateCaseVariables` | `CaseId?` or `DefinitionKey` + `BusinessKey` + `Scope?`, `VariablesJson`, `ActingUserId?` |
 | `UpsertPerson` | `Subject`, `DisplayName?`, `Groups: PersonGroup[] { Code, Scope }`, `Managers: PersonManager[] { Relation, Subject }` |
-| `SetAvailability` | `Subject`, `Active?`, `AwayFrom?`, `AwayUntil?`, `Deputy?` |
+| `SetAvailability` | `Subject`, `Active?`, `AwayFrom?`, `AwayUntil?`, `Deputy?` — **not built**: the directory holds no availability yet, so the command is in neither `Workflow.Contracts`, the client package nor `asyncapi.json`. A command is published only when the consumer applies it (`CommandCatalogTests`). |
 
 **Key.** `CommandKey` is the string a command is keyed with on Kafka: the `WorkflowCommands` factory sets it and
 the sender passes it to `IOutbox.Enqueue` unchanged. `StartCase`, and every command that names a case by

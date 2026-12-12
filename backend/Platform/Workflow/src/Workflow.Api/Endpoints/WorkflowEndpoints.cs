@@ -3,12 +3,14 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using BB.Application.Security;
 using BB.Domain;
 using BB.Web;
 using BB.Web.Idempotency;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.OpenApi;
 using Platform.Authorization.Client.Enforcement;
 using Workflow.Api.Permissions;
 using Workflow.Application.Cases;
@@ -75,6 +77,41 @@ public static class WorkflowEndpoints
     public static IEndpointRouteBuilder MapWorkflowEndpoints(this IEndpointRouteBuilder app)
     {
         var v1 = app.MapGroup("/v1");
+
+        // The document says of each operation what the service enforces and answers, read from where it is enforced and
+        // answered: the permission from the metadata the authorization reads, the problems from the result of the handler.
+        v1.AddOpenApiOperationTransformer((operation, context, _) =>
+        {
+            var metadata = context.Description.ActionDescriptor.EndpointMetadata;
+            var permissions = metadata.OfType<HasPermissionAttribute>()
+                .SelectMany(required => required.Permissions)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (permissions.Length > 0)
+            {
+                operation.Extensions ??= new Dictionary<string, IOpenApiExtension>();
+                operation.Extensions[RequiredPermissions] = new JsonNodeExtension(new JsonArray([.. permissions.Select(permission => (JsonNode)permission)]));
+                var line = "Permission: " + string.Join(" or ", permissions.Select(permission => $"`{permission}`")) + ".";
+                operation.Description = string.IsNullOrEmpty(operation.Description) ? line : operation.Description + " " + line;
+            }
+
+            // A handler that answers through a result answers its problems too: a rule refused the request (400), the
+            // thing is not there or not the caller's to see (404), its state does not allow the request (409).
+            var answersProblems = metadata.OfType<System.Reflection.MethodInfo>()
+                .Any(method => method.ReturnType.ToString().Contains(nameof(ProblemHttpResult), StringComparison.Ordinal));
+            if (answersProblems && operation.Responses is { } responses && responses.TryGetValue("401", out var problem))
+            {
+                foreach (var (status, text) in new[] { ("400", "Bad Request"), ("404", "Not Found"), ("409", "Conflict") })
+                {
+                    if (!responses.ContainsKey(status))
+                    {
+                        responses[status] = new OpenApiResponse { Description = text, Content = problem.Content };
+                    }
+                }
+            }
+
+            return Task.CompletedTask;
+        });
 
         // A request that carries an Idempotency-Key leaves a receipt in the save that applies it, so a repeat is
         // recognised even when the first answer was never kept (a pod lost after the save, an answer too large to keep).
@@ -349,8 +386,21 @@ public static class WorkflowEndpoints
         return app;
     }
 
+    /// <summary>The extension of an operation of the document that names the permissions it asks for (any one of them).</summary>
+    public const string RequiredPermissions = "x-required-permissions";
+
+    /// <summary>
+    /// Where a case is read, as the caller reaches the service: behind the gateway the path begins with the prefix the
+    /// gateway forwards (`/api/workflow`), which the request carries as its path base.
+    /// </summary>
+    public static string CaseLocation(HttpRequest request, Guid caseId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return $"{request.PathBase}/v1/cases/{caseId:D}";
+    }
+
     private static async Task<Results<Created<StartedCaseDto>, Ok<StartedCaseDto>, ProblemHttpResult>> StartCase(
-        StartCaseRequest request, CaseService service, ICurrentUser user, CancellationToken cancellationToken)
+        StartCaseRequest request, CaseService service, ICurrentUser user, HttpContext http, CancellationToken cancellationToken)
     {
         var result = await service.StartAsync(
             new StartCaseInput(request.DefinitionKey, request.BusinessKey, request.Scope, request.Version, Raw(request.Variables), user.UserId, null),
@@ -360,7 +410,7 @@ public static class WorkflowEndpoints
             return result.ToWorkflowProblem();
         }
 
-        return result.Value.Created ? TypedResults.Created($"/v1/cases/{result.Value.Case.Id}", result.Value) : TypedResults.Ok(result.Value);
+        return result.Value.Created ? TypedResults.Created(CaseLocation(http.Request, result.Value.Case.Id), result.Value) : TypedResults.Ok(result.Value);
     }
 
     private static ActionInput Action(string code, ActionRequest? request) => new(code, Raw(request?.Inputs), request?.Comment, request?.Reason, request?.StepVisit);

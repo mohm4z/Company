@@ -12,6 +12,7 @@
           "Definitions"
         ],
         "summary": "List the definition versions",
+        "description": "Permission: `Workflow.Definitions.Read`.",
         "operationId": "ListDefinitions",
         "responses": {
           "200": {
@@ -47,13 +48,17 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Read"
+        ]
       },
       "post": {
         "tags": [
           "Definitions"
         ],
         "summary": "Store a document as a new draft version of its key",
+        "description": "Permission: `Workflow.Definitions.Manage`.",
         "operationId": "ImportDefinition",
         "parameters": [
           {
@@ -116,8 +121,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Manage"
+        ]
       }
     },
     "/v1/definitions/{id}": {
@@ -126,6 +164,7 @@
           "Definitions"
         ],
         "summary": "A definition version with its document and the findings of the validator",
+        "description": "Permission: `Workflow.Definitions.Read`.",
         "operationId": "GetDefinition",
         "parameters": [
           {
@@ -168,8 +207,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Read"
+        ]
       }
     },
     "/v1/definitions/{id}/publish": {
@@ -178,6 +250,7 @@
           "Definitions"
         ],
         "summary": "Publish a draft that passes every rule; the live version of the key is retired",
+        "description": "Permission: `Workflow.Definitions.Publish`.",
         "operationId": "PublishDefinition",
         "parameters": [
           {
@@ -239,8 +312,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Publish"
+        ]
       }
     },
     "/v1/cases": {
@@ -249,7 +355,7 @@
           "Cases"
         ],
         "summary": "Start a case of a published definition",
-        "description": "201 for a new case. A business key that already has an open case answers that case with 200 when the caller may read it, and 409 Workflow.Case.AlreadyOpen when not. A repeat passes the same start rule as a first start.",
+        "description": "201 for a new case. A business key that already has an open case answers that case with 200 when the caller may read it, and 409 Workflow.Case.AlreadyOpen when not. A repeat passes the same start rule as a first start. Permission: `Workflow.Cases.Start`.",
         "operationId": "StartCase",
         "parameters": [
           {
@@ -322,15 +428,48 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Start"
+        ]
       },
       "get": {
         "tags": [
           "Cases"
         ],
         "summary": "List the cases the caller may read, newest first",
-        "description": "A caller reads the cases they started, the ones they have or had a task in, the ones a definition's access lets them read, and with Workflow.Cases.ReadAll every case.",
+        "description": "A caller reads the cases they started, the ones they have or had a task in, the ones a definition's access lets them read, and with Workflow.Cases.ReadAll every case. Permission: `Workflow.Cases.Read`.",
         "operationId": "ListCases",
         "parameters": [
           {
@@ -385,7 +524,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Read"
+        ]
       }
     },
     "/v1/cases/{id}": {
@@ -394,6 +536,7 @@
           "Cases"
         ],
         "summary": "A case with its step, variables, open tasks and the actions the caller may take",
+        "description": "Permission: `Workflow.Cases.Read`.",
         "operationId": "GetCase",
         "parameters": [
           {
@@ -436,8 +579,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Read"
+        ]
       }
     },
     "/v1/cases/{id}/history": {
@@ -446,6 +622,7 @@
           "Cases"
         ],
         "summary": "The record of a case, in order",
+        "description": "Permission: `Workflow.Cases.Read`.",
         "operationId": "GetCaseHistory",
         "parameters": [
           {
@@ -491,8 +668,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Read"
+        ]
       }
     },
     "/v1/cases/{id}/actions/{code}": {
@@ -501,7 +711,7 @@
           "Cases"
         ],
         "summary": "Take an action the current step offers on the case itself",
-        "description": "The body names `stepVisit`, as the case answered it when the action was offered (400 `Workflow.Action.StepVisitRequired` without it). A case that has left that visit answers 409 `Workflow.Action.StepMoved`, also when its step now offers an action of the same code: read the case again.",
+        "description": "The body names `stepVisit`, as the case answered it when the action was offered (400 `Workflow.Action.StepVisitRequired` without it). A case that has left that visit answers 409 `Workflow.Action.StepMoved`, also when its step now offers an action of the same code: read the case again. Permission: `Workflow.Cases.Act`.",
         "operationId": "ActOnCase",
         "parameters": [
           {
@@ -587,8 +797,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Act"
+        ]
       }
     },
     "/v1/cases/{id}/cancel": {
@@ -597,6 +840,7 @@
           "Cases"
         ],
         "summary": "Stop a case; its open tasks and jobs are cancelled",
+        "description": "Permission: `Workflow.Cases.Operate`.",
         "operationId": "CancelCase",
         "parameters": [
           {
@@ -674,8 +918,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Operate"
+        ]
       }
     },
     "/v1/cases/{id}/suspend": {
@@ -684,7 +961,7 @@
           "Cases"
         ],
         "summary": "Stop a case and its whole tree for a while; nothing is lost",
-        "description": "Tasks cannot be worked, timers stop counting, and what client systems report meanwhile waits until the case is resumed.",
+        "description": "Tasks cannot be worked, timers stop counting, and what client systems report meanwhile waits until the case is resumed. Permission: `Workflow.Cases.Operate`.",
         "operationId": "SuspendCase",
         "parameters": [
           {
@@ -762,8 +1039,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Operate"
+        ]
       }
     },
     "/v1/cases/{id}/resume": {
@@ -772,6 +1082,7 @@
           "Cases"
         ],
         "summary": "Let a suspended case run again; what waited meanwhile is applied",
+        "description": "Permission: `Workflow.Cases.Operate`.",
         "operationId": "ResumeCase",
         "parameters": [
           {
@@ -849,8 +1160,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Operate"
+        ]
       }
     },
     "/v1/cases/{id}/move": {
@@ -859,6 +1203,7 @@
           "Cases"
         ],
         "summary": "An operator's repair: put the case at another step of its own flow",
+        "description": "Permission: `Workflow.Cases.Operate`.",
         "operationId": "MoveCase",
         "parameters": [
           {
@@ -930,8 +1275,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Operate"
+        ]
       }
     },
     "/v1/cases/{id}/variables": {
@@ -940,6 +1318,7 @@
           "Cases"
         ],
         "summary": "Change variables of a case; the conditions of its step are evaluated again",
+        "description": "Permission: `Workflow.Cases.Operate`.",
         "operationId": "SetCaseVariables",
         "parameters": [
           {
@@ -1011,8 +1390,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Cases.Operate"
+        ]
       }
     },
     "/v1/tasks": {
@@ -1021,6 +1433,7 @@
           "Tasks"
         ],
         "summary": "The caller's tasks, most urgent first",
+        "description": "Permission: `Workflow.Tasks.Work`.",
         "operationId": "ListTasks",
         "parameters": [
           {
@@ -1075,7 +1488,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Work"
+        ]
       }
     },
     "/v1/tasks/{id}": {
@@ -1084,6 +1500,7 @@
           "Tasks"
         ],
         "summary": "A task with the actions the caller may take on it",
+        "description": "Permission: `Workflow.Tasks.Work`.",
         "operationId": "GetTask",
         "parameters": [
           {
@@ -1126,8 +1543,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Work"
+        ]
       }
     },
     "/v1/tasks/{id}/claim": {
@@ -1136,6 +1586,7 @@
           "Tasks"
         ],
         "summary": "Take a Ready task the caller is a candidate of",
+        "description": "Permission: `Workflow.Tasks.Work`.",
         "operationId": "ClaimTask",
         "parameters": [
           {
@@ -1197,8 +1648,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Work"
+        ]
       }
     },
     "/v1/tasks/{id}/release": {
@@ -1207,6 +1691,7 @@
           "Tasks"
         ],
         "summary": "Give a held task back to its candidates",
+        "description": "Permission: `Workflow.Tasks.Work`.",
         "operationId": "ReleaseTask",
         "parameters": [
           {
@@ -1268,8 +1753,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Work"
+        ]
       }
     },
     "/v1/tasks/{id}/complete": {
@@ -1278,6 +1796,7 @@
           "Tasks"
         ],
         "summary": "Complete a task with one of its actions; the case moves on",
+        "description": "Permission: `Workflow.Tasks.Work`.",
         "operationId": "CompleteTask",
         "parameters": [
           {
@@ -1349,8 +1868,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Work"
+        ]
       }
     },
     "/v1/tasks/{id}/delegate": {
@@ -1359,6 +1911,7 @@
           "Tasks"
         ],
         "summary": "Hand a held task to another person",
+        "description": "Permission: `Workflow.Tasks.Work`.",
         "operationId": "DelegateTask",
         "parameters": [
           {
@@ -1430,8 +1983,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Work"
+        ]
       }
     },
     "/v1/tasks/{id}/reassign": {
@@ -1440,6 +2026,7 @@
           "Tasks"
         ],
         "summary": "Give a task to a person, or back to its candidates; a reason is required",
+        "description": "Permission: `Workflow.Tasks.Administer`.",
         "operationId": "ReassignTask",
         "parameters": [
           {
@@ -1511,8 +2098,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Administer"
+        ]
       }
     },
     "/v1/tasks/administer": {
@@ -1521,6 +2141,7 @@
           "Tasks"
         ],
         "summary": "Every open task, the most urgent first: for who administers tasks",
+        "description": "Permission: `Workflow.Tasks.Administer`.",
         "operationId": "ListOpenTasks",
         "parameters": [
           {
@@ -1583,7 +2204,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Administer"
+        ]
       }
     },
     "/v1/queues": {
@@ -1592,6 +2216,7 @@
           "Tasks"
         ],
         "summary": "The queues of the published definitions, with what waits in each and what is held",
+        "description": "Permission: `Workflow.Tasks.Administer`.",
         "operationId": "ListQueues",
         "responses": {
           "200": {
@@ -1627,7 +2252,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Tasks.Administer"
+        ]
       }
     },
     "/v1/messages": {
@@ -1636,7 +2264,7 @@
           "Messages"
         ],
         "summary": "Deliver a named message to the case that waits for it, or open a case with it",
-        "description": "Addressed by caseId, or by definitionKey with businessKey. The message id makes a repeat harmless: it answers Duplicate.",
+        "description": "Addressed by caseId, or by definitionKey with businessKey. The message id makes a repeat harmless: it answers Duplicate. Permission: `Workflow.Messages.Send`.",
         "operationId": "DeliverMessage",
         "parameters": [
           {
@@ -1699,8 +2327,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Messages.Send"
+        ]
       }
     },
     "/v1/directory/{source}/people/{subject}": {
@@ -1709,6 +2370,7 @@
           "Directory"
         ],
         "summary": "Set a person's groups and managers as one client system knows them",
+        "description": "Permission: `Workflow.Directory.Manage`.",
         "operationId": "UpsertPerson",
         "parameters": [
           {
@@ -1762,8 +2424,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Directory.Manage"
+        ]
       }
     },
     "/v1/operations/rounds": {
@@ -1772,6 +2467,7 @@
           "Operations"
         ],
         "summary": "The background rounds of the service and how often each is meant to run",
+        "description": "Permission: `Workflow.Operations.Read`.",
         "operationId": "ListRounds",
         "responses": {
           "200": {
@@ -1807,7 +2503,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Read"
+        ]
       }
     },
     "/v1/operations/rounds/{name}/run": {
@@ -1816,7 +2515,7 @@
           "Operations"
         ],
         "summary": "Run one background round now",
-        "description": "For a scheduler outside the service, when the pods do not start the rounds themselves (Workflow:Workers:Enabled = false). Safe to call on several pods at once.",
+        "description": "For a scheduler outside the service, when the pods do not start the rounds themselves (Workflow:Workers:Enabled = false). Safe to call on several pods at once. Permission: `Workflow.Operations.Manage`.",
         "operationId": "RunRound",
         "parameters": [
           {
@@ -1877,8 +2576,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Manage"
+        ]
       }
     },
     "/v1/migrations": {
@@ -1887,6 +2619,7 @@
           "Operations"
         ],
         "summary": "The plans that move running cases to another version, the newest first",
+        "description": "Permission: `Workflow.Operations.Read`.",
         "operationId": "ListMigrations",
         "parameters": [
           {
@@ -1932,14 +2665,17 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Read"
+        ]
       },
       "post": {
         "tags": [
           "Operations"
         ],
         "summary": "Plan the move of the running cases of one version to another, and check it against the cases as they stand",
-        "description": "Nothing moves yet. The answer says how many case trees were checked, how many can move, and why the others cannot.",
+        "description": "Nothing moves yet. The answer says how many case trees were checked, how many can move, and why the others cannot. Permission: `Workflow.Operations.Manage`.",
         "operationId": "PlanMigration",
         "parameters": [
           {
@@ -2002,8 +2738,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Manage"
+        ]
       }
     },
     "/v1/migrations/{id}": {
@@ -2012,6 +2781,7 @@
           "Operations"
         ],
         "summary": "A plan: how far it came, and the cases it refused with the reason",
+        "description": "Permission: `Workflow.Operations.Read`.",
         "operationId": "GetMigration",
         "parameters": [
           {
@@ -2054,8 +2824,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Read"
+        ]
       }
     },
     "/v1/migrations/{id}/execute": {
@@ -2064,6 +2867,7 @@
           "Operations"
         ],
         "summary": "Hand the cases of a plan to the migration round, which moves them a batch at a time",
+        "description": "Permission: `Workflow.Operations.Manage`.",
         "operationId": "ExecuteMigration",
         "parameters": [
           {
@@ -2125,8 +2929,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Manage"
+        ]
       }
     },
     "/v1/migrations/{id}/cancel": {
@@ -2135,6 +2972,7 @@
           "Operations"
         ],
         "summary": "Stop a plan; the cases it moved stay moved",
+        "description": "Permission: `Workflow.Operations.Manage`.",
         "operationId": "CancelMigration",
         "parameters": [
           {
@@ -2196,8 +3034,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Manage"
+        ]
       }
     },
     "/v1/incidents": {
@@ -2206,6 +3077,7 @@
           "Operations"
         ],
         "summary": "The open incidents, the newest first; with all=true the closed ones too",
+        "description": "Permission: `Workflow.Operations.Read`.",
         "operationId": "ListIncidents",
         "parameters": [
           {
@@ -2266,7 +3138,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Read"
+        ]
       }
     },
     "/v1/incidents/{id}/resolve": {
@@ -2275,6 +3150,7 @@
           "Operations"
         ],
         "summary": "Say the cause of an incident is gone; the engine tries again what the incident stopped",
+        "description": "Permission: `Workflow.Operations.Manage`.",
         "operationId": "ResolveIncident",
         "parameters": [
           {
@@ -2329,8 +3205,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Operations.Manage"
+        ]
       }
     },
     "/v1/jobs/activate": {
@@ -2339,7 +3248,7 @@
           "Jobs"
         ],
         "summary": "A worker takes jobs of the types it serves, each for a while",
-        "description": "Each job comes with a lease token; only the jobs this call took are returned. A lease that runs out frees the job for another worker. A suspended case gives out no job until it is resumed.",
+        "description": "Each job comes with a lease token; only the jobs this call took are returned. A lease that runs out frees the job for another worker. A suspended case gives out no job until it is resumed. Permission: `Workflow.Jobs.Work`.",
         "operationId": "ActivateJobs",
         "parameters": [
           {
@@ -2402,8 +3311,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Jobs.Work"
+        ]
       }
     },
     "/v1/jobs/{id}/extend": {
@@ -2412,7 +3354,7 @@
           "Jobs"
         ],
         "summary": "Keep a job longer; only the worker that holds the lease may",
-        "description": "409 Workflow.Job.LeaseLost when the token is not the one of the lease or the lease has run out.",
+        "description": "409 Workflow.Job.LeaseLost when the token is not the one of the lease or the lease has run out. Permission: `Workflow.Jobs.Work`.",
         "operationId": "ExtendJob",
         "parameters": [
           {
@@ -2477,8 +3419,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Jobs.Work"
+        ]
       }
     },
     "/v1/jobs/{id}/complete": {
@@ -2487,7 +3462,7 @@
           "Jobs"
         ],
         "summary": "Report the result of a job; the case leaves the job step",
-        "description": "A job taken with activate is reported with its lease token: without it, or with another worker's, 409 Workflow.Job.LeaseLost. A result reported after the lease ran out is accepted while no other worker took the job.",
+        "description": "A job taken with activate is reported with its lease token: without it, or with another worker's, 409 Workflow.Job.LeaseLost. A result reported after the lease ran out is accepted while no other worker took the job. Permission: `Workflow.Jobs.Work`.",
         "operationId": "CompleteJob",
         "parameters": [
           {
@@ -2558,8 +3533,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Jobs.Work"
+        ]
       }
     },
     "/v1/jobs/{id}/fail": {
@@ -2568,7 +3576,7 @@
           "Jobs"
         ],
         "summary": "Report that an attempt of a job failed",
-        "description": "The transition of this error code is taken; else, with retry, another attempt is offered after a growing wait; else the transition of any failure; else the job stops as an incident. A job taken with activate is failed with its lease token while the lease runs: otherwise 409 Workflow.Job.LeaseLost.",
+        "description": "The transition of this error code is taken; else, with retry, another attempt is offered after a growing wait; else the transition of any failure; else the job stops as an incident. A job taken with activate is failed with its lease token while the lease runs: otherwise 409 Workflow.Job.LeaseLost. Permission: `Workflow.Jobs.Work`.",
         "operationId": "FailJob",
         "parameters": [
           {
@@ -2633,8 +3641,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Jobs.Work"
+        ]
       }
     },
     "/v1/settings": {
@@ -2643,6 +3684,7 @@
           "Administration"
         ],
         "summary": "The settings the definitions read by key",
+        "description": "Permission: `Workflow.Definitions.Read`.",
         "operationId": "ListSettings",
         "parameters": [
           {
@@ -2687,7 +3729,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Read"
+        ]
       }
     },
     "/v1/settings/{owner}/{key}": {
@@ -2696,7 +3741,7 @@
           "Administration"
         ],
         "summary": "Write the value of a setting for one client system, or * for every one",
-        "description": "A definition reads it as settings.<key>, or as a duration with { \"setting\": \"<key>\" }. The value for the definition's owner at the case's scope wins, then the owner's for every scope, then everyone's.",
+        "description": "A definition reads it as settings.<key>, or as a duration with { \"setting\": \"<key>\" }. The value for the definition's owner at the case's scope wins, then the owner's for every scope, then everyone's. Permission: `Workflow.Settings.Manage`.",
         "operationId": "PutSetting",
         "parameters": [
           {
@@ -2763,14 +3808,48 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Settings.Manage"
+        ]
       },
       "delete": {
         "tags": [
           "Administration"
         ],
         "summary": "Remove a setting",
+        "description": "Permission: `Workflow.Settings.Manage`.",
         "operationId": "DeleteSetting",
         "parameters": [
           {
@@ -2820,8 +3899,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Settings.Manage"
+        ]
       }
     },
     "/v1/calendars": {
@@ -2830,6 +3942,7 @@
           "Administration"
         ],
         "summary": "The calendars deadlines in business time are counted on",
+        "description": "Permission: `Workflow.Definitions.Read`.",
         "operationId": "ListCalendars",
         "responses": {
           "200": {
@@ -2865,7 +3978,10 @@
               }
             }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Read"
+        ]
       }
     },
     "/v1/calendars/{owner}/{code}": {
@@ -2874,6 +3990,7 @@
           "Administration"
         ],
         "summary": "One calendar",
+        "description": "Permission: `Workflow.Definitions.Read`.",
         "operationId": "GetCalendar",
         "parameters": [
           {
@@ -2923,15 +4040,48 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Read"
+        ]
       },
       "put": {
         "tags": [
           "Administration"
         ],
         "summary": "Write a calendar whole: its time zone, its week and the days that differ",
-        "description": "A definition names its calendar by code; the one of its owner is used, else the one written for *, else the default of the configuration.",
+        "description": "A definition names its calendar by code; the one of its owner is used, else the one written for *, else the default of the configuration. Permission: `Workflow.Settings.Manage`.",
         "operationId": "PutCalendar",
         "parameters": [
           {
@@ -2991,8 +4141,41 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "x-required-permissions": [
+          "Workflow.Settings.Manage"
+        ]
       }
     }
   },

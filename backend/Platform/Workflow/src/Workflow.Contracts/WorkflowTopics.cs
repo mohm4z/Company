@@ -47,9 +47,8 @@ public static class WorkflowTopics
     /// Commands in: <see cref="Workflow.Contracts.Commands.StartCase"/>,
     /// <see cref="Workflow.Contracts.Commands.DeliverMessage"/>, <see cref="Workflow.Contracts.Commands.CompleteJob"/>,
     /// <see cref="Workflow.Contracts.Commands.FailJob"/>, <see cref="Workflow.Contracts.Commands.CancelCase"/>,
-    /// <see cref="Workflow.Contracts.Commands.UpdateCaseVariables"/>, and the directory updates
-    /// <see cref="Workflow.Contracts.Commands.UpsertPerson"/> and
-    /// <see cref="Workflow.Contracts.Commands.SetAvailability"/>. A client service builds a command with
+    /// <see cref="Workflow.Contracts.Commands.UpdateCaseVariables"/>, and the directory update
+    /// <see cref="Workflow.Contracts.Commands.UpsertPerson"/>. A client service builds a command with
     /// <see cref="Workflow.Contracts.Commands.WorkflowCommands"/> and enqueues it through its own outbox, in the
     /// transaction of its business change. One key for each case tree: <see cref="WorkflowKeys.Case(string, string)"/>
     /// for the start, then the <c>CommandKey</c> its events carry (the same string); a directory update is keyed by the

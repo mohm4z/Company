@@ -20,7 +20,7 @@ public class AsyncApiFileTests
 
     private static readonly Dictionary<string, string> About = new()
     {
-        [WorkflowTopics.Cases] = "What happened to a case: started, moved, suspended, closed, and the commands the service refused. Key: the root case id.",
+        [WorkflowTopics.Cases] = "What happened to a case: started, moved, suspended, closed, and the commands the service refused. Key: the root case id; a refused command (CommandRejected) is answered under the key of that command, not of a case.",
         [WorkflowTopics.Tasks] = "What happened to a task of a person: created, assigned, released, completed, overdue, escalated. Key: the root case id.",
         [WorkflowTopics.Jobs] = "Work the service asks a client system to do, and its withdrawal. Key: the root case id.",
         [WorkflowTopics.Definitions] = "A definition version was published or retired. Key: the definition key.",
