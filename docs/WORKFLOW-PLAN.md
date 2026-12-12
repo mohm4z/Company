@@ -932,6 +932,11 @@ every Workflow:Workers:TimerPollSeconds on every pod (no leader):
      CaseIncidentRaised; the case keeps its status and the other timers of the batch still fire (TM-04).
      A data error is not a failure: nothing of the run is kept, the case is Faulted and held, the timer with it (5.2b).
   release at the end of a round and on shutdown: the same conditional UPDATE without the penalty.
+  every round (timers, messages, distribution, migrations, retention) has the budget Workers:RoundBudgetSeconds: it
+     asks between two items and takes no new one when the budget is spent, and it answers how it ended -
+     Completed | Partial (items left for the next round) | Deferred (another pod runs it now or ran it a moment
+     ago). The worker of a pod runs each round on its own loop, so a slow round keeps no other round waiting;
+     POST /v1/operations/rounds/{name}/run answers the same outcome to a scheduler outside the service.
 lost race: a person and a timer at the same moment → whichever commits first; the other finds the step visit changed
            and does nothing. Two pods → the claim gives each row to one. After downtime a timer fires once (TM-05).
 ```

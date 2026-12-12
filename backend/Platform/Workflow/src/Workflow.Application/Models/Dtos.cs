@@ -179,8 +179,15 @@ public sealed record QueueDto(
 
 public sealed record RoundDto(string Name, int EverySeconds, string Summary);
 
-/// <summary>What one run of a background round handled.</summary>
-public sealed record RoundRunDto(string Name, int Handled);
+/// <summary>What one run of a background round did.</summary>
+/// <param name="Name">The round.</param>
+/// <param name="Handled">How many items it handled.</param>
+/// <param name="Outcome">
+/// <c>Completed</c>: it looked at everything it took. <c>Partial</c>: its time ran out and <paramref name="Left"/> items
+/// wait for the next run. <c>Deferred</c>: it did not run on this pod, because another pod runs it now or ran it a moment ago.
+/// </param>
+/// <param name="Left">The items it had in hand and did not reach.</param>
+public sealed record RoundRunDto(string Name, int Handled, string Outcome, int Left);
 
 /// <summary>Something that stopped a case, a task, a job or a timer, and that a person has to look at.</summary>
 public sealed record IncidentDto(

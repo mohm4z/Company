@@ -280,7 +280,7 @@ public static class WorkflowEndpoints
                 Ok(await service.RunRoundAsync(name, ct)))
             .WithIdempotency()
             .WithName("RunRound").WithSummary("Run one background round now")
-            .WithDescription("For a scheduler outside the service, when the pods do not start the rounds themselves (Workflow:Workers:Enabled = false). Safe to call on several pods at once.")
+            .WithDescription("For a scheduler outside the service, when the pods do not start the rounds themselves (Workflow:Workers:Enabled = false). Safe to call on several pods at once. A run stops taking new items after Workflow:Workers:RoundBudgetSeconds. The answer says how it ended: Completed, Partial (items are left for the next run) or Deferred (another pod runs the round now or ran it a moment ago).")
             .RequirePermission(WorkflowPermissions.OperationsManage);
 
         var migrations = v1.MapGroup("/migrations").WithTags("Operations");

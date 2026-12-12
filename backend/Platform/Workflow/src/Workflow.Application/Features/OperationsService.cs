@@ -21,9 +21,9 @@ public sealed class OperationsService(IBackgroundRounds rounds, IWorkflowStore s
     /// <summary>Runs one round now, on this pod, whoever else runs it at the same moment.</summary>
     public async Task<Result<RoundRunDto>> RunRoundAsync(string name, CancellationToken cancellationToken)
     {
-        if (await rounds.RunAsync(name, cancellationToken) is { } handled)
+        if (await rounds.RunAsync(name, cancellationToken) is { } outcome)
         {
-            return new RoundRunDto(name, handled);
+            return new RoundRunDto(name, outcome.Handled, outcome.Result.ToString(), outcome.Left);
         }
 
         return WorkflowErrors.Round.NotFound;

@@ -254,7 +254,7 @@ public sealed class PeopleWorkFlowTests : IAsyncLifetime
 
         Assert.Equal(0, (await In(services => operations(services).RunRoundAsync("timers", default))).Value.Handled);
         _clock.Advance(TimeSpan.FromHours(20));
-        Assert.Equal(1, (await In(services => operations(services).RunRoundAsync("timers", default))).Value.Handled);
+        Assert.Equal(new RoundRunDto("timers", 1, "Completed", 0), (await In(services => operations(services).RunRoundAsync("timers", default))).Value);
         Assert.Equal(0, (await In(services => operations(services).RunRoundAsync("messages", default))).Value.Handled);
         Assert.Equal(WorkflowErrors.Round.NotFound, Assert.Single((await In(services => operations(services).RunRoundAsync("nothing", default))).Errors));
 

@@ -28,6 +28,8 @@ Who starts a round is the only thing that changes:
 - **With a scheduler in another service (Hangfire)** set `Workflow:Workers:Enabled = false` and let it call
   `POST /v1/operations/rounds/{name}/run` as a recurring job (permission `Workflow.Operations.Manage`).
   `GET /v1/operations/rounds` lists the rounds and how often each is meant to run. No code of the engine changes.
+  A run answers `outcome`: `Completed`, `Partial` (its time, `Workflow:Workers:RoundBudgetSeconds`, ran out and
+  `left` items wait for the next run) or `Deferred` (another pod runs the round now or ran it a moment ago).
 
 Jobs for client systems are not background work of this service. A client system hears `JobCreated` on
 `workflow.jobs.v1`, or its worker asks for work with `POST /v1/jobs/activate` and gets each job with a lease; it

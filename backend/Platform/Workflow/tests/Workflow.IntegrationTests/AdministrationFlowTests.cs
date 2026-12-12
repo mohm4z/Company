@@ -236,7 +236,9 @@ public sealed class AdministrationFlowTests : IAsyncLifetime
         var rounds = _app.Services.GetRequiredService<IBackgroundRounds>();
         Assert.Contains(rounds.Rounds, round => round.Name == "retention");
 
-        Assert.True(await rounds.RunAsync("retention", default) > 0);
+        var swept = await rounds.RunAsync("retention", default);
+        Assert.Equal(RoundResult.Completed, swept!.Result);
+        Assert.True(swept.Handled > 0);
 
         // The case that closed more than thirty days ago is gone with everything of its own; the others stay whole.
         Assert.Equal(WorkflowErrors.Case.NotFound, Assert.Single((await In(services => services.GetRequiredService<CaseService>().GetAsync(old, Requester, default))).Errors));
@@ -253,7 +255,7 @@ public sealed class AdministrationFlowTests : IAsyncLifetime
         Assert.Equal("Running", (await Case(open)).Status);
 
         // The round ran a moment ago: a second start does nothing, on this pod or another.
-        Assert.Equal(0, await rounds.RunAsync("retention", default));
+        Assert.Equal(new RoundOutcome(RoundResult.Deferred, 0), await rounds.RunAsync("retention", default));
     }
 
     private static DateTime Riyadh(int day, int hour) => new DateTime(2026, 12, day, hour, 0, 0, DateTimeKind.Utc).AddHours(-3);

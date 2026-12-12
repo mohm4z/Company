@@ -2638,7 +2638,7 @@
           "Operations"
         ],
         "summary": "Run one background round now",
-        "description": "For a scheduler outside the service, when the pods do not start the rounds themselves (Workflow:Workers:Enabled = false). Safe to call on several pods at once. Permission: `Workflow.Operations.Manage`.",
+        "description": "For a scheduler outside the service, when the pods do not start the rounds themselves (Workflow:Workers:Enabled = false). Safe to call on several pods at once. A run stops taking new items after Workflow:Workers:RoundBudgetSeconds. The answer says how it ended: Completed, Partial (items are left for the next run) or Deferred (another pod runs the round now or ran it a moment ago). Permission: `Workflow.Operations.Manage`.",
         "operationId": "RunRound",
         "parameters": [
           {
@@ -5723,7 +5723,9 @@
       "RoundRunDto": {
         "required": [
           "name",
-          "handled"
+          "handled",
+          "outcome",
+          "left"
         ],
         "type": "object",
         "properties": {
@@ -5731,6 +5733,13 @@
             "type": "string"
           },
           "handled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "left": {
             "type": "integer",
             "format": "int32"
           }
