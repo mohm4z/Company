@@ -1219,6 +1219,14 @@ platform's optional `Idempotency-Key`: replay of the first answer, 409 while in 
 A key is repeated only to resend a request whose answer never arrived; after any received answer, 2xx or 4xx,
 the next attempt carries a new key (the filter would otherwise replay a refusal that is no longer true).
 
+A text longer than the place it is stored in never reaches the database, over HTTP or over Kafka. A value a caller
+gives (a comment, a reason, a code, a display name) refuses the whole command with 400 `Workflow.Value.TooLong`,
+which names the field, and over Kafka with `CommandRejected`: the command pipeline asks the model for the lengths
+before it saves, and nothing of the command is kept. A text the service makes itself (a task title rendered from the
+data of the case, the words of a failure on a job, a timer or an incident) is cut to fit, with a mark. A save that
+does not pass the pipeline meets the same check in the DbContext and fails there, on any database
+(`ValueTooLongException`).
+
 The kept answer is a shortcut, not the guarantee: a pod can be lost after the save and before the answer is
 kept, and an answer over 64 KB is never kept. So a request that carries a key and changes a case also writes a
 receipt, `http:<SHA-256 of caller, method, path and key>` with the case id, into `APPLIED_REQUESTS` in the save

@@ -151,8 +151,10 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
             }
 
             store.Add(applied);
-            await runner.CommitAsync(started.Value, isNew: true, cancellationToken);
-            return new DeliveryDto(DeliveryDto.Started, started.Value.Case.Id);
+            var committed = await runner.CommitAsync(started.Value, isNew: true, cancellationToken);
+            return committed.IsSuccess
+                ? new DeliveryDto(DeliveryDto.Started, started.Value.Case.Id)
+                : Result.Failure<DeliveryDto>([.. committed.Errors]);
         }
 
         if (declaration.EffectiveWhenNotAwaited == WhenNotAwaited.Refuse)
@@ -163,8 +165,8 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
         var keepFor = declaration.KeepFor is LiteralDuration literal ? literal.Period.Total : options.Messages.GetKeepFor();
         store.Add(KeptMessage.ForKey(input.MessageId, input.Name, definition.Key, scope, input.BusinessKey!, message.Payload.ToJson(), runner.Now, keepFor));
         store.Add(applied);
-        await runner.SaveAsync(cancellationToken);
-        return new DeliveryDto(nameof(DeliveryOutcome.Kept), null);
+        var saved = await runner.SaveCheckedAsync(cancellationToken);
+        return saved.IsSuccess ? new DeliveryDto(nameof(DeliveryOutcome.Kept), null) : Result.Failure<DeliveryDto>([.. saved.Errors]);
     }
 }
 

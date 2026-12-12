@@ -230,6 +230,13 @@ public interface IWorkflowStore
 
     Task SaveAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The texts waiting to be saved that are longer than the place they are stored in, each as a validation
+    /// problem naming its field; empty when everything fits. Asked before a save, so that a value that cannot fit is
+    /// refused to its caller and not by the database.
+    /// </summary>
+    IReadOnlyList<BB.Domain.Error> Overflows();
+
     /// <summary>What waits at <paramref name="now"/>: due and failed timers, open jobs, tasks nobody holds, overdue tasks, open incidents, kept messages.</summary>
     Task<Backlog> BacklogAsync(DateTime now, CancellationToken cancellationToken);
 

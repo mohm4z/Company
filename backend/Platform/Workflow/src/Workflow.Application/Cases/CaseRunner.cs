@@ -464,8 +464,8 @@ public sealed class CaseRunner(
                 : Result.Failure<(CaseWork, EngineContext)>([.. result.Errors]);
         }
 
-        await CommitAsync(found.Work, isNew: false, cancellationToken);
-        return found;
+        var saved = await CommitAsync(found.Work, isNew: false, cancellationToken);
+        return saved.IsSuccess ? found : Result.Failure<(CaseWork, EngineContext)>([.. saved.Errors]);
     }
 
     /// <summary>
@@ -494,21 +494,29 @@ public sealed class CaseRunner(
         }
 
         // A refusal leaves no receipt: the same request, sent again after the repair, is judged again.
-        await CommitAsync(fresh.Work, isNew: false, applied: parked, cancellationToken);
-        return parked ? fresh : null;
+        var saved = await CommitAsync(fresh.Work, isNew: false, applied: parked, cancellationToken);
+        return parked && saved.IsSuccess ? fresh : null;
     }
 
-    public Task CommitAsync(CaseWork work, bool isNew, CancellationToken cancellationToken) =>
+    public Task<Result> CommitAsync(CaseWork work, bool isNew, CancellationToken cancellationToken) =>
         CommitAsync(work, isNew, applied: true, cancellationToken);
 
     /// <summary>
     /// Saves what a command did. With <paramref name="applied"/> the receipt of the HTTP request goes into the same
-    /// save, once for a request: the change and the proof that it was made cannot part.
+    /// save, once for a request: the change and the proof that it was made cannot part. A text that is longer than
+    /// the place it is stored in (a comment, a reason, a code a caller gave) refuses the whole command here, before
+    /// the database is asked: nothing of it is kept, and the answer names the field.
     /// </summary>
-    private async Task CommitAsync(CaseWork work, bool isNew, bool applied, CancellationToken cancellationToken)
+    private async Task<Result> CommitAsync(CaseWork work, bool isNew, bool applied, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);
         store.Track(work, isNew);
+        if (store.Overflows() is { Count: > 0 } tooLong)
+        {
+            store.Discard();
+            return Result.Failure([.. tooLong]);
+        }
+
         FactPublisher.Publish(outbox, work);
         var marks = applied && !DeferSave && receipt is { Key: not null, Saved: false, Repeat: false };
         if (marks)
@@ -519,6 +527,23 @@ public sealed class CaseRunner(
         await SaveAsync(cancellationToken);
         receipt.Saved |= marks;
         metrics.Applied(work);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Saves what a service outside the command pipeline changed (a person of the directory, a kept message): a text
+    /// that cannot fit refuses the change, as <see cref="CommitAsync(CaseWork, bool, CancellationToken)"/> does.
+    /// </summary>
+    public async Task<Result> SaveCheckedAsync(CancellationToken cancellationToken)
+    {
+        if (store.Overflows() is { Count: > 0 } tooLong)
+        {
+            store.Discard();
+            return Result.Failure([.. tooLong]);
+        }
+
+        await SaveAsync(cancellationToken);
+        return Result.Success();
     }
 
     /// <summary>

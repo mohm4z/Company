@@ -2230,8 +2230,8 @@ public static class CaseEngine
                 DefinitionKey = Case.DefinitionKey,
                 Step = step.Code,
                 StepVisit = Case.StepVisit,
-                TitleEn = Render(block.Title.En),
-                TitleAr = Render(block.Title.Ar),
+                TitleEn = TextLimits.Cut(Render(block.Title.En)),
+                TitleAr = TextLimits.Cut(Render(block.Title.Ar)),
                 QueueCode = block.Queue,
                 Status = WorkTaskStatus.Ready,
                 HolderOnly = block.EffectiveHolderOnly,
@@ -2406,7 +2406,7 @@ public static class CaseEngine
 
             foreach (var task in _work.Tasks.Where(task => task.IsOpen && task.Step == Case.Step && task.StepVisit == Case.StepVisit))
             {
-                var (english, arabic) = (Render(block.Title.En), Render(block.Title.Ar));
+                var (english, arabic) = (TextLimits.Cut(Render(block.Title.En)), TextLimits.Cut(Render(block.Title.Ar)));
                 if (english != task.TitleEn || arabic != task.TitleAr)
                 {
                     task.TitleEn = english;
@@ -2867,7 +2867,7 @@ public static class CaseEngine
         public void Fail(WorkJob job, string errorCode, string? message, bool retry)
         {
             job.ErrorCode = errorCode;
-            job.LastError = message is { Length: > 2000 } ? message[..2000] : message;
+            job.LastError = TextLimits.CutOrNull(message);
             job.Parked = null;
             job.Version++;
             Line(HistoryKind.JobAttemptFailed, line =>
@@ -2952,7 +2952,7 @@ public static class CaseEngine
             job.Parked = outcome;
             job.Result = result ?? job.Result;
             job.ErrorCode = errorCode ?? job.ErrorCode;
-            job.LastError = message ?? job.LastError;
+            job.LastError = TextLimits.CutOrNull(message) ?? job.LastError;
             job.Version++;
             Line(HistoryKind.JobOutcomeDeferred, line =>
             {
@@ -3191,7 +3191,7 @@ public static class CaseEngine
             {
                 open.Occurrences++;
                 open.LastSeenAt = _context.Now;
-                open.Details = text ?? open.Details;
+                open.Details = TextLimits.CutOrNull(text) ?? open.Details;
                 open.Version++;
                 return open;
             }
@@ -3205,7 +3205,7 @@ public static class CaseEngine
                 Step = Case.Step,
                 StepVisit = Case.StepVisit,
                 RefId = refId,
-                Details = text,
+                Details = TextLimits.CutOrNull(text),
                 Occurrences = 1,
                 FirstSeenAt = _context.Now,
                 LastSeenAt = _context.Now,

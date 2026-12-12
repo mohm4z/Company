@@ -163,6 +163,13 @@ public static class WorkflowErrors
     }
 
     /// <summary>The background rounds of the service.</summary>
+    public static class Value
+    {
+        /// <summary>A text is longer than the place it is stored in: nothing of the command is kept.</summary>
+        public static Error TooLong(string field, int length, int limit) =>
+            Error.Validation("Workflow.Value.TooLong", $"The value of '{field}' has {length} characters; at most {limit} fit.", field);
+    }
+
     public static class Round
     {
         public static readonly Error NotFound = Error.NotFound("Workflow.Round.NotFound", "No background round has this name.");

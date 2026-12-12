@@ -123,8 +123,10 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
             return Result.Failure<StartedCaseDto>([.. started.Errors]);
         }
 
-        await runner.CommitAsync(started.Value, isNew: true, cancellationToken);
-        return new StartedCaseDto(Describe(context, started.Value, starter), Created: true);
+        var saved = await runner.CommitAsync(started.Value, isNew: true, cancellationToken);
+        return saved.IsSuccess
+            ? new StartedCaseDto(Describe(context, started.Value, starter), Created: true)
+            : Result.Failure<StartedCaseDto>([.. saved.Errors]);
     }
 
     public async Task<Result<CaseDto>> GetAsync(Guid id, Guid? reader, CancellationToken cancellationToken)

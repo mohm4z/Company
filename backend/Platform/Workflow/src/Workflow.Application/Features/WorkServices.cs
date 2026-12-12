@@ -258,7 +258,6 @@ public sealed class DirectoryService(IWorkflowStore store, CaseRunner runner)
         }
 
         await store.ReplacePersonAsync(person, runner.Now, cancellationToken);
-        await runner.SaveAsync(cancellationToken);
-        return Result.Success();
+        return await runner.SaveCheckedAsync(cancellationToken);
     }
 }

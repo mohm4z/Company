@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Platform.Audit.Client.Configuration;
+using Workflow.Domain;
 using Workflow.Domain.Administration;
 using Workflow.Domain.Cases;
 using Workflow.Domain.Definitions;
@@ -13,10 +14,10 @@ namespace Workflow.Infrastructure.Persistence.Configurations;
 /// <summary>The platform's storage conventions, applied to every column of a table at once.</summary>
 internal static class Columns
 {
-    public const int Code = 100;
-    public const int Key = 200;
+    public const int Code = TextLimits.Code;
+    public const int Key = TextLimits.Key;
     public const int Slot = 450;
-    public const int Text = 2000;
+    public const int Text = TextLimits.Text;
 
     /// <summary>The column type of a text that has no length of its own.</summary>
     public const string LongText = "NCLOB";

@@ -762,6 +762,8 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
 
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
+    public IReadOnlyList<BB.Domain.Error> Overflows() => db.Overflows();
+
     public bool IsConflict(Exception exception) => exception is DbUpdateConcurrencyException;
 
     // The message of the provider: ORA-00001 on Oracle, the constraint text on SQLite (the tests).
