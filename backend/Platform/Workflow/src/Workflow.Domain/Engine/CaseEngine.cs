@@ -1212,6 +1212,11 @@ public static class CaseEngine
         private OrderedMap<DataValue> _arrivals;
         private DataValue? _message;
 
+        // What the trigger of the transition being taken brings: the answer of a job, the votes of a step. Set while
+        // the transition is chosen and its effects run, and at no other time.
+        private DataValue? _job;
+        private DataValue? _votes;
+
         /// <summary>The entry of the actor ledger that names the last person who acted in the case, whatever the step.</summary>
         private const string LastActor = "~last";
 
@@ -1285,11 +1290,14 @@ public static class CaseEngine
             }
         }
 
-        public RuleScope Scope(DataValue? job = null) => new()
+        public RuleScope Scope() => new()
         {
             Vars = _vars,
             Now = _context.Now,
-            Job = job,
+            Job = _job,
+            Step = _votes is null
+                ? DataValue.MapOf(("enteredAt", RuleEvaluator.Stamp(Case.StepEnteredAt)))
+                : DataValue.MapOf(("enteredAt", RuleEvaluator.Stamp(Case.StepEnteredAt)), ("votes", _votes)),
             Message = _message,
             Branches = _arrivals.Find("branches"),
             Calls = _arrivals.Find("calls"),
@@ -1386,6 +1394,10 @@ public static class CaseEngine
             Apply(from.OnExit);
             Apply(transition.Effects);
             _acted = null;
+
+            // What the trigger brought is read by this transition and by nothing that follows it.
+            _job = null;
+            _votes = null;
             CloseWork(transition.Trigger == TransitionTrigger.Joined ? "JoinFired" : "ParentMoved");
             Case.Participants = "{}";
             Case.PreviousStep = from.Code;
@@ -2325,6 +2337,18 @@ public static class CaseEngine
             _ => voters,
         };
 
+        /// <summary>`step.votes.*`: the votes each action of the step has, none included.</summary>
+        private DataMap Tally(OrderedMap<DataValue> votes)
+        {
+            var tally = OrderedMap<DataValue>.Empty;
+            foreach (var exit in _definition.ExitsOf(Case.Step).Where(exit => exit.IsTaskAction))
+            {
+                tally = tally.Set(exit.Code, DataValue.Of((decimal)Votes(votes, exit.Code)));
+            }
+
+            return new DataMap(tally);
+        }
+
         /// <summary>The voting rule of the step, while the case stands at a multi-person step that has its voters.</summary>
         public MultiBlock? Voting() =>
             _definition.StepOf(Case.Step).Task?.Multi is { } multi && Ballot().People.Count > 0 ? multi : null;
@@ -2360,6 +2384,7 @@ public static class CaseEngine
             if (Votes(votes, transition.Code) >= Needed(multi.Completion.Find(transition.Code) ?? CompletionRule.Any, people.Count))
             {
                 Take(action.Inputs);
+                _votes = Tally(votes);
                 Move(transition, task.Id, action);
                 Advance();
                 return Result.Success();
@@ -2407,6 +2432,7 @@ public static class CaseEngine
 
             var deadlock = _definition.ExitsOf(step.Code).FirstOrDefault(exit => exit.Trigger == TransitionTrigger.Deadlock)
                 ?? throw new EngineDataException($"No vote of step '{step.Code}' can win any more, and the step has no 'deadlock' transition.", "NoEligibleTransition");
+            _votes = Tally(votes);
             Move(deadlock, null, null);
             return true;
         }
@@ -2625,10 +2651,21 @@ public static class CaseEngine
                 Settle(incident, "Repaired");
             }
 
-            var transition = _definition.ExitsOf(job.Step)
-                .FirstOrDefault(exit => exit.Trigger == TransitionTrigger.JobCompleted && RuleEvaluator.Holds(exit.Condition, Scope(result)))
-                ?? throw new EngineDataException($"No 'jobCompleted' transition of step '{job.Step}' holds.", "NoEligibleTransition");
-            Move(transition, null, null);
+            // While the transition is chosen and taken, `job.result.*` reads what the job answered.
+            _job = DataValue.MapOf(("result", result), ("errorCode", DataValue.Null));
+            try
+            {
+                var scope = Scope();
+                var transition = _definition.ExitsOf(job.Step)
+                    .FirstOrDefault(exit => exit.Trigger == TransitionTrigger.JobCompleted && RuleEvaluator.Holds(exit.Condition, scope))
+                    ?? throw new EngineDataException($"No 'jobCompleted' transition of step '{job.Step}' holds.", "NoEligibleTransition");
+                Move(transition, null, null);
+            }
+            finally
+            {
+                _job = null;
+            }
+
             Advance();
         }
 
@@ -2644,6 +2681,21 @@ public static class CaseEngine
                 line.RefId = job.Id;
                 line.Details = DataValue.MapOf(("attempt", job.Attempt), ("errorCode", errorCode)).ToJson();
             });
+
+            // While the failure is settled, `job.errorCode` reads the code of the failed attempt.
+            _job = DataValue.MapOf(("result", DataValue.Null), ("errorCode", errorCode));
+            try
+            {
+                Settle(job, errorCode, retry);
+            }
+            finally
+            {
+                _job = null;
+            }
+        }
+
+        private void Settle(WorkJob job, string errorCode, bool retry)
+        {
             var scope = Scope();
             var exits = _definition.ExitsOf(job.Step).Where(exit => exit.Trigger == TransitionTrigger.JobFailed && RuleEvaluator.Holds(exit.Condition, scope)).ToList();
             var named = exits.FirstOrDefault(exit => exit.ErrorCode == errorCode);

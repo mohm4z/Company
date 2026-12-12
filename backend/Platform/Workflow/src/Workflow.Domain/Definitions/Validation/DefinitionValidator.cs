@@ -36,6 +36,10 @@ public static class DefinitionValidator
 
         private readonly ILookup<string, Transition> _exits = document.Transitions.ToLookup(transition => transition.From, StringComparer.Ordinal);
 
+        // The transition whose condition or effects are being checked, and whether it is its effects.
+        private Transition? _reading;
+        private bool _effects;
+
         public List<ValidationFinding> Findings { get; } = [];
 
         // ---- header ---------------------------------------------------------------------------------------------
@@ -444,8 +448,12 @@ public static class DefinitionValidator
                 }
 
                 Manual(transition, path);
+                _reading = transition;
                 Condition(transition.Condition, path.Property("condition"));
+                _effects = true;
                 Effects(transition.Effects, path.Property("effects"));
+                _reading = null;
+                _effects = false;
 
                 switch (transition.Trigger)
                 {
@@ -816,6 +824,41 @@ public static class DefinitionValidator
             if (field is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is null)
             {
                 Error(ValidationCodes.WF011, path, $"'{field}' reads a variable that is not declared.");
+            }
+
+            // What a trigger brings is there only while the transition it takes is chosen and its effects run: read
+            // anywhere else it would be nothing, and a rule would quietly take its fallback.
+            switch (field.Root)
+            {
+                case FieldRoot.Job when _reading?.Trigger is not (TransitionTrigger.JobCompleted or TransitionTrigger.JobFailed):
+                    Error(ValidationCodes.WF011, path, $"'{field}' is read only by the condition and the effects of a 'jobCompleted' or 'jobFailed' transition.");
+                    break;
+                case FieldRoot.Job when !(field.First == "result" || field is { First: "errorCode", Segments.Count: 1 }):
+                    Error(ValidationCodes.WF011, path, $"'{field}' is not a field of a job: job.result.<path> or job.errorCode.");
+                    break;
+                case FieldRoot.Message when _reading is { Trigger: not TransitionTrigger.Message }:
+                    Error(ValidationCodes.WF011, path, $"'{field}' is read only by a 'message' transition.");
+                    break;
+                case FieldRoot.Step when field is { First: "enteredAt", Segments.Count: 1 }:
+                    break;
+                case FieldRoot.Step when field is { First: "votes", Segments.Count: 2 }:
+                    var voted = _effects
+                        && _reading is { Trigger: TransitionTrigger.Manual or TransitionTrigger.Deadlock } taken
+                        && _steps.TryGetValue(taken.From, out var from)
+                        && from.Task?.Multi is not null;
+                    if (!voted)
+                    {
+                        Error(ValidationCodes.WF011, path, $"'{field}' is read only by the effects of an action or of the 'deadlock' transition of a step several people vote on.");
+                    }
+                    else if (!_exits[_reading!.From].Any(exit => exit.Trigger == TransitionTrigger.Manual && exit.Code == field.Segments[1]))
+                    {
+                        Error(ValidationCodes.WF011, path, $"'{field}' names no action of step '{_reading.From}'.");
+                    }
+
+                    break;
+                case FieldRoot.Step:
+                    Error(ValidationCodes.WF011, path, $"'{field}' is not a field of a step: step.enteredAt or step.votes.<TRANSITION>.");
+                    break;
             }
         }
 

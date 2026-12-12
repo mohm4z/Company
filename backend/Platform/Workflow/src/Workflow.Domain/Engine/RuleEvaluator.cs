@@ -17,8 +17,11 @@ public sealed class RuleScope
 
     public required DateTime Now { get; init; }
 
-    /// <summary>`job.*`: the result of the job being applied.</summary>
+    /// <summary>`job.*`: `result` and `errorCode` of the job whose answer is being applied; null at any other time.</summary>
     public DataValue? Job { get; init; }
+
+    /// <summary>`step.*`: `enteredAt`, and `votes` by transition while the vote that decides the step is applied.</summary>
+    public DataValue? Step { get; init; }
 
     /// <summary>`message.*`: the payload of the message being applied.</summary>
     public DataValue? Message { get; init; }
@@ -49,6 +52,7 @@ public static class RuleEvaluator
             FieldRoot.Case => scope.Case.Find(path.Segments),
             FieldRoot.Actor => scope.Actor?.Find(path.Segments),
             FieldRoot.Job => scope.Job?.Find(path.Segments),
+            FieldRoot.Step => scope.Step?.Find(path.Segments),
             FieldRoot.Message => scope.Message?.Find(path.Segments),
             FieldRoot.Branches => scope.Branches?.Find(path.Segments),
             FieldRoot.Calls => scope.Calls?.Find(path.Segments),
