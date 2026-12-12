@@ -32,4 +32,6 @@ export interface JobRunDto {
   errorId: string | null;
   /** @nullable */
   errorMessage: string | null;
+  /** @nullable */
+  errorCode?: string | null;
 }

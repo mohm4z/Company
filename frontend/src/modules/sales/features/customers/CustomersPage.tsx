@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CustomerDto, CustomerRequest } from '@shared/api/generated/sales/model';
-import { type ErrorCodeMap, ErrorCodes, fieldErrorsFor, isApiError, isConcurrencyConflict } from '@shared/api/problemDetails';
+import { fieldErrorsFor, hasFieldErrors } from '@shared/api/problemDetails';
 import { Can } from '@shared/auth/permissions';
 import { useDebounce } from '@shared/hooks/useDebounce';
 import { Button, ConfirmDialog, EmptyState, ErrorAlert, Input, LoadError, Pagination, type SelectOption } from '@shared/ui';
@@ -18,39 +18,6 @@ const PAGE_SIZE = 10;
 
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; customer: CustomerDto };
 
-/** Error codes whose message the form shows in the user's language on the field they belong to. */
-const knownFieldErrors: ErrorCodeMap = {
-  [ErrorCodes.Sales.Customer.TaxNumber.Invalid]: ['taxNumber', 'customers.validation.taxNumberInvalid'],
-  // 422: the tax registry answered that it does not know the number. Nothing was saved.
-  [ErrorCodes.Sales.Customer.TaxNumber.Rejected]: ['taxNumber', 'customers.validation.taxNumberRejected'],
-};
-
-/** 503 codes of a save that could not verify the tax number → the title of the error shown above the form. */
-const verificationFailures: Readonly<Record<string, string>> = {
-  [ErrorCodes.Sales.Customer.TaxNumber.VerificationUnavailable]: 'customers.taxNumberUnavailable',
-  [ErrorCodes.Sales.Customer.TaxNumber.VerificationTimedOut]: 'customers.taxNumberTimedOut',
-};
-
-/**
- * Turns a failed save into per-field messages: 409 → "email taken", 400/422 → the server's field messages (known codes
- * translated). A stale version (someone else saved first) is no field's fault: none, so the form shows the reload message
- * instead.
- */
-function toFieldErrors(error: unknown): Partial<Record<keyof CustomerFormValues, string>> | undefined {
-  if (!isApiError(error) || isConcurrencyConflict(error)) return undefined;
-  if (error.status === 409) return { email: 'customers.validation.emailTaken' };
-  const fieldErrors: Partial<Record<keyof CustomerFormValues, string>> = fieldErrorsFor(error, knownFieldErrors) ?? {};
-  // The warehouse was deleted in Inventory between loading the list and saving.
-  if (fieldErrors.defaultWarehouseId) fieldErrors.defaultWarehouseId = 'customers.validation.warehouseUnknown';
-  return fieldErrors;
-}
-
-/** The title of a failed save shown above the form: a tax-registry failure (503) says so, anything else is generic. */
-function saveFailedTitle(error: unknown): string {
-  const code = isApiError(error) ? error.codes.find((c) => c in verificationFailures) : undefined;
-  return code ? verificationFailures[code]! : 'customers.saveFailed';
-}
-
 /** Form values → API body: '' in the drop-down means "no default warehouse", '' tax number means "none". */
 function toRequest(values: CustomerFormValues): CustomerRequest {
   return { ...values, defaultWarehouseId: values.defaultWarehouseId || null, taxNumber: values.taxNumber || null };
@@ -58,7 +25,7 @@ function toRequest(values: CustomerFormValues): CustomerRequest {
 
 /** Customers CRUD: list + search + paging, create/edit in a dialog, delete with confirmation. */
 export function CustomersPage() {
-  const { t } = useTranslation('sales');
+  const { t, i18n } = useTranslation('sales');
   const [search, setSearch] = useState('');
   // Cursor paging (round-3 item 4): cursors[i] loads page i + 2; going back drops the last one.
   const [cursors, setCursors] = useState<string[]>([]);
@@ -131,8 +98,13 @@ export function CustomersPage() {
     }
     return options;
   }, [warehouses, warehousesFailed, editedCustomer, t]);
-  const fieldErrors = useMemo(() => toFieldErrors(saveMutation.error), [saveMutation.error]);
-  const hasFieldErrors = fieldErrors && Object.keys(fieldErrors).length > 0;
+  // Server errors in the catalog's words, on their fields (docs/plans/ERROR-HANDLING-PLAN.md §9); computed again when the
+  // language changes. A stale save, a tax-registry outage (503) or any other failure that no field owns is shown above
+  // the form by `ErrorAlert`.
+  const fieldErrors = useMemo<Partial<Record<keyof CustomerFormValues, string>> | undefined>(
+    () => fieldErrorsFor(saveMutation.error, i18n.language),
+    [saveMutation.error, i18n.language],
+  );
   const data = customersQuery.data;
 
   return (
@@ -204,7 +176,7 @@ export function CustomersPage() {
         warehouseHint={warehousesFailed ? t('customers.warehousesLoadFailed') : t('customers.warehouseHint')}
         isPending={saveMutation.isPending}
         fieldErrors={fieldErrors}
-        formError={saveMutation.isError && !hasFieldErrors ? <ErrorAlert error={saveMutation.error} title={t(saveFailedTitle(saveMutation.error))} /> : undefined}
+        formError={saveMutation.isError && !hasFieldErrors(fieldErrors) ? <ErrorAlert error={saveMutation.error} title={t('customers.saveFailed')} /> : undefined}
         onSubmit={handleSubmit}
         onClose={() => setForm({ mode: 'closed' })}
       />

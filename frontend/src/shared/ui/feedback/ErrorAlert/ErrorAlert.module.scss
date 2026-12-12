@@ -1,0 +1,18 @@
+.body {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  user-select: all;
+}

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **E0–E5 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6; catalogs of Sales, Inventory, Identity, Authorization, Audit, BB.Jobs, Web.Bff, Workflow and Integration; string factories removed, `ErrorRulesTests` on; codes and error ids travel over gRPC, to `.dlq`, onto job runs, onto the request line and into a failure counter; `No_catch_all_in_services` on). E6–E7 to do. |
+| Status | **E0–E6 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6; catalogs of Sales, Inventory, Identity, Authorization, Audit, BB.Jobs, Web.Bff, Workflow and Integration; string factories removed, `ErrorRulesTests` on; codes and error ids travel over gRPC, to `.dlq`, onto job runs, onto the request line and into a failure counter; `No_catch_all_in_services` on; the React app shows the catalogs' Arabic and English messages through one generic mapping and one presenter, no per-feature code maps). E7 to do. |
 | Date | 2026-12-12 |
 | Branch | `feature/error-handling` (from `main` @ `b3a4355`) |
 | Scope | One standard for every failure the platform reports: **error codes** (format, categories, service prefixes, numbering, one catalog per owner, a tool that allocates and generates), **HTTP status codes** (one closed table), **the Problem Details answer** (one shape for every non-2xx), **exception handling at every boundary** (HTTP, gRPC, Kafka consumers, background jobs, outbound integration calls), the **frontend** (generated codes and Arabic/English messages, one generic mapping) and the **rules** (Constitution Article 5, layer files, architecture tests) |
@@ -890,6 +890,85 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 - Done when: the four frontend gates pass, screens checked in the browser in Arabic and English (a field error, a
   conflict, a 500 with its error id).
 
+#### As built (phase E6, 2026-12-12)
+
+- **`errors` namespace.** `shared/i18n/config.ts` registers the generated `messages.ar.json` / `messages.en.json` as the
+  i18n namespace `errors` (static JSON imports; `ERRORS_NAMESPACE`), and refuses a hand-made `locales/*/errors.json`. The
+  generator output did not need to change (its `{{name}}` placeholders are i18next's), so `backend/Tools/ErrorCatalog`
+  is untouched. Values are passed with i18next's `replace` option, so a placeholder can never act as an option
+  (`count`, `lng`).
+- **`shared/api/problemDetails.ts`.** `fieldErrorsFor(error, lng?)` needs no map: each `details` entry with a `field`
+  gives the camelCase form path (first letter lower-cased, as before: `Email` → `email`, `input.batchSize`,
+  `settings.baseUrl`) the catalog message of its code with its `params`; an entry without a field goes under `''` (the
+  form's general error); an unknown code (newer backend) gives the English `detail`; the first error of a field wins.
+  It answers only form statuses (400 / 409 / 422) and is `undefined` for a stale save (`409 SYS-PLT-0002`), other
+  statuses, network and JavaScript errors, which go to the presenter. `lng` (default: current language) exists so a page
+  memoizes on `[error, i18n.language]` and the messages follow a language switch without a lint exception. New:
+  `errorCodeMessage(code, params?, lng?)` (null for an unknown code), `problemMessage(error, lng?)` (first code's message,
+  else `detail` for an unknown code, else `statusMessage`; "cannot reach the server" for a `NetworkError`; null for other
+  errors), `statusMessage(status, lng?)` (`common:errors.status.<400|401|403|404|409|413|422|429|500|503|other>`, Arabic
+  and English), `hasFieldErrors`. **Old members no longer read:** `ApiError.fieldErrors` (which read `errors`) and
+  `ErrorCodeMap` are removed; `errors` is never read. `ApiError.codes` / `problemCodes` now read `details` and fall back to
+  `codes` **only for an answer without `details`** (the "still the contract" case: Constitution 5.6 keeps `codes` in
+  every answer, and an idempotent answer replayed from before E2 has only it); malformed `details` entries are dropped.
+- **One presenter.** `ErrorAlert` (the existing alert; no toast library was added) is the shared presenter of a failure
+  no field owns: the caller's title (what failed), then `problemMessage` (message by code, else by status), the line
+  "Error code: `BUS-…`" (`<bdi dir="ltr">`), and for a 5xx (`500`, `503`) the existing `ErrorReference` (error id, else
+  trace id, copy button, "send this number to support"). A stale save keeps the common conflict title and text, now with
+  its code. New `ErrorAlert.module.scss` (logical layout only; stylelint passes). `LoadError` keeps its 403 branch and
+  uses `ErrorAlert` for the rest, so every read failure got the same body. All 92 call sites benefit without change;
+  titles computed from a status or a code were removed instead (roles, users, sessions, user roles: "forbidden" and
+  "last administrator" titles; customers' tax-registry titles; the jobs run form's server title).
+- **Maps removed** (and the i18n keys only they used, both languages): customers (`knownFieldErrors`,
+  `verificationFailures`, the hard-coded `409 → email`, the warehouse override; keys `customers.validation.taxNumberRejected`
+  / `emailTaken` / `warehouseUnknown`, `customers.taxNumberUnavailable` / `taxNumberTimedOut`), warehouses (`409 → code`;
+  `warehouses.validation.codeTaken`), roles (`roleErrorCodes`; `roles.validation.nameTaken` / `permissionUnknown` /
+  `systemRole`), users (`userErrorCodes`; six `users.validation.password*` keys, `emailTaken`, `userNameTaken`), user
+  roles (`userRoles.lastAdministrator`), and `common:errors.forbiddenAction` (no user left). Zod's own validation keys stay
+  (client-side rules). Also migrated: the sign-in page's password change (`fieldErrorsFor(...)?.newPassword`; its
+  `translateError` now translates only its own `auth.*` keys, since a catalog message may contain `:` or `.`), the jobs
+  run form (`serverFieldErrors` now maps `fieldErrorsFor` output to `runAt` / `input.<field>` / `''`), Integrations'
+  settings tab (a `settings.<name>` error shows on that setting, the rest listed) and partner form (list of catalog
+  messages). The customers and warehouses dialogs no longer pass `''` to `setError`. Code checks that are contracts keep
+  reading `error.codes` with `ErrorCodes` constants: `isConcurrencyConflict`, `isIdempotencyInProgress`, the sign-in
+  page's locked account (its message needs `lockedUntilUtc`), Integrations' `isStale`, `endsIdempotentAction`.
+- **Jobs client.** `generated/jobs` regenerated with `npm run generate:api -- --project jobs` by E3's method: the running
+  Sales.Worker serves a build from before E0, so its live document was saved, regenerated unchanged first (identical to
+  the checked-in client), then `errorCode` (`{"type": ["null","string"], "default": null}`, not required: the optional
+  `string? ErrorCode = null` parameter E5 appended) was added to `JobRunDto` and `JobRunDetailsDto` and the client
+  regenerated from a local copy (`BFF_URL` pointed at a temporary file server): `errorCode?: string | null` in both
+  models, nothing else. No other document changed in E5 (Integration's change is a gRPC field). Run details show
+  "Error code" with a copy button above the error id (`details.errorCode`, `details.copyErrorCode`, Arabic and English).
+- **Tests.** `problemDetails.test.ts` (every generated code has its Arabic and English message; params; unknown code →
+  `detail`; field / general / nested paths; first error per field; Arabic by argument and by current language; form
+  answer without `details`; non-form statuses, stale save and other errors give `undefined`; `problemMessage` and
+  `statusMessage` fallbacks; `codes` read only without `details`), new `ErrorAlert.test.tsx` (message by code with the
+  code left to right; error id with hint and copy for 500 and 503; Arabic; unknown code → `detail`; no code → status
+  message with the trace id as reference; stale save; network and JavaScript errors), `httpClient.test.ts`,
+  `runInput.test.ts`. Per screen, a server code shows its catalog message **on its field** (`toHaveAccessibleDescription`)
+  in English and in Arabic: customers (409 email, 400 phone + name with `{max}`, 422 tax number in Arabic, both 503s
+  with code and error id), warehouses (409 code, English and Arabic; stale save shows its code), roles (409 name, English
+  and Arabic; permission `{code}` param; 409 system role above the form with its code), users (400 password `{min}` on
+  `initialPassword`, English and Arabic; 409 user name), user roles (409 last administrator with code, English and
+  Arabic), sign-in password change, jobs (VAL-JOB-0001 on `input.batchSize`, switching to Arabic and back; run details'
+  error code in English and Arabic), Integrations (settings: a setting's error on it and the name error listed, English
+  and Arabic; partners: `{max}` rate limit, English and Arabic). New test fixture `@test/fixtures/problems`
+  (`problemBody` / `problemResponse`: the §6 shape, English texts from the bundle); the Integrations mock and the run
+  details hook test answer with `details` too.
+- **Docs.** 06-FRONTEND §2 (folders), §7.3 (forms: `fieldErrorsFor`, no maps, what still reads codes), §8 (the presenter),
+  §10 (the generated `errors` namespace), §13 (`problemResponse`, field assertions in both languages);
+  `frontend/README.md` "API errors".
+- **Gates** (2026-12-12). Frontend: `npm run typecheck`, `npm run lint` (ESLint + stylelint), `npm test` (43 files,
+  332 tests) and `npm run build` pass. No backend file changed (the catalog tool and catalogs untouched), so no backend
+  gate was needed; the branch's Sales.Api and Web.Bff were built once with `--artifacts-path` (0 errors) for the browser
+  check below.
+- **Browser check: not done.** The developer's stack runs builds from before E0 (old string codes, no `details`), so it
+  cannot show E6's behaviour. Running the branch's backend beside it was not feasible here: sign-in needs Identity's
+  registered callback on port 5173 (a SPA on a spare port cannot complete it), and the branch's Sales.Api would apply
+  E5's `JobRunErrorCode` migration to the developer's database on start. A check against a Vite of this session with
+  the auth mock and stubbed answers needed a new entry in `.claude/launch.json`, which was refused in this environment.
+  E7 must check in a browser, in Arabic and English: a field error, a conflict and a 500 / 503 with its error id.
+
 ### Phase E7: Knowledge base, recipes, full verification, pull request
 
 - 02, 05, 06, 07, 10 and 12 (a recipe "Add an error code") updated; README §5 gaps updated; `ERROR-CATALOG.md` final;
@@ -914,14 +993,19 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 - ~~E5: Integration's failed outcomes as codes over gRPC; a sanctioned path for a received code~~ Done in E5:
   `CallInfo.error_status`, `Error.Received` (`BB.Grpc` only), `ToProblem()` passes the `ITG` code on.
 - ~~E5: `.dlq` headers and job runs of §7~~ Done in E5 (`error.code` / `error.id` / `error.kind`; `JOB_RUNS.ERROR_CODE`).
-- **E6:** regenerate the jobs orval client (the run DTOs gained `errorCode`; orval reads the document from a running
-  worker) and show the code next to the error id on the jobs screen.
+- ~~E6: regenerate the jobs orval client and show the run's code~~ Done in E6 (from the saved document plus the E5 field;
+  see its As built note).
 - Some catch-alls allowed in E5 log at `Error` without an error id (Notification's consumers and `BackplaneResync`,
   `Platform.Authorization.Client`'s `SnapshotConsumer`, the metrics collectors); giving them one is a logging change
   outside E5's boundaries (LOGGING-PLAN).
 - A gRPC streaming call gets no client-side error id (the `ClientErrorInterceptor` handles unary calls, the only kind
   the platform uses today).
-- **E6:** register the generated `messages.*.json` as the i18n namespace `errors` (they use i18next `{{name}}`).
+- ~~E6: register the generated `messages.*.json` as the i18n namespace `errors`~~ Done in E6 (`shared/i18n/config.ts`).
+- **E7:** the browser check E6 could not do (field error, conflict, 500 / 503 with error id, Arabic and English) against
+  the branch's backend; the jobs client's `errorCode` is checked against a worker that runs the new build (regenerating
+  from it must give the same two lines).
+- Audit.Api's OpenAPI description still says "Errors are RFC 7807 problem details" (it reaches the generated `audit`
+  client); E7's pass over "RFC 7807" texts should change it in the service and regenerate that client.
 - `Workflow.IntegrationTests.OpenApiFileTests` locates `Company.sln` only by walking up from its binaries and does not
   read `COMPANY_BACKEND_ROOT` like `Solution.ArchitectureTests` does, so it fails under `--artifacts-path` outside the
   tree (seen in E1; not an E1 change, outside this plan's scope).

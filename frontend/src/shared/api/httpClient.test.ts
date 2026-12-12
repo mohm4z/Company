@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { server } from '@test/setup';
 import { httpRequest, onForbidden, onUnauthorized, setSessionRefresher, TRACEPARENT_HEADER } from './httpClient';
-import { ApiError, NetworkError } from './problemDetails';
+import { ApiError, errorCodeMessage, ErrorCodes, fieldErrorsFor, NetworkError } from './problemDetails';
 
 // A token store per test file, with no expiry logic in the way.
 interface StoredToken {
@@ -168,11 +168,11 @@ describe('httpClient', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it('turns RFC 7807 responses into ApiError with field errors', async () => {
+  it('turns RFC 9457 responses into ApiError with their details', async () => {
     server.use(
       http.post('/api/things', () =>
         HttpResponse.json(
-          { title: 'Validation failed', status: 400, errors: { CustomerName: ['Required'] } },
+          { title: 'Bad Request', status: 400, details: [{ code: ErrorCodes.Sales.Customer.Name.Required, field: 'Name' }] },
           { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
         ),
       ),
@@ -181,7 +181,8 @@ describe('httpClient', () => {
     const error = await httpRequest('/things', { method: 'POST', body: '{}' }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(400);
-    expect((error as ApiError).fieldErrors).toEqual({ customerName: 'Required' });
+    expect((error as ApiError).details).toEqual([{ code: ErrorCodes.Sales.Customer.Name.Required, field: 'Name' }]);
+    expect(fieldErrorsFor(error)).toEqual({ name: errorCodeMessage(ErrorCodes.Sales.Customer.Name.Required) });
   });
 
   describe('silent refresh', () => {

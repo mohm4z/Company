@@ -41,12 +41,12 @@ frontend/src/
 │   └── features/<feature>/              one vertical slice (see §3)
 ├── shared/              business-agnostic code used by every module
 │   ├── api/             httpClient.ts (the only HTTP client), problemDetails.ts, idempotency.ts, queryClient.ts,
-│   │                    generated/<service>/ (orval output, never edited)
+│   │                    generated/<service>/ (orval output, never edited), generated/errors/ (error catalog output)
 │   ├── auth/            permissions.tsx (<Can>, usePermissions), tokenStorage.ts (the only token/storage access)
 │   ├── config/env.ts    the only reader of import.meta.env (validated with Zod)
 │   ├── errors/          clientErrors.ts (browser error reporter)
 │   ├── hooks/           useDebounce, useDisclosure, useMediaQuery
-│   ├── i18n/            config.ts, locales/{ar,en}/<namespace>.json
+│   ├── i18n/            config.ts, locales/{ar,en}/<namespace>.json (+ the generated `errors` namespace)
 │   ├── lib/             cx, format (Intl), safeRedirect, searchParams
 │   ├── realtime/        RealtimeClient, useRealtimeTopic
 │   ├── styles/          _tokens, _breakpoints, _mixins, _typography, global.scss, index.scss
@@ -205,15 +205,25 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
 2. The dialog (`<Entity>FormDialog`) is presentational:
    - props: `open`, `title`, `initialValues?`, `isPending`, `fieldErrors?`, `formError?`, `onSubmit`, `onClose`;
    - `useForm({ resolver: zodResolver(schema), defaultValues })`, `reset` when it opens;
-   - server `fieldErrors` are pushed into the form with `setError(field, { type: 'server', message })`;
+   - server `fieldErrors` are pushed into the form with `setError(field, { type: 'server', message })` (skip the key `''`:
+     it belongs to no field);
    - fields use `<FormField>` / `<FormSelect>` from `@shared/ui`, inside `<FormProvider>` and `<form id noValidate>`;
      the submit button lives in the `<Dialog>` footer with `form={formId}`.
-3. The page maps the server answer: `fieldErrorsFor(error, knownFieldErrors)` turns Problem Details `errors` (PascalCase)
-   into camelCase form fields and replaces known codes (from `codes` and `details`) with i18n keys
-   (`{ [ErrorCodes.Sales.Customer.TaxNumber.Invalid]: ['taxNumber', '…'] }`; plan phase E6 replaces these maps with the
-   generated `errors` messages). Every code comes from the generated `ErrorCodes`, re-exported by
-   `@shared/api/problemDetails` (a feature may not import generated runtime code), never a typed string. If no field
-   error applies, the dialog shows `<ErrorAlert>` as `formError`.
+3. The page maps the server answer with **`fieldErrorsFor(error, i18n.language)`** from `@shared/api/problemDetails`, in a
+   `useMemo` on `[error, i18n.language]` (so the messages follow a change of language). It reads the answer's `details`
+   ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §6, §9): each entry's `field` (PascalCase, as in the request)
+   becomes the camelCase form field (`Email` → `email`, `input.batchSize` stays), its message is the **catalog message of
+   its code** in the user's language with its `params` (`t('errors:<code>', params)`, from the generated `errors`
+   namespace), an entry without a field goes under the key `''` (the form's general error), and a code this build does not
+   know (a newer backend) shows the answer's English `detail`. It returns `undefined` for anything that is not about the
+   form (not a 400 / 409 / 422, a stale save `409 SYS-PLT-0002`, a network failure). **There is no per-feature map** from
+   codes to fields or i18n keys, and no i18n key repeats a catalog message: a message that is wrong or missing is changed
+   in the owner's catalog (`backend/Tools/ErrorCatalog`), in Arabic and English. When `hasFieldErrors(fieldErrors)` is
+   false the dialog shows `<ErrorAlert error title>` as `formError` (§8). The members `errors` (English) and `codes` of
+   the answer are not read for messages; `error.codes` (from `details`, or `codes` for an answer without `details`) is
+   for the few contract checks that react to one code (`isConcurrencyConflict`, `isIdempotencyInProgress`, the sign-in
+   page's locked account, Integrations' `isStale`), always through the generated `ErrorCodes` re-exported by
+   `@shared/api/problemDetails` (a feature may not import generated runtime code), never a typed string.
 4. Update forms send back the `version` they loaded. A `409 SYS-PLT-0002` (`isConcurrencyConflict`) is shown with the common conflict
    message and the data is reloaded. The Integrations module follows its API's other contract
    ([02 §8](02-BACKEND.md#8-concurrency-idempotency-consistency)): it sends the loaded version as `If-Match`
@@ -239,8 +249,14 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
   actions wrapped in `<Can>`; buttons have an `aria-label` that names the row.
 - Read failures: `<LoadError error title onRetry>`. Action failures: `<ErrorAlert error title>`. Deletes:
   `<ConfirmDialog tone="danger">`.
-- A `5xx` always shows its **reference number** (`<ErrorReference>`: the server's `errorId`, else the trace id) with a copy
-  button. 4xx answers show their message, no reference.
+- **`<ErrorAlert>` is the one presenter of a failure that no form field owns.** The caller's `title` says what failed in
+  the screen's words ("The customer could not be saved."); the alert adds why, in the user's language
+  (`problemMessage(error)`: the catalog message of the answer's code, else the English `detail` of a code this build
+  does not know, else the message of the status `common:errors.status.<status>`; "cannot reach the server" for a network
+  failure), the **error code** (`Error code: BUS-SAL-0001`, left to right) and, for a `5xx` (`500`, `503`), the
+  **reference number** (`<ErrorReference>`: the server's `errorId`, else the trace id) with a copy button and "send this
+  number to support". 4xx answers show no reference. A stale save gets the common conflict message. Do not compute a
+  title from the status or the code (no "forbidden" or "last administrator" titles): the alert already says it.
 - Every screen has loading (skeleton), empty, error and forbidden states.
 - Accessibility: query-able by role and label (tests use them), visible focus (`focus-ring` mixin), labels on every
   input, `aria-label` on icon buttons.
@@ -270,6 +286,10 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
   Both languages are added in the same change.
 - Keys are nested camelCase by feature: `customers.title`, `customers.fields.name`, `customers.validation.nameRequired`,
   `nav.section`. Interpolation with `{{name}}`.
+- The namespace **`errors`** is generated: `shared/api/generated/errors/messages.{ar,en}.json` (code → catalog message,
+  `{{name}}` placeholders), registered in `shared/i18n/config.ts`. Never add `locales/*/errors.json` (the setup refuses
+  it) or a module key that repeats a server message; screens read it through `fieldErrorsFor` / `<ErrorAlert>`.
+  Module `validation` keys are for the Zod rules of the form only.
 - Components call `useTranslation('<module>')` and reach shared text with `common:` (`t('common:actions.save')`).
 - Arabic is the default (`VITE_DEFAULT_LOCALE=ar`) and RTL. Numbers and dates go through `shared/lib/format.ts` (Intl).
 - Values that are always left-to-right (phones, codes, emails, ids) are wrapped in `<bdi dir="ltr">` or get
@@ -307,6 +327,9 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
   (`i18n.changeLanguage('ar')`).
 - Cover at least: list, empty state, client validation, create, edit, delete, server field errors (400/409/422), a 5xx
   with its reference number, actions hidden without the Manage permission, and the idempotency key reused on retry.
+- Mock a failed answer with `problemResponse(status, [{ code, field, params }], extra?)` from `@test/fixtures/problems`
+  (the backend's shape: `codes`, `details`, English `detail` and `errors`), codes from `ErrorCodes`. Assert the catalog
+  message the user sees **on its field** (`expect(input).toHaveAccessibleDescription(message)`), once in Arabic too.
 - Shared module mocks go in `src/test/msw/<module>/handlers.ts`; factories in `src/test/fixtures/<module>.ts`.
 
 ## 14. Checklist for a new screen

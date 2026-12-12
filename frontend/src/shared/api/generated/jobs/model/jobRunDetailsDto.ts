@@ -46,4 +46,6 @@ export interface JobRunDetailsDto {
   events: JobRunEventDto[];
   attempts: JobRunAttemptDto[];
   actions: JobRunActionsDto;
+  /** @nullable */
+  errorCode?: string | null;
 }

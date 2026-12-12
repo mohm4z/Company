@@ -5,7 +5,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
-import { ErrorCodes, isApiError } from '@shared/api/problemDetails';
+import { ErrorCodes, fieldErrorsFor, isApiError } from '@shared/api/problemDetails';
 import { formatDateTime } from '@shared/lib/format';
 import { Alert, Button, FormField, Spinner } from '@shared/ui';
 import { StatusPage } from '../errors/StatusPage';
@@ -104,6 +104,8 @@ function SignInForm({
   onPasswordChangeRequired: (credentials: SignInValues) => void;
 }) {
   const { t } = useTranslation();
+  // Zod messages are this page's keys; a server message is already in the user's words and is shown as is.
+  const translateAuthKey = (message: string) => (message.startsWith('auth.') ? t(message) : message);
   const errorMessage = useErrorMessage();
   const form = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { userName: '', password: '' } });
   const signIn = useMutation({
@@ -118,14 +120,14 @@ function SignInForm({
         <h1 className={styles.title}>{t('auth.login.title')}</h1>
         <p className={styles.intro}>{t('auth.login.intro')}</p>
         {signIn.isError && <Alert tone="danger">{errorMessage(signIn.error)}</Alert>}
-        <FormField<SignInValues> name="userName" label={t('auth.login.userName')} autoComplete="username" required translateError={t} />
+        <FormField<SignInValues> name="userName" label={t('auth.login.userName')} autoComplete="username" required translateError={translateAuthKey} />
         <FormField<SignInValues>
           name="password"
           type="password"
           label={t('auth.login.password')}
           autoComplete="current-password"
           required
-          translateError={t}
+          translateError={translateAuthKey}
         />
         <Button type="submit" variant="primary" isLoading={signIn.isPending || signIn.isSuccess}>
           {t('auth.login.submit')}
@@ -147,6 +149,8 @@ function ChangePasswordForm({
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+  // Zod messages are this page's keys; a server message is already in the user's words and is shown as is.
+  const translateAuthKey = (message: string) => (message.startsWith('auth.') ? t(message) : message);
   const errorMessage = useErrorMessage();
   const form = useForm<ChangePasswordValues>({
     resolver: zodResolver(changePasswordSchema),
@@ -157,12 +161,12 @@ function ChangePasswordForm({
       authApi.changePassword({ userName: credentials.userName, currentPassword: credentials.password, newPassword, returnUrl }),
     onSuccess: onSignedIn,
     onError: (error) => {
-      // Policy violations come back as field errors (errors.NewPassword), in the server's words.
-      const message = isApiError(error) ? error.fieldErrors.newPassword : undefined;
+      // Policy violations come back on the field `NewPassword`, shown in the catalog's words (VAL-IDN-0009…0015).
+      const message = fieldErrorsFor(error)?.newPassword;
       if (message) form.setError('newPassword', { type: 'server', message });
     },
   });
-  const fieldError = isApiError(change.error) && Boolean(change.error.fieldErrors.newPassword);
+  const fieldError = Boolean(fieldErrorsFor(change.error)?.newPassword);
 
   return (
     <FormProvider {...form}>
@@ -177,7 +181,7 @@ function ChangePasswordForm({
           hint={t('auth.changePassword.policyHint')}
           autoComplete="new-password"
           required
-          translateError={t}
+          translateError={translateAuthKey}
         />
         <FormField<ChangePasswordValues>
           name="confirmPassword"
@@ -185,7 +189,7 @@ function ChangePasswordForm({
           label={t('auth.changePassword.confirmPassword')}
           autoComplete="new-password"
           required
-          translateError={t}
+          translateError={translateAuthKey}
         />
         <Button type="submit" variant="primary" isLoading={change.isPending || change.isSuccess}>
           {t('auth.changePassword.submit')}

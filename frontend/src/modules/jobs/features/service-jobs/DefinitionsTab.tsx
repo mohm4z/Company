@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { JobDefinitionDto, JobRunAcceptedDto } from '@shared/api/generated/jobs/model';
-import { isApiError } from '@shared/api/problemDetails';
+import { fieldErrorsFor } from '@shared/api/problemDetails';
 import { Alert, Button, ConfirmDialog, EmptyState, ErrorAlert, LoadError } from '@shared/ui';
 import { useJobLabels } from '../../shared/lib/useJobLabels';
 import { usePauseResumeMutation, useStartRunMutation } from './api/useDefinitionActions';
@@ -16,7 +16,7 @@ type ScheduleChange = { definition: JobDefinitionDto; action: 'pause' | 'resume'
 
 /** Definitions tab: the table, Run now / Run at… in a form, Pause (confirmed) / Resume. */
 export function DefinitionsTab({ service }: { service: string }) {
-  const { t } = useTranslation('jobs');
+  const { t, i18n } = useTranslation('jobs');
   const labels = useJobLabels();
   const definitionsQuery = useDefinitionsQuery(service);
   const startRun = useStartRunMutation(service);
@@ -55,8 +55,11 @@ export function DefinitionsTab({ service }: { service: string }) {
 
   const runError = startRun.error;
   const fieldErrors = useMemo(
-    () => (isApiError(runError) && runError.status === 400 ? serverFieldErrors(runError.problem.errors) : undefined),
-    [runError],
+    () => {
+      const errors = fieldErrorsFor(runError, i18n.language);
+      return errors && serverFieldErrors(errors);
+    },
+    [runError, i18n.language],
   );
   const onlyFieldErrors = fieldErrors && Object.keys(fieldErrors).length > 0 && !('' in fieldErrors);
 
@@ -101,7 +104,7 @@ export function DefinitionsTab({ service }: { service: string }) {
         serverErrors={fieldErrors}
         formError={
           startRun.isError && !onlyFieldErrors ? (
-            <ErrorAlert error={runError} title={fieldErrors?.[''] ?? (isApiError(runError) && runError.problem.detail) ?? t('runForm.failed')} />
+            <ErrorAlert error={runError} title={t('runForm.failed')} />
           ) : undefined
         }
         onSubmit={submitRun}

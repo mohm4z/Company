@@ -32,7 +32,6 @@
     "validation": {
       "codeRequired": "Code is required.",
       "codeInvalid": "Use 2-20 characters: letters, digits and '-'.",
-      "codeTaken": "Another warehouse already uses this code.",
       "nameRequired": "Name is required.",
       "nameTooLong": "Name must be at most 200 characters.",
       "locationRequired": "Location is required.",

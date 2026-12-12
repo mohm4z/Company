@@ -60,19 +60,11 @@
     "validation": {
       "userNameRequired": "اسم المستخدم مطلوب.",
       "userNameInvalid": "استخدم من 3 إلى 64 حرفًا: حروف وأرقام و '.' و '_' و '@' و '-'، تبدأ بحرف أو رقم.",
-      "userNameTaken": "اسم المستخدم مستخدم لمستخدم آخر.",
       "displayNameRequired": "الاسم الظاهر مطلوب.",
       "displayNameTooLong": "يجب ألا يزيد الاسم الظاهر على 200 حرف.",
       "emailRequired": "البريد الإلكتروني مطلوب.",
       "emailInvalid": "البريد الإلكتروني غير صحيح.",
-      "emailTaken": "هذا البريد مستخدم لمستخدم آخر.",
-      "passwordRequired": "كلمة المرور مطلوبة.",
-      "passwordTooShort": "كلمة المرور قصيرة جدًا.",
-      "passwordTooLong": "كلمة المرور طويلة جدًا.",
-      "passwordUppercase": "يجب أن تحتوي كلمة المرور على حرف كبير.",
-      "passwordLowercase": "يجب أن تحتوي كلمة المرور على حرف صغير.",
-      "passwordDigit": "يجب أن تحتوي كلمة المرور على رقم.",
-      "passwordSymbol": "يجب أن تحتوي كلمة المرور على رمز ليس حرفًا ولا رقمًا."
+      "passwordRequired": "كلمة المرور مطلوبة."
     }
   },
   "sessions": {

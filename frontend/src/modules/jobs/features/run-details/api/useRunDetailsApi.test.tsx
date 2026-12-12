@@ -16,7 +16,7 @@ function renderRunAction() {
 }
 
 const problem = (code: string, headers: Record<string, string> = {}) =>
-  HttpResponse.json({ status: 409, title: 'Conflict', codes: [code] }, { status: 409, headers: { 'Content-Type': 'application/problem+json', ...headers } });
+  HttpResponse.json({ status: 409, title: 'Conflict', codes: [code], details: [{ code }] }, { status: 409, headers: { 'Content-Type': 'application/problem+json', ...headers } });
 
 describe('useRunActionMutation (PR 9 review finding 5)', () => {
   it('keeps the key through a lost answer and an in-progress 409, waits Retry-After, and starts a new key after success', async () => {
@@ -71,7 +71,7 @@ describe('useRunActionMutation (PR 9 review finding 5)', () => {
     await act(async () => {
       error = await result.current.mutateAsync('cancel').catch((e: unknown) => e);
     });
-    expect(isApiError(error) && error.problem.codes).toEqual([IDEMPOTENCY_IN_PROGRESS_CODE]);
+    expect(isApiError(error) && error.codes).toEqual([IDEMPOTENCY_IN_PROGRESS_CODE]);
     expect(keys.length).toBeGreaterThan(1);
     await act(async () => {
       await result.current.mutateAsync('cancel').catch(() => undefined);

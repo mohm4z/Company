@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WarehouseDto } from '@shared/api/generated/inventory/model';
-import { isApiError, isConcurrencyConflict } from '@shared/api/problemDetails';
+import { fieldErrorsFor, hasFieldErrors } from '@shared/api/problemDetails';
 import { Can } from '@shared/auth/permissions';
 import { useDebounce } from '@shared/hooks/useDebounce';
 import { Button, ConfirmDialog, EmptyState, ErrorAlert, Input, LoadError, Pagination } from '@shared/ui';
@@ -17,19 +17,9 @@ const PAGE_SIZE = 10;
 
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; warehouse: WarehouseDto };
 
-/**
- * Turns a failed save into per-field messages: 409 → "code taken", 400 → the server's field messages. A stale version
- * (someone else saved first) is no field's fault: none, so the form shows the reload message instead.
- */
-function toFieldErrors(error: unknown): Partial<Record<keyof WarehouseFormValues, string>> | undefined {
-  if (!isApiError(error) || isConcurrencyConflict(error)) return undefined;
-  if (error.status === 409) return { code: 'warehouses.validation.codeTaken' };
-  return error.fieldErrors;
-}
-
 /** Warehouses CRUD: list + search + paging, create/edit in a dialog, delete with confirmation. */
 export function WarehousesPage() {
-  const { t } = useTranslation('inventory');
+  const { t, i18n } = useTranslation('inventory');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<FormState>({ mode: 'closed' });
@@ -71,8 +61,12 @@ export function WarehousesPage() {
     () => (editedWarehouse ? { code: editedWarehouse.code, name: editedWarehouse.name, location: editedWarehouse.location } : undefined),
     [editedWarehouse],
   );
-  const fieldErrors = useMemo(() => toFieldErrors(saveMutation.error), [saveMutation.error]);
-  const hasFieldErrors = fieldErrors && Object.keys(fieldErrors).length > 0;
+  // Server errors in the catalog's words, on their fields ("code taken" on `code`); a stale save (someone else saved
+  // first) or a failure no field owns is shown above the form by `ErrorAlert`.
+  const fieldErrors = useMemo<Partial<Record<keyof WarehouseFormValues, string>> | undefined>(
+    () => fieldErrorsFor(saveMutation.error, i18n.language),
+    [saveMutation.error, i18n.language],
+  );
   const data = warehousesQuery.data;
 
   return (
@@ -133,7 +127,7 @@ export function WarehousesPage() {
         initialValues={initialValues}
         isPending={saveMutation.isPending}
         fieldErrors={fieldErrors}
-        formError={saveMutation.isError && !hasFieldErrors ? <ErrorAlert error={saveMutation.error} title={t('warehouses.saveFailed')} /> : undefined}
+        formError={saveMutation.isError && !hasFieldErrors(fieldErrors) ? <ErrorAlert error={saveMutation.error} title={t('warehouses.saveFailed')} /> : undefined}
         onSubmit={handleSubmit}
         onClose={() => setForm({ mode: 'closed' })}
       />

@@ -36,12 +36,9 @@
       "nameTooLong": "Name must be at most 200 characters.",
       "emailRequired": "Email is required.",
       "emailInvalid": "Enter a valid email address.",
-      "emailTaken": "Another customer already uses this email.",
       "phoneRequired": "Phone is required.",
       "phoneInvalid": "Use digits, spaces, +, - and parentheses (at least 5).",
-      "warehouseUnknown": "Pick a warehouse from the list.",
-      "taxNumberInvalid": "Tax number: 3-30 letters, digits or '-'.",
-      "taxNumberRejected": "The tax registry does not know this tax number. Check it and try again."
+      "taxNumberInvalid": "Tax number: 3-30 letters, digits or '-'."
     },
     "noWarehouse": "— No default warehouse —",
     "warehouseHint": "Copied from Inventory through Kafka: a warehouse added there appears here within seconds.",
@@ -49,8 +46,6 @@
     "warehousesLoadFailed": "Warehouses could not be loaded.",
     "warehouseRemoved": "deleted in Inventory",
     "taxNumberHint": "Optional. Checked with the tax registry when you save; saving waits for the answer.",
-    "taxNumberUnavailable": "Tax number verification is unavailable right now. Nothing was saved; try again later.",
-    "taxNumberTimedOut": "The tax registry did not answer in time. Nothing was saved; try again later.",
     "taxNumberStatus": {
       "Verified": "Verified",
       "Unverified": "Not verified",

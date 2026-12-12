@@ -228,7 +228,7 @@ export function seedState(overrides: Partial<IntegrationMockState> = {}): Integr
 
 const problem = (status: number, title: string, code?: string) =>
   HttpResponse.json(
-    { type: 'about:blank', title, status, errorId: `ERR-${status}`, traceId: 'trace-mock', ...(code ? { codes: [code] } : {}) },
+    { type: 'about:blank', title, status, errorId: `ERR-${status}`, traceId: 'trace-mock', ...(code ? { codes: [code], details: [{ code }] } : {}) },
     { status, headers: { 'Content-Type': 'application/problem+json' } },
   );
 

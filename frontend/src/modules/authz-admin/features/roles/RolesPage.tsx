@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoleDto } from '@shared/api/generated/authz/model';
-import { fieldErrorsFor, isApiError } from '@shared/api/problemDetails';
+import { fieldErrorsFor, hasFieldErrors } from '@shared/api/problemDetails';
 import { Can, usePermissions } from '@shared/auth/permissions';
 import { Alert, Button, ConfirmDialog, EmptyState, ErrorAlert, LoadError } from '@shared/ui';
 import { authzAdminPermissions } from '../../permissions';
@@ -10,14 +10,14 @@ import { useCreateRoleMutation, useDeleteRoleMutation, useRolesQuery, useRoleUse
 import { RoleFormDialog } from './components/RoleFormDialog';
 import { RolesTable } from './components/RolesTable';
 import { RoleUsersDialog } from './components/RoleUsersDialog';
-import { roleErrorCodes, type RoleFormValues } from './schema';
+import type { RoleFormValues } from './schema';
 import styles from './RolesPage.module.scss';
 
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit' | 'view'; role: RoleDto };
 
 /** Roles: list, create/edit with permissions picked per service, delete, see who holds a role. System roles are read-only. */
 export function RolesPage() {
-  const { t } = useTranslation('authz-admin');
+  const { t, i18n } = useTranslation('authz-admin');
   const { has } = usePermissions();
   const canManage = has(authzAdminPermissions.roles.manage);
   const [form, setForm] = useState<FormState>({ mode: 'closed' });
@@ -51,10 +51,9 @@ export function RolesPage() {
     () => (openedRole ? { name: openedRole.name, description: openedRole.description ?? '', permissions: [...openedRole.permissions] } : undefined),
     [openedRole],
   );
-  const fieldErrors = useMemo(() => fieldErrorsFor(saveMutation.error, roleErrorCodes), [saveMutation.error]);
-  const formErrorKey = fieldErrors?.[''];
-  const hasFieldErrors = Boolean(fieldErrors && Object.keys(fieldErrors).some((key) => key !== ''));
-  const failure = (error: unknown, fallback: string) => (isApiError(error) && error.isForbidden ? t('common:errors.forbiddenAction') : fallback);
+  // Server errors in the catalog's words on their fields; one that no field owns (a system role is read-only), a 403 or a
+  // stale save is shown above the form by `ErrorAlert`, which says why.
+  const fieldErrors = useMemo(() => fieldErrorsFor(saveMutation.error, i18n.language), [saveMutation.error, i18n.language]);
 
   const title =
     form.mode === 'create' ? t('roles.createTitle') : form.mode === 'edit' ? t('roles.editTitle') : t('roles.viewTitle', { name: openedRole?.name ?? '' });
@@ -101,8 +100,8 @@ export function RolesPage() {
         formError={
           form.mode === 'view' && openedRole?.isSystem ? (
             <Alert tone="info" title={t('roles.systemHint')} />
-          ) : saveMutation.isError && !hasFieldErrors ? (
-            <ErrorAlert error={saveMutation.error} title={formErrorKey ? t(formErrorKey) : failure(saveMutation.error, t('roles.saveFailed'))} />
+          ) : saveMutation.isError && !hasFieldErrors(fieldErrors) ? (
+            <ErrorAlert error={saveMutation.error} title={t('roles.saveFailed')} />
           ) : undefined
         }
         onSubmit={handleSubmit}
@@ -123,7 +122,7 @@ export function RolesPage() {
         tone="danger"
         confirmLabel={t('roles.delete')}
         isPending={deleteMutation.isPending}
-        error={deleteMutation.isError ? <ErrorAlert error={deleteMutation.error} title={failure(deleteMutation.error, t('roles.deleteFailed'))} /> : undefined}
+        error={deleteMutation.isError ? <ErrorAlert error={deleteMutation.error} title={t('roles.deleteFailed')} /> : undefined}
         onConfirm={() => toDelete && deleteMutation.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })}
         onCancel={() => setToDelete(null)}
       >
