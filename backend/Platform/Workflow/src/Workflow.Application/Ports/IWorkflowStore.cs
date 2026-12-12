@@ -47,6 +47,9 @@ public interface IWorkflowStore
 
     Task<IReadOnlyList<string>> PublishedKeysAsync(CancellationToken cancellationToken);
 
+    /// <summary>True when the key has this version number, published or retired, at some scope.</summary>
+    Task<bool> HasUsableVersionAsync(string key, int version, CancellationToken cancellationToken);
+
     /// <summary>A case with its open tasks and jobs, ready for the engine.</summary>
     Task<CaseWork?> LoadCaseAsync(Guid caseId, CancellationToken cancellationToken);
 
@@ -205,6 +208,9 @@ public interface IWorkflowStore
 
     /// <summary>True when a save failed because someone else changed the same rows first.</summary>
     bool IsConflict(Exception exception);
+
+    /// <summary>True when a save failed because someone else took the same unique value first.</summary>
+    bool IsDuplicate(Exception exception);
 
     /// <summary>Forgets every unsaved change: a refused command leaves nothing behind.</summary>
     void Discard();

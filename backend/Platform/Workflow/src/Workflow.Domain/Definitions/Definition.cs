@@ -67,7 +67,8 @@ public sealed class Definition
             Status = DefinitionStatus.Draft,
             NameEn = document.Name.En,
             NameAr = document.Name.Ar,
-            UsesStarter = new CompiledDefinition(document).UsesStarter,
+            // Not the compiled graph: a draft may still break a rule (no start step, say), and the validator says so.
+            UsesStarter = CompiledDefinition.ReadsStarter(document),
             Document = DefinitionSerializer.Serialize(document),
             DocumentHash = DefinitionHash.Of(document),
             CreatedBy = createdBy,

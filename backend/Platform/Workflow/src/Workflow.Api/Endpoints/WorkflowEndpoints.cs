@@ -140,12 +140,26 @@ public static class WorkflowEndpoints
         definitions.MapPost("/", async (ImportDefinitionRequest request, DefinitionService service, ICurrentUser user, CancellationToken ct) =>
                 Ok(await service.ImportAsync(request.Document.GetRawText(), request.Scope, user.UserId, ct)))
             .WithIdempotency()
-            .WithName("ImportDefinition").WithSummary("Store a document as a new draft version of its key")
+            .WithName("ImportDefinition").WithSummary("Store a document as a new draft version of its key; an unchanged document creates no version")
             .RequirePermission(WorkflowPermissions.DefinitionsManage);
-        definitions.MapPost("/{id:guid}/publish", async (Guid id, DefinitionService service, ICurrentUser user, CancellationToken ct) =>
-                Ok(await service.PublishAsync(id, user.UserId, ct)))
+        definitions.MapPost("/{id:guid}/publish", async (
+                    Guid id,
+                    [Description("The rowVersion the caller read; the request is refused with 409 when the version changed since.")] long? expectedVersion,
+                    DefinitionService service,
+                    ICurrentUser user,
+                    CancellationToken ct) =>
+                Ok(await service.PublishAsync(id, user.UserId, ct, expectedVersion)))
             .WithIdempotency()
             .WithName("PublishDefinition").WithSummary("Publish a draft that passes every rule; the live version of the key is retired")
+            .RequirePermission(WorkflowPermissions.DefinitionsPublish);
+        definitions.MapPost("/{id:guid}/retire", async (
+                    Guid id,
+                    [Description("The rowVersion the caller read; the request is refused with 409 when the version changed since.")] long? expectedVersion,
+                    DefinitionService service,
+                    CancellationToken ct) =>
+                Ok(await service.RetireAsync(id, ct, expectedVersion)))
+            .WithIdempotency()
+            .WithName("RetireDefinition").WithSummary("Take a published version out of use for new cases; the cases that run on it keep it")
             .RequirePermission(WorkflowPermissions.DefinitionsPublish);
 
         var cases = v1.MapGroup("/cases").WithTags("Cases");

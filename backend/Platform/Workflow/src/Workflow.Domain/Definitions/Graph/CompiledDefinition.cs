@@ -191,7 +191,8 @@ public sealed class CompiledDefinition
         return rules.OfType<ActorRule>();
     }
 
-    private static bool ReadsStarter(DefinitionDocument document)
+    /// <summary>True when a rule of the document reads who started the case. It needs no valid graph: a draft asks it too.</summary>
+    internal static bool ReadsStarter(DefinitionDocument document)
     {
         static bool Reads(ActorRule? rule) => rule is not null && (rule.HasStarter || rule.ManagerOf?.Of is StarterSubject);
 

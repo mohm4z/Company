@@ -57,7 +57,7 @@
         "tags": [
           "Definitions"
         ],
-        "summary": "Store a document as a new draft version of its key",
+        "summary": "Store a document as a new draft version of its key; an unchanged document creates no version",
         "description": "Permission: `Workflow.Definitions.Manage`.",
         "operationId": "ImportDefinition",
         "parameters": [
@@ -260,6 +260,129 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "description": "The rowVersion the caller read; the request is refused with 409 when the version changed since.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "Workflow.Definitions.Publish"
+        ]
+      }
+    },
+    "/v1/definitions/{id}/retire": {
+      "post": {
+        "tags": [
+          "Definitions"
+        ],
+        "summary": "Take a published version out of use for new cases; the cases that run on it keep it",
+        "description": "Permission: `Workflow.Definitions.Publish`.",
+        "operationId": "RetireDefinition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "description": "The rowVersion the caller read; the request is refused with 409 when the version changed since.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           },
           {
@@ -4691,7 +4814,8 @@
           "nameEn",
           "nameAr",
           "createdAtUtc",
-          "publishedAtUtc"
+          "publishedAtUtc",
+          "rowVersion"
         ],
         "type": "object",
         "properties": {
@@ -4731,6 +4855,10 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

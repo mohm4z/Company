@@ -15,13 +15,14 @@ public sealed record DefinitionDto(
     string NameEn,
     string NameAr,
     DateTime CreatedAtUtc,
-    DateTime? PublishedAtUtc)
+    DateTime? PublishedAtUtc,
+    long RowVersion)
 {
     public static DefinitionDto Of(Definition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return new(definition.Id, definition.Key, definition.Version, definition.Scope, definition.Owner, definition.Status.ToString(),
-            definition.NameEn, definition.NameAr, definition.CreatedAt, definition.PublishedAt);
+            definition.NameEn, definition.NameAr, definition.CreatedAt, definition.PublishedAt, definition.RowVersion);
     }
 }
 

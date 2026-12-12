@@ -46,6 +46,10 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         await db.Definitions.Where(definition => definition.Status == DefinitionStatus.Published)
             .Select(definition => definition.Key).Distinct().ToListAsync(cancellationToken);
 
+    public Task<bool> HasUsableVersionAsync(string key, int version, CancellationToken cancellationToken) =>
+        db.Definitions.AnyAsync(
+            definition => definition.Key == key && definition.Version == version && definition.Status != DefinitionStatus.Draft, cancellationToken);
+
     public async Task<CaseWork?> LoadCaseAsync(Guid caseId, CancellationToken cancellationToken)
     {
         var target = await db.Cases.FirstOrDefaultAsync(candidate => candidate.Id == caseId, cancellationToken);
@@ -616,6 +620,12 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     public bool IsConflict(Exception exception) => exception is DbUpdateConcurrencyException;
+
+    // The message of the provider: ORA-00001 on Oracle, the constraint text on SQLite (the tests).
+    public bool IsDuplicate(Exception exception) =>
+        exception is DbUpdateException and not DbUpdateConcurrencyException
+        && exception.InnerException?.Message is { } message
+        && (message.Contains("ORA-00001", StringComparison.Ordinal) || message.Contains("UNIQUE constraint failed", StringComparison.Ordinal));
 
     public void Discard() => db.ChangeTracker.Clear();
 }

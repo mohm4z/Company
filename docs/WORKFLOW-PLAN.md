@@ -406,7 +406,7 @@ values per scope, published definition keys, group codes with members) is loaded
 | WF011 | Each condition, value and duration parses against the exact context of its place (3.3) |
 | WF012 | No step strands a case (CD-04): `start` and `route` have at least one `automatic` transition and the last by (`order`, `code`) has no condition; an unconditional `automatic` only from `start` and `route`; a `task` step has `actors` or a `queue`, and a `fallback` when its rule has only run-time parts (`managerOf`, `starter`, `$` references) |
 | WF013 | Effects known and well-typed; a `notify` effect has a `template` and an enumerable `to`; `holder` and `managerOf: holder` only in an escalation entry and in a `notify` effect of a task action; no `sensitive` variable in a job input, a signal payload or a title |
-| WF014 | Fork: ≥ 2 branches, regions disjoint, a `count` between 1 and the number of branches, exactly one `joined` transition, `endEarlyOn` only with `all` or a count; a branch output is a declared variable. Call: exactly one `joined` transition; the called key is the document's own key or has a published version at any scope; a call output is a well-formed variable key. No output is named `outcome` |
+| WF014 | Fork: ≥ 2 branches, regions disjoint, a `count` between 1 and the number of branches, exactly one `joined` transition, `endEarlyOn` only with `all` or a count; a branch output is a declared variable. Call: exactly one `joined` transition; the called key is the document's own key or has a published version at any scope, and a `call.version` given as a number is a Published or Retired version of that key at some scope; a call output is a well-formed variable key. No output is named `outcome` |
 | WF015 | `multi`: `completion` lists every manual task transition of the step and nothing else; a count ≥ 1; exactly one `deadlock` transition when two or more rules are not `any` or a rule is a count, none otherwise and none without `multi`; actors enumerable; no groups with `sequential`; no `assignment`, `queue` or `holderOnly` beside `multi` |
 | WF016 | `assignment: distribute` needs a queue whose distribution is not `pull`, and `assignment: offer` a step with no queue or a `pull` queue (every `Ready` task of a push queue is distributed); the `actors` of a `distribute` task and the audience of a push queue are enumerable; a push queue has a capacity > 0; `retainFrom` names a `task` step |
 | WF017 | Decision tables: every `then` and the `default` have the same keys with the same JSON types; `default` is required; under `unique` two rules with equal `when` are an error |
@@ -1116,9 +1116,12 @@ import(document, scope = '*'):   POST /definitions, body { document, scope? }. C
                     document's owner → 409 Definition.OwnerMismatch; `key` does not start with `<owner>.` → 400
                     Definition.Invalid (WF001; a job type of another owner is refused at publish, by the same
                     rule). The hash of the document equals DOCUMENT_HASH of the live version of
-                    that key and scope → 200 with that version, nothing created; else a Draft with the next version
-                    number of (key, scope).
-publish(definitionId, expectedVersion):
+                    that key and scope → 200 with that version, nothing created; so does the hash of its
+                    newest version while that one is still a Draft (a pipeline that imports twice has one draft);
+                    else a Draft with the next version number of (key, scope). A document that breaks a rule
+                    of the validator is still kept as a Draft, with its findings in the answer.
+publish(definitionId, expectedVersion):   `expectedVersion` is the query parameter of that name, the `rowVersion`
+  the caller read; given and not the row's → 409 Concurrency.Conflict (the same for retire)
   must be Draft (else 409 Definition.NotDraft); report = Validate(document, catalog); errors → 400
   Definition.Invalid with the findings
   TX: the scope's live version → Retired, LIVE_SLOT = NULL, DefinitionRetired; this one → Published,

@@ -378,6 +378,12 @@ public static class DefinitionValidator
                 Error(ValidationCodes.WF014, path.Property("call").Property("definition"), $"Definition '{call.Definition}' has no published version.");
             }
 
+            // A number names one version: it is there, and it is one a case can enter.
+            if (call.EffectiveVersion.Number is { } number && !catalog.HasDefinitionVersion(call.Definition, number))
+            {
+                Error(ValidationCodes.WF014, path.Property("call").Property("version"), $"Definition '{call.Definition}' has no published or retired version {number}.");
+            }
+
             // A sensitive value goes into a called case only as a variable that case keeps sensitive too.
             foreach (var entry in call.Input.OrEmpty())
             {
