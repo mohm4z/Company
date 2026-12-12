@@ -63,7 +63,7 @@ This picture shows routes, owners and schemas; the worker hosts and Kafka topics
 | `backend/BuildingBlocks/BB.*` | **Building block** (technical library) | No business rules, never references a service. |
 | `backend/BFF/Web.Bff` | **Gateway** (YARP) | Routing, token check, sign-in endpoints, rate limits, browser errors. No business logic. |
 | `backend/Tests/` | Solution-wide tests | Architecture, deploy, event-contract and building-block tests. |
-| `backend/Tools/` | Development tools | `MockPartner` (a fake third party). Never referenced by product code. |
+| `backend/Tools/` | Development tools | `MockPartner` (a fake third party), `ErrorCatalog` (allocates error codes and generates their definitions, Constitution 5.4). Never referenced by product code. |
 | `frontend/` | The React application | One SPA; one module per business area. |
 
 ### 2.1 Which template applies where

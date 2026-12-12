@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { createIntegrationMock, integrationBase, seedState } from '@test/msw/integrations/handlers';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
@@ -57,7 +58,7 @@ describe('integration async requests', () => {
     setup();
     server.use(
       http.post(`${integrationBase}/async-requests/:id/replay`, () =>
-        Response.json({ status: 409, title: 'Not in a state that can be replayed.', errorId: 'ERR-409', codes: ['Integration.AsyncRequest.InvalidState'] }, { status: 409 }),
+        Response.json({ status: 409, title: 'Conflict', codes: [ErrorCodes.Integration.AsyncRequest.State.Wrong] }, { status: 409 }),
       ),
     );
     const user = userEvent.setup();

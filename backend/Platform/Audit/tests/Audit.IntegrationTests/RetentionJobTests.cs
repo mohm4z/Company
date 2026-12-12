@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Audit.Application.Features.Retention;
 using Audit.Application.Features.Retention.Commands.PurgeExpiredRecords;
-using Audit.Domain.AuditRecords;
 using Audit.Domain.RetentionPolicies;
 using Audit.Infrastructure.BackgroundJobs;
 using Audit.Infrastructure.Persistence;
@@ -33,17 +32,24 @@ public sealed class RetentionJobTests : IDisposable
         await _db.AddAsync([.. expired, atCutoff, justInside, recent]);
 
         var scopes = _db.Services.GetRequiredService<IServiceScopeFactory>();
+        // The job's clock is the database fixture's clock (Now), like the handler's IClock.
+        var clock = new ManualTime(new DateTimeOffset(Now));
+        var jobLock = new FirstRunSignal(new EfJobLock<AuditDbContext>(scopes, clock));
         var job = new AuditRetentionJob(
             scopes,
-            new EfJobLock<AuditDbContext>(scopes, TimeProvider.System),
+            jobLock,
             Options.Create(new AuditRetentionOptions { Days = 30, BatchSize = 5, Interval = TimeSpan.FromHours(1) }),
-            TimeProvider.System,
+            clock,
             NullLogger<AuditRetentionJob>.Instance);
 
+        // The start-up run happens on a background thread. The fixture's one SQLite connection must not be used by
+        // the test at the same time ("database is locked"), so wait for the run to end, then stop the job, then read.
         await ((IHostedService)job).StartAsync(default);
-        var remaining = await WaitForAsync(ids => ids.Count == 3);
+        var outcome = await jobLock.FirstRun.WaitAsync(TimeSpan.FromSeconds(30));
         await ((IHostedService)job).StopAsync(default);
+        var remaining = await _db.IdsAsync();
 
+        Assert.Equal(JobLockOutcome.Ran, outcome);
         Assert.Equal(
             new[] { atCutoff.Id, justInside.Id, recent.Id }.Select(id => id.Value).Order(),
             remaining.Select(id => id.Value).Order());
@@ -238,18 +244,21 @@ public sealed class RetentionJobTests : IDisposable
         public override DateTimeOffset GetUtcNow() => _now;
     }
 
-    private async Task<List<AuditRecordId>> WaitForAsync(Func<List<AuditRecordId>, bool> done)
+    /// <summary>
+    /// The real lock, plus <see cref="FirstRun"/>: the outcome of the job's first run once it has ended, or the run's
+    /// exception (the job itself only logs it), so a test waits for the run instead of polling the database.
+    /// </summary>
+    private sealed class FirstRunSignal(IJobLock inner) : IJobLock
     {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (true)
-        {
-            var ids = await _db.IdsAsync();
-            if (done(ids) || DateTime.UtcNow > deadline)
-            {
-                return ids;
-            }
+        private readonly TaskCompletionSource<Task<JobLockOutcome>> _firstRun = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            await Task.Delay(50);
+        public Task<JobLockOutcome> FirstRun => _firstRun.Task.Unwrap();
+
+        public Task<JobLockOutcome> RunAsync(string jobName, TimeSpan minimumGap, Func<CancellationToken, Task> work, CancellationToken cancellationToken)
+        {
+            var run = inner.RunAsync(jobName, minimumGap, work, cancellationToken);
+            _firstRun.TrySetResult(run);
+            return run;
         }
     }
 }

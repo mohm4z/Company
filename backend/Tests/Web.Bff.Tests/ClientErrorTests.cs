@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Serilog.Events;
 using Web.Bff.ClientErrors;
+using Web.Bff.Errors;
 using Web.Bff.RateLimiting;
 
 namespace Web.Bff.Tests;
@@ -155,7 +156,9 @@ public sealed class ClientErrorTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("Invalid error report", problem.GetProperty("title").GetString());
+        Assert.Equal("Bad Request", problem.GetProperty("title").GetString());
+        var code = field == "errorId" ? BffErrorCodes.ClientError.ErrorId.Invalid : BffErrorCodes.ClientError.Kind.Unknown;
+        Assert.Equal(code.Code, Assert.Single(problem.GetProperty("codes").EnumerateArray()).GetString());
         Assert.False(problem.TryGetProperty("errorId", out _));
         Assert.Empty(BrowserErrors);
     }
@@ -182,6 +185,11 @@ public sealed class ClientErrorTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, withLength.StatusCode);
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, chunked.StatusCode);
+        var problem = await withLength.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(BffErrorCodes.ClientError.Report.TooLarge.Code, Assert.Single(problem.GetProperty("codes").EnumerateArray()).GetString());
+        Assert.Equal(
+            ClientErrorEndpoints.MaxBodyBytes,
+            Assert.Single(problem.GetProperty("details").EnumerateArray()).GetProperty("params").GetProperty("max").GetInt32());
         Assert.Empty(BrowserErrors);
     }
 

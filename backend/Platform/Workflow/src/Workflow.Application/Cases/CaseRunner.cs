@@ -334,7 +334,7 @@ public sealed class CaseRunner(
 
             if (expected.RequireVisit && expected.StepVisit is null)
             {
-                return Error.Validation(Concurrency.VersionRequiredCode, "Send the step visit of the action.", "stepVisit");
+                return WorkflowErrors.Action.StepVisitRequired;
             }
 
             if (expected.RequireVisit && expected.StepVisit != found.Work.Case.StepVisit)

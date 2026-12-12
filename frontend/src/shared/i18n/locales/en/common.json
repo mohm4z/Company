@@ -80,13 +80,26 @@
     "reference": "Reference number",
     "network": "Cannot reach the server. Check your connection.",
     "goHome": "Go to home",
-    "forbiddenAction": "You do not have permission to do this.",
     "forbiddenActionBody": "Ask an administrator for access.",
     "referenceHint": "Send this number to support so they can find what went wrong.",
     "copyReference": "Copy the reference number",
     "chunkLoadBody": "A new version of the app is available. Reload the page to continue.",
     "conflictTitle": "Someone else changed this record after you opened it",
-    "conflictBody": "Your changes were not saved. Close this window and open the record again to see the latest values, then make your change again."
+    "conflictBody": "Your changes were not saved. Close this window and open the record again to see the latest values, then make your change again.",
+    "code": "Error code",
+    "status": {
+      "400": "The request is not valid. Check the data and try again.",
+      "401": "Your session has ended. Please sign in again.",
+      "403": "You do not have permission to do this. Ask an administrator for access.",
+      "404": "It was not found. It may have been deleted.",
+      "409": "The change conflicts with the current data. Reload and try again.",
+      "413": "The data sent is larger than allowed.",
+      "422": "The request was refused.",
+      "429": "Too many requests. Wait a moment and try again.",
+      "500": "Something went wrong on our side. Try again later.",
+      "503": "The service is not available right now. Try again later.",
+      "other": "The request failed. Try again later."
+    }
   },
   "table": {
     "empty": "No results",

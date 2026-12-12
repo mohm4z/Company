@@ -1,26 +1,22 @@
+using Audit.Domain.Errors;
 using BB.Domain;
 
 namespace Audit.Application.Features.AuditRecords;
 
-/// <summary>Errors of the audit queries.</summary>
+/// <summary>Errors of the audit queries, built from the Audit catalog (<see cref="AuditErrorCodes"/>).</summary>
 public static class AuditErrors
 {
     public const int MaxPageSize = 100;
 
-    public static readonly Error PageSize = Error.Validation(
-        "Audit.PageSize", $"pageSize must be between 1 and {MaxPageSize}.", "pageSize");
+    public static readonly Error PageSize = AuditErrorCodes.Record.PageSize.OutOfRange.ToError(("max", MaxPageSize));
 
-    public static readonly Error Range = Error.Validation(
-        "Audit.Range", "'from' must be before 'to'.", "from");
+    public static readonly Error Range = AuditErrorCodes.Record.Range.Invalid.ToError();
 
-    public static readonly Error Cursor = Error.Validation(
-        "Audit.Cursor", "The cursor is not valid. Start again without it.", "cursor");
+    public static readonly Error Cursor = AuditErrorCodes.Record.Cursor.Invalid.ToError();
 
-    public static Error Category(string value) => Error.Validation(
-        "Audit.Category", $"Unknown category '{value}'. Use DataChange or Security.", "category");
+    public static readonly Error Category = AuditErrorCodes.Record.Category.Unknown.ToError();
 
-    public static readonly Error EntityKey = Error.Validation(
-        "Audit.EntityKey", "service, entityType and entityId are required.", "entityId");
+    public static readonly Error EntityKey = AuditErrorCodes.Record.EntityKey.Required.ToError();
 
-    public static readonly Error NotFound = Error.NotFound("Audit.NotFound", "No audit record with this id.");
+    public static readonly Error NotFound = AuditErrorCodes.Record.NotFound.ToError();
 }

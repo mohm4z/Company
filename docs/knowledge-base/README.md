@@ -30,7 +30,7 @@ wrote it.
 | 09 | [DEPLOYMENT-AND-CONFIG](09-DEPLOYMENT-AND-CONFIG.md) | add a deployable or a setting, change Docker, Helm, Kafka-as-code, CI |
 | 10 | [TESTING-AND-QUALITY](10-TESTING-AND-QUALITY.md) | write tests, review a change, need the list of enforced rules |
 | 11 | [WORKFLOW-AND-DEFINITION-OF-DONE](11-WORKFLOW-AND-DEFINITION-OF-DONE.md) | branch, commit, plan, open a PR, decide whether you are done; AI agent protocol |
-| 12 | [RECIPES](12-RECIPES.md) | need the ordered steps for a feature, a service, an event, a gRPC call, a job, a screen, a workflow integration |
+| 12 | [RECIPES](12-RECIPES.md) | need the ordered steps for a feature, a service, an event, a gRPC call, a job, a screen, an error code, a workflow integration |
 
 Two different starting points:
 
@@ -101,6 +101,7 @@ When you cannot tell which case it is, stop, say so in the PR and ask the mainta
 | Sign-in, permissions | [AUTH-PLAN.md](../plans/AUTH-PLAN.md) |
 | Audit trail | [AUDIT-PLAN.md](../plans/AUDIT-PLAN.md) |
 | Logs, error id | [LOGGING-PLAN.md](../plans/LOGGING-PLAN.md) |
+| Error codes, HTTP status, Problem Details, exception handling | [ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md), [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md) |
 | Cache, realtime, many pods | [CACHING-REALTIME-PLAN.md](../plans/CACHING-REALTIME-PLAN.md) |
 | Metrics, alerts | [METRICS.md](../reference/METRICS.md) |
 | Event changes | [EVENT-COMPATIBILITY.md](../reference/EVENT-COMPATIBILITY.md) |
@@ -132,12 +133,30 @@ request and remove the row there.
 | G14 | code | Payments is a scaffold with no Helm values file | 09 §8 |
 | G15 | code | `EventContractTests.ContractAssemblies` does not list `Integration.Contracts`, and that project has no `Samples/`: the baseline-sample compatibility rule does not cover `integration.requests.v1`, `integration.results.<caller>.v1` or `integration.inbound.<capability>.v1`. Today they are checked only by `Platform.Integration.Client.Tests` (`AsyncClientTests`, `InboundClientTests`) and the live tests | 05 §3 |
 | G16 | code | Identity.Api does not call `VerifyEveryEndpointRequiresAPermission()`: its `/users` endpoints are protected, but its `/account/*` and `/connect/*` endpoints carry no `.AllowAnonymous()` marker, so a new unprotected endpoint there would not stop the start. Notification.Api, Web.Bff and Integration.Gateway do not call it either (their endpoints are covered by the policies of Constitution 6.1) | 04 §2 |
-| G17 | code | Flaky tests seen while verifying this knowledge base, with no code change behind them: `BB.Caching.Tests.TwoHostsTests` setup ("The two hosts did not subscribe to the backplane", 10 s wait on the Testcontainers Redis) failed once in the CI `backend` job of PR #13 and passed in the run before and locally; `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `Web.Bff.Tests.JobsOverviewTests.A_worker_that_answers_401_or_403_is_forbidden_without_a_warning` failed once in a full local `dotnet test Company.sln -c Release` and passed when `Web.Bff.Tests` was rerun (99/99); `Web.Bff.Tests.RateLimitPartitionTests.One_address_has_a_ceiling_whatever_the_accounts` failed once the same way and passed in two reruns of `Web.Bff.Tests` | 10 §2 |
+| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14 (see below) | 10 §2 |
 | G18 | doc | [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | 01 §3 |
-| G19 | code | The Workflow migration `20261211121421_Administration.cs` rebuilds `JOBS` online (`DBMS_REDEFINITION`). After `FINISH_REDEF_TABLE` succeeds, it drops the old segment with `DROP TABLE <interim> CASCADE CONSTRAINTS PURGE` (line 144) without waiting for locks: the cascade needs a lock on the referencing tables, the session's DDL lock wait is 0, and any open transaction on them gives `ORA-00054`, which fails the migration. `COPY_TABLE_DEPENDENTS` just above already retries on `-54` until a deadline; the drop does not. The CI job `workflow-oracle-upgrade` (`deploy/qa/oracle-online-upgrade.ps1`, writes every 50 ms during the upgrade) failed so twice on PR #13 (`dd98b59`, `e8ed791`; same Oracle image digest as the three passing runs before). A release migration Job under write load can fail the same way (WORKFLOW-STATUS row 20) | 03 §5 |
+
+| G20 | code | `BB.Grpc`'s `ClientErrorInterceptor` handles unary calls only: a failed **streaming** call gets no client-side error id or log line. No service uses a streaming call today ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §14) | Constitution 5.7, 07 §3 |
+| G21 | code | `ErrorCatalogTests.Catalogs_are_valid` finds a gap in an owner's numbers but cannot see that the **highest** number of a category was deleted from a catalog (the file keeps no history); review and git history cover it ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §14) | Constitution 5.2 |
 
 Rows closed by applying §3 in this knowledge-base PR: G9 (the hand-written `jobsOverview.ts` call is an approved
 exception, [BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) §14 J6, now written into
 [06 §5](06-FRONTEND.md#5-calling-the-backend), and in Constitution 8.3 and `frontend/CLAUDE.md`), G11 (the root
 README's Workflow rows and project status, which this PR already changes, now describe the built service and point to
 WORKFLOW-STATUS) and G13 (`frontend/README.md`, a document this PR already changes, was corrected).
+
+Closed by PR #14 (error handling): G19. The drop of the old `JOBS` segment in Workflow's
+`20261211121421_Administration` migration now retries on `ORA-00054` until a 60 s deadline, like `COPY_TABLE_DEPENDENTS`
+before it; that merged migration was changed under the exception written into [03 §5](03-DATA-AND-PERSISTENCE.md#5-migrations).
+The same PR fixed the flaky tests of G17 that had a cause in the test, each proven under CPU load:
+- `BB.Caching.Tests` `RedisRecoversTests`, `TwoHostsTests`: the pods were compared before they had connected to Redis
+  (BB.Redis connects with `abortConnect=false`, so a host finishes starting first); both now wait for
+  `CacheHost.WaitUntilReadyAsync` (connected on both roles and subscribed to the backplane).
+- `BB.Caching.Tests.RedisDownTests`: memory copies lived 300 ms while each write waited for the unreachable L2; only the
+  fail-safe test keeps short lifetimes, on its own host.
+- `Audit.IntegrationTests.RetentionJobTests`: the test polled the shared in-memory SQLite connection while the job used
+  it on another thread (`database is locked`, swallowed by the job); it now waits for the job's run to end.
+- `Web.Bff.Tests` `JobsOverviewTests`: the per-worker deadline was a real `CancelAfter`; `JobsOverviewService` now takes
+  `TimeProvider` and the tests move a manual clock.
+- `Web.Bff.Tests` `RateLimitPartitionTests`, `ForwardedHeadersTests`: the rate limiter dropped a partition idle for
+  10 s on the system clock; the hosts now use a manual clock and an hour-long window.

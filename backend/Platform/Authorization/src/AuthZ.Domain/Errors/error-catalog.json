@@ -1,0 +1,213 @@
+{
+  "owner": "AZN",
+  "ownerName": "Authorization",
+  "namespace": "AuthZ.Domain.Errors",
+  "className": "AuthorizationErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-AZN-0001",
+      "name": "Role.Name.Taken",
+      "kind": "Conflict",
+      "field": "Name",
+      "message": {
+        "en": "Another role already has this name.",
+        "ar": "يوجد دور آخر بهذا الاسم."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-AZN-0002",
+      "name": "Role.SystemReadOnly",
+      "kind": "Conflict",
+      "message": {
+        "en": "A system role cannot be changed or deleted. Create another role instead.",
+        "ar": "لا يمكن تعديل دور النظام أو حذفه. أنشئ دورًا آخر بدلًا منه."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-AZN-0003",
+      "name": "Role.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The role was not found.",
+        "ar": "لم يُعثر على الدور."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-AZN-0004",
+      "name": "User.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "This user is not known to Authorization yet: users arrive from the Identity service.",
+        "ar": "هذا المستخدم غير معروف لخدمة الصلاحيات بعد: يصل المستخدمون من خدمة الهوية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-AZN-0005",
+      "name": "User.LastAdministrator",
+      "kind": "Conflict",
+      "message": {
+        "en": "At least one active user must keep the Platform Administrator role.",
+        "ar": "يجب أن يحتفظ مستخدم نشط واحد على الأقل بدور مدير المنصة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0001",
+      "name": "Catalog.Service.Invalid",
+      "kind": "Validation",
+      "field": "Service",
+      "message": {
+        "en": "The service name must be one PascalCase word of at most {max} characters.",
+        "ar": "يجب أن يكون اسم الخدمة كلمة واحدة بصيغة PascalCase من {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0002",
+      "name": "Catalog.Version.Invalid",
+      "kind": "Validation",
+      "field": "Version",
+      "message": {
+        "en": "The manifest version is required (at most {max} characters).",
+        "ar": "إصدار البيان مطلوب ({max} حرفًا على الأكثر)."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0003",
+      "name": "Permission.Code.Invalid",
+      "kind": "Validation",
+      "field": "Permissions",
+      "message": {
+        "en": "'{code}' is not a permission code (Module.Resource.Action, PascalCase).",
+        "ar": "'{code}' ليس رمز صلاحية (Module.Resource.Action بصيغة PascalCase)."
+      },
+      "params": [
+        "code"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0004",
+      "name": "Permission.Code.OfOtherService",
+      "kind": "Validation",
+      "field": "Permissions",
+      "message": {
+        "en": "'{code}' does not belong to service '{service}' (it must start with '{service}.').",
+        "ar": "'{code}' لا يتبع الخدمة '{service}' (يجب أن يبدأ بـ '{service}.')."
+      },
+      "params": [
+        "code",
+        "service"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0005",
+      "name": "Permission.Code.Duplicated",
+      "kind": "Validation",
+      "field": "Permissions",
+      "message": {
+        "en": "'{code}' is declared more than once.",
+        "ar": "'{code}' مُعرَّف أكثر من مرة."
+      },
+      "params": [
+        "code"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0006",
+      "name": "Permission.DisplayNames.Invalid",
+      "kind": "Validation",
+      "field": "Permissions",
+      "message": {
+        "en": "'{code}' needs an English and an Arabic display name of at most {max} characters.",
+        "ar": "يحتاج '{code}' إلى اسم عرض بالإنجليزية وآخر بالعربية، كلٌّ منهما {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "code",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0007",
+      "name": "Permission.Description.TooLong",
+      "kind": "Validation",
+      "field": "Permissions",
+      "message": {
+        "en": "The descriptions of '{code}' can be at most {max} characters.",
+        "ar": "يمكن أن يكون وصف '{code}' {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "code",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0008",
+      "name": "Role.Name.Required",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "The role name is required.",
+        "ar": "اسم الدور مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0009",
+      "name": "Role.Name.TooLong",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "The role name can be at most {max} characters.",
+        "ar": "يمكن أن يكون اسم الدور {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0010",
+      "name": "Role.Description.TooLong",
+      "kind": "Validation",
+      "field": "Description",
+      "message": {
+        "en": "The description can be at most {max} characters.",
+        "ar": "يمكن أن يكون الوصف {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AZN-0011",
+      "name": "Role.Permission.Unknown",
+      "kind": "Validation",
+      "field": "Permissions",
+      "message": {
+        "en": "'{code}' is not in the permission catalog, or it is deprecated.",
+        "ar": "'{code}' غير موجود في كتالوج الصلاحيات، أو أنه متوقف."
+      },
+      "params": [
+        "code"
+      ],
+      "state": "active"
+    }
+  ]
+}

@@ -199,6 +199,8 @@
     "retryFailed": "The run could not be retried.",
     "actionConflict": "The run changed in the meantime. Its current state is shown.",
     "failedTitle": "The run failed",
+    "errorCode": "Error code",
+    "copyErrorCode": "Copy the error code",
     "errorId": "Error id",
     "copyErrorId": "Copy the error id",
     "traceId": "Trace id",

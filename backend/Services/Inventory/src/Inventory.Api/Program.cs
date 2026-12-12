@@ -20,7 +20,7 @@ builder.AddPlatformObservability("inventory");
 
 // Strict numbers: the OpenAPI document then types ints as `integer` (not `integer | string`) for the generated TS client.
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
-builder.Services.AddServiceApiDocs(ApiTitle, "Inventory service: warehouses. Errors are RFC 7807 problem details.");
+builder.Services.AddServiceApiDocs(ApiTitle, "Inventory service: warehouses. Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`).");
 builder.Services.AddInventoryApplication();
 builder.Services.AddInventoryInfrastructure(builder.Configuration);
 // Every endpoint needs a valid access token from the Identity service (BB.Security); health and OpenAPI opt out.

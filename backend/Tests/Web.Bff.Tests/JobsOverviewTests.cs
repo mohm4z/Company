@@ -17,6 +17,8 @@ namespace Web.Bff.Tests;
 /// docs/plans/BACKGROUND-JOBS-PLAN.md §9 (phase J6): <c>GET /api/jobs/overview</c> lists the workers the user may read, each
 /// with its own summary or <c>unavailable</c> / <c>forbidden</c>; one slow or broken worker never breaks the others or
 /// the page. Workers are <see cref="FakeWorker"/> services (one Kestrel app, one cluster per service) or a closed port.
+/// The gateway's clock is a <see cref="ManualClock"/>: a worker's timeout falls only when a test moves the clock, never
+/// because the machine is busy, and a worker that hangs waits for its cancellation, not for a delay near the timeout.
 /// </summary>
 public sealed class JobsOverviewTests : IAsyncLifetime
 {
@@ -24,6 +26,7 @@ public sealed class JobsOverviewTests : IAsyncLifetime
     private const string AllView = "Sales.Jobs.View,Inventory.Jobs.View,Payments.Jobs.View,Hr.Jobs.View";
 
     private readonly CapturingSink _sink = new();
+    private readonly ManualClock _clock = new();
     private FakeWorker _worker = null!;
 
     public async Task InitializeAsync() => _worker = await FakeWorker.StartAsync();
@@ -45,7 +48,13 @@ public sealed class JobsOverviewTests : IAsyncLifetime
             TimeSpan.FromSeconds(3),
             ("sales", _worker.Address), ("inventory", _worker.Address), ("payments", FakeWorker.ClosedAddress()), ("hr", _worker.Address));
 
-        var (status, items) = await GetOverview(gateway, AllView).WaitAsync(TimeSpan.FromSeconds(15));
+        var overview = GetOverview(gateway, AllView);
+        // Sales and hr have answered and payments' connection was refused: only inventory still waits for its deadline.
+        await WaitUntilAsync(
+            () => _clock.TimersCreated == 4 && _clock.PendingTimers == 1 && _worker.Seen.Any(seen => seen.Path == "/jobs/inventory/summary"),
+            "only inventory is still waiting");
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        var (status, items) = await overview.WaitAsync(TimeSpan.FromSeconds(15));
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(new[] { "sales", "inventory", "payments", "hr" }, items.Select(i => i.GetProperty("service").GetString()));
@@ -67,18 +76,38 @@ public sealed class JobsOverviewTests : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, items[1].GetProperty("summary").ValueKind);
         Assert.Equal(JsonValueKind.Null, items[2].GetProperty("summary").ValueKind);
 
-        // A healthy worker that answers after half the budget emits its own slow-response warning.
-        Assert.All(WorkerWarnings.Where(e => CapturingSink.Scalar(e, "JobsService") is "sales" or "hr"), e =>
-        {
-            Assert.True(e.Properties.ContainsKey("ElapsedMs"));
-            Assert.True(e.Properties.ContainsKey("TimeoutMs"));
-        });
+        // One Warning each for the slow and the stopped worker, never an Error, never a 5xx.
+        Assert.Equal(new[] { "inventory", "payments" }, WorkerWarnings.Select(e => CapturingSink.Scalar(e, "JobsService")).Order());
         var timedOut = Assert.Single(WorkerWarnings, e => CapturingSink.Scalar(e, "JobsService") == "inventory");
         Assert.Equal("3000", CapturingSink.Scalar(timedOut, "TimeoutMs"));
-        // Refused (HttpRequestException) or, on Windows, still retrying the refused loopback connection at the timeout.
+        // The refused connection (on Windows after its retries), well before the deadline fell.
         var down = Assert.Single(WorkerWarnings, e => CapturingSink.Scalar(e, "JobsService") == "payments");
-        Assert.True(down.Exception is null or HttpRequestException, down.Exception?.ToString());
+        Assert.IsType<HttpRequestException>(down.Exception);
         Assert.DoesNotContain(_sink.Events, e => e.Level >= LogEventLevel.Error);
+    }
+
+    [Fact]
+    public async Task A_worker_that_answers_after_half_the_timeout_is_ok_with_a_slow_warning()
+    {
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _worker.Summaries["sales"] = async context =>
+        {
+            await answer.Task.WaitAsync(context.RequestAborted);
+            return Results.Ok(FakeWorker.Summary("sales"));
+        };
+        await using var gateway = await StartAsync(TimeSpan.FromSeconds(3), ("sales", _worker.Address));
+
+        var overview = GetOverview(gateway, AllView);
+        await WaitUntilAsync(() => _worker.Seen.Count == 1, "sales has the request");
+        _clock.Advance(TimeSpan.FromSeconds(2));
+        answer.SetResult();
+        var (_, items) = await overview.WaitAsync(TimeSpan.FromSeconds(15));
+
+        Assert.Equal("ok", Assert.Single(items).GetProperty("status").GetString());
+        var slow = Assert.Single(WorkerWarnings);
+        Assert.Equal("sales", CapturingSink.Scalar(slow, "JobsService"));
+        Assert.Equal("2000", CapturingSink.Scalar(slow, "ElapsedMs"));
+        Assert.Equal("3000", CapturingSink.Scalar(slow, "TimeoutMs"));
     }
 
     [Fact]
@@ -171,14 +200,12 @@ public sealed class JobsOverviewTests : IAsyncLifetime
     [Fact]
     public async Task Every_hanging_worker_is_cut_at_the_timeout_together()
     {
-        var started = 0;
-        var firstCancellation = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var aborted = 0;
         foreach (var service in new[] { "sales", "inventory", "payments" })
         {
             _worker.Summaries[service] = async context =>
             {
-                Interlocked.Increment(ref started);
-                using var registration = context.RequestAborted.Register(() => firstCancellation.TrySetResult(Volatile.Read(ref started)));
+                using var registration = context.RequestAborted.Register(() => Interlocked.Increment(ref aborted));
                 await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
                 return Results.Ok();
             };
@@ -187,11 +214,21 @@ public sealed class JobsOverviewTests : IAsyncLifetime
         await using var gateway = await StartAsync(
             TimeSpan.FromSeconds(3), ("sales", _worker.Address), ("inventory", _worker.Address), ("payments", _worker.Address));
 
-        var (status, items) = await GetOverview(gateway, AllView).WaitAsync(TimeSpan.FromSeconds(15));
+        var overview = GetOverview(gateway, AllView);
+        await WaitUntilAsync(() => _worker.Seen.Count == 3 && _clock.PendingTimers == 3, "every worker has its request");
+        // A millisecond before the timeout no call is cut; the one step to the timeout cuts all three: each call has its
+        // own deadline, all started together, not one after another.
+        _clock.Advance(TimeSpan.FromSeconds(3) - TimeSpan.FromMilliseconds(1));
+        Assert.Equal(3, _clock.PendingTimers);
+        Assert.False(overview.IsCompleted);
+        _clock.Advance(TimeSpan.FromMilliseconds(1));
+        Assert.Equal(0, _clock.PendingTimers);
+        var (status, items) = await overview.WaitAsync(TimeSpan.FromSeconds(15));
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.All(items, item => Assert.Equal("unavailable", item.GetProperty("status").GetString()));
-        Assert.Equal(3, await firstCancellation.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        // The workers see their calls end: the gateway gave up on them, it did not just stop waiting.
+        await WaitUntilAsync(() => Volatile.Read(ref aborted) == 3, "every worker saw its call cut");
         Assert.All(WorkerWarnings, e => Assert.Equal("3000", CapturingSink.Scalar(e, "TimeoutMs")));
         Assert.Equal(3, WorkerWarnings.Count);
     }
@@ -251,7 +288,18 @@ public sealed class JobsOverviewTests : IAsyncLifetime
         StartAsync(timeout, workers, permissions: null);
 
     private Task<WebApplication> StartAsync(TimeSpan timeout, (string Service, string Address)[] workers, HeaderPermissions? permissions) =>
-        JobsGateway.StartAsync(_sink, Settings(timeout, workers), useBffSettings: false, permissions);
+        JobsGateway.StartAsync(_sink, Settings(timeout, workers), useBffSettings: false, permissions, _clock);
+
+    /// <summary>Waits for something the gateway or the worker does on its own; the wall-clock limit only stops a hang.</summary>
+    private static async Task WaitUntilAsync(Func<bool> condition, string what)
+    {
+        var until = DateTime.UtcNow.AddSeconds(30);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < until, $"Timed out waiting until {what}.");
+            await Task.Delay(10);
+        }
+    }
 
     /// <summary>One cluster <c>&lt;service&gt;-worker</c> and one <c>Jobs:Workers</c> entry per service.</summary>
     private static Dictionary<string, string?> Settings(TimeSpan timeout, (string Service, string Address)[] workers)

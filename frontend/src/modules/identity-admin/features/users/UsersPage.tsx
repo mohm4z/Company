@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { UserDto } from '@shared/api/generated/identity/model';
-import { fieldErrorsFor, isApiError } from '@shared/api/problemDetails';
+import { fieldErrorsFor, hasFieldErrors } from '@shared/api/problemDetails';
 import { Can, usePermissions } from '@shared/auth/permissions';
 import { useDebounce } from '@shared/hooks/useDebounce';
 import { Alert, Button, ConfirmDialog, EmptyState, ErrorAlert, Input, LoadError, Pagination, Select } from '@shared/ui';
@@ -18,7 +18,7 @@ import { useUsersQuery } from './api/useUsersQuery';
 import { ResetPasswordDialog } from './components/ResetPasswordDialog';
 import { UserFormDialog } from './components/UserFormDialog';
 import { UsersTable } from './components/UsersTable';
-import { userErrorCodes, type CreateUserFormValues } from './schema';
+import type { CreateUserFormValues } from './schema';
 import styles from './UsersPage.module.scss';
 
 const PAGE_SIZE = 10;
@@ -30,7 +30,7 @@ type Notice = { kind: 'created'; user: UserDto } | { kind: 'reset'; user: UserDt
 
 /** Users of the Identity service: list, search, create a local user, edit, disable/enable, reset password, unlock. */
 export function UsersPage() {
-  const { t } = useTranslation('identity-admin');
+  const { t, i18n } = useTranslation('identity-admin');
   const { has } = usePermissions();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -83,14 +83,10 @@ export function UsersPage() {
 
   const editedUser = form.mode === 'edit' ? form.user : undefined;
   const initialValues = useMemo(() => (editedUser ? { displayName: editedUser.displayName, email: editedUser.email } : undefined), [editedUser]);
-  const fieldErrors = useMemo(
-    () => fieldErrorsFor(saveMutation.error, form.mode === 'edit' ? userErrorCodes.edit : userErrorCodes.create),
-    [saveMutation.error, form.mode],
-  );
-  const resetFieldErrors = useMemo(() => fieldErrorsFor(resetMutation.error, userErrorCodes.resetPassword), [resetMutation.error]);
-  const hasFieldErrors = (errors: Record<string, string> | undefined) => Boolean(errors && Object.keys(errors).some((key) => key !== ''));
-  const failure = (error: unknown, fallback: string) =>
-    isApiError(error) && error.isForbidden ? t('common:errors.forbiddenAction') : (isApiError(error) && error.fieldErrors['']) || fallback;
+  // Server errors in the catalog's words on the field the server names (the password policy on `initialPassword` or
+  // `newPassword`); anything no field owns (a 403, a stale save, a 5xx) is shown above the form by `ErrorAlert`.
+  const fieldErrors = useMemo(() => fieldErrorsFor(saveMutation.error, i18n.language), [saveMutation.error, i18n.language]);
+  const resetFieldErrors = useMemo(() => fieldErrorsFor(resetMutation.error, i18n.language), [resetMutation.error, i18n.language]);
   const data = usersQuery.data;
 
   return (
@@ -121,7 +117,7 @@ export function UsersPage() {
         />
       )}
       {notice?.kind === 'reset' && <Alert tone="success" title={t('users.resetDone', { name: notice.user.displayName })} />}
-      {statusMutation.isError && <ErrorAlert error={statusMutation.error} title={failure(statusMutation.error, t('users.actionFailed'))} />}
+      {statusMutation.isError && <ErrorAlert error={statusMutation.error} title={t('users.actionFailed')} />}
 
       <div className={styles.filters}>
         <Input
@@ -180,7 +176,7 @@ export function UsersPage() {
         initialValues={initialValues}
         isPending={saveMutation.isPending}
         fieldErrors={fieldErrors}
-        formError={saveMutation.isError && !hasFieldErrors(fieldErrors) ? <ErrorAlert error={saveMutation.error} title={failure(saveMutation.error, t('users.saveFailed'))} /> : undefined}
+        formError={saveMutation.isError && !hasFieldErrors(fieldErrors) ? <ErrorAlert error={saveMutation.error} title={t('users.saveFailed')} /> : undefined}
         onSubmit={handleSubmit}
         onClose={() => setForm({ mode: 'closed' })}
       />
@@ -190,7 +186,7 @@ export function UsersPage() {
         isPending={resetMutation.isPending}
         fieldErrors={resetFieldErrors}
         formError={
-          resetMutation.isError && !hasFieldErrors(resetFieldErrors) ? <ErrorAlert error={resetMutation.error} title={failure(resetMutation.error, t('users.saveFailed'))} /> : undefined
+          resetMutation.isError && !hasFieldErrors(resetFieldErrors) ? <ErrorAlert error={resetMutation.error} title={t('users.saveFailed')} /> : undefined
         }
         onSubmit={({ newPassword }) => {
           if (!toReset) return;
@@ -214,7 +210,7 @@ export function UsersPage() {
         tone="danger"
         confirmLabel={t('users.disable')}
         isPending={statusMutation.isPending}
-        error={statusMutation.isError ? <ErrorAlert error={statusMutation.error} title={failure(statusMutation.error, t('users.actionFailed'))} /> : undefined}
+        error={statusMutation.isError ? <ErrorAlert error={statusMutation.error} title={t('users.actionFailed')} /> : undefined}
         onConfirm={() => toDisable && statusMutation.mutate({ id: toDisable.id, action: 'disable' }, { onSuccess: () => setToDisable(null) })}
         onCancel={() => setToDisable(null)}
       >

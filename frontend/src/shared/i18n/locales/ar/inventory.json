@@ -32,7 +32,6 @@
     "validation": {
       "codeRequired": "الكود مطلوب.",
       "codeInvalid": "استخدم من 2 إلى 20 خانة: حروف إنجليزية وأرقام و-.",
-      "codeTaken": "هذا الكود مستخدم لمستودع آخر.",
       "nameRequired": "الاسم مطلوب.",
       "nameTooLong": "يجب ألا يتجاوز الاسم 200 حرف.",
       "locationRequired": "الموقع مطلوب.",

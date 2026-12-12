@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using BB.Observability;
+using BB.Observability.Errors;
 using Grpc.AspNetCore.Server;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.CircuitBreaker;
 
@@ -169,4 +172,81 @@ internal sealed class CircuitBreakerInterceptor(string target, ResiliencePipelin
         var call = await started;
         return call is null ? [] : await call.ResponseHeadersAsync;
     }
+}
+
+/// <summary>
+/// The client side of the gRPC boundary (docs/plans/ERROR-HANDLING-PLAN.md §7): a failed call that carries no error of
+/// ours (<see cref="GrpcErrors"/>: the server's <c>ErrorInfo</c>) is a transport or protocol failure only this pod knows
+/// about, so it is logged here, once, with a new error id (unless the server sent its own in the <c>error-id</c>
+/// trailer), and the id is added to the exception's trailers. <c>exception.ToErrors()</c> then gives the caller
+/// <c>INT-PLT-0001</c> (<c>UNAVAILABLE</c>, <c>DEADLINE_EXCEEDED</c>, circuit open, limits) or <c>SYS-PLT-0001</c> with that
+/// id, so the user's reference and the log meet. The status itself is unchanged (metrics, retries and the breaker see
+/// the same answer). A call the caller cancelled is not a failure and passes through.
+/// </summary>
+internal sealed partial class ClientErrorInterceptor(string target, ILogger logger) : Interceptor
+{
+    public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
+        TRequest request, ClientInterceptorContext<TRequest, TResponse> context,
+        AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
+    {
+        var call = continuation(request, context);
+        return new AsyncUnaryCall<TResponse>(
+            Observe(call.ResponseAsync, context.Method.FullName, context.Options.CancellationToken),
+            call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
+    }
+
+    private async Task<TResponse> Observe<TResponse>(Task<TResponse> response, string method, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await response;
+        }
+        catch (RpcException exception) when (Enrich(exception, method, cancellationToken) is { } enriched)
+        {
+            throw enriched;
+        }
+    }
+
+    /// <returns>The same failure with the error id in its trailers, or null to rethrow it unchanged.</returns>
+    private RpcException? Enrich(RpcException exception, string method, CancellationToken cancellationToken)
+    {
+        if ((exception.StatusCode == StatusCode.Cancelled && cancellationToken.IsCancellationRequested)
+            || GrpcErrors.CarriesErrors(exception))
+        {
+            return null;
+        }
+
+        var trailers = new Metadata();
+        foreach (var entry in exception.Trailers)
+        {
+            trailers.Add(entry);
+        }
+
+        var errorId = exception.Trailers.GetValue(GrpcErrors.ErrorIdTrailer);
+        if (string.IsNullOrEmpty(errorId))
+        {
+            errorId = ErrorId.New().Value;
+            trailers.Add(GrpcErrors.ErrorIdTrailer, errorId);
+        }
+
+        using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = errorId }))
+        {
+            if (GrpcErrors.IsUnavailable(exception.StatusCode))
+            {
+                Unavailable(logger, target, method, exception.StatusCode);
+            }
+            else
+            {
+                Failed(logger, target, method, exception.StatusCode);
+            }
+        }
+
+        return new RpcException(exception.Status, trailers, exception.Message);
+    }
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "gRPC call {GrpcFullMethod} to {GrpcTarget} did not get an answer: {GrpcStatus}")]
+    private static partial void Unavailable(ILogger logger, string grpcTarget, string grpcFullMethod, StatusCode grpcStatus);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Error, Message = "gRPC call {GrpcFullMethod} to {GrpcTarget} failed without an error of ours: {GrpcStatus}")]
+    private static partial void Failed(ILogger logger, string grpcTarget, string grpcFullMethod, StatusCode grpcStatus);
 }

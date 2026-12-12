@@ -51,7 +51,9 @@ internal sealed partial class InboundMapper(
         ArgumentNullException.ThrowIfNull(message);
         var started = Stopwatch.GetTimestamp();
         var callId = Guid.NewGuid();
-        var (capability, error, connectionId) = await TryMapAsync(message, callId, cancellationToken);
+        // Made before mapping, so a connector crash is logged with the error id the failed message keeps.
+        var failureId = ErrorId.New().Value;
+        var (capability, error, connectionId) = await TryMapAsync(message, callId, failureId, cancellationToken);
         var now = time.GetUtcNow().UtcDateTime;
         var elapsed = Stopwatch.GetElapsedTime(started);
         string? errorId = null;
@@ -74,7 +76,7 @@ internal sealed partial class InboundMapper(
         }
         else
         {
-            errorId = ErrorId.New().Value;
+            errorId = failureId;
             scope[LogFields.ErrorId] = errorId;
             message.Fail(errorId, error, now);
             metrics.Inbound(message.PartnerId, message.EventType, "Failed");
@@ -100,11 +102,14 @@ internal sealed partial class InboundMapper(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            CallLogFailed(logger, exception, callId);
+            using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+            {
+                CallLogFailed(logger, exception, callId);
+            }
         }
     }
 
-    private async Task<(string? Capability, string? Error, string? ConnectionId)> TryMapAsync(InboundMessage message, Guid callId, CancellationToken cancellationToken)
+    private async Task<(string? Capability, string? Error, string? ConnectionId)> TryMapAsync(InboundMessage message, Guid callId, string failureId, CancellationToken cancellationToken)
     {
         var partner = await db.Partners.AsNoTracking().FirstOrDefaultAsync(p => p.Id == message.PartnerId, cancellationToken);
         if (partner is null)
@@ -163,7 +168,11 @@ internal sealed partial class InboundMapper(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                ConnectorCrashed(logger, exception, message.EventType, connection.Id);
+                using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = failureId }))
+                {
+                    ConnectorCrashed(logger, exception, message.EventType, connection.Id);
+                }
+
                 return (null, "The connector failed unexpectedly while mapping the message.", connection.Id);
             }
         }

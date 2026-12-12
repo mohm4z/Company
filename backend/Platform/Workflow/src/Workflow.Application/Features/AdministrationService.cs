@@ -56,9 +56,9 @@ public sealed class AdministrationService(IWorkflowStore store, CaseRunner runne
     public async Task<Result<SettingDto>> PutSettingAsync(string owner, string key, string? scope, string? valueJson, Guid? by, CancellationToken cancellationToken)
     {
         scope ??= Setting.Any;
-        if (Refuse(owner, scope) is { } refusal)
+        if (Refuse(owner, scope, WorkflowErrors.Setting.Invalid) is { } refusal)
         {
-            return refusal with { Code = WorkflowErrors.Setting.Invalid.Code };
+            return refusal;
         }
 
         if (!DefinitionFormats.IsSettingKey(key))
@@ -118,9 +118,9 @@ public sealed class AdministrationService(IWorkflowStore store, CaseRunner runne
     /// <summary>Writes a calendar whole: its time zone, its week and the days that differ from the week.</summary>
     public async Task<Result<CalendarDto>> PutCalendarAsync(string owner, string code, CalendarInput? input, Guid? by, CancellationToken cancellationToken)
     {
-        if (Refuse(owner, Setting.Any) is { } refusal)
+        if (Refuse(owner, Setting.Any, WorkflowErrors.Calendar.Invalid) is { } refusal)
         {
-            return refusal with { Code = WorkflowErrors.Calendar.Invalid.Code };
+            return refusal;
         }
 
         // A definition names its calendar with a word of its owner's vocabulary; the column holds a hundred characters.
@@ -158,15 +158,16 @@ public sealed class AdministrationService(IWorkflowStore store, CaseRunner runne
         return Of(calendar);
     }
 
-    private static Error? Refuse(string owner, string scope)
+    /// <summary>A bad owner or scope, as <paramref name="invalid"/> (the setting's or the calendar's code) on its field.</summary>
+    private static Error? Refuse(string owner, string scope, Error invalid)
     {
         if (owner != Setting.Any && !DefinitionFormats.IsClientCode(owner))
         {
-            return WorkflowErrors.Setting.Invalid with { Field = "owner", Message = "The owner is a client system's code, or * for every one." };
+            return invalid with { Field = "owner", Message = "The owner is a client system's code, or * for every one." };
         }
 
         return scope != Setting.Any && !DefinitionFormats.IsScope(scope)
-            ? WorkflowErrors.Setting.Invalid with { Field = "scope", Message = "The scope is not valid." }
+            ? invalid with { Field = "scope", Message = "The scope is not valid." }
             : null;
     }
 

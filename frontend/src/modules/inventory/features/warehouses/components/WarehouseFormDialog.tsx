@@ -38,7 +38,7 @@ export function WarehouseFormDialog({ open, title, initialValues, isPending, fie
 
   useEffect(() => {
     for (const [field, message] of Object.entries(fieldErrors ?? {})) {
-      if (message) setError(field as keyof WarehouseFormValues, { type: 'server', message });
+      if (message && field) setError(field as keyof WarehouseFormValues, { type: 'server', message });
     }
   }, [fieldErrors, setError]);
 

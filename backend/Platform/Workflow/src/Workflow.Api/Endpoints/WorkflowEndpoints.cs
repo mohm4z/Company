@@ -401,7 +401,7 @@ public static class WorkflowEndpoints
             cancellationToken);
         if (result.IsFailure)
         {
-            return result.ToWorkflowProblem();
+            return result.ToProblem();
         }
 
         return result.Value.Created ? TypedResults.Created($"/api/workflow/v1/cases/{result.Value.Case.Id}", result.Value) : TypedResults.Ok(result.Value);
@@ -413,23 +413,8 @@ public static class WorkflowEndpoints
         element is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } value ? value.GetRawText() : null;
 
     private static Results<Ok<T>, ProblemHttpResult> Ok<T>(Result<T> result) =>
-        result.IsSuccess ? TypedResults.Ok(result.Value) : result.ToWorkflowProblem();
+        result.IsSuccess ? TypedResults.Ok(result.Value) : result.ToProblem();
 
     private static Results<Ok, ProblemHttpResult> Done(Result result) =>
-        result.IsSuccess ? TypedResults.Ok() : result.ToWorkflowProblem();
-
-    /// <summary>403 when a rule of the definition refuses this person; the platform's problem for everything else.</summary>
-    private static ProblemHttpResult ToWorkflowProblem(this Result result)
-    {
-        var first = result.Errors[0];
-        return WorkflowErrors.IsForbidden(first)
-            ? TypedResults.Problem(new ProblemDetails
-            {
-                Status = StatusCodes.Status403Forbidden,
-                Title = "Forbidden",
-                Detail = first.Message,
-                Extensions = { ["codes"] = new[] { first.Code } },
-            })
-            : result.ToProblem();
-    }
+        result.IsSuccess ? TypedResults.Ok() : result.ToProblem();
 }

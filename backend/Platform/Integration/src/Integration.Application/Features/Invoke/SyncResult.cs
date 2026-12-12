@@ -1,10 +1,13 @@
+using BB.Domain;
+using Integration.Domain.Calls;
 using Integration.Domain.Calls.Enums;
 
 namespace Integration.Application.Features.Invoke;
 
 /// <summary>
 /// What the invoke pipeline decided (docs/plans/INTEGRATION-PLAN.md D7, §7). Every outcome but <see cref="CallOutcome.Forbidden"/>
-/// travels to the caller in <c>CallInfo</c> with status OK; Forbidden becomes <c>PERMISSION_DENIED</c>.
+/// travels to the caller in <c>CallInfo</c> with status OK; Forbidden becomes <c>PERMISSION_DENIED</c>. A failed outcome's
+/// <see cref="Error"/> (its <c>ITG</c> code) goes with it.
 /// </summary>
 public sealed record SyncResult<TResult>
     where TResult : class
@@ -31,4 +34,11 @@ public sealed record SyncResult<TResult>
 
     /// <summary>The reply came from the idempotency store (a repeated key): no vendor call was made.</summary>
     public bool Replayed { get; init; }
+
+    /// <summary>
+    /// The error of a failed outcome (docs/plans/ERROR-HANDLING-PLAN.md §8, <see cref="CallOutcomeErrors.Of"/>): its
+    /// <c>ITG</c> code, the vendor's code only as <c>vendorCode</c>, and <see cref="ErrorId"/>; null on success. It travels
+    /// to the caller in <c>CallInfo.error_status</c> (and the <c>ErrorInfo</c> of a <c>PERMISSION_DENIED</c>).
+    /// </summary>
+    public Error? Error => Outcome == CallOutcome.Success ? null : CallOutcomeErrors.Of(Outcome, RejectionCode, ErrorId);
 }

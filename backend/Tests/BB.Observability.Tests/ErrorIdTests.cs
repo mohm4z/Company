@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BB.Domain.Errors;
 using BB.Observability.Errors;
 using BB.Observability.Logging;
 using BB.Observability.Tests.Support;
@@ -64,10 +65,12 @@ public class ErrorIdTests
         var body = await response.Content.ReadAsStringAsync();
         var problem = JsonDocument.Parse(body).RootElement;
         Assert.Equal(
-            ["errorId", "status", "title", "traceId", "type"],
+            ["codes", "detail", "details", "errorId", "status", "title", "traceId", "type"],
             problem.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray());
         Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.6.1", problem.GetProperty("type").GetString());
-        Assert.Equal("An unexpected error occurred.", problem.GetProperty("title").GetString());
+        Assert.Equal("Internal Server Error", problem.GetProperty("title").GetString());
+        Assert.Equal("An unexpected error occurred.", problem.GetProperty("detail").GetString());
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, problem.GetProperty("codes")[0].GetString());
         Assert.Equal(500, problem.GetProperty("status").GetInt32());
         Assert.True(ErrorId.IsValid(problem.GetProperty("errorId").GetString()));
         Assert.Equal(TraceId, problem.GetProperty("traceId").GetString());

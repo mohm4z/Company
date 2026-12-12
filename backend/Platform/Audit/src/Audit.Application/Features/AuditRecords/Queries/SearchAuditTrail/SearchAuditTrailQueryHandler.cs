@@ -37,7 +37,7 @@ public sealed class SearchAuditTrailQueryHandler(IAuditRecordReadStore store, IC
         {
             if (!Enum.TryParse<AuditCategory>(requested, ignoreCase: true, out var category) || !Enum.IsDefined(category))
             {
-                return AuditErrors.Category(requested);
+                return AuditErrors.Category;
             }
 
             categories = [.. categories.Where(c => c == category)];

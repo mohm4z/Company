@@ -1,6 +1,9 @@
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
+import { i18n } from '@shared/i18n/config';
+import { problemResponse } from '@test/fixtures/problems';
 import { createIntegrationMock, integrationBase, seedConnection, seedState } from '@test/msw/integrations/handlers';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
@@ -56,9 +59,37 @@ describe('integration connection', () => {
     });
   });
 
+  it.each([
+    ['en', 'Save', 'A setting of the connection is not valid. Correct it and try again.', 'The name can be at most 200 characters.'],
+    ['ar', 'حفظ', 'أحد إعدادات الاتصال غير صالح. صححه وحاول مرة أخرى.', 'يمكن أن يكون الاسم 200 حرفًا على الأكثر.'],
+  ])("shows a refused save's errors in %s: a setting's on that setting, the others listed", async (lng, save, settingMessage, nameMessage) => {
+    await i18n.changeLanguage(lng);
+    try {
+      const { user } = setup();
+      const baseUrl = await screen.findByRole('textbox', { name: /baseUrl/ });
+      server.use(
+        http.put(`${integrationBase}/connections/:id/settings`, () =>
+          problemResponse(400, [
+            // A connector's own reason stays the English detail; the screen shows the catalog's message.
+            { code: ErrorCodes.Integration.Connection.Settings.Invalid, field: 'settings.baseUrl' },
+            { code: ErrorCodes.Integration.Connection.Name.TooLong, field: 'Name', params: { max: 200 } },
+          ]),
+        ),
+      );
+
+      await user.click(screen.getByRole('button', { name: save }));
+
+      expect(await screen.findByText(settingMessage)).toBeInTheDocument();
+      expect(baseUrl).toHaveAccessibleDescription(settingMessage);
+      expect(screen.getByText(nameMessage).closest('[role="alert"]')).not.toHaveTextContent(settingMessage);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   it('says the connection was changed by someone else on 412 and reloads it', async () => {
     const mock = setup();
-    server.use(http.put(`${integrationBase}/connections/:id/settings`, () => Response.json({ status: 412, title: 'Stale' }, { status: 412 })));
+    server.use(http.put(`${integrationBase}/connections/:id/settings`, () => Response.json({ status: 412, title: 'Precondition Failed', codes: [ErrorCodes.Platform.Precondition.Failed] }, { status: 412 })));
     const { user } = mock;
 
     await screen.findByRole('textbox', { name: /baseUrl/ });

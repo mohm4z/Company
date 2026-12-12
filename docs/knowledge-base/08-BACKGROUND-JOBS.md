@@ -42,12 +42,17 @@ Reference: `Sales.Worker`, `Sales.Infrastructure/Jobs/SalesJobs.cs`, `Sales.Appl
 4. Work in **batches that commit one by one**, so a retried or resumed run only does what is left. A killed pod's run
    resumes on another pod.
 5. Report progress (`context.ReportProgressAsync(step, count, flush)`), at least at the end of each step.
-6. Bad input is a `JobInputException` (never retried); other exceptions are retried up to `Retries`.
+6. Bad input is a `JobInputException` (never retried; `new JobInputException(result.Errors)` when the use case refused
+   the input); other exceptions are retried up to `Retries`. A use case's refusal that is not about the input:
+   `result.ThrowIfFailed()` (a `JobFailedException(Result)`, shown with its English messages and codes).
 7. Non-concurrent jobs are protected by a `JOB_LOCK` row; anything else that only one pod may do uses `IJobLock`.
 8. Times are UTC cron expressions.
 9. Every table that only grows has a purge job; every service gets `<svc>.jobs.history-purge` automatically.
-10. Logs carry `labels.job`; failures get an error id; job metrics and the `JobRunsFailed` / `JobServerMissing` /
-    `JobNotSucceeding` alerts apply automatically.
+10. Logs carry `labels.job`; failures get an error id and an error code (docs/plans/ERROR-HANDLING-PLAN.md §7, E5): the
+    run (`JOB_RUNS.ERROR_CODE`, `errorCode` in the run DTOs) and the failure line (`error.code`) record the first code of a
+    refused `Result` (`JobFailedException` / `JobInputException` with errors), `VAL-JOB-0001` for an input BB.Jobs refused,
+    `BUS-JOB-0002` for a definition the worker does not have, and `SYS-PLT-0001` for anything else (timeouts included).
+    Job metrics and the `JobRunsFailed` / `JobServerMissing` / `JobNotSucceeding` alerts apply automatically.
 
 ## 4. Management API and screen
 

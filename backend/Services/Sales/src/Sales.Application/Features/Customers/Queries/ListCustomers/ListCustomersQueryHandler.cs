@@ -1,13 +1,13 @@
 using BB.Application.Paging;
 using BB.Domain;
+using Sales.Domain.Errors;
 
 namespace Sales.Application.Features.Customers.Queries.ListCustomers;
 
 /// <summary>Handles <see cref="ListCustomersQuery"/>.</summary>
 public sealed class ListCustomersQueryHandler(ICustomerReadStore readStore)
 {
-    public static readonly Error InvalidCursor = Error.Validation(
-        "Customers.Cursor.Invalid", "The cursor is not valid. Start again from the first page.", "cursor");
+    public static readonly Error InvalidCursor = SalesErrorCodes.Customer.Cursor.Invalid.ToError();
 
     public async Task<Result<CursorPage<CustomerDto>>> Handle(ListCustomersQuery query, CancellationToken cancellationToken)
     {

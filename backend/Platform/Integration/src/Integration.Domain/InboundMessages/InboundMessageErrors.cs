@@ -1,14 +1,14 @@
 using BB.Domain;
+using Integration.Domain.Errors;
 using Integration.Domain.InboundMessages.Enums;
 
 namespace Integration.Domain.InboundMessages;
 
+/// <summary>Errors of inbound messages, built from the Integration catalog (<see cref="IntegrationErrorCodes"/>).</summary>
 public static class InboundMessageErrors
 {
-    public const string WrongStateCode = "InboundMessage.State.Wrong";
-
-    public static Error NotFound(Guid receiptId) => Error.NotFound("InboundMessage.NotFound", $"Inbound message '{receiptId}' was not found.");
+    public static Error NotFound(Guid receiptId) => IntegrationErrorCodes.InboundMessage.NotFound.ToError();
 
     public static Error WrongState(Guid receiptId, InboundMessageState state) =>
-        Error.Conflict(WrongStateCode, $"Inbound message '{receiptId}' is {state}; only Failed messages can be replayed.");
+        IntegrationErrorCodes.InboundMessage.State.Wrong.ToError() with { Message = $"The message is {state}; only Failed messages can be replayed." };
 }

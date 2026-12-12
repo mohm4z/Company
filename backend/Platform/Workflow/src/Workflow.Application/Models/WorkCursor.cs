@@ -3,18 +3,19 @@ using System.Globalization;
 using System.Text;
 using BB.Application.Paging;
 using BB.Domain;
+using Workflow.Domain;
 
 namespace Workflow.Application.Models;
 
 /// <summary>Last visible row in a dated work list. Tasks also sort by priority before time.</summary>
 public sealed record WorkCursor(DateTime At, Guid Id, int Priority = 0)
 {
-    public static Error Invalid => Error.Validation("Workflow.List.Page", "Use a valid cursor and a page size between 1 and 200.");
+    public static Error Invalid => WorkflowErrors.Page.ListInvalid;
 
     public static bool TryRead(string? token, string view, int size, out WorkCursor? after)
     {
         after = null;
-        if (size is < 1 or > 200 || token?.Length > 160) return false;
+        if (size is < WorkflowErrors.Page.MinSize or > WorkflowErrors.Page.MaxSize || token?.Length > 160) return false;
         if (token is null) return true;
         try
         {

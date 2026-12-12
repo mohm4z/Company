@@ -1,5 +1,7 @@
 using System.Text.Json;
 using BB.Messaging;
+using BB.Observability;
+using BB.Observability.Errors;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
 using Notification.Contracts;
@@ -46,7 +48,10 @@ internal sealed class RealtimeChangesConsumer(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Reading {Topic} failed; starting again in {Delay}", RealtimeTopics.Changes, RetryDelay);
+                using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+                {
+                    logger.LogError(ex, "Reading {Topic} failed; starting again in {Delay}", RealtimeTopics.Changes, RetryDelay);
+                }
             }
 
             try

@@ -20,6 +20,12 @@ public static class LogFields
     public const string EventDuration = "event.duration";
     public const string ErrorId = "error.id";
 
+    /// <summary>
+    /// ECS <c>error.code</c>: the error code of a failure (docs/plans/ERROR-HANDLING-PLAN.md §10): the first code of a failed
+    /// answer on its request line, the code of a dead-lettered message or of a failed job run.
+    /// </summary>
+    public const string ErrorCode = "error.code";
+
     // Set from values, not from an exception: browser errors (BrowserErrors.BrowserErrorLog).
     public const string ErrorType = "error.type";
     public const string ErrorMessage = "error.message";
@@ -39,6 +45,12 @@ public static class LogFields
     public const string GrpcService = "grpc_service";
 
     public const string GrpcMethod = "grpc_method";
+
+    /// <summary>
+    /// <c>labels.error_codes</c>: every code of a failed answer, comma-separated, when it has more than one (plan §10's
+    /// <c>error.codes</c>; ECS has no such field and a label name has no dot).
+    /// </summary>
+    public const string ErrorCodes = "error_codes";
 
     public const string KafkaTopic = "kafka_topic";
     public const string KafkaPartition = "kafka_partition";

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using BB.Caching.Tests.Support;
+using StackExchange.Redis;
 using Testcontainers.Redis;
 
 namespace BB.Caching.Tests;
@@ -32,6 +33,9 @@ public sealed class RedisRecoversTests : IAsyncLifetime
         await _container.StartAsync();
         _a = await CacheHost.StartAsync(_container.GetConnectionString(), settings: _settings);
         _b = await CacheHost.StartAsync(_container.GetConnectionString(), settings: _settings);
+        // Both pods connected and subscribed first: a pod still connecting reads the source, not B's copy in Redis.
+        await using var admin = await ConnectionMultiplexer.ConnectAsync(_container.GetConnectionString() + ",allowAdmin=true,abortConnect=false,connectTimeout=30000");
+        await CacheHost.WaitUntilReadyAsync(admin, "inventory", _a, _b);
     }
 
     public async Task DisposeAsync()

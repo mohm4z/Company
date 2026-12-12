@@ -203,6 +203,8 @@
     "retryFailed": "تعذرت إعادة المحاولة.",
     "actionConflict": "تغيّر التشغيل في الأثناء. تظهر حالته الحالية.",
     "failedTitle": "فشل التشغيل",
+    "errorCode": "رمز الخطأ",
+    "copyErrorCode": "نسخ رمز الخطأ",
     "errorId": "رقم الخطأ",
     "copyErrorId": "نسخ رقم الخطأ",
     "traceId": "معرّف التتبع",

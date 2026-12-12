@@ -4,6 +4,8 @@ using Grpc.Core.Interceptors;
 using Grpc.Net.Client.Balancer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace BB.Grpc.Client;
@@ -22,7 +24,9 @@ public static class GrpcClientExtensions
     /// <item>several HTTP/2 connections per pod and keep-alive pings;</item>
     /// <item>a deadline on every call (default <c>Timeout</c>), the incoming deadline and cancellation inside a gRPC call;</item>
     /// <item>retry of <c>UNAVAILABLE</c> for methods marked idempotent in the proto only, on another pod;</item>
-    /// <item>a circuit breaker per target and client metrics.</item>
+    /// <item>a circuit breaker per target and client metrics;</item>
+    /// <item>failures: a failed call without an error of ours is logged once with an error id, which
+    /// <c>exception.ToErrors()</c> then carries (<see cref="GrpcErrors"/>, docs/plans/ERROR-HANDLING-PLAN.md §7).</item>
     /// </list>
     /// </summary>
     public static IServiceCollection AddPlatformGrpcClient<TClient>(
@@ -67,6 +71,10 @@ public static class GrpcClientExtensions
         {
             // Outermost first: metrics see the final status, after retries and the breaker.
             new ClientMetricsInterceptor(target),
+            // Outside the breaker and the deadline: it sees the circuit-open and deadline answers too.
+            new ClientErrorInterceptor(
+                target,
+                (provider.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance).CreateLogger("BB.Grpc.Client")),
             new DeadlineInterceptor(settings.Timeout, provider.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), provider.GetRequiredService<TimeProvider>()),
         };
         if (settings.CircuitBreaker.Enabled)

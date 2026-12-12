@@ -16,8 +16,9 @@ namespace Integration.Infrastructure.Inbound.Queries;
 /// (<see cref="WebhookSignature.QueryMessage"/>), then the partner's connector answers through
 /// <see cref="InboundQueryRunner"/> within 5 s. Answers: 200 with the connector's JSON; 400 when the partner's parameters
 /// are refused (the connector's reason); 401 for every authentication refusal (no detail); 403 for a signed query the
-/// partner may not ask; 429 over the rate limit; 414 for a query string over 2 KB; 503 with an <c>errorId</c> when it
-/// cannot be answered now (the owning service down or too slow).
+/// partner may not ask; 422 when the connector refuses the query (its code as <c>vendorCode</c>); 429 over the rate
+/// limit; 414 for a query string over 2 KB; 503 with an <c>errorId</c> when it cannot be answered now (the owning service
+/// down or too slow). Each with its generic <c>ITG</c> code (<see cref="GatewayProblems"/>, Constitution 6.1).
 /// </summary>
 public static partial class PartnerQueryEndpoints
 {
@@ -40,7 +41,7 @@ public static partial class PartnerQueryEndpoints
         if (target.Length > options.Value.MaxQueryLength)
         {
             metrics.Inbound(null, queryLabel, "TooLarge");
-            return Results.Problem(statusCode: StatusCodes.Status414UriTooLong, title: "The query is too long.");
+            return GatewayProblems.QueryTooLong(options.Value.MaxQueryLength);
         }
 
         var request = new WebhookRequest(
@@ -54,16 +55,15 @@ public static partial class PartnerQueryEndpoints
                 break;
             case WebhookRefusal.RateLimited:
                 metrics.Inbound(check.PartnerId, queryLabel, "RateLimited");
-                http.Response.Headers.RetryAfter = ((int)Math.Ceiling(check.RetryAfter!.Value.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many requests.");
+                return GatewayProblems.TooManyRequests(http.Response, check.RetryAfter!.Value);
             case WebhookRefusal.QueryNotAllowed:
                 metrics.Inbound(check.PartnerId, queryLabel, "Forbidden");
                 Refused(logger, check.Refusal, check.PartnerId, check.KeyId, queryLabel, http.Connection.RemoteIpAddress?.ToString());
-                return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "This query is not allowed for you.");
+                return GatewayProblems.QueryNotAllowed();
             default:
                 metrics.Inbound(check.PartnerId, queryLabel, "Unauthorized");
                 Refused(logger, check.Refusal, check.PartnerId, check.KeyId, queryLabel, http.Connection.RemoteIpAddress?.ToString());
-                return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.");
+                return GatewayProblems.AuthenticationFailed();
         }
 
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -72,7 +72,7 @@ public static partial class PartnerQueryEndpoints
             if (values.Count != 1)
             {
                 metrics.Inbound(check.PartnerId, queryLabel, "Invalid");
-                return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid query.", detail: $"Parameter '{name}' is given more than once.");
+                return GatewayProblems.Invalid($"Parameter '{name}' is given more than once.");
             }
 
             parameters[name] = values[0] ?? string.Empty;
@@ -83,14 +83,10 @@ public static partial class PartnerQueryEndpoints
         return answer.Outcome switch
         {
             CallOutcome.Success => Results.Json(answer.Value),
-            CallOutcome.Invalid => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid query.", detail: answer.Message),
-            CallOutcome.Rejected => Results.Problem(
-                statusCode: StatusCodes.Status422UnprocessableEntity, title: "The query was refused.", detail: answer.Message,
-                extensions: new Dictionary<string, object?> { ["code"] = answer.RejectionCode, ["errorId"] = answer.ErrorId }),
+            CallOutcome.Invalid => GatewayProblems.Invalid(string.IsNullOrWhiteSpace(answer.Message) ? "The query is not valid." : answer.Message),
+            CallOutcome.Rejected => GatewayProblems.QueryRefused(answer.RejectionCode, answer.Message, answer.ErrorId),
             // Partners never get our reasons: only the error id to quote to us.
-            _ => Results.Problem(
-                statusCode: StatusCodes.Status503ServiceUnavailable, title: "The answer is not available now. Try again later.",
-                extensions: new Dictionary<string, object?> { ["errorId"] = answer.ErrorId }),
+            _ => GatewayProblems.AnswerUnavailable(answer.ErrorId),
         };
     }
 

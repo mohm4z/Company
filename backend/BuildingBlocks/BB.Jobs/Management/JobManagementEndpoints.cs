@@ -5,12 +5,15 @@ using System.Text.Json;
 using Audit.Contracts.Events;
 using BB.Application.Idempotency;
 using BB.Application.Paging;
+using BB.Domain;
+using BB.Jobs.Errors;
 using BB.Jobs.Definitions;
 using BB.Jobs.Execution;
 using BB.Jobs.History;
 using BB.Jobs.Scheduling;
 using BB.Observability;
 using BB.Observability.Errors;
+using BB.Web;
 using BB.Web.Idempotency;
 using Hangfire;
 using Hangfire.Storage;
@@ -209,7 +212,7 @@ public static partial class JobManagementEndpoints
             var requested = context.HttpContext.GetRouteValue("service") as string;
             if (!string.Equals(requested, serviceName, StringComparison.Ordinal))
             {
-                return Problem(StatusCodes.Status404NotFound, "Not found", $"This worker runs the jobs of '{serviceName}' only.", "jobs.service.not-found");
+                return PlatformProblems.Of(JobErrorCodes.Service.NotFound);
             }
 
             return await next(context);
@@ -257,7 +260,7 @@ public static partial class JobManagementEndpoints
         {
             if (!registry.TryGet(id, out var definition))
             {
-                return DefinitionNotFound(id);
+                return DefinitionNotFound();
             }
 
             var dtos = await DescribeAsync([definition], http.User, registry, store, storage, permissions, time.GetUtcNow().UtcDateTime, cancellationToken);
@@ -278,7 +281,7 @@ public static partial class JobManagementEndpoints
         {
             if (!registry.TryGetRegistration(id, out var registration))
             {
-                return DefinitionNotFound(id);
+                return DefinitionNotFound();
             }
 
             var action = request.RunAtUtc is null ? "RunNow" : "RunAt";
@@ -288,28 +291,29 @@ public static partial class JobManagementEndpoints
             {
                 const string reason = "This job cannot be run by hand; it runs on its schedule only.";
                 await RejectAsync(store, logger, action, DefinitionEntity, id, id, definition.Name, userId, reason, cancellationToken);
-                return Problem(StatusCodes.Status409Conflict, "Conflict", reason, "jobs.definition.manual-run-disabled");
+                return PlatformProblems.Of(JobErrorCodes.Definition.ManualRunDisabled);
             }
 
-            var (input, errors) = JobInputSchema.Read(registration.InputType, request.Input);
+            var (input, inputErrors) = JobInputSchema.Read(registration.InputType, request.Input);
+            List<Error> errors = [.. InputErrors(inputErrors)];
             var now = time.GetUtcNow();
             if (request.RunAtUtc is { } runAt)
             {
                 if (runAt < now - RunAtTolerance)
                 {
-                    errors["runAtUtc"] = ["The time must not be in the past."];
+                    errors.Add(JobErrorCodes.Run.RunAt.InPast.ToError());
                 }
                 else if (runAt > now + MaxRunAhead)
                 {
-                    errors["runAtUtc"] = ["The time must be at most a year ahead."];
+                    errors.Add(JobErrorCodes.Run.RunAt.TooFarAhead.ToError());
                 }
             }
 
             if (errors.Count > 0)
             {
                 await RejectAsync(store, logger, action, DefinitionEntity, id, id, definition.Name, userId,
-                    "Invalid request: " + string.Join(" ", errors.Select(e => $"{e.Key}: {string.Join(" ", e.Value)}")), cancellationToken);
-                return ValidationProblem(errors, "jobs.input.invalid");
+                    "Invalid request: " + string.Join(" ", errors.Select(e => $"{e.Field}: {e.Message}")), cancellationToken);
+                return Result.Failure([.. errors]).ToProblem();
             }
 
             var outcome = await processor.SubmitAsync(
@@ -355,36 +359,36 @@ public static partial class JobManagementEndpoints
             TimeProvider time,
             CancellationToken cancellationToken)
         {
-            var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            List<Error> errors = [];
             if (page is < 1)
             {
-                errors["page"] = ["The page starts at 1."];
+                errors.Add(JobErrorCodes.RunList.Page.Invalid.ToError());
             }
 
             if (pageSize is < 1 or > MaxPageSize)
             {
-                errors["pageSize"] = [$"The page size must be between 1 and {MaxPageSize}."];
+                errors.Add(JobErrorCodes.RunList.PageSize.OutOfRange.ToError(("max", MaxPageSize)));
             }
 
             var states = state ?? [];
             if (states.Any(s => !Enum.IsDefined(s)))
             {
-                errors["state"] = ["Unknown state."];
+                errors.Add(JobErrorCodes.RunList.State.Unknown.ToError());
             }
 
             if (trigger is { } t && !Enum.IsDefined(t))
             {
-                errors["trigger"] = ["Unknown trigger."];
+                errors.Add(JobErrorCodes.RunList.Trigger.Unknown.ToError());
             }
 
             if (fromUtc is { } from && toUtc is { } to && from >= to)
             {
-                errors["toUtc"] = ["toUtc must be later than fromUtc."];
+                errors.Add(JobErrorCodes.RunList.Range.Invalid.ToError());
             }
 
             if (errors.Count > 0)
             {
-                return ValidationProblem(errors, "jobs.runs.invalid-query");
+                return Result.Failure([.. errors]).ToProblem();
             }
 
             var now = time.GetUtcNow().UtcDateTime;
@@ -408,7 +412,7 @@ public static partial class JobManagementEndpoints
             var run = await store.FindRunAsync(runId, cancellationToken);
             if (run is null)
             {
-                return RunNotFound(runId);
+                return RunNotFound();
             }
 
             var events = await store.EventsAsync(runId, cancellationToken);
@@ -440,7 +444,8 @@ public static partial class JobManagementEndpoints
                 run.UpdatedAtUtc,
                 [.. events.Select(e => new JobRunEventDto(e.AtUtc, e.State, e.Attempt, e.Reason, e.ErrorId))],
                 JobRunAttempts.From(events),
-                new JobRunActionsDto(canManage && IsRetryable(state), canManage && IsCancellable(state))));
+                new JobRunActionsDto(canManage && IsRetryable(state), canManage && IsCancellable(state)),
+                run.ErrorCode));
         }
 
         public Task<Results<Accepted<JobRunAcceptedDto>, ProblemHttpResult>> Retry(
@@ -476,7 +481,7 @@ public static partial class JobManagementEndpoints
             var run = await store.FindRunAsync(runId, cancellationToken);
             if (run is null)
             {
-                return RunNotFound(runId);
+                return RunNotFound();
             }
 
             var outcome = await processor.SubmitAsync(Submission(http, action, runId, run.DefinitionId, UserId(http.User), null), cancellationToken);
@@ -496,7 +501,7 @@ public static partial class JobManagementEndpoints
         {
             if (!registry.TryGet(id, out var definition))
             {
-                return DefinitionNotFound(id);
+                return DefinitionNotFound();
             }
 
             var action = paused ? "Pause" : "Resume";
@@ -505,7 +510,7 @@ public static partial class JobManagementEndpoints
             {
                 const string reason = "Only recurring jobs have a schedule to pause or resume.";
                 await RejectAsync(store, logger, action, ScheduleEntity, id, id, definition.Name, userId, reason, cancellationToken);
-                return Problem(StatusCodes.Status409Conflict, "Conflict", reason, "jobs.definition.not-recurring");
+                return PlatformProblems.Of(JobErrorCodes.Definition.NotRecurring);
             }
 
             // JOB_SCHEDULES, the audit entry and Hangfire's recurring job in one transaction under the definition's row
@@ -613,10 +618,9 @@ public static partial class JobManagementEndpoints
         private Results<Accepted<JobRunAcceptedDto>, ProblemHttpResult> ToResult(HttpContext http, JobSubmissionOutcome outcome) => outcome switch
         {
             JobSubmissionOutcome.Accepted accepted => AcceptedRun(http, accepted.RunId),
-            JobSubmissionOutcome.Rejected rejected => Problem(
-                rejected.Status, rejected.Status == StatusCodes.Status404NotFound ? "Not found" : "Conflict", rejected.Detail, rejected.Code),
-            JobSubmissionOutcome.KeyReused => IdempotencyProblems.KeyReused(),
-            _ => IdempotencyProblems.InProgress(http.Response),
+            JobSubmissionOutcome.Rejected rejected => PlatformProblems.Of(rejected.Code),
+            JobSubmissionOutcome.KeyReused => PlatformProblems.IdempotencyKeyReused(),
+            _ => PlatformProblems.IdempotencyInProgress(http.Response),
         };
 
         private Accepted<JobRunAcceptedDto> AcceptedRun(HttpContext http, string runId)
@@ -644,7 +648,8 @@ public static partial class JobManagementEndpoints
                 run.Attempt,
                 Progress(run),
                 run.ErrorId,
-                run.ErrorMessage);
+                run.ErrorMessage,
+                run.ErrorCode);
         }
 
         private static JobProgressDto? Progress(JobRun run) =>
@@ -680,22 +685,17 @@ public static partial class JobManagementEndpoints
 
         private static string Bool(bool value) => value ? "true" : "false";
 
-        private static ProblemHttpResult DefinitionNotFound(string id) =>
-            Problem(StatusCodes.Status404NotFound, "Not found", $"There is no job definition '{id}'.", "jobs.definition.not-found");
+        private static ProblemHttpResult DefinitionNotFound() => PlatformProblems.Of(JobErrorCodes.Definition.NotFound);
 
-        private static ProblemHttpResult RunNotFound(string runId) =>
-            Problem(StatusCodes.Status404NotFound, "Not found", $"There is no run '{runId}'.", "jobs.run.not-found");
+        private static ProblemHttpResult RunNotFound() => PlatformProblems.Of(JobErrorCodes.Run.NotFound);
 
-        private static ProblemHttpResult Problem(int status, string title, string detail, string code) =>
-            TypedResults.Problem(new ProblemDetails { Status = status, Title = title, Detail = detail, Extensions = { ["codes"] = new[] { code } } });
-
-        private static ProblemHttpResult ValidationProblem(Dictionary<string, string[]> errors, string code) =>
-            TypedResults.Problem(new ValidationProblemDetails(errors)
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "One or more validation errors occurred.",
-                Extensions = { ["codes"] = new[] { code } },
-            });
+        /// <summary>
+        /// The input's field errors (<c>input.&lt;field&gt;</c>, or <c>input</c> for the whole input), one
+        /// <c>VAL-JOB</c> error per message. The schema's English message names the exact rule (a range of the job's own
+        /// input type, the expected JSON type), so it is kept as the error's message; the user sees the catalog message.
+        /// </summary>
+        private static IEnumerable<Error> InputErrors(Dictionary<string, string[]> errors) =>
+            errors.SelectMany(e => e.Value.Select(message => JobErrorCodes.Run.Input.Invalid.ToError(e.Key) with { Message = message }));
     }
 }
 

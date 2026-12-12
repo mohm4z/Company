@@ -1,4 +1,5 @@
 using BB.Domain;
+using Sales.Domain.Errors;
 
 namespace Sales.Application.Features.Maintenance.Commands.PurgeMessages;
 
@@ -11,18 +12,14 @@ public static class PurgeMessagesCommandValidator
         List<Error> errors = [];
         if (command.OlderThanDays is < PurgeMessagesCommand.MinOlderThanDays or > PurgeMessagesCommand.MaxOlderThanDays)
         {
-            errors.Add(Error.Validation(
-                "PurgeMessages.OlderThanDays",
-                $"OlderThanDays must be between {PurgeMessagesCommand.MinOlderThanDays} and {PurgeMessagesCommand.MaxOlderThanDays}.",
-                nameof(PurgeMessagesCommand.OlderThanDays)));
+            errors.Add(SalesErrorCodes.PurgeMessages.OlderThanDays.OutOfRange.ToError(
+                ("min", PurgeMessagesCommand.MinOlderThanDays), ("max", PurgeMessagesCommand.MaxOlderThanDays)));
         }
 
         if (command.BatchSize is < PurgeMessagesCommand.MinBatchSize or > PurgeMessagesCommand.MaxBatchSize)
         {
-            errors.Add(Error.Validation(
-                "PurgeMessages.BatchSize",
-                $"BatchSize must be between {PurgeMessagesCommand.MinBatchSize} and {PurgeMessagesCommand.MaxBatchSize}.",
-                nameof(PurgeMessagesCommand.BatchSize)));
+            errors.Add(SalesErrorCodes.PurgeMessages.BatchSize.OutOfRange.ToError(
+                ("min", PurgeMessagesCommand.MinBatchSize), ("max", PurgeMessagesCommand.MaxBatchSize)));
         }
 
         return errors.Count == 0 ? Result.Success() : Result.Failure([.. errors]);

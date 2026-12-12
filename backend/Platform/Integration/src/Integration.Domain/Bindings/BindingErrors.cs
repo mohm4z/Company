@@ -1,15 +1,17 @@
 using BB.Domain;
+using Integration.Domain.Errors;
 
 namespace Integration.Domain.Bindings;
 
+/// <summary>Errors of capability bindings, built from the Integration catalog (<see cref="IntegrationErrorCodes"/>).</summary>
 public static class BindingErrors
 {
-    public static Error CapabilityUnknown(string capabilityId) =>
-        Error.NotFound("Binding.Capability.Unknown", $"There is no capability '{capabilityId}'.");
+    public static readonly Error ConnectionRequired = IntegrationErrorCodes.Binding.Connection.Required.ToError();
 
-    public static Error ConnectionUnknown(string connectionId) =>
-        Error.Validation("Binding.Connection.Unknown", $"Connection '{connectionId}' was not found.", "connectionId");
+    public static Error CapabilityUnknown(string capabilityId) => IntegrationErrorCodes.Binding.Capability.Unknown.ToError();
+
+    public static Error ConnectionUnknown(string connectionId) => IntegrationErrorCodes.Binding.Connection.Unknown.ToError();
 
     public static Error ConnectorDoesNotServe(string connectionId, string capabilityId) =>
-        Error.Validation("Binding.Connection.WrongCapability", $"Connection '{connectionId}' does not implement '{capabilityId}'.", "connectionId");
+        IntegrationErrorCodes.Binding.Connection.WrongCapability.ToError();
 }

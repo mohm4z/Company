@@ -4,6 +4,7 @@ using Workflow.Domain.Definitions;
 using Workflow.Domain.Definitions.Graph;
 using Workflow.Domain.Definitions.Validation;
 using Workflow.Domain.Engine;
+using Workflow.Domain.Errors;
 using Workflow.TestSupport;
 
 namespace Workflow.Domain.Tests.Engine;
@@ -207,7 +208,7 @@ public sealed class PeopleWorkTests
 
         // An administrator needs a reason, and may name a person or nobody.
         var noReason = CaseEngine.Reassign(At(signOff), work, task.Id, Supervisor, Colleague.Id, " ");
-        Assert.Equal(("Workflow.Action.InputsInvalid", "reason"), (Assert.Single(noReason.Errors).Code, noReason.Errors[0].Field));
+        Assert.Equal((WorkflowErrorCodes.Action.InputsInvalid.Code, "reason"), (Assert.Single(noReason.Errors).Code, noReason.Errors[0].Field));
         Assert.True(CaseEngine.Reassign(At(signOff), work, task.Id, Supervisor, Colleague.Id, "back at the desk").IsSuccess);
         Assert.Equal((Colleague.Id, null), (task.Assignee, task.DelegatedBy));
         Assert.Equal((HistoryKind.TaskReassigned, "back at the desk"), (work.History[^1].Kind, work.History[^1].CommentText));

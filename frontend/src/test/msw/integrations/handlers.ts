@@ -11,6 +11,7 @@ import type {
   OverviewDto,
   PartnerDto,
 } from '@shared/api/generated/integration/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 
 /**
@@ -227,7 +228,7 @@ export function seedState(overrides: Partial<IntegrationMockState> = {}): Integr
 
 const problem = (status: number, title: string, code?: string) =>
   HttpResponse.json(
-    { type: 'about:blank', title, status, errorId: `ERR-${status}`, traceId: 'trace-mock', ...(code ? { codes: [code] } : {}) },
+    { type: 'about:blank', title, status, errorId: `ERR-${status}`, traceId: 'trace-mock', ...(code ? { codes: [code], details: [{ code }] } : {}) },
     { status, headers: { 'Content-Type': 'application/problem+json' } },
   );
 
@@ -296,10 +297,10 @@ export function createIntegrationMock(state: IntegrationMockState = seedState())
   /** null when the request may go on, else the refusal. */
   const precondition = (request: Request, version: number | null, required: boolean) => {
     const ifMatch = request.headers.get('If-Match');
-    if (!ifMatch) return required ? problem(428, 'If-Match is required.') : null;
-    return ifMatch === `"${version}"` ? null : problem(412, 'The record was changed by someone else.');
+    if (!ifMatch) return required ? problem(428, 'Precondition Required', ErrorCodes.Platform.Precondition.Required) : null;
+    return ifMatch === `"${version}"` ? null : problem(412, 'Precondition Failed', ErrorCodes.Platform.Precondition.Failed);
   };
-  const idempotent = (request: Request) => (request.headers.get('Idempotency-Key') ? null : problem(400, 'Idempotency-Key is required.'));
+  const idempotent = (request: Request) => (request.headers.get('Idempotency-Key') ? null : problem(400, 'Bad Request', ErrorCodes.Platform.Idempotency.KeyRequired));
   const page = <T,>(items: T[]) => HttpResponse.json({ items, nextCursor: null, totalCount: items.length });
   const connection = (id: string) => state.connections.find((c) => c.id === id);
   const partner = (id: string) => state.partners.find((p) => p.id === id);
@@ -419,7 +420,7 @@ export function createIntegrationMock(state: IntegrationMockState = seedState())
         if (refused) return refused;
         const r = state.requests.find((x) => x.requestId === params.id);
         if (!r) return problem(404, 'Not found');
-        if (!r.actions.includes(action)) return problem(409, `Cannot ${action} this request.`, 'Integration.AsyncRequest.InvalidState');
+        if (!r.actions.includes(action)) return problem(409, `Cannot ${action} this request.`, ErrorCodes.Integration.AsyncRequest.State.Wrong);
         Object.assign(r, action === 'replay' ? { state: 'Pending', actions: [], completedAtUtc: null } : { state: 'Cancelled', actions: ['replay'], completedAtUtc: NOW });
         return HttpResponse.json({ id: r.requestId, state: r.state });
       }),

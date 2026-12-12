@@ -1,0 +1,178 @@
+{
+  "owner": "BFF",
+  "ownerName": "WebBff",
+  "namespace": "Web.Bff.Errors",
+  "className": "BffErrorCodes",
+  "codes": [
+    {
+      "code": "INT-BFF-0001",
+      "name": "SignIn.Unavailable",
+      "kind": "Unavailable",
+      "message": {
+        "en": "Sign-in is not available right now. Try again shortly.",
+        "ar": "تسجيل الدخول غير متاح حاليًا. حاول مرة أخرى بعد قليل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-BFF-0002",
+      "name": "SignOut.Incomplete",
+      "kind": "Unavailable",
+      "message": {
+        "en": "Sign-out could not be completed. Try again shortly.",
+        "ar": "تعذّر إكمال تسجيل الخروج. حاول مرة أخرى بعد قليل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-BFF-0003",
+      "name": "Permissions.Loading",
+      "kind": "Unavailable",
+      "message": {
+        "en": "Your permissions are still loading. Try again shortly.",
+        "ar": "لا تزال صلاحياتك قيد التحميل. حاول مرة أخرى بعد قليل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-BFF-0004",
+      "name": "Service.Unavailable",
+      "kind": "Unavailable",
+      "message": {
+        "en": "The service is not available right now. Try again later.",
+        "ar": "الخدمة غير متاحة حاليًا. حاول لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-BFF-0005",
+      "name": "Service.TimedOut",
+      "kind": "Unavailable",
+      "message": {
+        "en": "The service did not answer in time. Try again.",
+        "ar": "لم تستجب الخدمة في الوقت المحدد. حاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-BFF-0001",
+      "name": "Session.Ended",
+      "kind": "Unauthenticated",
+      "message": {
+        "en": "Your session has ended. Sign in again.",
+        "ar": "انتهت جلستك. سجّل الدخول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-BFF-0001",
+      "name": "ClientError.Report.TooLarge",
+      "kind": "PayloadTooLarge",
+      "message": {
+        "en": "An error report can be at most {max} bytes.",
+        "ar": "يمكن أن يكون تقرير الخطأ {max} بايت على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0001",
+      "name": "SignIn.ReturnUrl.Unknown",
+      "kind": "Validation",
+      "field": "ReturnUrl",
+      "message": {
+        "en": "The return address is not one of the registered sign-in addresses.",
+        "ar": "عنوان العودة ليس من عناوين تسجيل الدخول المسجّلة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0002",
+      "name": "SignIn.State.TooLong",
+      "kind": "Validation",
+      "field": "State",
+      "message": {
+        "en": "The sign-in state can be at most {max} characters.",
+        "ar": "يمكن أن تكون حالة تسجيل الدخول {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0003",
+      "name": "SignIn.NotStarted",
+      "kind": "Validation",
+      "message": {
+        "en": "The sign-in expired or was started in another browser. Start again.",
+        "ar": "انتهت صلاحية تسجيل الدخول أو بدأ في متصفح آخر. ابدأ من جديد."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0004",
+      "name": "SignIn.Callback.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The sign-in answer does not match the sign-in that was started. Start again.",
+        "ar": "رد تسجيل الدخول لا يطابق عملية تسجيل الدخول التي بدأت. ابدأ من جديد."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0005",
+      "name": "SignIn.Callback.WrongIssuer",
+      "kind": "Validation",
+      "message": {
+        "en": "The sign-in answer was not issued by our identity service. Start again.",
+        "ar": "لم يصدر رد تسجيل الدخول عن خدمة الهوية لدينا. ابدأ من جديد."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0006",
+      "name": "SignIn.Code.Refused",
+      "kind": "Validation",
+      "message": {
+        "en": "The sign-in was refused. Start again.",
+        "ar": "رُفض تسجيل الدخول. ابدأ من جديد."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0007",
+      "name": "ClientError.Report.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The error report is not valid.",
+        "ar": "تقرير الخطأ غير صالح."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0008",
+      "name": "ClientError.ErrorId.Invalid",
+      "kind": "Validation",
+      "field": "ErrorId",
+      "message": {
+        "en": "The error reference must be XXXX-XXXX in Crockford base32.",
+        "ar": "يجب أن يكون مرجع الخطأ بالصيغة XXXX-XXXX بترميز Crockford base32."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-BFF-0009",
+      "name": "ClientError.Kind.Unknown",
+      "kind": "Validation",
+      "field": "Kind",
+      "message": {
+        "en": "The kind must be render, uncaught, promise or chunk-load.",
+        "ar": "يجب أن يكون النوع render أو uncaught أو promise أو chunk-load."
+      },
+      "state": "active"
+    }
+  ]
+}

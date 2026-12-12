@@ -1,5 +1,13 @@
+using BB.Domain;
+using BB.Domain.Errors;
+using BB.Grpc;
+using Google.Protobuf;
+using BB.Observability.Errors;
 using BB.Security.ServiceTokens;
 using Grpc.Core;
+using Integration.Domain.Calls;
+using Integration.Domain.Calls.Enums;
+using Integration.Domain.Errors;
 using Integration.Contracts.Operations;
 using Integration.Contracts.V1;
 using Microsoft.AspNetCore.Http;
@@ -168,7 +176,7 @@ public sealed class SyncInvocationTests
 
     [Theory]
     [InlineData(IntegrationOutcome.Rejected, StatusCodes.Status422UnprocessableEntity)]
-    [InlineData(IntegrationOutcome.Timeout, StatusCodes.Status504GatewayTimeout)]
+    [InlineData(IntegrationOutcome.Timeout, StatusCodes.Status503ServiceUnavailable)]
     [InlineData(IntegrationOutcome.Disabled, StatusCodes.Status503ServiceUnavailable)]
     [InlineData(IntegrationOutcome.NotConfigured, StatusCodes.Status503ServiceUnavailable)]
     [InlineData(IntegrationOutcome.Unavailable, StatusCodes.Status503ServiceUnavailable)]
@@ -187,8 +195,68 @@ public sealed class SyncInvocationTests
         Assert.Equal(status, problem.StatusCode);
         Assert.Equal("AB12-CD34", problem.ProblemDetails.Extensions["errorId"]);
         Assert.Equal("c-1", problem.ProblemDetails.Extensions["callId"]);
-        Assert.Equal(outcome == IntegrationOutcome.Rejected ? "REG-404" : "Integration." + outcome,
-            Assert.Single((string[])problem.ProblemDetails.Extensions["codes"]!));
+        Assert.Equal(outcome.ToString(), problem.ProblemDetails.Extensions["outcome"]);
+        var expected = outcome switch
+        {
+            IntegrationOutcome.Rejected => PlatformErrorCodes.Dependency.Rejected,
+            IntegrationOutcome.Invalid or IntegrationOutcome.Forbidden => PlatformErrorCodes.Unexpected,
+            _ => PlatformErrorCodes.Dependency.Unavailable,
+        };
+        Assert.Equal(expected.Code, Assert.Single((IEnumerable<string>)problem.ProblemDetails.Extensions["codes"]!));
+        var detail = Assert.Single((IEnumerable<ErrorDetail>)problem.ProblemDetails.Extensions["details"]!);
+        Assert.Equal(expected.Code, detail.Code);
+        if (outcome == IntegrationOutcome.Rejected)
+        {
+            // The vendor's code is support data in params, never our code or the message (plan D15).
+            Assert.Equal("REG-404", detail.Params!["vendorCode"]);
+            Assert.DoesNotContain("REG-404", problem.ProblemDetails.Detail, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_refusal_keeps_integrations_ITG_code_up_to_the_problem()
+    {
+        var status = GrpcErrors.ToRpcStatus([CallOutcomeErrors.Of(CallOutcome.Rejected, "REG-404", "AB12-CD34")]);
+
+        var result = await Invoke(Verify, Reply(Outcome.Rejected, null, callId: "c-5", errorId: "AB12-CD34", rejection: ("REG-404", "Unknown"), errorStatus: status));
+
+        Assert.Equal(IntegrationOutcome.Rejected, result.Outcome);
+        Assert.Equal((IntegrationErrorCodes.Call.Rejected.Code, "AB12-CD34"), (result.Error!.Code, result.Error.ErrorId));
+        var problem = result.ToProblem();
+        Assert.Equal(StatusCodes.Status422UnprocessableEntity, problem.StatusCode);
+        Assert.Equal(IntegrationErrorCodes.Call.Rejected.Code, Assert.Single((IEnumerable<string>)problem.ProblemDetails.Extensions["codes"]!));
+        var detail = Assert.Single((IEnumerable<ErrorDetail>)problem.ProblemDetails.Extensions["details"]!);
+        Assert.Equal("REG-404", detail.Params!["vendorCode"]);
+        Assert.Equal("AB12-CD34", problem.ProblemDetails.Extensions["errorId"]);
+    }
+
+    [Fact]
+    public async Task An_unavailable_partner_keeps_integrations_ITG_code_up_to_the_problem()
+    {
+        var status = GrpcErrors.ToRpcStatus([CallOutcomeErrors.Of(CallOutcome.Unavailable, errorId: "AB12-CD34")]);
+
+        var result = await Invoke(Verify, Reply(Outcome.Unavailable, null, callId: "c-6", errorId: "AB12-CD34", errorStatus: status));
+
+        var problem = result.ToProblem();
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, problem.StatusCode);
+        Assert.Equal(IntegrationErrorCodes.Call.Unavailable.Code, Assert.Single((IEnumerable<string>)problem.ProblemDetails.Extensions["codes"]!));
+        Assert.Equal("AB12-CD34", problem.ProblemDetails.Extensions["errorId"]);
+    }
+
+    [Fact]
+    public async Task Forbidden_keeps_its_SEC_code_on_the_result_but_the_problem_is_a_500()
+    {
+        var trailers = new Metadata { { IntegrationMetadata.ErrorIdTrailer, "TR41-LER0" } };
+        var exception = Result.Failure(CallOutcomeErrors.Of(CallOutcome.Forbidden, errorId: "TR41-LER0")).ToRpcException(trailers);
+
+        var result = await Invoke(Verify, Fail(exception));
+
+        Assert.Equal(IntegrationOutcome.Forbidden, result.Outcome);
+        Assert.Equal(IntegrationErrorCodes.Call.Forbidden.Code, result.Error!.Code);
+        // The caller's own configuration is wrong, never the user's input (plan §8).
+        var problem = result.ToProblem();
+        Assert.Equal(StatusCodes.Status500InternalServerError, problem.StatusCode);
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, Assert.Single((IEnumerable<string>)problem.ProblemDetails.Extensions["codes"]!));
     }
 
     [Fact]
@@ -214,9 +282,15 @@ public sealed class SyncInvocationTests
     private static (CallInfo? Info, VerifyPartyResult? Result) Read(VerifyResponse response) => (response.Info, response.Result);
 
     private static Func<VerifyRequest, CallOptions, AsyncUnaryCall<VerifyResponse>> Reply(
-        Outcome outcome, VerifyPartyResult? result, string callId = "", string errorId = "", (string Code, string Message)? rejection = null)
+        Outcome outcome, VerifyPartyResult? result, string callId = "", string errorId = "", (string Code, string Message)? rejection = null,
+        Google.Rpc.Status? errorStatus = null)
     {
         var info = new CallInfo { Outcome = outcome, CallId = callId, ErrorId = errorId };
+        if (errorStatus is not null)
+        {
+            info.ErrorStatus = errorStatus.ToByteString();
+        }
+
         if (rejection is { } r)
         {
             info.Rejection = new Rejection { Code = r.Code, Message = r.Message };

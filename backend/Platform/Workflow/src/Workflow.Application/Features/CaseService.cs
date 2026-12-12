@@ -205,9 +205,9 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, ICaller
 
     public async Task<Result<CursorPage<HistoryDto>>> HistoryPageAsync(Guid id, Guid? reader, long cursor, int pageSize, CancellationToken cancellationToken)
     {
-        if (cursor < 0 || pageSize is < 1 or > 200)
+        if (cursor < 0 || pageSize is < WorkflowErrors.Page.MinSize or > WorkflowErrors.Page.MaxSize)
         {
-            return Error.Validation("Workflow.History.Page", "Use a non-negative cursor and a page size between 1 and 200.");
+            return WorkflowErrors.Page.HistoryInvalid;
         }
 
         var result = await HistoryAsync(id, reader, cancellationToken, cursor, pageSize + 1);

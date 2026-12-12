@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { isApiError } from '@shared/api/problemDetails';
 import { useDebounce } from '@shared/hooks/useDebounce';
 import { Alert, Button, ConfirmDialog, EmptyState, ErrorAlert, LoadError } from '@shared/ui';
 import {
@@ -38,7 +37,6 @@ export function SessionsPage() {
     setSearchParams(id ? { userId: id } : {});
   };
 
-  const failure = (error: unknown) => (isApiError(error) && error.isForbidden ? t('common:errors.forbiddenAction') : t('sessions.actionFailed'));
   const name = userQuery.data?.displayName ?? '';
   const hasOpenSession = sessionsQuery.data?.some((s) => s.status === 'valid') ?? false;
 
@@ -92,7 +90,7 @@ export function SessionsPage() {
           </div>
 
           {revokedCount !== null && <Alert tone="success" title={t('sessions.revokedAll', { count: revokedCount })} />}
-          {revokeMutation.isError && <ErrorAlert error={revokeMutation.error} title={failure(revokeMutation.error)} />}
+          {revokeMutation.isError && <ErrorAlert error={revokeMutation.error} title={t('sessions.actionFailed')} />}
 
           {sessionsQuery.isError ? (
             <LoadError error={sessionsQuery.error} title={t('sessions.loadFailed')} onRetry={() => void sessionsQuery.refetch()} />
@@ -117,7 +115,7 @@ export function SessionsPage() {
         tone="danger"
         confirmLabel={t('sessions.revokeAll')}
         isPending={revokeAllMutation.isPending}
-        error={revokeAllMutation.isError ? <ErrorAlert error={revokeAllMutation.error} title={failure(revokeAllMutation.error)} /> : undefined}
+        error={revokeAllMutation.isError ? <ErrorAlert error={revokeAllMutation.error} title={t('sessions.actionFailed')} /> : undefined}
         onConfirm={() =>
           userId &&
           revokeAllMutation.mutate(userId, {

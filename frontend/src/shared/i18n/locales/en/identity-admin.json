@@ -60,19 +60,11 @@
     "validation": {
       "userNameRequired": "User name is required.",
       "userNameInvalid": "Use 3-64 characters: letters, digits, '.', '_', '@' or '-', starting with a letter or digit.",
-      "userNameTaken": "Another user already uses this user name.",
       "displayNameRequired": "Display name is required.",
       "displayNameTooLong": "Display name must be at most 200 characters.",
       "emailRequired": "Email is required.",
       "emailInvalid": "Email is not a valid address.",
-      "emailTaken": "Another user already uses this email.",
-      "passwordRequired": "Password is required.",
-      "passwordTooShort": "The password is too short.",
-      "passwordTooLong": "The password is too long.",
-      "passwordUppercase": "The password must contain an upper-case letter.",
-      "passwordLowercase": "The password must contain a lower-case letter.",
-      "passwordDigit": "The password must contain a digit.",
-      "passwordSymbol": "The password must contain a character that is not a letter or a digit."
+      "passwordRequired": "Password is required."
     }
   },
   "sessions": {
