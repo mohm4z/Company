@@ -1,10 +1,10 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Platform.Authorization.Client.Enforcement;
 using Web.Bff.Errors;
@@ -38,6 +38,7 @@ public static class JobsOverviewEndpoints
                 UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.None,
             });
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<JobsOverviewService>();
         return services;
     }
@@ -72,6 +73,7 @@ internal sealed partial class JobsOverviewService(
     IProxyStateLookup proxy,
     IPermissionChecker permissions,
     IOptionsMonitor<JobsOverviewOptions> options,
+    TimeProvider time,
     ILogger<JobsOverviewService> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -102,9 +104,10 @@ internal sealed partial class JobsOverviewService(
             return Item(worker, JobsOverviewStatus.Unavailable);
         }
 
-        var started = Stopwatch.GetTimestamp();
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(timeout);
+        // The worker's own deadline runs on the injected clock (tests move it by hand), linked to the browser's request.
+        var started = time.GetTimestamp();
+        using var timer = new CancellationTokenSource(timeout, time);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(destination, $"jobs/{Uri.EscapeDataString(worker.Service)}/summary"));
@@ -181,7 +184,7 @@ internal sealed partial class JobsOverviewService(
     private static JobsOverviewItem Item(JobsWorkerOptions worker, string status) =>
         new(worker.Service, worker.Name, worker.NameAr, status, null);
 
-    private static long Elapsed(long started) => (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+    private long Elapsed(long started) => (long)time.GetElapsedTime(started).TotalMilliseconds;
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning,
         Message = "Jobs overview: worker {JobsService} did not answer within {TimeoutMs} ms (cluster {Cluster}, destination {Destination})")]

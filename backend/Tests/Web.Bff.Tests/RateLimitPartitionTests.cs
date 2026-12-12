@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using Web.Bff.Auth;
 using Web.Bff.Ingress;
 using Web.Bff.RateLimiting;
+using Web.Bff.Tests.Support;
 
 namespace Web.Bff.Tests;
 
@@ -132,14 +133,22 @@ public sealed class RateLimitPartitionTests
         return setCookie[..setCookie.IndexOf(';', StringComparison.Ordinal)];
     }
 
-    /// <summary>Web.Bff's registration and pipeline order (Program.cs) for the account reader and the rate limits.</summary>
+    /// <summary>
+    /// Web.Bff's registration and pipeline order (Program.cs) for the account reader and the rate limits. Every window
+    /// lasts an hour and the clock never moves: the rate limiter drops a partition idle for 10 s (its limiter's
+    /// <c>IdleDuration</c>, on this clock) and a window refills when it ends, so on a busy machine a pause between two
+    /// requests would otherwise start the count again.
+    /// </summary>
     private static async Task<WebApplication> StartGatewayAsync(string environment = "Development", string? knownNetwork = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         builder.Configuration["RateLimiting:SignIn:PermitLimit"] = "2";
+        builder.Configuration["RateLimiting:SignIn:Window"] = "01:00:00";
         builder.Configuration["RateLimiting:SignInPerIp:PermitLimit"] = "5";
+        builder.Configuration["RateLimiting:SignInPerIp:Window"] = "01:00:00";
         builder.Configuration["RateLimiting:Refresh:PermitLimit"] = "2";
+        builder.Configuration["RateLimiting:Refresh:Window"] = "01:00:00";
         // No Redis: each host counts on its own (the shared counters: SharedStateTests).
         builder.Configuration["Redis:Cache:ConnectionString"] = "127.0.0.1:1,password=test";
         builder.Configuration["Redis:Coordination:ConnectionString"] = "127.0.0.1:1,password=test";
@@ -149,6 +158,7 @@ public sealed class RateLimitPartitionTests
             builder.Configuration["ForwardedHeaders:KnownNetworks:0"] = knownNetwork;
         }
 
+        builder.Services.AddSingleton<TimeProvider>(new ManualClock());
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddOptions<BffAuthOptions>();
         builder.Services.AddSingleton<AuthCookies>();

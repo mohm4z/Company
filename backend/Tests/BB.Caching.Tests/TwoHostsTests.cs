@@ -21,10 +21,8 @@ public sealed class TwoHostsTests(RedisContainerFixture redis) : IAsyncLifetime
     {
         _a = await CacheHost.StartAsync(redis.ConnectionString);
         _b = await CacheHost.StartAsync(redis.ConnectionString);
-        // Both pods subscribed to the service's backplane channel before the test starts.
-        Assert.True(
-            await Eventually.TrueAsync(async () => (await redis.ChannelsAsync("dev:fusion:inventory*")).Values.Any(count => count >= 2), TimeSpan.FromSeconds(10)),
-            "The two hosts did not subscribe to the backplane.");
+        // Both pods connected to Redis (L2) and subscribed to the service's backplane channel before the test starts.
+        await CacheHost.WaitUntilReadyAsync(redis.Admin, "inventory", _a, _b);
     }
 
     public async Task DisposeAsync()
