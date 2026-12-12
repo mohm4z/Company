@@ -78,6 +78,15 @@ docker exec company-oracle createAppUser AUTHZ AuthzDev123 FREEPDB1
 docker exec company-oracle createAppUser AUDITLOG AuditDev123 FREEPDB1
 docker exec company-oracle createAppUser WORKFLOW WorkflowDev123 FREEPDB1
 docker exec company-oracle createAppUser INTEGRATION IntegrationDev123 FREEPDB1
+
+# Workflow's migrations change column types online (DBMS_REDEFINITION); without these grants Workflow.Api stops at start
+# with PLS-00201 "identifier 'DBMS_REDEFINITION' must be declared" (Git Bash: prefix MSYS_NO_PATHCONV=1)
+docker exec -i company-oracle sqlplus -s "/ as sysdba" <<'SQL'
+alter session set container=FREEPDB1;
+grant execute on sys.dbms_redefinition to WORKFLOW;
+grant create materialized view, create trigger, create table to WORKFLOW;
+exit
+SQL
 ```
 
 **Kafka, Redis (and optionally the logs stack)**, from `backend/`:
@@ -153,8 +162,8 @@ cd ../frontend && npm install
    (Swagger: http://localhost:5016/swagger → "Sales jobs" / "Inventory jobs"), and `GET /api/jobs/overview` lists
    every job service the signed-in user may see, each `ok`, `unavailable` (worker stopped or slower than 3 s) or
    `forbidden`. A user needs `Sales.Jobs.View` / `Inventory.Jobs.View` / `Integration.Jobs.View` (read) or
-   `Sales.Jobs.Manage` / `Inventory.Jobs.Manage` / `Integration.Jobs.Manage` (run, pause, retry, cancel); neither Platform Administrator nor the local demo role has
-   them, so give them through a role in the Authorization screens. They reach the catalog once Sales.Api /
+   `Sales.Jobs.Manage` / `Inventory.Jobs.Manage` / `Integration.Jobs.Manage` (run, pause, retry, cancel). `admin` has them
+   through the Super Administrator role; other users need them through a role in the Authorization screens. They reach the catalog once Sales.Api /
    Inventory.Api has started. With one
    of them, **Administration → Background jobs** (`/jobs`) appears in the app: the overview card per service, the
    definitions (run now, run at, pause, resume) and runs of a service, and each run's details (retry, cancel). Only
@@ -180,15 +189,17 @@ cd ../frontend && npm install
 - Open http://localhost:5173 and sign in as **`admin`**. On a fresh `IDENTITY` schema the first password is
   `ChangeMe-Admin1` (from `Identity:Seed` in `appsettings.Development.json`) and you must change it at the first
   sign-in. If someone already changed it on your database, ask them or recreate the `IDENTITY` user.
-- `admin` has the Platform Administrator role plus, in Development, "Sales and Inventory (local demo)". That role also
-  lists the Workflow permissions. A seed role is created once: on an `AUTHZ` schema older than the Workflow service,
-  add them to the role by hand (Roles screen, after `Workflow.Api` has run once and sent its manifest).
+- `admin` is the root user: it has the system roles **Super Administrator** (every permission of every service, so every
+  screen) and Platform Administrator, plus, in Development, "Sales and Inventory (local demo)". Super Administrator follows
+  the permission catalog by itself: a permission a service declares (its manifest, sent when it starts) is added at once
+  and `admin` sees the new screen after a page reload. Authorization gives `admin` these roles back at every start if
+  someone took them away. Users other than `admin` get only what their roles list.
 - First time only (or after `docker compose -f docker-compose.kafka.yml down`): copy the warehouses to Sales with
   `POST http://localhost:5016/api/inventory/warehouses/republish` (Swagger: http://localhost:5016/swagger → Inventory).
 - Integrations (management API, phase I7): through the gateway at `http://localhost:5016/api/integration/...` (e.g.
   `GET /api/integration/overview`), Swagger: http://localhost:5016/swagger → Integration. Needs Integration.Api (:5081);
-  the user needs a role with the `Integration.*` permissions (Platform Administrator has none of them; create one in
-  Administration → Roles and assign it).
+  the user needs the `Integration.*` permissions (`admin` has them through Super Administrator; for anyone else create
+  a role in Administration → Roles and assign it).
 
 ### 2.5 Check that it works
 
@@ -386,7 +397,7 @@ secrets store, never from the image.**
 | `Identity:WebBffClient:ClientSecret` and `BffAuth:ClientSecret` | Identity and Web.Bff | **the same** generated secret |
 | `Identity:WebBffClient:RedirectUris` / `PostLogoutRedirectUris` and `BffAuth:RedirectUris` | Identity and Web.Bff | `https://<host>/auth/callback` / `https://<host>/` |
 | `Identity:Seed:Password` (+ `UserName`, `Email`) | Identity | first administrator, **first deploy only**. Remove it afterwards; the user must change it at first sign-in |
-| `AuthZ:Seed:AdministratorUserName` | AuthZ | the same user name (gets the Platform Administrator role) |
+| `AuthZ:Seed:AdministratorUserName` | AuthZ | the same user name: the root user, who gets the Super Administrator (every permission) and Platform Administrator roles, again at every start if taken away |
 | `ForwardedHeaders:KnownNetworks` | Web.Bff, Identity (and every service behind the ingress) | the pod network CIDR, so client IPs and HTTPS are taken from the ingress |
 | `ReverseProxy:Clusters:<name>:Destinations:primary:Address` | Web.Bff | in-cluster service URLs (defaults are `http://<service>-api:8080/`) |
 
@@ -451,7 +462,8 @@ The Integration service (phases I3–I8) was tested through its APIs and with th
 and Redis (46/46). Its screens were **never** walked through in a browser, because no one could sign in during the
 build. Do it once, before the first production release, then after big changes to `frontend/src/modules/integrations`.
 
-**Who.** Platform Administrator has none of the `Integration.*` permissions. Create a role with:
+**Who.** `admin` (Super Administrator) can do every step. To check that the screens also respect permissions, create a
+role with:
 
 - `Integration.Connections.View` and `Integration.Connections.Manage`;
 - `Integration.Secrets.Manage`;

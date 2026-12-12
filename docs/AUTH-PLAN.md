@@ -265,6 +265,11 @@ Steps 6 to 9 are the **only part that changes** when SSO arrives. The frontend c
   first sign-in).
 - A seeded **system role** "Platform Administrator" with the admin permissions below. System roles cannot be deleted.
   Business permissions are granted explicitly, not by wildcard.
+- A second system role, **"Super Administrator"** (decided 2026-12-12: the seeded administrator is the root user and
+  must see everything): the permissions of Platform Administrator plus every active permission of the catalog, kept in
+  step at start and on every applied manifest (holders get a new snapshot), so new services and screens reach it with
+  no role edit. It is still an explicit list in `ROLE_PERMISSIONS`, not a wildcard. The seeded administrator gets it at
+  registration and again at every start of AuthZ if it was removed.
 
 | Permission | Owner |
 |---|---|

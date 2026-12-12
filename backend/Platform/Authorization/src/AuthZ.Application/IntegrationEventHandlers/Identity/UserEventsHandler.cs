@@ -98,10 +98,12 @@ public sealed class UserEventsHandler(
     private async Task GrantBootstrapRolesAsync(UserAccessAggregate user, CancellationToken cancellationToken)
     {
         var granted = new List<Role>();
-        var administrator = await roles.GetByIdAsync(SystemRoles.PlatformAdministrator.Id, cancellationToken);
-        if (administrator is not null)
+        foreach (var definition in SystemRoles.Bootstrap)
         {
-            granted.Add(administrator);
+            if (await roles.GetByIdAsync(definition.Id, cancellationToken) is { } systemRole)
+            {
+                granted.Add(systemRole);
+            }
         }
 
         foreach (var seedRole in seed.Roles)

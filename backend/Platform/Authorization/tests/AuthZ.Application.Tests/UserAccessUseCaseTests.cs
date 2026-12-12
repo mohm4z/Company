@@ -165,6 +165,6 @@ public class UserAccessUseCaseTests
     }
 
     private Task EnsureSystemRolesAsync() =>
-        new EnsureSystemRolesCommandHandler(_f.Roles, _f.Users, _f.Snapshots, _f.Seed, _f.UnitOfWork, _f.Clock)
+        new EnsureSystemRolesCommandHandler(_f.Roles, _f.Users, _f.Snapshots, _f.Catalogs, _f.Seed, _f.UnitOfWork, _f.Clock)
             .Handle(new EnsureSystemRolesCommand(), default);
 }
