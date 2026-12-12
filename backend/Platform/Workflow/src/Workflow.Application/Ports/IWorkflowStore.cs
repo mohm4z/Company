@@ -110,6 +110,9 @@ public interface IWorkflowStore
     /// <summary>The business keys that have kept messages and no case yet.</summary>
     Task<IReadOnlyList<KeptMessage>> DeferredMessagesAsync(int take, CancellationToken cancellationToken);
 
+    /// <summary>The running roots that keep a message for one of their cases to take, the one that waits longest first, a page at a time.</summary>
+    Task<IReadOnlyList<Guid>> RootsWithKeptMessagesAsync(DateTime now, int skip, int take, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<(string DefinitionKey, string Scope, string BusinessKey)>> KeysWithKeptMessagesAsync(int take, CancellationToken cancellationToken);
 
     Task<int> DeleteExpiredMessagesAsync(DateTime now, CancellationToken cancellationToken);
@@ -210,6 +213,12 @@ public interface IWorkflowStore
     Task<RetentionSwept> DeleteExpiredAsync(DateTime historyBefore, DateTime technicalBefore, DateTime incidentsBefore, int trees, CancellationToken cancellationToken);
 
     Task SaveAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Raises <see cref="ValueTooLongException"/> when a text waiting to be saved is longer than its column. A command
+    /// asks before it publishes or saves, also when the save itself is left to its caller.
+    /// </summary>
+    void EnsureFits();
 
     /// <summary>Forgets every unsaved change: a refused command leaves nothing behind.</summary>
     void Discard();

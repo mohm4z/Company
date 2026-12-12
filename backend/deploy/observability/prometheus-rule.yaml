@@ -158,3 +158,29 @@ spec:
             annotations:
               summary: "{{ $labels.service }}: pod {{ $labels.pod }} answers more than twice its peers' average gRPC calls, for 15 minutes"
               description: "gRPC callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
+      - name: company-workflow
+        rules:
+          - alert: WorkflowTimersStuck
+            expr: max by (service) (workflow_timers_lag_seconds) > 300
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $labels.service }}: a workflow timer is more than 5 minutes late"
+              description: "Deadlines, reminders and escalations of cases are not firing. Check that a pod runs the workers (Workflow:Workers:Enabled), the timers round in GET /v1/operations/status and the pod logs."
+          - alert: WorkflowJobsNotTaken
+            expr: max by (service, type) (workflow_jobs_oldest_seconds) > 3600
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: a {{ $labels.type }} job has been open for more than an hour"
+              description: "The client system that works this job type does not take or does not finish its jobs: the cases wait at their job step. Check that system's worker and its lease renewals."
+          - alert: WorkflowIncidentsOpen
+            expr: max by (service) (workflow_incidents_open) > 0
+            for: 30m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: {{ $value }} workflow incidents open for 30 minutes"
+              description: "A case could not go on by itself (a job out of retries, a failed timer, a data error). Open the incidents in the operations pages, repair the cause and resolve each one."

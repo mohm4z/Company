@@ -335,6 +335,17 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db, IMessagePurge messag
                 && db.Cases.Any(c => c.Id == m.CaseId && c.Status != CaseStatus.Suspended))
             .OrderBy(m => m.ReceivedAt).ThenBy(m => m.Id).Take(take).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> RootsWithKeptMessagesAsync(DateTime now, int skip, int take, CancellationToken cancellationToken) =>
+        await db.KeptMessages.AsNoTracking()
+            .Where(m => m.CaseId != null && m.DeferredForCaseId == null && m.ExpiresAt > now
+                && db.Cases.Any(c => c.Id == m.CaseId && c.Status == CaseStatus.Running))
+            .GroupBy(m => m.CaseId!.Value)
+            .Select(kept => new { Root = kept.Key, Oldest = kept.Min(m => m.ReceivedAt) })
+            .OrderBy(row => row.Oldest).ThenBy(row => row.Root)
+            .Skip(skip).Take(take)
+            .Select(row => row.Root)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<(string DefinitionKey, string Scope, string BusinessKey)>> KeysWithKeptMessagesAsync(int take, CancellationToken cancellationToken)
     {
         var keys = await db.KeptMessages.AsNoTracking()
@@ -772,6 +783,8 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db, IMessagePurge messag
             throw new QueueCapacityException(error);
         }
     }
+
+    public void EnsureFits() => db.EnsureFits();
 
     public void Discard() => db.ChangeTracker.Clear();
 }

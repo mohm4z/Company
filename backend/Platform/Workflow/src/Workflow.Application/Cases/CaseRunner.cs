@@ -265,8 +265,12 @@ public sealed class CaseRunner(
             ? store.FindDefinitionVersionAsync(key, scope, number, cancellationToken)
             : store.FindLiveDefinitionAsync(key, scope, cancellationToken);
 
-    /// <summary>The case with the context of its pinned definition version.</summary>
-    public async Task<(CaseWork Work, EngineContext Context)?> LoadAsync(Guid caseId, string? client, Actor? actor, CancellationToken cancellationToken)
+    /// <summary>
+    /// The case with the context of its pinned definition version. <paramref name="named"/> is the data the command
+    /// brings: a person it names is read with their managers too, since the step it opens may ask for them.
+    /// </summary>
+    public async Task<(CaseWork Work, EngineContext Context)?> LoadAsync(
+        Guid caseId, string? client, Actor? actor, CancellationToken cancellationToken, IEnumerable<DataValue>? named = null)
     {
         var work = await store.LoadCaseAsync(caseId, cancellationToken);
         if (work is null)
@@ -280,7 +284,7 @@ public sealed class CaseRunner(
         Guid?[] people = [work.Case.StartedBy, actor?.Id, .. work.Root.Tree().SelectMany(member => member.Tasks).Select(task => task.Assignee)];
         Guid[] others = [.. work.Root.Tree().Select(member => member.Case.DefinitionId).Distinct()];
         var context = await ContextAsync(definition, work.Case.Scope, client, [.. people.OfType<Guid>().Distinct()], others, cancellationToken,
-            work.Root.Tree().Select(member => DataValue.Parse(member.Case.Data)));
+            work.Root.Tree().Select(member => DataValue.Parse(member.Case.Data)).Concat(named ?? []));
         if (context.Definition.UsesActorLedger || context.Pinned.Values.Any(d => d.Compiled.UsesActorLedger)
             || context.Callable.Values.Any(d => d.Compiled.UsesActorLedger))
         {
@@ -291,9 +295,10 @@ public sealed class CaseRunner(
 
     public Task<Result<(CaseWork Work, EngineContext Context)>> RunAsync(
         Guid caseId, string? client, Actor? actor, Func<EngineContext, CaseWork, Result> command, CancellationToken cancellationToken,
-        bool useJobDefinition = false, ExpectedWorkflowVersion? expected = null, Guid? taskId = null, ParkedFact? fact = null) =>
+        bool useJobDefinition = false, ExpectedWorkflowVersion? expected = null, Guid? taskId = null, ParkedFact? fact = null,
+        IEnumerable<DataValue>? named = null) =>
         store.WithRootLockAsync(caseId, options.Engine.RootLockWaitSeconds,
-            () => ApplyAsync(caseId, client, actor, command, cancellationToken, useJobDefinition, expected, taskId, fact), cancellationToken);
+            () => ApplyAsync(caseId, client, actor, command, cancellationToken, useJobDefinition, expected, taskId, fact, named), cancellationToken);
 
     private async Task<Result<(CaseWork Work, EngineContext Context)>> ApplyAsync(
         Guid caseId,
@@ -301,11 +306,12 @@ public sealed class CaseRunner(
         Actor? actor,
         Func<EngineContext, CaseWork, Result> command,
         CancellationToken cancellationToken,
-        bool useJobDefinition = false, ExpectedWorkflowVersion? expected = null, Guid? taskId = null, ParkedFact? fact = null)
+        bool useJobDefinition = false, ExpectedWorkflowVersion? expected = null, Guid? taskId = null, ParkedFact? fact = null,
+        IEnumerable<DataValue>? named = null)
     {
         using var measurement = WorkflowMeasurements.MeasureTrigger();
         ArgumentNullException.ThrowIfNull(command);
-        var loaded = await LoadAsync(caseId, client, actor, cancellationToken);
+        var loaded = await LoadAsync(caseId, client, actor, cancellationToken, named);
         if (loaded is not { } found)
         {
             return WorkflowErrors.Case.NotFound;
@@ -382,6 +388,11 @@ public sealed class CaseRunner(
             store.Discard();
             return WorkflowErrors.Task.CapacityReached;
         }
+        catch (ValueTooLongException tooLong)
+        {
+            store.Discard();
+            return WorkflowErrors.Action.InputsInvalid with { Field = tooLong.Field };
+        }
         return found;
     }
 
@@ -414,6 +425,7 @@ public sealed class CaseRunner(
     public async Task CommitAsync(CaseWork work, bool isNew, CancellationToken cancellationToken)
     {
         store.Track(work, isNew);
+        store.EnsureFits();
         FactPublisher.Publish(outbox, work);
         await NotifyTasksAsync(work, cancellationToken);
         await SaveAsync(cancellationToken);
