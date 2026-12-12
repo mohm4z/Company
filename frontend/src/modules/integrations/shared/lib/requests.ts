@@ -11,7 +11,7 @@ export const IF_MATCH_HEADER = 'If-Match';
 export const ifMatch = (version: number | null | undefined): Record<string, string> =>
   version == null ? {} : { [IF_MATCH_HEADER]: `"${version}"` };
 
-/** The record changed since it was loaded: 412 (stale `If-Match`) or 409 `Concurrency.Conflict`. */
+/** The record changed since it was loaded: 412 (stale `If-Match`) or 409 `SYS-PLT-0002` (`Concurrency.Conflict`). */
 export const isStale = (error: unknown): boolean => (isApiError(error) && error.status === 412) || isConcurrencyConflict(error);
 
 /** Lists and the overview refresh every 10 s while the tab is visible (React Query pauses in the background). */

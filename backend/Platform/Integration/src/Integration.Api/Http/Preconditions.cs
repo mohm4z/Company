@@ -1,5 +1,6 @@
 using System.Globalization;
 using BB.Domain;
+using BB.Domain.Errors;
 using BB.Web;
 using BB.Web.Idempotency;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -57,21 +58,21 @@ public static class Preconditions
         detail: "Send the ETag (version) of the record you loaded, so a change made by someone else in between is not overwritten.");
 
     /// <summary>
-    /// The problem of a failed result: a stale version (<see cref="Concurrency.ConflictCode"/>) is 412, a missing one 428,
+    /// The problem of a failed result: a stale version (<c>SYS-PLT-0002</c>, <see cref="Concurrency.Conflict"/>) is 412, a missing one 428,
     /// everything else as in every service (BB.Web <c>ToProblem</c>).
     /// </summary>
     public static ProblemHttpResult ToHttpProblem(this Result result)
     {
-        if (result.Errors.Any(e => e.Code == Concurrency.ConflictCode))
+        if (result.Errors.Any(e => e.Code == PlatformErrorCodes.Concurrency.Conflict.Code))
         {
             return TypedResults.Problem(
                 statusCode: StatusCodes.Status412PreconditionFailed,
                 title: "Changed by someone else.",
                 detail: Concurrency.Conflict.Message,
-                extensions: new Dictionary<string, object?> { ["codes"] = new[] { Concurrency.ConflictCode } });
+                extensions: new Dictionary<string, object?> { ["codes"] = new[] { PlatformErrorCodes.Concurrency.Conflict.Code } });
         }
 
-        return result.Errors.Any(e => e.Code == Concurrency.VersionRequiredCode) ? IfMatchRequired() : result.ToProblem();
+        return result.Errors.Any(e => e.Code == PlatformErrorCodes.Concurrency.VersionRequired.Code) ? IfMatchRequired() : result.ToProblem();
     }
 
     /// <summary>

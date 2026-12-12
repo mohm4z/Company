@@ -254,9 +254,11 @@ The kinds a use case returns:
 | `Unavailable` | 503 | A dependency did not answer; carry the `errorId` that was logged |
 
 `Unauthenticated`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests` and
-`Unexpected` are produced only by the building blocks' pipeline and exception handlers. Until plan phase E2,
-`ToProblem()` still maps only the five historical kinds (any other gives `400`); a use case does not return `Forbidden`
-before then.
+`Unexpected` are produced only by the building blocks' pipeline and exception handlers (`BB.Web` `PlatformProblems`,
+`BB.Observability`). `ToProblem()` maps every kind through the table of Constitution 5.5 (`ErrorProblems.HttpStatus`,
+checked against the tool's table by `ErrorCatalogTests`) and writes the §6 shape: `codes`, `details` (`code`, `field`,
+`params`), the first error's message as `detail`, field messages in `errors` for `400` / `409` / `422`, and the logged
+`errorId` of a `503`.
 
 The `field` name is the request property name (PascalCase, as in the C# record); the frontend maps it to the form field.
 
@@ -443,13 +445,15 @@ holds no business code.
 
 - **Optimistic concurrency** for every aggregate edited in a form: implement `IVersioned`, map `Version` to
   `ROW_VERSION` with `.IsConcurrencyToken()`, run `Concurrency.Check(entity, command.Version)` first in the update
-  handler, return `Version` in the DTO. A lost race at save time also becomes `409 Concurrency.Conflict`. This is the
-  reference wire contract (Sales, Inventory): the version travels in the request body.
+  handler, return `Version` in the DTO. A stale version is `409 SYS-PLT-0002`, a missing one `400 SYS-PLT-0003` (field
+  `Version`); a lost race at save time also becomes `409 SYS-PLT-0002` (BB.Observability's exception handler), a unique
+  index another request filled first `409 SYS-PLT-0008`. This is the reference wire contract (Sales, Inventory): the
+  version travels in the request body.
 
   **Integration's management API** is the recorded second contract (`Integration.Api/Http/Preconditions.cs`,
   [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
   version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (code
-  `Concurrency.Conflict`), a missing one on a route that requires it `428 Precondition Required`, a malformed one `400`.
+  `SYS-PLT-0002` today; `SYS-PLT-0014` once phase E4 moves `Preconditions` onto `PlatformProblems`), a missing one on a route that requires it `428 Precondition Required`, a malformed one `400`.
   Each route declares its rule with `.WithIfMatch()`; check it before generalizing: `PUT /partners/{id}` (`PutPartner`)
   and `SetBinding` use `.WithIfMatch(required: false)` because a request without the header creates the record, while
   an existing record still needs it (`428`). Do not mix the two contracts in one service; a new business service uses
@@ -458,7 +462,8 @@ holds no business code.
   `.WithIdempotency()` (BB.Web
   `Idempotency/IdempotencyEndpointExtensions.cs`). The key is scoped to user + path; a repeat gets the first answer back
   for 24 h (`Idempotent-Replayed: true`); the same key with another body is `422`; the same key while the first request
-  runs is `409 idempotency.in-progress` with `Retry-After`. Needs `services.AddIdempotencyStore<TDbContext>(configuration)`
+  runs is `409 SYS-PLT-0004` with `Retry-After`; the same key with another body `422 SYS-PLT-0007`, a missing required
+  key `400 SYS-PLT-0005`, a malformed one `400 SYS-PLT-0006` (`PlatformProblems`). Needs `services.AddIdempotencyStore<TDbContext>(configuration)`
   and the `IdempotencyRecordConfiguration` in the `DbContext`. Decide three things separately (Constitution 7.3):
 
   | Decision | Default | Change it when | How |

@@ -23,6 +23,12 @@
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
   </ItemGroup>
 
+  <!-- The error model and the platform error codes (PLT) for the Problem Details answers (docs/plans/ERROR-HANDLING-PLAN.md
+       E2). BB.Domain references nothing, so every host and building block that uses this one may have it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\BB.Domain\BB.Domain.csproj" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="BB.Observability.Tests" />
     <InternalsVisibleTo Include="Web.Bff.Tests" />

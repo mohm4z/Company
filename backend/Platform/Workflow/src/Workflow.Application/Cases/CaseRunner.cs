@@ -3,6 +3,7 @@ using BB.Application.Messaging;
 using BB.Application.Realtime;
 using Workflow.Application.Realtime;
 using BB.Domain;
+using BB.Domain.Errors;
 using Workflow.Application.Administration;
 using Workflow.Application.Configuration;
 using Workflow.Application.Ports;
@@ -334,7 +335,7 @@ public sealed class CaseRunner(
 
             if (expected.RequireVisit && expected.StepVisit is null)
             {
-                return Error.Validation(Concurrency.VersionRequiredCode, "Send the step visit of the action.", "stepVisit");
+                return Error.Validation(PlatformErrorCodes.Concurrency.VersionRequired.Code, "Send the step visit of the action.", "stepVisit");
             }
 
             if (expected.RequireVisit && expected.StepVisit != found.Work.Case.StepVisit)

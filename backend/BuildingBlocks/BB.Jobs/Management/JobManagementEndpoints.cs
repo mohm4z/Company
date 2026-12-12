@@ -11,6 +11,7 @@ using BB.Jobs.History;
 using BB.Jobs.Scheduling;
 using BB.Observability;
 using BB.Observability.Errors;
+using BB.Web;
 using BB.Web.Idempotency;
 using Hangfire;
 using Hangfire.Storage;
@@ -615,8 +616,8 @@ public static partial class JobManagementEndpoints
             JobSubmissionOutcome.Accepted accepted => AcceptedRun(http, accepted.RunId),
             JobSubmissionOutcome.Rejected rejected => Problem(
                 rejected.Status, rejected.Status == StatusCodes.Status404NotFound ? "Not found" : "Conflict", rejected.Detail, rejected.Code),
-            JobSubmissionOutcome.KeyReused => IdempotencyProblems.KeyReused(),
-            _ => IdempotencyProblems.InProgress(http.Response),
+            JobSubmissionOutcome.KeyReused => PlatformProblems.IdempotencyKeyReused(),
+            _ => PlatformProblems.IdempotencyInProgress(http.Response),
         };
 
         private Accepted<JobRunAcceptedDto> AcceptedRun(HttpContext http, string runId)

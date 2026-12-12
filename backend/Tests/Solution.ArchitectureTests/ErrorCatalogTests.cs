@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using BB.Observability.Errors;
 using ErrorCatalog;
 
 namespace Solution.ArchitectureTests;
@@ -33,6 +34,18 @@ public sealed partial class ErrorCatalogTests
 
         Assert.True(stale.Count == 0,
             $"Generated from the error catalogs but out of date (run `{Generator.Regenerate}` and commit): {string.Join(", ", stale)}");
+    }
+
+    /// <summary>
+    /// The kind → HTTP status table the hosts answer with (BB.Observability <c>ErrorProblems</c>, used by BB.Web's
+    /// <c>ToProblem()</c>) is the table the tool checks catalogs against and writes into ERROR-CATALOG.md (plan §14, E2).
+    /// </summary>
+    [Fact]
+    public void The_runtime_status_table_is_the_tool_table()
+    {
+        Assert.Equal(
+            Rules.HttpStatus.OrderBy(row => row.Key),
+            ErrorProblems.HttpStatus.OrderBy(row => row.Key));
     }
 
     [Fact]

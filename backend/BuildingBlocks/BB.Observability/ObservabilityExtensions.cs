@@ -21,7 +21,7 @@ namespace BB.Observability;
 /// <summary>
 /// Technical logging and the error shape, the same in every service and in Web.Bff (docs/plans/LOGGING-PLAN.md §5):
 /// <code>
-/// builder.AddPlatformObservability("sales");   // logging provider, enrichers, default levels, problem details
+/// builder.AddPlatformObservability("sales");   // logging provider, enrichers, default levels, problem details (ErrorProblems)
 /// var app = builder.Build();
 /// app.UsePlatformObservability();               // first middleware: request line, exception handler, status pages, /metrics
 /// </code>
@@ -93,13 +93,16 @@ public static class ObservabilityExtensions
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton<ILoggerProvider>(_ => new SerilogLoggerProvider(logger, dispose: true));
 
-        // Every problem the service returns carries the bare trace id, and the error id when the failure has one
-        // (500 from the exception handler, 502 / 503 / 504 from Web.Bff's proxy). 4xx problems never have one (L8).
+        // Every problem the service returns has at least one code (the platform code of its status when whoever wrote it
+        // gave none: an empty 401 / 403 / 404 / 413 / 429 / 5xx of the pipeline gets its body from the status-code
+        // pages), its details, the bare trace id, and the error id when the failure has one (500 from the exception
+        // handler, 502 / 503 / 504 from Web.Bff's proxy). 4xx problems never have one (L8). Constitution 5.6.
         builder.Services.AddProblemDetails(problem => problem.CustomizeProblemDetails = context =>
         {
+            ErrorProblems.Complete(context.ProblemDetails, context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode);
             if (context.HttpContext.GetErrorId() is { } errorId)
             {
-                context.ProblemDetails.Extensions["errorId"] = errorId.Value;
+                context.ProblemDetails.Extensions[ErrorProblems.ErrorIdMember] = errorId.Value;
             }
 
             context.ProblemDetails.Extensions["traceId"] = TraceId(context.HttpContext);

@@ -45,7 +45,7 @@ const MAX_RETRY_AFTER_MS = 30_000;
 
 /**
  * True when `error` ends the user's action, so the next press is a new action with a new key: a definite answer (4xx),
- * except `409 idempotency.in-progress`, which means the first request with this key is still running. A lost answer
+ * except `409 SYS-PLT-0004` (`Idempotency.InProgress`), which means the first request with this key is still running. A lost answer
  * (network error, 5xx) keeps the key too: pressing again replays the same action.
  */
 export function endsIdempotentAction(error: unknown): boolean {
@@ -54,7 +54,7 @@ export function endsIdempotentAction(error: unknown): boolean {
 
 /**
  * TanStack Query mutation options for an action sent with `keys` (operator actions, creates): while the server answers
- * `409 idempotency.in-progress`, the same request is sent again, with the same key, after the answer's `Retry-After`;
+ * `409 SYS-PLT-0004` (`Idempotency.InProgress`), the same request is sent again, with the same key, after the answer's `Retry-After`;
  * a success or a definite refusal resets the key; a lost answer keeps it.
  */
 export function idempotentActionOptions(keys: IdempotencyKeys) {

@@ -128,7 +128,7 @@ public sealed class WarehouseCacheInvalidationTests
         Assert.True(first.IsSuccess);
         Assert.True(second.IsFailure);
         var error = Assert.Single(second.Errors);
-        Assert.Equal(BB.Domain.Concurrency.ConflictCode, error.Code);
+        Assert.Equal(BB.Domain.Errors.PlatformErrorCodes.Concurrency.Conflict.Code, error.Code);
         Assert.Equal(BB.Domain.ErrorType.Conflict, error.Type);
         Assert.Empty(_steps);
         Assert.Equal("First", (await _warehouses.GetByIdAsync(new WarehouseId(id), CancellationToken.None))!.Name);
@@ -142,8 +142,8 @@ public sealed class WarehouseCacheInvalidationTests
         var result = await Update().Handle(new UpdateWarehouseCommand(id, "WH-RUH-01", "Riyadh North", "Riyadh"), CancellationToken.None);
 
         var error = Assert.Single(result.Errors);
-        Assert.Equal(BB.Domain.Concurrency.VersionRequiredCode, error.Code);
-        Assert.Equal("version", error.Field);
+        Assert.Equal(BB.Domain.Errors.PlatformErrorCodes.Concurrency.VersionRequired.Code, error.Code);
+        Assert.Equal(BB.Domain.Errors.PlatformErrorCodes.Concurrency.VersionRequired.Field, error.Field);
         Assert.Empty(_steps);
     }
 

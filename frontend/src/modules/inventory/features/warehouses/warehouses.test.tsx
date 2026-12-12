@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { ErrorCodes } from '@shared/api/generated/errors/errorCodes';
 import type { WarehouseDto, WarehouseRequest } from '@shared/api/generated/inventory/model';
 import { env } from '@shared/config/env';
 import { renderWithProviders } from '@test/render';
@@ -43,7 +44,7 @@ function mockWarehousesApi(initial: WarehouseDto[] = []) {
       // Like the API (round-2 B-01): a version other than the current one is someone else's newer save.
       if (current && body.version !== current.version) {
         return HttpResponse.json(
-          { title: 'Conflict', status: 409, errors: { '': ['Someone else changed this record.'] }, codes: ['Concurrency.Conflict'] },
+          { title: 'Conflict', status: 409, errors: { '': ['Someone else changed this record.'] }, codes: [ErrorCodes.Platform.Concurrency.Conflict] },
           { status: 409 },
         );
       }
@@ -146,7 +147,7 @@ describe('warehouses', () => {
       http.put(`${url}/:id`, async ({ request }) => {
         requests.push((await request.json()) as WarehouseRequest);
         return HttpResponse.json(
-          { title: 'Conflict', status: 409, errors: { '': ['Someone else changed this record.'] }, codes: ['Concurrency.Conflict'] },
+          { title: 'Conflict', status: 409, errors: { '': ['Someone else changed this record.'] }, codes: [ErrorCodes.Platform.Concurrency.Conflict] },
           { status: 409 },
         );
       }),

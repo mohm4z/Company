@@ -172,7 +172,7 @@ Never:
 
    - Update invalidates `lists()` and `detail(id)`; on `isConcurrencyConflict(error)` it invalidates `all()`.
    - Delete invalidates `lists()`.
-   - Operator actions that require a key use `idempotentActionOptions(keys)` (retries a `409 idempotency.in-progress`
+   - Operator actions that require a key use `idempotentActionOptions(keys)` (retries a `409 SYS-PLT-0004`
      honouring `Retry-After`), see `modules/jobs/features/service-jobs/api/useDefinitionActions.ts`.
 6. Hook names: `use<Things>Query`, `use<Thing>Query`, `use<Verb><Thing>Mutation`. Files: `use<Things>Query.ts`,
    `use<Thing>Mutations.ts`.
@@ -209,13 +209,15 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
    - fields use `<FormField>` / `<FormSelect>` from `@shared/ui`, inside `<FormProvider>` and `<form id noValidate>`;
      the submit button lives in the `<Dialog>` footer with `form={formId}`.
 3. The page maps the server answer: `fieldErrorsFor(error, knownFieldErrors)` turns Problem Details `errors` (PascalCase)
-   into camelCase form fields and replaces known `codes` with i18n keys (`{ 'Customer.Email.Taken': ... }`). If no field
+   into camelCase form fields and replaces known codes (from `codes` and `details`) with i18n keys
+   (`{ 'Customer.Email.Taken': ... }`; plan phase E6 replaces these maps with the generated `errors` messages). Platform
+   codes come from the generated `ErrorCodes` (`shared/api/generated/errors/errorCodes.ts`), never a typed string. If no field
    error applies, the dialog shows `<ErrorAlert>` as `formError`.
-4. Update forms send back the `version` they loaded. A `409 Concurrency.Conflict` is shown with the common conflict
+4. Update forms send back the `version` they loaded. A `409 SYS-PLT-0002` (`isConcurrencyConflict`) is shown with the common conflict
    message and the data is reloaded. The Integrations module follows its API's other contract
    ([02 §8](02-BACKEND.md#8-concurrency-idempotency-consistency)): it sends the loaded version as `If-Match`
    (`ifMatch(version)` in `modules/integrations/shared/lib/requests.ts`), and `isStale` treats a `412` and a
-   `409 Concurrency.Conflict` alike; `ActionError` shows "changed by someone else" with a **Reload** button
+   `409 SYS-PLT-0002` alike; `ActionError` shows "changed by someone else" with a **Reload** button
    (`connection.test.tsx`: "says the connection was changed by someone else on 412 and reloads it"). With either
    contract: show the conflict, reload the current record, and let the person repeat the change on its current
    version. Never resend automatically with the new version: that is the silent overwrite the check exists to stop.

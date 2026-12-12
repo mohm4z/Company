@@ -6,7 +6,7 @@ import { jobsKeys } from '../../../shared/api/queryKeys';
 
 /*
  * Every POST of the worker requires `Idempotency-Key` (J5). One key per user action: pressing the button again after a
- * lost answer (network error, 5xx) sends the same key and gets the first answer. `409 idempotency.in-progress` (the
+ * lost answer (network error, 5xx) sends the same key and gets the first answer. `409 SYS-PLT-0004` (`Idempotency.InProgress`) (the
  * first request with the key still runs) keeps the key and is sent again after its `Retry-After`. A success or a
  * definite refusal (another 4xx) ends the action, so the next press is a new one (PR 9 review finding 5).
  */

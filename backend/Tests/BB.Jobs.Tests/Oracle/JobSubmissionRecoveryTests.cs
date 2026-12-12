@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BB.Application.Idempotency;
+using BB.Domain.Errors;
 using BB.Infrastructure.Idempotency;
 using BB.Jobs.History;
 using BB.Jobs.Management;
@@ -57,7 +58,7 @@ public sealed class JobSubmissionRecoveryTests(ITestOutputHelper output)
         // A replay while the dead request's claim is still held: in progress, with a stable code and a delay.
         var early = await StartAsync(host, body, key);
         Assert.Equal(HttpStatusCode.Conflict, early.StatusCode);
-        Assert.Equal([IdempotencyProblems.InProgressCode], await CodesAsync(early));
+        Assert.Equal([PlatformErrorCodes.Idempotency.InProgress.Code], await CodesAsync(early));
         Assert.NotNull(early.Headers.RetryAfter);
 
         // After the claim expired, the replay finds the run Hangfire already has: same run id, nothing dispatched again.
@@ -88,7 +89,7 @@ public sealed class JobSubmissionRecoveryTests(ITestOutputHelper output)
         await host.WithDbAsync(db => db.Set<IdempotencyRecord>().ExecuteDeleteAsync());
         var reusedLater = await StartAsync(host, new { input = new { items = 3 } }, key);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, reusedLater.StatusCode);
-        Assert.Equal([IdempotencyProblems.KeyReusedCode], await CodesAsync(reusedLater));
+        Assert.Equal([PlatformErrorCodes.Idempotency.KeyReused.Code], await CodesAsync(reusedLater));
         await AssertOneRunAndOneEffectAsync(host, accepted.RunId);
 
         // One audit entry for the action, under the submission's id.

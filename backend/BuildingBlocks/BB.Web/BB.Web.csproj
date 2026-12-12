@@ -16,6 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="..\BB.Application\BB.Application.csproj" />
     <ProjectReference Include="..\BB.Security\BB.Security.csproj" />
+    <!-- The one Problem Details shape (ErrorProblems) shared with the exception handler and status-code pages. -->
+    <ProjectReference Include="..\BB.Observability\BB.Observability.csproj" />
   </ItemGroup>
 
 </Project>

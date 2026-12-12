@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **E0, E1 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog). E2–E7 to do. |
+| Status | **E0, E1, E2 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6). E3–E7 to do. |
 | Date | 2026-12-12 |
 | Branch | `feature/error-handling` (from `main` @ `b3a4355`) |
 | Scope | One standard for every failure the platform reports: **error codes** (format, categories, service prefixes, numbering, one catalog per owner, a tool that allocates and generates), **HTTP status codes** (one closed table), **the Problem Details answer** (one shape for every non-2xx), **exception handling at every boundary** (HTTP, gRPC, Kafka consumers, background jobs, outbound integration calls), the **frontend** (generated codes and Arabic/English messages, one generic mapping) and the **rules** (Constitution Article 5, layer files, architecture tests) |
@@ -497,6 +497,87 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
   constants for the platform codes from the generated file; tests.
 - Done when: every answer produced by a building block has a code and the §6 shape; BB tests and frontend tests pass.
 
+**As built (E2)**
+
+- **Where the shape lives.** The kind → status table, the severity order, one fixed `type` / `title` per status and
+  the §6 builder are `BB.Observability.Errors.ErrorProblems`, not `BB.Web` (§14 asked for `BB.Web`): the exception
+  handler and the status-code pages build the same answer, and Web.Bff, Integration.Gateway and Notification.Api use
+  `BB.Observability` without `BB.Web`. `BB.Observability` now references `BB.Domain` (which references nothing);
+  `BB.Web` references `BB.Observability` (every project that uses `BB.Web` already did). Putting the shape in `BB.Web`
+  instead would have pulled `BB.Web` into `BB.Messaging` and the Infrastructure projects through `BB.Observability`.
+  `BB.Web`'s `ToProblem()` is a one-liner over it, plus `ErrorType.HttpStatusOf()`.
+- **The table** has a row for every `ErrorType`; `Solution.ArchitectureTests/ErrorCatalogTests.The_runtime_status_table_is_the_tool_table`
+  proves it equals `ErrorCatalog.Rules.HttpStatus`. **Severity** (all kinds, not only the seven of §5):
+  `Unexpected` > `Unavailable` > `Unauthenticated` > `Forbidden` > `TooManyRequests` > `PayloadTooLarge` > `UriTooLong`
+  > `NotFound` > `PreconditionRequired` > `PreconditionFailed` > `Conflict` > `Unprocessable` > `Validation` (§5's order
+  kept; the pipeline-only kinds sit where their check runs).
+- **The answer** (`ErrorProblems.Create`): `type` / `title` are the RFC 9110 / 6585 reason phrases ("Bad Request",
+  "Conflict", "Unprocessable Content", "Internal Server Error" …; they equal ASP.NET Core's defaults where those exist,
+  so the status-code pages' titles are the same); `detail` is the first message of the deciding kind (`500`: the fixed
+  "An unexpected error occurred."); `codes` (distinct) and `details` (`code`, `field` when set, `params` when any;
+  `ErrorDetail` record, camelCase members). The form answers (`400`, `409`, `422`) keep **every** error and the
+  field messages in `errors` (an error without a field under `""`, the form's general message, as today); the other
+  statuses keep only the errors of the deciding kind and no `errors`. A `503` carries the `errorId` of its error.
+- **Every answer has a code.** `CustomizeProblemDetails` (`ErrorProblems.Complete`) gives an answer without `codes`
+  the platform code of its status: 400/411/415 `SYS-PLT-0009`, 401 `SEC-PLT-0001`, 403 `SEC-PLT-0002`, 404 and 405
+  `SYS-PLT-0010`, 412 `SYS-PLT-0014`, 413/431 `SYS-PLT-0011`, 428 `SYS-PLT-0013`, 429 `SYS-PLT-0012`, 500/501
+  `SYS-PLT-0001`, 502/503/504 `INT-PLT-0001`; with that code's message as `detail` when it has none. 409 and 422 have
+  no fallback (only a catalog error can say what conflicted). An answer with `codes` but no `details` gets one entry per
+  code. Titles and codes an answer already has are kept, so services' hand-made problems keep their texts until E3/E4.
+  This covers the pipeline's empty 401 (JWT challenge), 403 (authorization), 404 (no route; also `GrpcPortGuard`), 405,
+  429 (rate limiters) answered by the status-code pages. `405` and `415` are framework statuses outside §5's table; they
+  keep their status (changing it would break HTTP semantics) and get the closest platform code.
+- **`PlatformExceptionHandler`**: EF concurrency → `409 SYS-PLT-0002`, ORA-00001 → `409 SYS-PLT-0008` (its catalog text
+  replaces "Another change saved the same value first …"), both from the definitions; **new:**
+  `BadHttpRequestException` (malformed JSON, a value that does not bind, a body over Kestrel's limit) → its own status
+  with `400 SYS-PLT-0009` / `413 SYS-PLT-0011`, logged at `Information`, no error id. Before, in Development (where
+  minimal APIs throw on bad requests) such a request was a `500` with an `Error` log. Unexpected → `500 SYS-PLT-0001`
+  with `errorId`, title "Internal Server Error" (was "An unexpected error occurred.", now the `detail`).
+- **`PlatformProblems`** (`BB.Web`): `Of(Error)`, `Of(ErrorCode)`, `IdempotencyKeyRequired/KeyInvalid/KeyReused/InProgress`
+  (with `Retry-After`, `IdempotencyRetryAfterSeconds`), `PreconditionRequired/Failed/Invalid`, `TooManyRequests` (with
+  `Retry-After` rounded up), `AuthenticationRequired`, `PermissionDenied`. `IdempotencyProblems` and its string codes
+  are removed; the idempotency filter and `BB.Jobs`' submission answers use `PlatformProblems`; the filter's OpenAPI
+  text names `SYS-PLT-0004` / `SYS-PLT-0007` (Workflow's checked-in `docs/api/openapi.json` updated to match).
+  Integration's `Preconditions` and the Web.Bff / gateway rate limiters switch to it in E3/E4 as planned.
+- **`BB.Domain.Concurrency`**: `Conflict` = `SYS-PLT-0002`, a missing version = `SYS-PLT-0003` on field **`Version`**
+  (the §14 question: the catalog default kept; the SPA lower-cases the first letter of every `errors` key, so it still
+  reads `version`). The string constants `ConflictCode` / `VersionRequiredCode` are removed; their users read the
+  definitions: Integration `Preconditions` (still `412` with `SYS-PLT-0002` until E4), Workflow `CaseRunner` (the
+  step-visit check keeps its own message with `SYS-PLT-0003` until E4 gives it a `WFL` code), an Inventory test.
+- **Persisted codes** (§12 asked E2 to confirm): besides Integration's vendor `RejectionCode` and Workflow's process
+  codes (D18), `BB.Jobs`' `JOB_SUBMISSIONS.RESULT_CODE` (`jobs.*` codes, `VARCHAR2(100)`; E3 must decide what old
+  rows show) and the idempotency store's replayed bodies (24 h, whatever code the first answer had). Nothing else.
+- **Frontend.** `problemDetails.ts`: `ProblemDetailEntry`, `details` on `ProblemDetails`, `problemCodes(problem)` and
+  `ApiError.codes` / `ApiError.details` (codes from `codes` **and** `details`, so a screen works with either member);
+  `isConcurrencyConflict`, `isIdempotencyInProgress` and `fieldErrorsFor` read through them;
+  `CONCURRENCY_CONFLICT_CODE` / `IDEMPOTENCY_IN_PROGRESS_CODE` are the generated `ErrorCodes.Platform…` constants.
+  `errors` and `codes` are still read (E6 removes them). New `problemDetails.test.ts`; `warehouses.test.tsx` uses the
+  generated constant; comments that named the old codes updated.
+- **Rules and docs.** Constitution 5.6 (where the shape lives, the fallback code, rolling-out note now E3–E4), 7.2
+  (`409 SYS-PLT-0002`, `400 SYS-PLT-0003`), 5.7 enforcement list; 02 §4 (every kind mapped) and §8 (concurrency,
+  duplicate and idempotency codes); 06 §forms (codes from `codes` and `details`, generated constants); 10 (the
+  status-table test).
+- **Tests.** `BB.Web.Tests/ProblemDetailsShapeTests` (every kind → its status, code, title, type and detail; table and
+  severity cover every kind; severity with `Forbidden`; form answer with field, params and `errors`; non-form answers;
+  `503` error id; `500` detail; JSON of `details`; every `PlatformProblems` method and `Retry-After`);
+  `BB.Observability.Tests/ProblemDetailsAnswerTests` (over HTTP: malformed JSON and an empty 400, 401, 403, 404, 405,
+  both 409s, 413, 429 and 500 each carry their platform code, `details`, the fixed title and type, a `detail`, a trace
+  id, and an error id only on the 500; an unreadable body leaks nothing; a hand-made problem keeps its title and gets a
+  code); updated `ErrorIdTests` (the 500's members), `ConcurrencyConflictTests`, `IdempotencyTests` (required and
+  invalid keys assert their codes), `JobSubmissionRecoveryTests`, `WarehouseCacheInvalidationTests`, all through the
+  generated definitions.
+- **Gates** (2026-12-12): the developer's local stack again locked the in-tree `bin/Debug` folders, so the backend
+  ran with `--artifacts-path` outside the tree and `COMPANY_BACKEND_ROOT=backend`, as in E1. `dotnet build Company.sln`
+  0 warnings, 0 errors. `dotnet test Company.sln`: 50 test projects, 2,344 passed, 175 skipped (environment-gated, as
+  before), 3 failed on the first run and passed on the rerun: `Inventory.Application.Tests`
+  `An_update_without_a_version_is_refused` asserted the field `version` (switched to the definition's field, the E2
+  decision; 18/18), `BB.Observability.Tests` `ElasticsearchUnavailableTests` (a 2 s request limit missed while 50
+  projects ran at once; 93/93 alone) and `Workflow.IntegrationTests.OpenApiFileTests` (cannot run from an out-of-tree
+  artifacts path, §14; passed with artifacts under `backend/bin/`). `Solution.ArchitectureTests` 198, `BB.Web.Tests`
+  40, `BB.Observability.Tests` 93, `Web.Bff.Tests` 99, `BB.Jobs.Tests` 77 (+29 skipped without Oracle). Frontend:
+  `npm run typecheck`, `npm run lint`, `npm test` (41 files, 303 tests) and `npm run build` pass. Not checked in a
+  browser (no screen changed: the SPA reads the same members plus `details`); E6 checks the screens.
+
 ### Phase E3: Business service catalogs (Sales, Inventory, Identity, Authorization, Audit, BB.Jobs, Web.Bff)
 
 - Catalogs through the tool, `*Errors` classes built from definitions, tests and OpenAPI texts updated, frontend
@@ -542,12 +623,18 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 
 ## 14. Still open
 
-- **E2:** the runtime kind → HTTP table goes into `BB.Web`; add a test that it equals the tool's `ErrorCatalog.Rules.HttpStatus`
-  (the table the reference page is generated from), so the two cannot drift. `ToProblem()` must map the new kinds.
-- **E2:** `Concurrency.Check` answers today with field `version` (lower case); the `PLT` definition's default field is
-  `Version` (PascalCase rule). Keep the wire with `ToError("version")` or move to `Version` and check the SPA.
-- **E2:** Constitution 7.2 and 02 §8 still name the code `409 Concurrency.Conflict`; switch them to `SYS-PLT-0002` with
-  the call site. The root `README.md` rows that say "RFC 7807" are updated in E7.
+- ~~E2: runtime kind → HTTP table with a test against the tool's~~ Done in E2 (in `BB.Observability`'s `ErrorProblems`,
+  see its As built note for why not `BB.Web`).
+- ~~E2: `version` vs `Version`~~ Done in E2: `Version`, the catalog default; the SPA reads it as `version`.
+- ~~E2: Constitution 7.2 and 02 §8~~ Done in E2. The root `README.md` rows that say "RFC 7807" are updated in E7.
+- **E3:** `BB.Jobs`' stored `RESULT_CODE` of job submissions holds `jobs.*` codes; when `JOB` codes replace them,
+  decide whether old rows are rewritten or shown as they are (a run's answer replays its stored code).
+- **E3/E4:** hand-made problems of services keep their own `title`s (the fallback only adds a code); moving them to
+  `PlatformProblems` / `ToProblem()` gives them the fixed titles. Web.Bff's proxy answers `502` / `504` (outside §5's
+  table; they now carry `INT-PLT-0001`): E3 decides whether they become `503`.
+- **E4:** Integration's `Preconditions` answers a stale `If-Match` with `412` and `SYS-PLT-0002`; switch to
+  `PlatformProblems.PreconditionFailed()` (`SYS-PLT-0014`), `PreconditionRequired()`, `PreconditionInvalid()` and check
+  the SPA's `isStale` (it keys on the status). Workflow's step-visit check uses `SYS-PLT-0003` with its own message.
 - **E6:** register the generated `messages.*.json` as the i18n namespace `errors` (they use i18next `{{name}}`).
 - `Workflow.IntegrationTests.OpenApiFileTests` locates `Company.sln` only by walking up from its binaries and does not
   read `COMPANY_BACKEND_ROOT` like `Solution.ArchitectureTests` does, so it fails under `--artifacts-path` outside the

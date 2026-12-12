@@ -56,6 +56,13 @@ internal static class TestService
         app.MapPost("/customers", () => TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["Name"] = ["Required"] }));
         app.MapGet("/missing", () => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found"));
         app.MapGet("/conflict", () => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Conflict"));
+        // Pipeline answers without a body (the status-code pages give them one) and requests that cannot be read.
+        app.MapGet("/unauthorized", () => Results.Unauthorized());
+        app.MapGet("/forbidden", () => Results.StatusCode(StatusCodes.Status403Forbidden));
+        app.MapGet("/rate-limited", () => Results.StatusCode(StatusCodes.Status429TooManyRequests));
+        app.MapGet("/empty-bad-request", () => Results.BadRequest());
+        app.MapPost("/too-large", string () => throw new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge));
+        app.MapPost("/body", (BodyRequest body) => TypedResults.Ok(body));
         app.MapGet("/slow", async (HttpContext context) =>
         {
             await Task.Delay(Timeout.Infinite, context.RequestAborted);
@@ -71,3 +78,6 @@ internal static class TestService
         return app;
     }
 }
+
+/// <summary>A request body for the malformed-JSON test.</summary>
+internal sealed record BodyRequest(string Name, int Quantity);
