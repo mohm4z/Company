@@ -259,6 +259,11 @@ completes the task: `"holder": true` and `"managerOf": "holder"`; in any other e
 is recorded as skipped). `after` is measured from the task's due
 time on the same clock as the `sla`: with `businessTime`, hours and minutes are working time and `PnD` is n
 working days at the same time of day, moved to the next opening when that falls outside working hours.
+The same holds for the `sla` itself and for a timer transition's `wait`: `P1D` and `PT24H` are different periods on
+a calendar (on a week of eight-hour days the first is the next working day, the second three of them). The days
+are counted first, from the moment itself or, outside working hours, from the next opening; the hours, minutes and
+seconds are counted from where the days end. A negative `after` is counted back the same way, with the last
+closing in place of the next opening. Without `businessTime` a day is 24 hours on the clock.
 `reassign` replaces the task's candidates with the rule and clears the holder (`Ready`, waiting time kept); a
 rule that yields exactly one available person makes that person the holder, through the queue's admission when
 the task has a queue. `move` names a `timer` transition of the step that has no `wait`.

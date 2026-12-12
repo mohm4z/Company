@@ -1532,7 +1532,7 @@ public static class CaseEngine
             // A timer transition without a wait of its own is the one an escalation entry moves the case by.
             foreach (var exit in _definition.ExitsOf(step.Code).Where(exit => exit.Trigger == TransitionTrigger.Timer && exit.Wait is not null))
             {
-                var wait = Period(exit.Wait) ?? throw new EngineDataException($"Timer transition '{exit.Code}' has no wait.");
+                var wait = Span(exit.Wait) ?? throw new EngineDataException($"Timer transition '{exit.Code}' has no wait.");
                 AddTimer(TimerKind.Transition, exit.Code, null, After(_context.Now, wait, exit.EffectiveBusinessTime), exit.EffectiveBusinessTime);
             }
 
@@ -1783,11 +1783,21 @@ public static class CaseEngine
         /// <summary>The calendar the case's deadlines in business time are counted on.</summary>
         private WorkCalendar Calendar => _context.Calendars.GetValueOrDefault(Case.DefinitionId) ?? WorkCalendar.Always;
 
-        /// <summary>A moment this far from another: on the clock, or in working hours on the case's calendar.</summary>
-        private DateTime After(DateTime from, TimeSpan period, bool business) =>
+        /// <summary>
+        /// A moment a period away from another: on the clock, where a day is 24 hours, or on the case's calendar,
+        /// where a day of the period is a working day and its hours are working hours (`P1D` is not `PT24H` there).
+        /// </summary>
+        private DateTime After(DateTime from, IsoPeriod period, bool business) =>
             !business
-                ? from + period
-                : Calendar.Add(from, period)
+                ? from + period.Total
+                : Calendar.Add(from, period.IsNegative ? -period.Days : period.Days, period.IsNegative ? period.Time.Negate() : period.Time)
+                    ?? throw new EngineDataException("The calendar of the case has no working time to count a deadline on.", "DeadlineUnresolved");
+
+        /// <summary>A moment this much time from another: on the clock, or this much working time on the case's calendar.</summary>
+        private DateTime After(DateTime from, TimeSpan time, bool business) =>
+            !business
+                ? from + time
+                : Calendar.Add(from, time)
                     ?? throw new EngineDataException("The calendar of the case has no working time to count a deadline on.", "DeadlineUnresolved");
 
         // ---- messages ---------------------------------------------------------------------------------------------
@@ -2251,11 +2261,11 @@ public static class CaseEngine
         }
 
         /// <summary>An escalation entry's distance from the due time: zero, or negative for a reminder before the task is due.</summary>
-        private TimeSpan Offset(DurationSpec spec) => spec switch
+        private IsoPeriod Offset(DurationSpec spec) => spec switch
         {
-            LiteralDuration literal => literal.Period.Total,
-            ReferenceDuration reference when RuleEvaluator.Read(reference.Path, Scope()) is DataText text && IsoPeriod.TryParse(text.Value, out var period) => period.Total,
-            SettingDuration setting when Setting(setting.Key) is DataText written && IsoPeriod.TryParse(written.Value, out var set) => set.Total,
+            LiteralDuration literal => literal.Period,
+            ReferenceDuration reference when RuleEvaluator.Read(reference.Path, Scope()) is DataText text && IsoPeriod.TryParse(text.Value, out var period) => period,
+            SettingDuration setting when Setting(setting.Key) is DataText written && IsoPeriod.TryParse(written.Value, out var set) => set,
             _ => throw new EngineDataException("The 'after' of an escalation entry is not a duration.", "DeadlineUnresolved"),
         };
 
@@ -2302,7 +2312,7 @@ public static class CaseEngine
         }
 
         private DateTime? Due(TaskBlock block) =>
-            Period(block.Sla) is { } period
+            Span(block.Sla) is { } period
                 ? After(block.EffectiveSlaFrom == SlaFrom.CaseStart ? Case.StartedAt : _context.Now, period, block.EffectiveBusinessTime)
                 : null;
 
@@ -2310,24 +2320,30 @@ public static class CaseEngine
         private DataValue? Setting(string key) =>
             _context.Settings.GetValueOrDefault(Case.DefinitionId)?.GetValueOrDefault(key);
 
-        /// <summary>A duration as written, as a field holds it, or as a setting gives it; none when nothing is written.</summary>
-        private TimeSpan? Period(DurationSpec? spec)
+        /// <summary>A duration on the clock, a day counted as 24 hours: a job's timeout and backoff, how long a message is kept.</summary>
+        private TimeSpan? Period(DurationSpec? spec) => Span(spec)?.Total;
+
+        /// <summary>
+        /// A duration as written, as a field holds it, or as a setting gives it; none when nothing is written. Its
+        /// days stay days: what a day is, is decided where the period is counted.
+        /// </summary>
+        private IsoPeriod? Span(DurationSpec? spec)
         {
             switch (spec)
             {
                 case SettingDuration setting:
                     if (Setting(setting.Key) is DataText written && IsoPeriod.TryParse(written.Value, out var set) && !set.IsNegative && !set.IsZero)
                     {
-                        return set.Total;
+                        return set;
                     }
 
                     throw new EngineDataException($"Setting '{setting.Key}' is not a duration.", "DeadlineUnresolved");
                 case LiteralDuration literal:
-                    return literal.Period.Total;
+                    return literal.Period;
                 case ReferenceDuration reference:
                     if (RuleEvaluator.Read(reference.Path, Scope()) is DataText text && IsoPeriod.TryParse(text.Value, out var period) && !period.IsNegative && !period.IsZero)
                     {
-                        return period.Total;
+                        return period;
                     }
 
                     throw new EngineDataException($"'{reference.Path}' is not a duration.", "DeadlineUnresolved");
