@@ -100,8 +100,11 @@ internal sealed partial class InboundQueryRunner(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                QueryCrashed(logger, exception, queryName, connectionId ?? "none");
                 answer = Failed(CallOutcome.Unavailable, "The query failed unexpectedly.");
+                using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = answer.ErrorId! }))
+                {
+                    QueryCrashed(logger, exception, queryName, connectionId ?? "none");
+                }
             }
 
             // A transient failure that used the whole budget (the internal call's deadline) is a timeout.
@@ -192,7 +195,10 @@ internal sealed partial class InboundQueryRunner(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            CallLogFailed(logger, exception, callId);
+            using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+            {
+                CallLogFailed(logger, exception, callId);
+            }
         }
     }
 

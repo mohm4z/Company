@@ -14,16 +14,15 @@ public interface IVersioned
 /// <summary>The optimistic-concurrency check every update use case runs first (round-2 B-01).</summary>
 public static class Concurrency
 {
-    public const string ConflictCode = "Concurrency.Conflict";
-    public const string VersionRequiredCode = "Concurrency.VersionRequired";
-
-    /// <summary>The 409 a stale edit gets (the same text as a lost race at save time).</summary>
-    public static readonly Error Conflict = Error.Conflict(
-        ConflictCode,
-        "Someone else changed this record after you opened it. Reload it to see their change, then make yours again.");
+    /// <summary>
+    /// The 409 a stale edit gets (<c>SYS-PLT-0002</c>, the same code and text as a lost race at save time, which
+    /// BB.Observability's exception handler answers).
+    /// </summary>
+    public static readonly Error Conflict = Errors.PlatformErrorCodes.Concurrency.Conflict.ToError();
 
     /// <summary>
-    /// Success when <paramref name="expectedVersion"/> is the entity's current version; 400 when the client sent none
+    /// Success when <paramref name="expectedVersion"/> is the entity's current version; 400 <c>SYS-PLT-0003</c> on the
+    /// field <c>Version</c> (the request property; the frontend reads it as <c>version</c>) when the client sent none
     /// (0 or less); 409 when someone saved in between.
     /// </summary>
     public static Result Check(IVersioned entity, long? expectedVersion)
@@ -31,7 +30,7 @@ public static class Concurrency
         ArgumentNullException.ThrowIfNull(entity);
         if (expectedVersion is not > 0)
         {
-            return Result.Failure(Error.Validation(VersionRequiredCode, "Send the version of the record you are changing.", "version"));
+            return Result.Failure(Errors.PlatformErrorCodes.Concurrency.VersionRequired.ToError());
         }
 
         return expectedVersion == entity.Version ? Result.Success() : Result.Failure(Conflict);

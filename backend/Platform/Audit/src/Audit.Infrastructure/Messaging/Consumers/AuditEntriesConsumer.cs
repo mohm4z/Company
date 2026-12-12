@@ -24,15 +24,15 @@ internal sealed class AuditEntriesConsumer(
 {
     protected override string Topic => Topics.Entries;
 
-    protected override Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
+    protected override Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken)
     {
         if (eventType != nameof(AuditEntryRecorded))
         {
-            return Task.FromResult(false);
+            return Task.FromResult(InboxHandling.UnknownEventType);
         }
 
         var entry = JsonSerializer.Deserialize<AuditEntryRecorded>(payload, MessageHeaders.JsonOptions)
             ?? throw new JsonException($"Empty {nameof(AuditEntryRecorded)} payload.");
-        return Task.FromResult(services.GetRequiredService<AuditEntryReceivedHandler>().Handle(entry));
+        return Task.FromResult<InboxHandling>(services.GetRequiredService<AuditEntryReceivedHandler>().Handle(entry));
     }
 }

@@ -133,6 +133,10 @@ public sealed record JobProgressDto(string? Step, long Done, long? Total, DateTi
 /// <param name="Attempt">Attempts started so far.</param>
 /// <param name="ErrorId">Error id of the latest failure: the key to the details in the logs.</param>
 /// <param name="ErrorMessage">A message safe to show; never a stack trace.</param>
+/// <param name="ErrorCode">
+/// Error code of the latest failure (<c>&lt;CAT&gt;-&lt;SVC&gt;-&lt;NNNN&gt;</c>): the use case's code, or <c>SYS-PLT-0001</c>
+/// for an unexpected failure; null when the run has not failed, and on runs older than the field.
+/// </param>
 public sealed record JobRunDto(
     string RunId,
     string DefinitionId,
@@ -149,7 +153,8 @@ public sealed record JobRunDto(
     int Attempt,
     JobProgressDto? Progress,
     string? ErrorId,
-    string? ErrorMessage);
+    string? ErrorMessage,
+    string? ErrorCode = null);
 
 /// <summary>One run with its history (<c>GET /jobs/{service}/runs/{runId}</c>). Never holds a stack trace.</summary>
 /// <param name="Input">The run's input as stored (JSON object).</param>
@@ -159,6 +164,7 @@ public sealed record JobRunDto(
 /// <param name="Events">Every state change, oldest first.</param>
 /// <param name="Attempts">The attempts, oldest first.</param>
 /// <param name="Actions">What the caller may do with the run now.</param>
+/// <param name="ErrorCode">Error code of the latest failure, as in <see cref="JobRunDto"/>.</param>
 public sealed record JobRunDetailsDto(
     string RunId,
     string DefinitionId,
@@ -183,7 +189,8 @@ public sealed record JobRunDetailsDto(
     DateTime UpdatedAtUtc,
     IReadOnlyList<JobRunEventDto> Events,
     IReadOnlyList<JobRunAttemptDto> Attempts,
-    JobRunActionsDto Actions);
+    JobRunActionsDto Actions,
+    string? ErrorCode = null);
 
 /// <summary>One state change of a run.</summary>
 /// <param name="Attempt">The run's attempt at that moment (0 before its first start).</param>

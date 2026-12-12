@@ -4,6 +4,7 @@ using BB.Jobs.History;
 using BB.Jobs.Hosting;
 using BB.Jobs.Metrics;
 using BB.Observability;
+using BB.Observability.Errors;
 using Hangfire.Server;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,7 +20,9 @@ namespace BB.Jobs.Execution;
 /// (<see cref="JobInputException"/>, not retried);</item>
 /// <item>runs the job in the attempt's DI scope, under the definition's timeout, and, unless it allows concurrent runs,
 /// through <see cref="IJobLock"/>: a run that finds the lock held elsewhere ends as <see cref="SkippedResult"/>;</item>
-/// <item>on failure logs once with an error id, puts the id and a safe message on the exception for the history, and
+/// <item>on failure logs once with an error id and its error code (<c>error.code</c>: the use case's code of a
+/// <see cref="JobFailedException"/> / <see cref="JobInputException"/> made from a failed result, else <c>SYS-PLT-0001</c>;
+/// docs/plans/ERROR-HANDLING-PLAN.md §7), puts the id, the code and a safe message on the exception for the history, and
 /// rethrows so Hangfire applies the definition's retries.</item>
 /// </list>
 /// Never rename this type, its namespace, its assembly or <see cref="RunAsync"/>: queued jobs name them.
@@ -149,8 +152,14 @@ public sealed partial class JobDispatcher
         catch (Exception ex)
         {
             outcome = ex is JobTimeoutException ? JobsMetrics.Outcomes.Timeout : JobsMetrics.Outcomes.Failed;
-            var errorId = run.Fail(ex, NextStep(ex, definition, performContext));
-            JobFailure.Attach(ex, errorId, JobErrorMessages.Sanitize(ex));
+            var code = JobErrorMessages.CodeOf(ex);
+            ErrorId errorId;
+            using (_logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorCode] = code }))
+            {
+                errorId = run.Fail(ex, NextStep(ex, definition, performContext));
+            }
+
+            JobFailure.Attach(ex, errorId, JobErrorMessages.Sanitize(ex), code);
             throw;
         }
         finally

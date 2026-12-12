@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
+using BB.Domain;
+using BB.Domain.Errors;
 using BB.Observability;
 using BB.Observability.Errors;
 using Confluent.Kafka;
@@ -24,6 +26,14 @@ namespace BB.Messaging.Inbox;
 /// the message is copied to <c>{topic}{DeadLetterTopicSuffix}</c> with the dlq-* headers and the partition goes on
 /// (round-2 A-03): one bad message no longer stops every later message of its partition.
 /// <para>
+/// Errors (docs/plans/ERROR-HANDLING-PLAN.md §7, Constitution 5.7): every dead-lettered copy carries
+/// <see cref="MessageHeaders.ErrorCode"/>, <see cref="MessageHeaders.ErrorId"/> (the id of the log line that tells why)
+/// and <see cref="MessageHeaders.ErrorKind"/>: <c>transient</c> for an exception (<c>SYS-PLT-0001</c>, after the retries)
+/// or a refusal with a transient error, <c>permanent</c> for a handler's business refusal (a failed <see cref="Result"/>,
+/// see <see cref="InboxHandling"/>), which is logged with its code and dead-lettered at once, without retries. No header
+/// ever carries an exception's message.
+/// </para>
+/// <para>
 /// Tracing (docs/plans/LOGGING-PLAN.md §7): each message is handled inside an activity that continues the producer's trace
 /// (<c>traceparent</c> header), so the handler's logs, the outbox messages it enqueues and the audit records it causes
 /// share the original request's trace id; and inside a scope with the Kafka fields. Each failed attempt is logged once,
@@ -40,8 +50,8 @@ public abstract class KafkaInboxConsumer<TDbContext>(
 {
     private readonly KafkaOptions _options = options.Value;
 
-    /// <summary>The exception of the last failed attempt, for the dead-letter headers.</summary>
-    private Exception? _lastFailure;
+    /// <summary>The last failed attempt, for the dead-letter headers.</summary>
+    private InboxFailure? _lastFailure;
 
     /// <summary>Topic that receives the messages this consumer gave up on.</summary>
     protected string DeadLetterTopic => Topic + _options.DeadLetterTopicSuffix;
@@ -53,8 +63,12 @@ public abstract class KafkaInboxConsumer<TDbContext>(
     /// Applies one event. Use services from <paramref name="services"/> (the message's scope) and do NOT call
     /// SaveChanges: the base class saves once, together with the inbox row.
     /// </summary>
-    /// <returns>False when the event type is unknown to this consumer (logged and skipped).</returns>
-    protected abstract Task<bool> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken);
+    /// <returns>
+    /// What happened (<see cref="InboxHandling"/>): <c>true</c> handled, <c>false</c> an event type unknown to this
+    /// consumer (logged and skipped), or the failed <see cref="Result"/> of a refusal (nothing saved; a permanent one goes
+    /// to <c>.dlq</c> at once).
+    /// </returns>
+    protected abstract Task<InboxHandling> HandleAsync(string eventType, string payload, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Runs after the handled event and its inbox row were committed (not for duplicates, unknown or unreadable events),
@@ -147,7 +161,8 @@ public abstract class KafkaInboxConsumer<TDbContext>(
     /// <summary>
     /// One delivery of one message, inside its own activity (a child of the message's <c>traceparent</c>, or a new
     /// trace) and a logger scope with the Kafka fields (docs/plans/LOGGING-PLAN.md §7). A failure is logged here, once per
-    /// attempt, at <c>Error</c> with a new error id.
+    /// attempt, with its error id and code: an exception at <c>Error</c>; a handler's refusal at <c>Warning</c> (a
+    /// permanent one is dead-lettered here at once).
     /// </summary>
     /// <returns>True when the message is done (handled, a duplicate or skipped); false when it must be retried.</returns>
     internal async Task<bool> HandleMessageAsync(ConsumeResult<string, string> result, int attempt, CancellationToken cancellationToken)
@@ -164,11 +179,39 @@ public abstract class KafkaInboxConsumer<TDbContext>(
         {
             throw;
         }
+        catch (InboxRefusalException refusal) when (IsPermanent(refusal.Refusal))
+        {
+            // A business refusal: retrying gives the same answer. Logged with its code, then dead-lettered at once.
+            message.Activity.SetStatus(ActivityStatusCode.Error);
+            var failure = InboxFailure.Refused(refusal.Refusal, permanent: true);
+            using (BeginErrorScope(failure))
+            {
+                logger.LogWarning("{EventType} {MessageId} from {Topic} [partition {Partition} @ offset {Offset}] was refused ({ErrorCode}: {ErrorMessage}); a retry would give the same answer",
+                    eventType, messageId, Topic, result.Partition.Value, result.Offset.Value, failure.Code, failure.Description);
+            }
+
+            _lastFailure = failure;
+            // Dead-lettering switched off (ConsumerMaxAttempts 0 = retry for ever): retried like any failure.
+            return _options.ConsumerMaxAttempts > 0 && await DeadLetterAsync(result, attempt, failure, cancellationToken);
+        }
+        catch (InboxRefusalException refusal)
+        {
+            // A transient refusal (a dependency did not answer): retried like an exception, with the handler's code.
+            message.Activity.SetStatus(ActivityStatusCode.Error);
+            _lastFailure = InboxFailure.Refused(refusal.Refusal, permanent: false);
+            using (BeginErrorScope(_lastFailure))
+            {
+                logger.LogWarning("Handling {EventType} {MessageId} from {Topic} [partition {Partition} @ offset {Offset}] was refused for now ({ErrorCode}, attempt {Attempt}); retrying in {Delay}",
+                    eventType, messageId, Topic, result.Partition.Value, result.Offset.Value, _lastFailure.Code, attempt, _options.ConsumerRetryDelay);
+            }
+
+            return false;
+        }
         catch (Exception ex)
         {
             message.Activity.SetStatus(ActivityStatusCode.Error);
-            _lastFailure = ex;
-            using (BeginErrorScope())
+            _lastFailure = InboxFailure.Unexpected(ex);
+            using (BeginErrorScope(_lastFailure))
             {
                 logger.LogError(ex, "Handling {EventType} {MessageId} from {Topic} [partition {Partition} @ offset {Offset}] failed (attempt {Attempt}); retrying in {Delay}",
                     eventType, messageId, Topic, result.Partition.Value, result.Offset.Value, attempt, _options.ConsumerRetryDelay);
@@ -199,18 +242,35 @@ public abstract class KafkaInboxConsumer<TDbContext>(
             return false;
         }
 
+        // A new error id for the dead-letter line of an exception: it logs the exception once more, as the reason.
+        var failure = _lastFailure is { Exception: not null } last ? last with { ErrorId = ErrorId.New().Value } : _lastFailure ?? InboxFailure.Unknown();
+        return await DeadLetterAsync(result, attempt, failure, cancellationToken);
+    }
+
+    /// <summary>
+    /// Copies the message to <see cref="DeadLetterTopic"/> with its headers, the dlq-* headers and the error headers
+    /// (<see cref="MessageHeaders.ErrorCode"/>, <see cref="MessageHeaders.ErrorId"/>, <see cref="MessageHeaders.ErrorKind"/>).
+    /// </summary>
+    /// <returns>True when sent; false when the copy could not be sent (the message is retried and nothing is lost).</returns>
+    private async Task<bool> DeadLetterAsync(ConsumeResult<string, string> result, int attempt, InboxFailure failure, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
         var headers = new Headers();
         foreach (var header in result.Message.Headers ?? [])
         {
             headers.Add(header.Key, header.GetValueBytes());
         }
 
-        var error = _lastFailure is null ? "unknown" : $"{_lastFailure.GetType().Name}: {_lastFailure.Message}";
+        var errorId = failure.ErrorId ?? ErrorId.New().Value;
+        var error = failure.Description.Length > 1000 ? failure.Description[..1000] : failure.Description;
         headers.Add(MessageHeaders.DeadLetterConsumerGroup, System.Text.Encoding.UTF8.GetBytes(_options.ConsumerGroupId));
-        headers.Add(MessageHeaders.DeadLetterError, System.Text.Encoding.UTF8.GetBytes(error.Length > 1000 ? error[..1000] : error));
+        headers.Add(MessageHeaders.DeadLetterError, System.Text.Encoding.UTF8.GetBytes(error));
         headers.Add(MessageHeaders.DeadLetterAttempts, System.Text.Encoding.UTF8.GetBytes(attempt.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         headers.Add(MessageHeaders.DeadLetterSource, System.Text.Encoding.UTF8.GetBytes($"{result.Topic}/{result.Partition.Value}/{result.Offset.Value}"));
         headers.Add(MessageHeaders.DeadLetterAtUtc, System.Text.Encoding.UTF8.GetBytes(timeProvider.GetUtcNow().UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture)));
+        headers.Add(MessageHeaders.ErrorCode, System.Text.Encoding.UTF8.GetBytes(failure.Code));
+        headers.Add(MessageHeaders.ErrorId, System.Text.Encoding.UTF8.GetBytes(errorId));
+        headers.Add(MessageHeaders.ErrorKind, System.Text.Encoding.UTF8.GetBytes(failure.Permanent ? MessageHeaders.ErrorKinds.Permanent : MessageHeaders.ErrorKinds.Transient));
 
         try
         {
@@ -227,11 +287,20 @@ public abstract class KafkaInboxConsumer<TDbContext>(
             return false;
         }
 
-        using (BeginErrorScope())
+        using (BeginErrorScope(failure with { ErrorId = errorId }))
         {
-            logger.LogError(_lastFailure, "Dead-lettered {EventType} {MessageId} from {Topic} [partition {Partition} @ offset {Offset}] to {DeadLetterTopic} after {Attempt} attempts",
-                result.Message.Headers?.GetString(MessageHeaders.EventType), result.Message.Headers?.GetString(MessageHeaders.MessageId),
-                Topic, result.Partition.Value, result.Offset.Value, DeadLetterTopic, attempt);
+            if (failure.Permanent)
+            {
+                logger.LogWarning("Dead-lettered {EventType} {MessageId} from {Topic} [partition {Partition} @ offset {Offset}] to {DeadLetterTopic}: refused with {ErrorCode}",
+                    result.Message.Headers?.GetString(MessageHeaders.EventType), result.Message.Headers?.GetString(MessageHeaders.MessageId),
+                    Topic, result.Partition.Value, result.Offset.Value, DeadLetterTopic, failure.Code);
+            }
+            else
+            {
+                logger.LogError(failure.Exception, "Dead-lettered {EventType} {MessageId} from {Topic} [partition {Partition} @ offset {Offset}] to {DeadLetterTopic} after {Attempt} attempts",
+                    result.Message.Headers?.GetString(MessageHeaders.EventType), result.Message.Headers?.GetString(MessageHeaders.MessageId),
+                    Topic, result.Partition.Value, result.Offset.Value, DeadLetterTopic, attempt);
+            }
         }
 
         _lastFailure = null;
@@ -253,6 +322,16 @@ public abstract class KafkaInboxConsumer<TDbContext>(
 
     private IDisposable? BeginErrorScope() =>
         logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value });
+
+    /// <summary>The failure's error id and code as fields of the lines that tell about it.</summary>
+    private IDisposable? BeginErrorScope(InboxFailure failure) =>
+        logger.BeginScope(new Dictionary<string, object>
+        {
+            [LogFields.ErrorId] = failure.ErrorId ?? ErrorId.New().Value,
+            [LogFields.ErrorCode] = failure.Code,
+        });
+
+    private static bool IsPermanent(Result refusal) => refusal.Errors.All(e => !InboxHandling.IsTransient(e.Type));
 
     /// <summary>Consumers that take database locks can retain them through the inbox and outbox commit.</summary>
     protected virtual Task<IDbContextTransaction?> BeginDeliveryAsync(TDbContext db, CancellationToken cancellationToken) =>
@@ -285,7 +364,14 @@ public abstract class KafkaInboxConsumer<TDbContext>(
         bool known;
         try
         {
-            known = await HandleAsync(eventType, result.Message.Value, scope.ServiceProvider, cancellationToken);
+            var handling = await HandleAsync(eventType, result.Message.Value, scope.ServiceProvider, cancellationToken);
+            if (handling.Refusal is { } refusal)
+            {
+                // Nothing is saved (no inbox row either), so a replay from .dlq is handled normally.
+                throw new InboxRefusalException(refusal);
+            }
+
+            known = handling.Known;
         }
         catch (JsonException ex)
         {
@@ -315,4 +401,29 @@ public abstract class KafkaInboxConsumer<TDbContext>(
         logger.LogInformation("Consumed {EventType} {MessageId} from {Topic} [partition {Partition} @ offset {Offset}] key {Key}",
             eventType, messageId, Topic, result.Partition.Value, result.Offset.Value, result.Message.Key);
     }
+}
+
+/// <summary>A failed delivery as the dead-letter headers and logs tell it: never an exception's message.</summary>
+internal sealed record InboxFailure(string Code, bool Permanent, string Description, Exception? Exception, string? ErrorId)
+{
+    /// <summary>An exception: <c>SYS-PLT-0001</c>, transient (retried), described by its type only.</summary>
+    public static InboxFailure Unexpected(Exception exception) =>
+        new(PlatformErrorCodes.Unexpected.Code, Permanent: false, exception.GetType().Name, exception, BB.Observability.Errors.ErrorId.New().Value);
+
+    /// <summary>A handler's refusal: its first code (of the most severe kind for a transient one) and its English messages.</summary>
+    public static InboxFailure Refused(Result refusal, bool permanent)
+    {
+        var first = permanent
+            ? refusal.Errors[0]
+            : refusal.Errors.First(e => InboxHandling.IsTransient(e.Type));
+        return new InboxFailure(
+            first.Code,
+            permanent,
+            string.Join(" ", refusal.Errors.Select(e => $"{e.Code}: {e.Message}")),
+            Exception: null,
+            first.ErrorId ?? BB.Observability.Errors.ErrorId.New().Value);
+    }
+
+    /// <summary>No failure was recorded (a dead letter without a failed attempt in this process).</summary>
+    public static InboxFailure Unknown() => new(PlatformErrorCodes.Unexpected.Code, Permanent: false, "unknown", null, null);
 }

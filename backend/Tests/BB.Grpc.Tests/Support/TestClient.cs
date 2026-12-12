@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace BB.Grpc.Tests.Support;
@@ -21,7 +22,8 @@ internal static class TestClient
         FakeServiceTokenProvider tokens,
         Func<IReadOnlyList<IPEndPoint>>? pods = null,
         string environment = "Development",
-        IDictionary<string, string?>? settings = null)
+        IDictionary<string, string?>? settings = null,
+        ILoggerProvider? logs = null)
     {
         var values = new Dictionary<string, string?>
         {
@@ -38,7 +40,13 @@ internal static class TestClient
 
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
-        services.AddLogging();
+        services.AddLogging(logging =>
+        {
+            if (logs is not null)
+            {
+                logging.AddProvider(logs);
+            }
+        });
         services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = environment, ApplicationName = "BB.Grpc.Tests" });
         services.AddPlatformGrpcClient<Echo.EchoClient>(Target, TestTokens.ServiceAudience, TestTokens.Scope);
         services.AddSingleton<IServiceTokenProvider>(tokens);

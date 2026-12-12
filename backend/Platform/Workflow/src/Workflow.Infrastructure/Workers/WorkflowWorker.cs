@@ -1,4 +1,7 @@
 using BB.Application.Jobs;
+using BB.Domain.Errors;
+using BB.Observability;
+using BB.Observability.Errors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -119,8 +122,15 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.LogError(exception, "Timer {TimerId} of case {CaseId} failed", timerId, caseId);
-                failure = exception.Message;
+                // The worker's boundary (ErrorRulesTests.No_catch_all_in_services): logged once with an error id; the
+                // timer keeps the code and the id, never the exception's text (Constitution 5.7).
+                var errorId = ErrorId.New().Value;
+                using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = errorId, [LogFields.ErrorCode] = PlatformErrorCodes.Unexpected.Code }))
+                {
+                    logger.LogError(exception, "Timer {TimerId} of case {CaseId} failed", timerId, caseId);
+                }
+
+                failure = $"{PlatformErrorCodes.Unexpected.Code} (error id {errorId})";
             }
 
             if (failure is { } error)

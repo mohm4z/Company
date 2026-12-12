@@ -67,7 +67,10 @@ client (`ClientPackageTests` holds that).
    }
    ```
 
-   `CommandRejected` carries the `CommandId` of a command the service refused, with the codes of the reasons.
+   `CommandRejected` carries the `CommandId` of a command the service refused, with the codes of the reasons: numbered
+   `WFL` (or `PLT`) codes such as the one of `Client.NotOwner`, the same codes the HTTP API answers with
+   ([ERROR-CATALOG.md](../../../../docs/reference/ERROR-CATALOG.md)). React to a code through its meaning, never to its
+   English text. A job's own `errorCode` (`FailJob`) is process data of your definition, not one of these codes.
 9. **Operate.** The system's owner watches the incidents of its definitions (`GET /v1/incidents`), and plans
    versions and the move of running cases (`POST /v1/migrations`) with the process owner.
 

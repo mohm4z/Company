@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CallLogLevel, ConnectionDto } from '@shared/api/generated/integration/model';
-import { isApiError } from '@shared/api/problemDetails';
+import { fieldErrorsFor, isApiError } from '@shared/api/problemDetails';
 import { Alert, Button, Field, Input, Select, Textarea } from '@shared/ui';
 import { ActionError } from '../../../shared/components/ActionError';
 import { allows } from '../../../shared/lib/requests';
@@ -22,7 +22,7 @@ const LOG_LEVELS: CallLogLevel[] = ['None', 'Metadata', 'Masked'];
 
 /** Settings form built from the connector's JSON Schema, plus the display name and the calls log level. */
 export function SettingsTab({ connection, schema, onReload, onSaved }: SettingsTabProps) {
-  const { t } = useTranslation('integrations');
+  const { t, i18n } = useTranslation('integrations');
   const fields = fieldsOf(schema);
   const current = (connection.settings ?? {}) as Record<string, unknown>;
   const [name, setName] = useState(connection.name);
@@ -50,7 +50,13 @@ export function SettingsTab({ connection, schema, onReload, onSaved }: SettingsT
       .catch(() => undefined);
   };
 
-  const serverErrors = isApiError(save.error) && save.error.status === 400 ? Object.values(save.error.problem.errors ?? {}).flat() : [];
+  // A refused save (400): each error in the catalog's words, on its setting (`settings.<name>`) when the form shows it,
+  // the others listed above the save button.
+  const refused = isApiError(save.error) && save.error.status === 400 ? (fieldErrorsFor(save.error, i18n.language) ?? {}) : {};
+  const settingError = (name: string) => refused[`settings.${name}`];
+  const shownOnSettings = new Set(fields.map((f) => `settings.${f.name}`).filter((key) => key in refused));
+  const serverErrors = [...new Set(Object.entries(refused).filter(([key]) => !shownOnSettings.has(key)).map(([, message]) => message))];
+  const refusedSave = Object.keys(refused).length > 0;
 
   return (
     <form className={styles.form} onSubmit={submit} aria-label={t('connection.tabs.settings')} noValidate>
@@ -74,7 +80,11 @@ export function SettingsTab({ connection, schema, onReload, onSaved }: SettingsT
           key={field.name}
           field={field}
           text={texts[field.name] ?? ''}
-          error={errors[field.name] && t(`validation.${errors[field.name]}`, { min: field.minLength ?? field.minimum, max: field.maxLength ?? field.maximum })}
+          error={
+            errors[field.name]
+              ? t(`validation.${errors[field.name]}`, { min: field.minLength ?? field.minimum, max: field.maxLength ?? field.maximum })
+              : settingError(field.name)
+          }
           disabled={!editable}
           onChange={(text) => setTexts((previous) => ({ ...previous, [field.name]: text }))}
         />
@@ -88,7 +98,7 @@ export function SettingsTab({ connection, schema, onReload, onSaved }: SettingsT
           </ul>
         </Alert>
       )}
-      {save.isError && serverErrors.length === 0 && <ActionError error={save.error} title={t('connection.saveFailed')} onReload={onReload} />}
+      {save.isError && !refusedSave && <ActionError error={save.error} title={t('connection.saveFailed')} onReload={onReload} />}
       {editable && (
         <div className={styles.actions}>
           <Button type="submit" variant="primary" isLoading={save.isPending}>

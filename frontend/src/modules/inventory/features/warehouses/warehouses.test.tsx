@@ -1,8 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { ErrorCodes } from '@shared/api/generated/errors/errorCodes';
 import type { WarehouseDto, WarehouseRequest } from '@shared/api/generated/inventory/model';
 import { env } from '@shared/config/env';
+import { i18n } from '@shared/i18n/config';
+import { problemResponse } from '@test/fixtures/problems';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { WarehousesPage } from '.';
@@ -30,7 +33,7 @@ function mockWarehousesApi(initial: WarehouseDto[] = []) {
       const body = (await request.json()) as WarehouseRequest;
       requests.push(body);
       if (warehouses.some((w) => w.code === body.code)) {
-        return HttpResponse.json({ title: 'Conflict', status: 409, errors: { Code: ['taken'] } }, { status: 409 });
+        return problemResponse(409, [{ code: ErrorCodes.Inventory.Warehouse.Code.Taken, field: 'Code' }]);
       }
       const created = toDto(`id-${warehouses.length + 1}`, body);
       warehouses = [...warehouses, created];
@@ -42,10 +45,7 @@ function mockWarehousesApi(initial: WarehouseDto[] = []) {
       const current = warehouses.find((w) => w.id === params.id);
       // Like the API (round-2 B-01): a version other than the current one is someone else's newer save.
       if (current && body.version !== current.version) {
-        return HttpResponse.json(
-          { title: 'Conflict', status: 409, errors: { '': ['Someone else changed this record.'] }, codes: ['Concurrency.Conflict'] },
-          { status: 409 },
-        );
+        return problemResponse(409, [{ code: ErrorCodes.Platform.Concurrency.Conflict }]);
       }
       const updated = toDto(String(params.id), body, (current?.version ?? 0) + 1);
       warehouses = warehouses.map((w) => (w.id === params.id ? updated : w));
@@ -118,7 +118,30 @@ describe('warehouses', () => {
     await user.type(screen.getByLabelText(/Location/), 'Giza');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
+    // The catalog's message of BUS-INV-0001, on the code field.
     expect(await screen.findByText('Another warehouse already uses this code.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Code/)).toHaveAccessibleDescription('Another warehouse already uses this code.');
+  });
+
+  it('shows the server conflict on the code field in Arabic', async () => {
+    mockWarehousesApi([cairo]);
+    await i18n.changeLanguage('ar');
+    try {
+      const user = userEvent.setup();
+      renderWithProviders(<WarehousesPage />, { permissions: manage });
+
+      await user.click(await screen.findByRole('button', { name: 'مستودع جديد' }));
+      await user.type(screen.getByLabelText(/الكود/), 'wh-cai-01');
+      await user.type(screen.getByLabelText(/الاسم/), 'Duplicate');
+      await user.type(screen.getByLabelText(/الموقع/), 'Giza');
+      await user.click(screen.getByRole('button', { name: 'حفظ' }));
+
+      const message = 'يوجد مستودع آخر يستخدم هذا الرمز.';
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByLabelText(/الكود/)).toHaveAccessibleDescription(message);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('edits a warehouse', async () => {
@@ -145,17 +168,15 @@ describe('warehouses', () => {
     server.use(
       http.put(`${url}/:id`, async ({ request }) => {
         requests.push((await request.json()) as WarehouseRequest);
-        return HttpResponse.json(
-          { title: 'Conflict', status: 409, errors: { '': ['Someone else changed this record.'] }, codes: ['Concurrency.Conflict'] },
-          { status: 409 },
-        );
+        return problemResponse(409, [{ code: ErrorCodes.Platform.Concurrency.Conflict }]);
       }),
     );
 
     await user.type(screen.getByLabelText(/Location/), ' East');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('Someone else changed this record after you opened it')).toBeInTheDocument();
+    const alert = await screen.findByText('Someone else changed this record after you opened it');
+    expect(alert.closest('[role="alert"]')).toHaveTextContent(ErrorCodes.Platform.Concurrency.Conflict);
     expect(requests.at(-1)?.version).toBe(3);
     // Not blamed on the code field.
     expect(screen.queryByText('Another warehouse already uses this code.')).not.toBeInTheDocument();

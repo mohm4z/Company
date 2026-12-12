@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { env } from '@shared/config/env';
-import { IDEMPOTENCY_IN_PROGRESS_CODE, isApiError, NetworkError } from '@shared/api/problemDetails';
+import { ErrorCodes, IDEMPOTENCY_IN_PROGRESS_CODE, isApiError, NetworkError } from '@shared/api/problemDetails';
 import { server } from '@test/setup';
 import { useRunActionMutation } from './useRunDetailsApi';
 
@@ -16,7 +16,7 @@ function renderRunAction() {
 }
 
 const problem = (code: string, headers: Record<string, string> = {}) =>
-  HttpResponse.json({ status: 409, title: 'Conflict', codes: [code] }, { status: 409, headers: { 'Content-Type': 'application/problem+json', ...headers } });
+  HttpResponse.json({ status: 409, title: 'Conflict', codes: [code], details: [{ code }] }, { status: 409, headers: { 'Content-Type': 'application/problem+json', ...headers } });
 
 describe('useRunActionMutation (PR 9 review finding 5)', () => {
   it('keeps the key through a lost answer and an in-progress 409, waits Retry-After, and starts a new key after success', async () => {
@@ -71,7 +71,7 @@ describe('useRunActionMutation (PR 9 review finding 5)', () => {
     await act(async () => {
       error = await result.current.mutateAsync('cancel').catch((e: unknown) => e);
     });
-    expect(isApiError(error) && error.problem.codes).toEqual([IDEMPOTENCY_IN_PROGRESS_CODE]);
+    expect(isApiError(error) && error.codes).toEqual([IDEMPOTENCY_IN_PROGRESS_CODE]);
     expect(keys.length).toBeGreaterThan(1);
     await act(async () => {
       await result.current.mutateAsync('cancel').catch(() => undefined);
@@ -85,7 +85,7 @@ describe('useRunActionMutation (PR 9 review finding 5)', () => {
       http.get(`${base}/runs/:runId`, () => HttpResponse.json({})),
       http.post(`${base}/runs/:runId/cancel`, ({ request }) => {
         keys.push(request.headers.get('Idempotency-Key'));
-        return problem('jobs.run.not-cancellable');
+        return problem(ErrorCodes.Jobs.Run.NotCancellable);
       }),
     );
     const { result } = renderRunAction();

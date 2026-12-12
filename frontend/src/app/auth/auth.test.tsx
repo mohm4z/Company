@@ -2,7 +2,9 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { ReactElement } from 'react';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
+import { problemResponse } from '@test/fixtures/problems';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { RequireAuth } from '../router/guards/RequireAuth';
@@ -57,7 +59,7 @@ describe('LoginPage', () => {
   it('shows one message for a wrong user name or password', async () => {
     server.use(
       http.post(`${env.identityBaseUrl}/account/login`, () =>
-        HttpResponse.json({ status: 401, title: 'Sign-in failed', codes: ['Account.InvalidCredentials'] }, { status: 401 }),
+        HttpResponse.json({ status: 401, title: 'Unauthorized', codes: [ErrorCodes.Identity.Account.InvalidCredentials] }, { status: 401 }),
       ),
     );
     const { ui } = withAuth(<LoginPage />);
@@ -72,7 +74,7 @@ describe('LoginPage', () => {
     server.use(
       http.post(`${env.identityBaseUrl}/account/login`, () =>
         HttpResponse.json(
-          { status: 401, title: 'Account locked', codes: ['Account.LockedOut'], lockedUntilUtc: '2026-12-08T10:15:00Z' },
+          { status: 401, title: 'Unauthorized', codes: [ErrorCodes.Identity.Account.LockedOut], lockedUntilUtc: '2026-12-08T10:15:00Z' },
           { status: 401 },
         ),
       ),
@@ -94,10 +96,7 @@ describe('LoginPage', () => {
         changeBody = await request.json();
         const { newPassword } = changeBody as { newPassword: string };
         return newPassword === 'short'
-          ? HttpResponse.json(
-              { status: 400, title: 'Validation failed', errors: { NewPassword: ['Use at least 10 characters.'] } },
-              { status: 400 },
-            )
+          ? problemResponse(400, [{ code: ErrorCodes.Identity.User.Password.TooShort, field: 'NewPassword', params: { min: 10 } }])
           : HttpResponse.json({ status: 'Succeeded', returnUrl: authorizeUrl });
       }),
     );
@@ -110,7 +109,8 @@ describe('LoginPage', () => {
     await userEvent.type(screen.getByLabelText(/^new password/i), 'short');
     await userEvent.type(screen.getByLabelText(/confirm new password/i), 'short');
     await userEvent.click(screen.getByRole('button', { name: 'Change password and sign in' }));
-    expect(await screen.findByText('Use at least 10 characters.')).toBeInTheDocument();
+    expect(await screen.findByText('Password must be at least 10 characters.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^new password/i)).toHaveAccessibleDescription(/Password must be at least 10 characters\./);
 
     await userEvent.clear(screen.getByLabelText(/^new password/i));
     await userEvent.clear(screen.getByLabelText(/confirm new password/i));

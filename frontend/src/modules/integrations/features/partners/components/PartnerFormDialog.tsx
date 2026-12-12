@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorDto, PartnerDto } from '@shared/api/generated/integration/model';
-import { isApiError } from '@shared/api/problemDetails';
+import { fieldErrorsFor, isApiError } from '@shared/api/problemDetails';
 import { Alert, Button, Dialog, Field, Input, Select, Textarea } from '@shared/ui';
 import { ActionError } from '../../../shared/components/ActionError';
 import { usePutPartnerMutation } from '../api/usePartnersApi';
@@ -26,7 +26,7 @@ const lines = (text: string) =>
 
 /** Create or edit a partner: id (create only), connector (create only), name, allowed events / queries, IP list, rate limit. */
 export function PartnerFormDialog({ partner, connectors, onClose, onSaved, onReload }: PartnerFormDialogProps) {
-  const { t } = useTranslation('integrations');
+  const { t, i18n } = useTranslation('integrations');
   const [id, setId] = useState(partner?.id ?? '');
   const [connectorId, setConnectorId] = useState(partner?.connectorId ?? connectors.find((c) => c.inboundEvents.length + c.inboundQueries.length > 0)?.id ?? '');
   const [name, setName] = useState(partner?.name ?? '');
@@ -58,7 +58,9 @@ export function PartnerFormDialog({ partner, connectors, onClose, onSaved, onRel
   };
 
   const toggle = (list: string[], set: (v: string[]) => void, value: string) => set(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
-  const serverErrors = isApiError(save.error) && save.error.status === 400 ? Object.values(save.error.problem.errors ?? {}).flat() : [];
+  // A refused save (400): every error in the catalog's words, listed above the buttons.
+  const serverErrors =
+    isApiError(save.error) && save.error.status === 400 ? [...new Set(Object.values(fieldErrorsFor(save.error, i18n.language) ?? {}))] : [];
 
   return (
     <Dialog

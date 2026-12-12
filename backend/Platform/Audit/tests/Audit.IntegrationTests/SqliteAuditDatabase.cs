@@ -18,6 +18,8 @@ namespace Audit.IntegrationTests;
 /// The real <see cref="AuditDbContext"/> mapping, purger and read store on an in-memory SQLite database. SQLite has
 /// neither <c>IS JSON</c> nor a database-generated non-key column, so those Oracle-only parts of the create script are
 /// adjusted; the table, its columns and indexes are as mapped. The Oracle run is the phase D check in docs/plans/AUDIT-PLAN.md.
+/// Every scope shares the one connection, which is not thread-safe: a test that runs work on another thread (a hosted
+/// job) must wait for that work to end before it uses the database itself, or either side fails with "database is locked".
 /// </summary>
 internal sealed class SqliteAuditDatabase : IDisposable
 {

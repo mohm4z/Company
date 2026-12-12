@@ -141,7 +141,18 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                             ON pk.CONSTRAINT_NAME = fk.R_CONSTRAINT_NAME AND fk.R_OWNER = owner_name
                             WHERE pk.TABLE_NAME = interim_name AND fk.STATUS = 'ENABLED';
                         IF errors > 0 THEN RAISE_APPLICATION_ERROR(-20003, 'Active reference to old segment'); END IF;
-                        EXECUTE IMMEDIATE 'DROP TABLE ' || interim_name || ' CASCADE CONSTRAINTS PURGE';
+                        -- CASCADE CONSTRAINTS locks every referencing table, and the session's DDL lock wait is 0:
+                        -- an open transaction on one of them answers ORA-00054. Retry like the copy above.
+                        copy_deadline := SYSTIMESTAMP + INTERVAL '60' SECOND;
+                        LOOP
+                            BEGIN
+                                EXECUTE IMMEDIATE 'DROP TABLE ' || interim_name || ' CASCADE CONSTRAINTS PURGE';
+                                EXIT;
+                            EXCEPTION WHEN OTHERS THEN
+                                IF SQLCODE <> -54 OR SYSTIMESTAMP >= copy_deadline THEN RAISE; END IF;
+                                DBMS_SESSION.SLEEP(0.25);
+                            END;
+                        END LOOP;
                         created_table := FALSE;
                     END IF;
                 EXCEPTION WHEN OTHERS THEN

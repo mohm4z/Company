@@ -296,6 +296,7 @@ message CallInfo {               // in every reply
   string error_id = 3;           // set on any failure
   Rejection rejection = 4;       // set when REJECTED
   bool outcome_unknown = 5;      // TIMEOUT on a non-idempotent operation
+  optional bytes error_status = 6; // set on any failure: google.rpc.Status with the outcome's ITG ErrorInfo (ERROR-HANDLING-PLAN.md E5)
 }
 
 // Integration.Contracts/Protos/integration/v1/party_verification.proto
@@ -364,8 +365,11 @@ load balancing, token, deadline, retries and circuit breaker come with it) and w
 facade (`IIntegrationClient.PartyVerification.VerifyAsync(request, ct, InvokeOptions? options = null)`) that returns
 `IntegrationResult<TResult>`. The facade turns both the reply's `CallInfo` and gRPC transport errors into one result, so
 callers never catch `RpcException`. `InvokeOptions` carries an idempotency key (required for non-idempotent operations;
-the facade refuses the call without one) and an optional shorter timeout. `IntegrationResult.ToProblem()` (in `BB.Web`)
-maps the outcome to RFC 7807 for callers that just pass it on.
+the facade refuses the call without one) and an optional shorter timeout. `IntegrationResult.ToProblem()` (in
+`Platform.Integration.Client`) maps the outcome to the platform's RFC 9457 answer for callers that just pass it on
+(422 `INT-PLT-0002` with the vendor's code as `vendorCode`, 503 `INT-PLT-0001`, 500 `SYS-PLT-0001`;
+[ERROR-HANDLING-PLAN.md](ERROR-HANDLING-PLAN.md) §8, phase E4). Inside Integration each failed outcome is one `ITG`
+code (`CallOutcomeErrors`).
 
 | Outcome | Comes from | Meaning | Suggested HTTP from the caller |
 |---|---|---|---|
@@ -375,7 +379,7 @@ maps the outcome to RFC 7807 for callers that just pass it on.
 | `Disabled` | `CallInfo` | The connection or the binding is disabled in the dashboard | 503 |
 | `NotConfigured` | `CallInfo` | No binding for the capability in this environment | 503 |
 | `Unavailable` | `CallInfo` (circuit open, vendor down) or status `UNAVAILABLE` / `INTERNAL` / client circuit open (Integration unreachable) | Nobody could answer | 503 |
-| `Timeout` | `CallInfo` (vendor too slow) or status `DEADLINE_EXCEEDED` | No answer within the deadline. For a non-idempotent operation the vendor may have applied it (`OutcomeUnknown = true`) | 504 / 503 |
+| `Timeout` | `CallInfo` (vendor too slow) or status `DEADLINE_EXCEEDED` | No answer within the deadline. For a non-idempotent operation the vendor may have applied it (`OutcomeUnknown = true`) | 503 (no 504: ERROR-HANDLING-PLAN.md §5) |
 | `Forbidden` | status `PERMISSION_DENIED` / `UNAUTHENTICATED` | The caller is not allowed to use the capability | 500 (configuration error) |
 
 Rule: **business outcomes travel in the reply with status `OK`; gRPC status codes are only for transport and platform
@@ -384,6 +388,10 @@ never retries a business answer.
 
 Every result carries `CallId` (the `INT_CALLS` row shown in the dashboard) and, on any failure, an `ErrorId`
 (LOGGING-PLAN; from `CallInfo` or the `error-id` trailer), so the user's error message and the operator's call log meet.
+Since ERROR-HANDLING-PLAN.md E5 every failure also carries its `ITG` code (`CallOutcomeErrors.Of`): in
+`CallInfo.error_status` (a `google.rpc.Status` with one `ErrorInfo`, written and read by `BB.Grpc`), or in the
+`ErrorInfo` of a `PERMISSION_DENIED`. The client exposes it as `IntegrationResult.Error`, and `ToProblem()` passes a
+Rejected / Disabled / NotConfigured / Unavailable / Timeout code on (422 / 503).
 
 ### Inside Integration (gRPC service `integration.v1.<Capability>` on port 8081)
 

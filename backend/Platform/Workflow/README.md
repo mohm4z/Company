@@ -61,7 +61,7 @@ reports with `/v1/jobs/{id}/complete` or `/fail`. A worker that runs under Hangf
   at once to one person of the queue's audience (or of the step's `actors`). Round robin takes who waited longest
   since their last task of the queue; shortest queue takes who holds the fewest. Nobody free leaves the task
   `Ready`: the round `distribution` gives it out when someone is. A claim beyond the limit answers
-  `Workflow.Task.CapacityReached`.
+  `409` with the `WFL` code `Task.CapacityReached` (its number is in `docs/reference/ERROR-CATALOG.md`).
 - **Retain** (`"assignment": "retain"`, with `retainFrom`): the task goes to the last person who acted in that step,
   in the case or in another of its tree; without `retainFrom`, to the last person who acted in the case.
 - **Direct** and **starter**: the one person the rule yields, or the case's starter.

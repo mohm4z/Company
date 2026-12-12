@@ -2,9 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { UserAccessDto } from '@shared/api/generated/authz/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
 import { accessUser, platformAdministrator, role, userAccess } from '@test/fixtures/authz';
+import { problemResponse } from '@test/fixtures/problems';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { UserRolesPage } from '.';
@@ -46,7 +48,7 @@ function mockAccessApi() {
     }),
     http.delete(`${base}/users/:id/roles/:roleId`, ({ params }) => {
       if (params.roleId === platformAdministrator.id) {
-        return HttpResponse.json({ status: 409, codes: ['user.last_administrator'], errors: { '': ['At least one active user must keep it.'] } }, { status: 409 });
+        return problemResponse(409, [{ code: ErrorCodes.Authorization.User.LastAdministrator }]);
       }
       const user = users[String(params.id)]!;
       user.roles = user.roles.filter((r) => r.id !== params.roleId);
@@ -104,7 +106,24 @@ describe('user-roles', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Manage roles of Administrator' }));
     await user.click(await within(screen.getByRole('dialog')).findByRole('button', { name: 'Remove role Platform Administrator' }));
-    expect(await screen.findByText('The last active Platform Administrator keeps this role.')).toBeInTheDocument();
+    // The catalog's message of BUS-AZN-0005 with its code, under the screen's own title.
+    const alert = (await screen.findByText('At least one active user must keep the Platform Administrator role.')).closest('[role="alert"]')!;
+    expect(alert).toHaveTextContent('The role could not be changed.');
+    expect(alert).toHaveTextContent(ErrorCodes.Authorization.User.LastAdministrator);
+  });
+
+  it('explains it in Arabic', async () => {
+    await i18n.changeLanguage('ar');
+    mockAccessApi();
+    const user = userEvent.setup();
+    renderWithProviders(<UserRolesPage />, { permissions });
+
+    await user.click(await screen.findByRole('button', { name: /Administrator/ }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(await within(dialog).findByRole('button', { name: /Platform Administrator/ }));
+    const alert = (await screen.findByText('يجب أن يحتفظ مستخدم نشط واحد على الأقل بدور مدير المنصة.')).closest('[role="alert"]')!;
+    expect(alert).toHaveTextContent('تعذر تغيير الدور.');
+    expect(alert).toHaveTextContent('رمز الخطأ');
   });
 
   it('renders in Arabic', async () => {

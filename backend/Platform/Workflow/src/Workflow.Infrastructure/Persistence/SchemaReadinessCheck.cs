@@ -1,3 +1,4 @@
+using System.Data.Common;
 using BB.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +35,7 @@ internal sealed class SchemaReadinessCheck(IServiceScopeFactory scopeFactory, IO
         {
             return HealthCheckResult.Unhealthy($"No answer about the schema within {options.Value.ReadinessTimeout.TotalSeconds:0.#} s.");
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is DbException or InvalidOperationException or TimeoutException)
         {
             return HealthCheckResult.Unhealthy("Cannot read which migrations are applied.", exception);
         }

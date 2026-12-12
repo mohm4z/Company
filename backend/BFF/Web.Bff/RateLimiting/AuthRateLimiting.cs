@@ -2,13 +2,14 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
+using BB.Domain.Errors;
 using BB.Redis;
 using BB.Security;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Web.Bff.Auth;
+using Web.Bff.Errors;
 
 namespace Web.Bff.RateLimiting;
 
@@ -89,16 +90,8 @@ public static class AuthRateLimiting
                     context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
                 }
 
-                await context.HttpContext.Response.WriteAsJsonAsync(
-                    new ProblemDetails
-                    {
-                        Status = StatusCodes.Status429TooManyRequests,
-                        Title = "Too many attempts",
-                        Detail = "Wait a moment and try again.",
-                    },
-                    options: null,
-                    contentType: "application/problem+json",
-                    cancellationToken);
+                // The platform's 429 (SYS-PLT-0012) in the one problem shape (Constitution 5.6).
+                await BffProblems.Of(PlatformErrorCodes.RateLimit.Exceeded).ExecuteAsync(context.HttpContext);
             };
         });
         return services;

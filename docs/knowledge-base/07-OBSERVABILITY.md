@@ -45,6 +45,11 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
 | `Critical` | The process cannot continue |
 
 - 4xx answers are **not** errors: no error id, no `Error` log.
+- The request line of every Problem Details answer carries its codes (docs/plans/ERROR-HANDLING-PLAN.md §10, E5):
+  `error.code` (the most severe one, ECS) and `labels.error_codes` (all of them, comma-separated, when there are
+  several), next to `error.id` for a failure that has one. Nothing to write in a service: `AddPlatformObservability`
+  takes them from the answer. Kafka (`.dlq` headers and log scope), job runs and the gRPC client interceptor put
+  `error.code` and `error.id` on their failure lines too.
 - Do not log and rethrow; do not log the same exception twice. Let `BB.Observability` log unhandled exceptions.
 - When you catch a technical failure to turn it into `Error.Unavailable`, log it once at `Error`/`Warning` with an error
   id and put that id in the error, so the user's message and the log meet.
@@ -52,9 +57,11 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
 ## 3. Error id and the user's reference
 
 - Every unexpected failure gets an error id `XXXX-XXXX` (Crockford base32), logged and returned in the `500` Problem
-  Details with the `traceId`. Consumers, the outbox publisher and jobs create one for their failures too.
-- The frontend shows it as the "reference number"; support finds it in Kibana with **Error by id**, then the whole
-  request with **Request story** (same `trace.id`).
+  Details (and a `503` whose cause was logged) with the `traceId` and its code (`SYS-PLT-0001` for a `500`).
+  Consumers, the outbox publisher, gRPC calls, hosted loops and jobs create one for their failures too.
+- The frontend's `ErrorAlert` shows the error code and, for a `500` / `503`, the error id as the "reference number";
+  support finds it in Kibana with **Error by id**, then the whole request with **Request story** (same `trace.id`).
+  [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md) says what a code means and what the user was told.
 - Error answers never carry exception details, in any environment.
 - Runbook: `backend/README.md` "Runbook: find an error by its reference".
 
@@ -69,7 +76,9 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
 
 - Exposed at `/metrics` (Prometheus format, port 8080, only to direct requests, not through the gateway).
 - Built in: requests per route, runtime, HTTP client, Oracle pool, outbox backlog and age, consumer lag, cache, gRPC
-  calls per pod, jobs, Integration.
+  calls per pod, jobs, Integration, and failed answers by error code (`company_http_server_failures_total{error_code,
+  http_response_status_code}`, meter `Company.Http`, one count per distinct code of each Problem Details answer the
+  host writes itself; a counter of its own so the request histogram gets no per-code buckets).
 - A new metric: create it on a `Meter` whose name starts with `Company.` (`BB.Observability/Metrics/PlatformMetrics.cs`
   subscribes to `Company.*`, so nothing else is registered), and keep label values bounded (never ids, users or free
   text). Three different names are involved; this is one real example (`BB.Messaging/MessagingMetrics.cs` and

@@ -110,7 +110,11 @@ dotnet ef migrations add <PascalCaseName> \
 - Name migrations by what they do: `AddWarehousesAndInbox`, `AddOutboxTraceParent`, `AddCustomerTaxNumber`.
 - Every model change (including new BB tables: outbox, inbox, idempotency, job history, job locks) gets its migration
   in the **same commit**. Commit the generated `.Designer.cs` and the snapshot.
-- Never edit a migration that was merged to `main`; add a new one.
+- Never edit a migration that was merged to `main`; add a new one. One exception: a merged migration that *fails to
+  apply* (a lock race, a timeout) may be changed so it applies reliably, when the schema it leaves is exactly the same.
+  A new migration cannot help there, because the old one fails before it. Databases that already applied it are
+  unaffected (EF does not rerun it). Say so in the commit and in the PR. Example: the drop after `FINISH_REDEF_TABLE` in
+  Workflow's `20261211121421_Administration` retries on `ORA-00054` like the copy before it (README §5 G19, closed).
 - Migrations must be safe on a database with data and with old pods still running during a rolling upgrade:
   1. add columns as nullable or with a default; backfill; then make them required in a later release;
   2. never rename or drop a column that the previous release still reads; stop using it first, drop it later;

@@ -1,0 +1,697 @@
+{
+  "owner": "ITG",
+  "ownerName": "Integration",
+  "namespace": "Integration.Domain.Errors",
+  "className": "IntegrationErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-ITG-0001",
+      "name": "Connection.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The connection was not found.",
+        "ar": "لم يُعثر على الاتصال."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0002",
+      "name": "Connection.Connector.Unknown",
+      "kind": "Conflict",
+      "message": {
+        "en": "The connector of this connection is not available in this version.",
+        "ar": "موصل هذا الاتصال غير متاح في هذا الإصدار."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0003",
+      "name": "Connection.Secret.Unknown",
+      "kind": "NotFound",
+      "message": {
+        "en": "The connector of this connection has no secret with this name.",
+        "ar": "لا يوجد لدى موصل هذا الاتصال سر بهذا الاسم."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0004",
+      "name": "Partner.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The partner was not found.",
+        "ar": "لم يُعثر على الشريك."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0005",
+      "name": "PartnerKey.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The key of this partner was not found.",
+        "ar": "لم يُعثر على مفتاح هذا الشريك."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0006",
+      "name": "PartnerKey.TooManyActive",
+      "kind": "Conflict",
+      "message": {
+        "en": "The partner already has {max} active keys. Revoke one first.",
+        "ar": "لدى الشريك بالفعل {max} مفاتيح نشطة. ألغِ أحدها أولًا."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0007",
+      "name": "PartnerKey.Revoked",
+      "kind": "Conflict",
+      "message": {
+        "en": "The key is already revoked.",
+        "ar": "المفتاح ملغى بالفعل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0008",
+      "name": "Binding.Capability.Unknown",
+      "kind": "NotFound",
+      "message": {
+        "en": "The capability was not found.",
+        "ar": "لم يُعثر على الإمكانية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0009",
+      "name": "CallLog.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The call was not found. Calls are kept for 30 days.",
+        "ar": "لم يُعثر على الاستدعاء. تُحفظ الاستدعاءات لمدة 30 يومًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0010",
+      "name": "InboundMessage.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The inbound message was not found.",
+        "ar": "لم يُعثر على الرسالة الواردة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0011",
+      "name": "InboundMessage.State.Wrong",
+      "kind": "Conflict",
+      "message": {
+        "en": "Only failed messages can be replayed.",
+        "ar": "لا يمكن إعادة معالجة إلا الرسائل الفاشلة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0012",
+      "name": "AsyncRequest.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The request was not found.",
+        "ar": "لم يُعثر على الطلب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-ITG-0013",
+      "name": "AsyncRequest.State.Wrong",
+      "kind": "Conflict",
+      "message": {
+        "en": "The request is not in a state that allows this action. Please reload it.",
+        "ar": "حالة الطلب لا تسمح بهذا الإجراء. يُرجى إعادة تحميله."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-ITG-0001",
+      "name": "Call.Rejected",
+      "kind": "Unprocessable",
+      "message": {
+        "en": "The external system refused the request.",
+        "ar": "رفض النظام الخارجي الطلب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-ITG-0002",
+      "name": "Call.Disabled",
+      "kind": "Unavailable",
+      "message": {
+        "en": "The connection to the external system is turned off. Try again later.",
+        "ar": "الاتصال بالنظام الخارجي متوقف. حاول مرة أخرى لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-ITG-0003",
+      "name": "Call.NotConfigured",
+      "kind": "Unavailable",
+      "message": {
+        "en": "No connection is set up for this capability yet.",
+        "ar": "لم يُضبط أي اتصال لهذه الإمكانية بعد."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-ITG-0004",
+      "name": "Call.Unavailable",
+      "kind": "Unavailable",
+      "message": {
+        "en": "The external system is not available now. Try again later.",
+        "ar": "النظام الخارجي غير متاح الآن. حاول مرة أخرى لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-ITG-0005",
+      "name": "Call.Timeout",
+      "kind": "Unavailable",
+      "message": {
+        "en": "The external system did not answer in time. Try again later.",
+        "ar": "لم يُجب النظام الخارجي في الوقت المحدد. حاول مرة أخرى لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-ITG-0006",
+      "name": "Gateway.Query.Refused",
+      "kind": "Unprocessable",
+      "message": {
+        "en": "The query was refused.",
+        "ar": "رُفض الاستعلام."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-ITG-0007",
+      "name": "Gateway.Answer.Unavailable",
+      "kind": "Unavailable",
+      "message": {
+        "en": "The answer is not available now. Try again later.",
+        "ar": "الإجابة غير متاحة الآن. حاول مرة أخرى لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-ITG-0001",
+      "name": "Call.Forbidden",
+      "kind": "Forbidden",
+      "message": {
+        "en": "This system may not use the capability.",
+        "ar": "لا يحق لهذا النظام استخدام هذه الإمكانية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-ITG-0002",
+      "name": "Gateway.Authentication.Failed",
+      "kind": "Unauthenticated",
+      "message": {
+        "en": "The request could not be authenticated.",
+        "ar": "تعذّر التحقق من هوية مُرسل الطلب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-ITG-0003",
+      "name": "Gateway.Query.NotAllowed",
+      "kind": "Forbidden",
+      "message": {
+        "en": "This query is not allowed for you.",
+        "ar": "هذا الاستعلام غير مسموح لك."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-ITG-0004",
+      "name": "Gateway.RateLimit.Exceeded",
+      "kind": "TooManyRequests",
+      "message": {
+        "en": "Too many requests. Wait a moment and try again.",
+        "ar": "طلبات كثيرة جدًا. انتظر قليلًا وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SYS-ITG-0001",
+      "name": "Gateway.Body.TooLarge",
+      "kind": "PayloadTooLarge",
+      "message": {
+        "en": "The body can be at most {max} bytes.",
+        "ar": "يمكن أن يكون محتوى الطلب {max} بايت على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "SYS-ITG-0002",
+      "name": "Gateway.Query.TooLong",
+      "kind": "UriTooLong",
+      "message": {
+        "en": "The query can be at most {max} characters.",
+        "ar": "يمكن أن يكون الاستعلام {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0001",
+      "name": "Connection.Id.Invalid",
+      "kind": "Validation",
+      "field": "Id",
+      "message": {
+        "en": "Use lower case letters, digits, dots and hyphens, starting with a letter, at most {max} characters.",
+        "ar": "استخدم أحرفًا إنجليزية صغيرة وأرقامًا ونقاطًا وشرطات، تبدأ بحرف، وبحد أقصى {max} حرفًا."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0002",
+      "name": "Connection.Name.Required",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "The name is required.",
+        "ar": "الاسم مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0003",
+      "name": "Connection.Name.TooLong",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "The name can be at most {max} characters.",
+        "ar": "يمكن أن يكون الاسم {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0004",
+      "name": "Connection.Settings.Required",
+      "kind": "Validation",
+      "field": "Settings",
+      "message": {
+        "en": "The settings are required.",
+        "ar": "الإعدادات مطلوبة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0005",
+      "name": "Connection.Settings.Invalid",
+      "kind": "Validation",
+      "field": "Settings",
+      "message": {
+        "en": "A setting of the connection is not valid. Correct it and try again.",
+        "ar": "أحد إعدادات الاتصال غير صالح. صححه وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0006",
+      "name": "Connection.Operation.NotImplemented",
+      "kind": "Validation",
+      "field": "OperationId",
+      "message": {
+        "en": "The connector of this connection does not offer this operation.",
+        "ar": "موصل هذا الاتصال لا يوفر هذه العملية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0007",
+      "name": "Partner.Id.Invalid",
+      "kind": "Validation",
+      "field": "Id",
+      "message": {
+        "en": "Use lower case letters, digits, hyphens and dots, starting with a letter, at most {max} characters.",
+        "ar": "استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات ونقاطًا، تبدأ بحرف، وبحد أقصى {max} حرفًا."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0008",
+      "name": "Partner.Name.Required",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "The name is required.",
+        "ar": "الاسم مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0009",
+      "name": "Partner.Name.TooLong",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "The name can be at most {max} characters.",
+        "ar": "يمكن أن يكون الاسم {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0010",
+      "name": "Partner.RateLimit.Invalid",
+      "kind": "Validation",
+      "field": "RateLimitPerMinute",
+      "message": {
+        "en": "The rate limit must be between 1 and {max} requests per minute.",
+        "ar": "يجب أن يكون حد الطلبات بين 1 و{max} طلبًا في الدقيقة."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0011",
+      "name": "Partner.IpAllowList.TooLong",
+      "kind": "Validation",
+      "field": "IpAllowList",
+      "message": {
+        "en": "The list can have at most {max} addresses or ranges.",
+        "ar": "يمكن أن تحتوي القائمة على {max} عنوانًا أو نطاقًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0012",
+      "name": "Partner.IpAllowList.Invalid",
+      "kind": "Validation",
+      "field": "IpAllowList",
+      "message": {
+        "en": "An entry is not an IP address or a CIDR range (for example 203.0.113.0/24).",
+        "ar": "أحد الإدخالات ليس عنوان IP أو نطاق CIDR (مثل 203.0.113.0/24)."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0013",
+      "name": "Partner.Connector.Unknown",
+      "kind": "Validation",
+      "field": "ConnectorId",
+      "message": {
+        "en": "This connector is not available in this version.",
+        "ar": "هذا الموصل غير متاح في هذا الإصدار."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0014",
+      "name": "Partner.Connector.Fixed",
+      "kind": "Validation",
+      "field": "ConnectorId",
+      "message": {
+        "en": "The connector of a partner cannot change. Create another partner instead.",
+        "ar": "لا يمكن تغيير موصل الشريك. أنشئ شريكًا آخر بدلًا من ذلك."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0015",
+      "name": "Partner.AllowedEvents.Unknown",
+      "kind": "Validation",
+      "field": "AllowedEvents",
+      "message": {
+        "en": "The connector accepts no event with one of these names.",
+        "ar": "لا يقبل الموصل حدثًا بأحد هذه الأسماء."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0016",
+      "name": "Partner.AllowedQueries.Unknown",
+      "kind": "Validation",
+      "field": "AllowedQueries",
+      "message": {
+        "en": "The connector answers no query with one of these names.",
+        "ar": "لا يجيب الموصل عن استعلام بأحد هذه الأسماء."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0017",
+      "name": "PartnerKey.ExpiresAt.Past",
+      "kind": "Validation",
+      "field": "ExpiresAtUtc",
+      "message": {
+        "en": "The expiry date must be in the future.",
+        "ar": "يجب أن يكون تاريخ الانتهاء في المستقبل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0018",
+      "name": "Binding.Connection.Required",
+      "kind": "Validation",
+      "field": "ConnectionId",
+      "message": {
+        "en": "Choose the connection that serves the capability.",
+        "ar": "اختر الاتصال الذي يقدم هذه الإمكانية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0019",
+      "name": "Binding.Connection.Unknown",
+      "kind": "Validation",
+      "field": "ConnectionId",
+      "message": {
+        "en": "The connection was not found.",
+        "ar": "لم يُعثر على الاتصال."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0020",
+      "name": "Binding.Connection.WrongCapability",
+      "kind": "Validation",
+      "field": "ConnectionId",
+      "message": {
+        "en": "The connection does not offer this capability.",
+        "ar": "الاتصال لا يقدم هذه الإمكانية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0021",
+      "name": "Secret.Value.Required",
+      "kind": "Validation",
+      "field": "Value",
+      "message": {
+        "en": "The secret value is required.",
+        "ar": "قيمة السر مطلوبة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0022",
+      "name": "Secret.Value.TooLong",
+      "kind": "Validation",
+      "field": "Value",
+      "message": {
+        "en": "The secret value can be at most {max} characters.",
+        "ar": "يمكن أن تكون قيمة السر {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0023",
+      "name": "Policy.OutOfRange",
+      "kind": "Validation",
+      "message": {
+        "en": "The value must be between {min} and {max}.",
+        "ar": "يجب أن تكون القيمة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0024",
+      "name": "Policy.RetryMaxDelayMs.TooSmall",
+      "kind": "Validation",
+      "field": "RetryMaxDelayMs",
+      "message": {
+        "en": "The longest retry delay cannot be shorter than the first one.",
+        "ar": "لا يمكن أن تكون أطول مهلة لإعادة المحاولة أقصر من المهلة الأولى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0025",
+      "name": "CallLog.Cursor.Invalid",
+      "kind": "Validation",
+      "field": "Cursor",
+      "message": {
+        "en": "The cursor is not valid. Start again from the first page.",
+        "ar": "مؤشر الصفحة غير صالح. ابدأ من الصفحة الأولى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0026",
+      "name": "CallLog.Range.Invalid",
+      "kind": "Validation",
+      "field": "From",
+      "message": {
+        "en": "The start of the period must be before its end.",
+        "ar": "يجب أن تكون بداية الفترة قبل نهايتها."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0027",
+      "name": "PurgeCalls.OlderThanDays.OutOfRange",
+      "kind": "Validation",
+      "field": "OlderThanDays",
+      "message": {
+        "en": "The age in days must be between {min} and {max}.",
+        "ar": "يجب أن يكون عدد الأيام بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0028",
+      "name": "PurgeCalls.BatchSize.OutOfRange",
+      "kind": "Validation",
+      "field": "BatchSize",
+      "message": {
+        "en": "The batch size must be between {min} and {max}.",
+        "ar": "يجب أن يكون حجم الدفعة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0029",
+      "name": "PurgeHistory.OlderThanDays.OutOfRange",
+      "kind": "Validation",
+      "field": "OlderThanDays",
+      "message": {
+        "en": "The age in days must be between {min} and {max}.",
+        "ar": "يجب أن يكون عدد الأيام بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0030",
+      "name": "PurgeHistory.BatchSize.OutOfRange",
+      "kind": "Validation",
+      "field": "BatchSize",
+      "message": {
+        "en": "The batch size must be between {min} and {max}.",
+        "ar": "يجب أن يكون حجم الدفعة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0031",
+      "name": "PurgeMessages.OlderThanDays.OutOfRange",
+      "kind": "Validation",
+      "field": "OlderThanDays",
+      "message": {
+        "en": "The age in days must be between {min} and {max}.",
+        "ar": "يجب أن يكون عدد الأيام بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0032",
+      "name": "PurgeMessages.BatchSize.OutOfRange",
+      "kind": "Validation",
+      "field": "BatchSize",
+      "message": {
+        "en": "The batch size must be between {min} and {max}.",
+        "ar": "يجب أن يكون حجم الدفعة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0033",
+      "name": "Call.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The request to the external system is not valid.",
+        "ar": "الطلب المرسل إلى النظام الخارجي غير صالح."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-ITG-0034",
+      "name": "Gateway.Request.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "The request is not valid.",
+        "ar": "الطلب غير صالح."
+      },
+      "state": "active"
+    }
+  ]
+}

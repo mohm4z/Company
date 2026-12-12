@@ -115,7 +115,7 @@ public sealed class JobSubmission
     /// <summary>HTTP status of a rejection (409, 404).</summary>
     public int? ResultStatus { get; private set; }
 
-    /// <summary>Problem code of a rejection, e.g. <c>jobs.run.not-retryable</c>.</summary>
+    /// <summary>Problem code of a rejection, a <c>JOB</c> code (<c>BUS-JOB-0006</c>, <c>Run.NotRetryable</c>).</summary>
     public string? ResultCode { get; private set; }
 
     public string? ResultDetail { get; private set; }

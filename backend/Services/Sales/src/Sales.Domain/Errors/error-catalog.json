@@ -1,0 +1,192 @@
+{
+  "owner": "SAL",
+  "ownerName": "Sales",
+  "namespace": "Sales.Domain.Errors",
+  "className": "SalesErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-SAL-0001",
+      "name": "Customer.Email.Taken",
+      "kind": "Conflict",
+      "field": "Email",
+      "message": {
+        "en": "Another customer already uses this email.",
+        "ar": "يوجد عميل آخر يستخدم هذا البريد الإلكتروني."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-SAL-0002",
+      "name": "Customer.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The customer was not found. It may have been deleted.",
+        "ar": "لم يُعثر على العميل. ربما تم حذفه."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-SAL-0001",
+      "name": "Customer.TaxNumber.Rejected",
+      "kind": "Unprocessable",
+      "field": "TaxNumber",
+      "message": {
+        "en": "The tax registry does not know this tax number. Check it and try again.",
+        "ar": "سجل الضرائب لا يعرف هذا الرقم الضريبي. تحقق منه وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-SAL-0002",
+      "name": "Customer.TaxNumber.VerificationUnavailable",
+      "kind": "Unavailable",
+      "message": {
+        "en": "Tax number verification is unavailable. Nothing was saved; try again later.",
+        "ar": "التحقق من الرقم الضريبي غير متاح حاليًا. لم يُحفظ شيء؛ حاول لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "INT-SAL-0003",
+      "name": "Customer.TaxNumber.VerificationTimedOut",
+      "kind": "Unavailable",
+      "message": {
+        "en": "The tax registry did not answer in time. Nothing was saved; try again later.",
+        "ar": "لم يستجب سجل الضرائب في الوقت المحدد. لم يُحفظ شيء؛ حاول لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0001",
+      "name": "Customer.Name.Required",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "Name is required.",
+        "ar": "الاسم مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0002",
+      "name": "Customer.Name.TooLong",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "Name can be at most {max} characters.",
+        "ar": "يمكن أن يكون الاسم {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0003",
+      "name": "Customer.Phone.Required",
+      "kind": "Validation",
+      "field": "Phone",
+      "message": {
+        "en": "Phone is required.",
+        "ar": "رقم الهاتف مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0004",
+      "name": "Customer.Phone.Invalid",
+      "kind": "Validation",
+      "field": "Phone",
+      "message": {
+        "en": "Phone may contain only digits, spaces, '+', '-' and parentheses.",
+        "ar": "يمكن أن يحتوي رقم الهاتف على الأرقام والمسافات و'+' و'-' والأقواس فقط."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0005",
+      "name": "Customer.Email.Required",
+      "kind": "Validation",
+      "field": "Email",
+      "message": {
+        "en": "Email is required.",
+        "ar": "البريد الإلكتروني مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0006",
+      "name": "Customer.Email.Invalid",
+      "kind": "Validation",
+      "field": "Email",
+      "message": {
+        "en": "Email is not a valid address.",
+        "ar": "البريد الإلكتروني ليس عنوانًا صالحًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0007",
+      "name": "Customer.DefaultWarehouse.Unknown",
+      "kind": "Validation",
+      "field": "DefaultWarehouseId",
+      "message": {
+        "en": "Pick a warehouse from the list (it may have been deleted in Inventory).",
+        "ar": "اختر مستودعًا من القائمة (ربما حُذف المستودع من المخزون)."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0008",
+      "name": "Customer.TaxNumber.Invalid",
+      "kind": "Validation",
+      "field": "TaxNumber",
+      "message": {
+        "en": "The tax number must be 3-30 letters, digits or '-'.",
+        "ar": "يجب أن يتكون الرقم الضريبي من 3 إلى 30 حرفًا أو رقمًا أو '-'."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0009",
+      "name": "Customer.Cursor.Invalid",
+      "kind": "Validation",
+      "field": "Cursor",
+      "message": {
+        "en": "The cursor is not valid. Start again from the first page.",
+        "ar": "مؤشر الصفحة غير صالح. ابدأ من الصفحة الأولى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0010",
+      "name": "PurgeMessages.OlderThanDays.OutOfRange",
+      "kind": "Validation",
+      "field": "OlderThanDays",
+      "message": {
+        "en": "The age in days must be between {min} and {max}.",
+        "ar": "يجب أن يكون عدد الأيام بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0011",
+      "name": "PurgeMessages.BatchSize.OutOfRange",
+      "kind": "Validation",
+      "field": "BatchSize",
+      "message": {
+        "en": "The batch size must be between {min} and {max}.",
+        "ar": "يجب أن يكون حجم الدفعة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    }
+  ]
+}

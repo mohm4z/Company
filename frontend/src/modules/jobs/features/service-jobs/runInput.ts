@@ -131,15 +131,15 @@ export function toStartRequest(fields: readonly JobInputFieldDto[], values: RunF
 }
 
 /**
- * The worker's 400 field errors (`input.<field>`, `runAtUtc`, `input`) as form paths; anything else under ''.
- * Its messages are English only, so they are shown as sent.
+ * The run form's paths for the field errors of a refused run (`fieldErrorsFor`: camelCase fields, messages already in
+ * the user's words from the catalog): `input.<field>` stays, `runAtUtc` is the form's `runAt`, and anything else
+ * (`input` itself, no field) is joined under '' for the message above the form.
  */
-export function serverFieldErrors(errors: Record<string, string[]> | undefined): Record<string, string> {
+export function serverFieldErrors(fieldErrors: Readonly<Record<string, string>> | undefined): Record<string, string> {
   const result: Record<string, string> = {};
-  for (const [key, messages] of Object.entries(errors ?? {})) {
-    const message = messages[0];
+  for (const [field, message] of Object.entries(fieldErrors ?? {})) {
     if (!message) continue;
-    const path = key === 'runAtUtc' ? 'runAt' : /^input\.[^.]+$/.test(key) ? key : '';
+    const path = field === 'runAtUtc' ? 'runAt' : /^input\.[^.]+$/.test(field) ? field : '';
     result[path] = result[path] ? `${result[path]} ${message}` : message;
   }
   return result;

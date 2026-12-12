@@ -1,6 +1,7 @@
 using BB.Application.Messaging;
 using BB.Domain;
 using Identity.Application.Abstractions;
+using Identity.Domain.Errors;
 using Identity.Domain.Users;
 using Identity.Domain.Users.Policies;
 
@@ -15,8 +16,7 @@ public sealed class ChangePasswordCommandHandler(
 {
     public const string NewPasswordField = "NewPassword";
 
-    public static readonly Error MustDiffer = Error.Validation(
-        "User.Password.Unchanged", "The new password must be different from the current one.", NewPasswordField);
+    public static readonly Error MustDiffer = IdentityErrorCodes.User.Password.Unchanged.ToError(NewPasswordField);
 
     public async Task<Result<SignInResult>> Handle(ChangePasswordCommand command, CancellationToken cancellationToken)
     {

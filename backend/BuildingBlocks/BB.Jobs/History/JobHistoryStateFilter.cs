@@ -80,7 +80,8 @@ internal sealed partial class JobHistoryStateFilter(
             context.NewState is ScheduledState scheduled ? DateTime.SpecifyKind(scheduled.EnqueueAt, DateTimeKind.Utc) : null,
             context.NewState is ProcessingState processing ? processing.ServerId : null,
             failure?.ErrorId,
-            failure?.Message);
+            failure?.Message,
+            failure?.Code);
 
         if (transaction is OracleWriteOnlyTransaction oracle && store.SharesHangfireDatabase)
         {

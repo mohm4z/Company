@@ -1,0 +1,90 @@
+{
+  "owner": "AUD",
+  "ownerName": "Audit",
+  "namespace": "Audit.Domain.Errors",
+  "className": "AuditErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-AUD-0001",
+      "name": "Record.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The audit record was not found.",
+        "ar": "لم يُعثر على سجل التدقيق."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-AUD-0001",
+      "name": "Record.PageSize.OutOfRange",
+      "kind": "Validation",
+      "field": "PageSize",
+      "message": {
+        "en": "The page size must be between 1 and {max}.",
+        "ar": "يجب أن يكون حجم الصفحة بين 1 و{max}."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-AUD-0002",
+      "name": "Record.Range.Invalid",
+      "kind": "Validation",
+      "field": "From",
+      "message": {
+        "en": "The start of the range must be before its end.",
+        "ar": "يجب أن تكون بداية الفترة قبل نهايتها."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-AUD-0003",
+      "name": "Record.Cursor.Invalid",
+      "kind": "Validation",
+      "field": "Cursor",
+      "message": {
+        "en": "The cursor is not valid. Start again from the first page.",
+        "ar": "مؤشر الصفحة غير صالح. ابدأ من الصفحة الأولى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-AUD-0004",
+      "name": "Record.Category.Unknown",
+      "kind": "Validation",
+      "field": "Category",
+      "message": {
+        "en": "Unknown category. Use DataChange or Security.",
+        "ar": "فئة غير معروفة. استخدم DataChange أو Security."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-AUD-0005",
+      "name": "Record.EntityKey.Required",
+      "kind": "Validation",
+      "field": "EntityId",
+      "message": {
+        "en": "Service, entity type and entity id are required.",
+        "ar": "الخدمة ونوع الكيان ومعرّف الكيان مطلوبة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-AUD-0006",
+      "name": "User.Limit.OutOfRange",
+      "kind": "Validation",
+      "field": "Limit",
+      "message": {
+        "en": "The limit must be between 1 and {max}.",
+        "ar": "يجب أن يكون الحد بين 1 و{max}."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    }
+  ]
+}

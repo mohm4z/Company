@@ -130,12 +130,18 @@ internal sealed class FakeWorker : IAsyncDisposable
 /// Web.Bff for the jobs tests: YARP from configuration with the gateway's proxy pipeline, the jobs overview, a test
 /// scheme in place of the access token and the permission copy in <see cref="HeaderPermissions"/>; the order of
 /// Program.cs. <paramref name="useBffSettings"/> starts from Web.Bff's own appsettings(.Development).json (copied next
-/// to the tests); otherwise only <paramref name="settings"/> count.
+/// to the tests); otherwise only <paramref name="settings"/> count. The gateway's clock is <paramref name="time"/>, by
+/// default a <see cref="ManualClock"/> nobody moves: the overview's per-worker timeout never fires on its own, however
+/// slow the machine, and a test that needs it moves the clock.
 /// </summary>
 internal static class JobsGateway
 {
     public static async Task<WebApplication> StartAsync(
-        CapturingSink sink, IReadOnlyDictionary<string, string?> settings, bool useBffSettings, HeaderPermissions? permissions = null)
+        CapturingSink sink,
+        IReadOnlyDictionary<string, string?> settings,
+        bool useBffSettings,
+        HeaderPermissions? permissions = null,
+        ManualClock? time = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -159,6 +165,7 @@ internal static class JobsGateway
             .AddScheme<AuthenticationSchemeOptions, TestUser>(TestUser.SchemeName, _ => { });
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<IPermissionChecker>(permissions ?? new HeaderPermissions());
+        builder.Services.AddSingleton<TimeProvider>(time ?? new ManualClock());
         builder.Services.AddJobsOverview(builder.Configuration);
         // Web.Bff's own routes name the sign-in limit (identity-account); the limits themselves are tested elsewhere.
         builder.Services.AddRateLimiter(options =>

@@ -1,0 +1,179 @@
+{
+  "owner": "JOB",
+  "ownerName": "Jobs",
+  "namespace": "BB.Jobs.Errors",
+  "className": "JobErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-JOB-0001",
+      "name": "Service.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "This worker does not run the jobs of this service.",
+        "ar": "هذا العامل لا يشغّل مهام هذه الخدمة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-JOB-0002",
+      "name": "Definition.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The job was not found.",
+        "ar": "لم يُعثر على المهمة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-JOB-0003",
+      "name": "Definition.ManualRunDisabled",
+      "kind": "Conflict",
+      "message": {
+        "en": "This job cannot be run by hand; it runs on its schedule only.",
+        "ar": "لا يمكن تشغيل هذه المهمة يدويًا؛ فهي تعمل حسب جدولها فقط."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-JOB-0004",
+      "name": "Definition.NotRecurring",
+      "kind": "Conflict",
+      "message": {
+        "en": "Only recurring jobs have a schedule to pause or resume.",
+        "ar": "المهام المتكررة فقط لها جدول يمكن إيقافه مؤقتًا أو استئنافه."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-JOB-0005",
+      "name": "Run.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The run was not found.",
+        "ar": "لم يُعثر على التشغيل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-JOB-0006",
+      "name": "Run.NotRetryable",
+      "kind": "Conflict",
+      "message": {
+        "en": "Only failed or cancelled runs can be retried.",
+        "ar": "يمكن إعادة محاولة التشغيلات الفاشلة أو الملغاة فقط."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-JOB-0007",
+      "name": "Run.NotCancellable",
+      "kind": "Conflict",
+      "message": {
+        "en": "Only scheduled, queued or running runs can be cancelled.",
+        "ar": "يمكن إلغاء التشغيلات المجدولة أو المنتظرة أو الجارية فقط."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-JOB-0008",
+      "name": "Submission.Rejected",
+      "kind": "Conflict",
+      "message": {
+        "en": "The action was refused. Reload and try again.",
+        "ar": "رُفض الإجراء. أعد التحميل وحاول مرة أخرى."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0001",
+      "name": "Run.Input.Invalid",
+      "kind": "Validation",
+      "field": "Input",
+      "message": {
+        "en": "This value is not valid for this job.",
+        "ar": "هذه القيمة غير صالحة لهذه المهمة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0002",
+      "name": "Run.RunAt.InPast",
+      "kind": "Validation",
+      "field": "RunAtUtc",
+      "message": {
+        "en": "The time must not be in the past.",
+        "ar": "يجب ألا يكون الوقت في الماضي."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0003",
+      "name": "Run.RunAt.TooFarAhead",
+      "kind": "Validation",
+      "field": "RunAtUtc",
+      "message": {
+        "en": "The time can be at most a year ahead.",
+        "ar": "يمكن أن يكون الوقت بعد سنة على الأكثر."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0004",
+      "name": "RunList.Page.Invalid",
+      "kind": "Validation",
+      "field": "Page",
+      "message": {
+        "en": "The page starts at 1.",
+        "ar": "تبدأ الصفحات من 1."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0005",
+      "name": "RunList.PageSize.OutOfRange",
+      "kind": "Validation",
+      "field": "PageSize",
+      "message": {
+        "en": "The page size must be between 1 and {max}.",
+        "ar": "يجب أن يكون حجم الصفحة بين 1 و{max}."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0006",
+      "name": "RunList.State.Unknown",
+      "kind": "Validation",
+      "field": "State",
+      "message": {
+        "en": "Unknown run state.",
+        "ar": "حالة تشغيل غير معروفة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0007",
+      "name": "RunList.Trigger.Unknown",
+      "kind": "Validation",
+      "field": "Trigger",
+      "message": {
+        "en": "Unknown trigger.",
+        "ar": "نوع تشغيل غير معروف."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-JOB-0008",
+      "name": "RunList.Range.Invalid",
+      "kind": "Validation",
+      "field": "ToUtc",
+      "message": {
+        "en": "The end of the time range must be later than its start.",
+        "ar": "يجب أن تكون نهاية الفترة بعد بدايتها."
+      },
+      "state": "active"
+    }
+  ]
+}

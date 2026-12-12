@@ -1,5 +1,7 @@
 using System.Text.Json;
 using BB.Messaging;
+using BB.Observability;
+using BB.Observability.Errors;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
 using Notification.Api.Topics;
@@ -45,7 +47,10 @@ internal sealed class RealtimeTopicManifestsConsumer(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Reading {Topic} failed; starting again in {Delay}", RealtimeTopics.Manifests, RetryDelay);
+                using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+                {
+                    logger.LogError(ex, "Reading {Topic} failed; starting again in {Delay}", RealtimeTopics.Manifests, RetryDelay);
+                }
             }
 
             try
@@ -151,8 +156,11 @@ internal sealed class RealtimeTopicManifestsConsumer(
         }
         catch (JsonException ex)
         {
-            logger.LogError(ex, "Skipping unreadable realtime topic manifest of {Service} [partition {Partition} @ offset {Offset}]",
-                service, result.Partition.Value, result.Offset.Value);
+            using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+            {
+                logger.LogError(ex, "Skipping unreadable realtime topic manifest of {Service} [partition {Partition} @ offset {Offset}]",
+                    service, result.Partition.Value, result.Offset.Value);
+            }
         }
     }
 

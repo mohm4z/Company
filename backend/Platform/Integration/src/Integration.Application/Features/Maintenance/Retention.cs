@@ -11,18 +11,23 @@ public static class RetentionLimits
     public const int MaxBatchSize = 10_000;
     public const int DefaultBatchSize = 1000;
 
-    /// <summary>Both values within their ranges; error codes are <c>{prefix}.OlderThanDays</c> / <c>{prefix}.BatchSize</c>.</summary>
-    public static Result Validate(string prefix, int olderThanDays, int batchSize)
+    /// <summary>
+    /// Both values within their ranges; the errors are the purge's own codes (<c>Purge&lt;What&gt;.OlderThanDays.OutOfRange</c>,
+    /// <c>….BatchSize.OutOfRange</c>) with the range as <c>min</c> / <c>max</c>.
+    /// </summary>
+    public static Result Validate(ErrorCode olderThanDaysOutOfRange, ErrorCode batchSizeOutOfRange, int olderThanDays, int batchSize)
     {
+        ArgumentNullException.ThrowIfNull(olderThanDaysOutOfRange);
+        ArgumentNullException.ThrowIfNull(batchSizeOutOfRange);
         List<Error> errors = [];
         if (olderThanDays is < MinOlderThanDays or > MaxOlderThanDays)
         {
-            errors.Add(Error.Validation($"{prefix}.OlderThanDays", $"OlderThanDays must be between {MinOlderThanDays} and {MaxOlderThanDays}.", "OlderThanDays"));
+            errors.Add(olderThanDaysOutOfRange.ToError(("min", MinOlderThanDays), ("max", MaxOlderThanDays)));
         }
 
         if (batchSize is < MinBatchSize or > MaxBatchSize)
         {
-            errors.Add(Error.Validation($"{prefix}.BatchSize", $"BatchSize must be between {MinBatchSize} and {MaxBatchSize}.", "BatchSize"));
+            errors.Add(batchSizeOutOfRange.ToError(("min", MinBatchSize), ("max", MaxBatchSize)));
         }
 
         return errors.Count == 0 ? Result.Success() : Result.Failure([.. errors]);

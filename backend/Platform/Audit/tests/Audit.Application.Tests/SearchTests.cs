@@ -5,6 +5,7 @@ using Audit.Application.Features.AuditRecords.Queries.GetEntityHistory;
 using Audit.Application.Features.AuditRecords.Queries.GetFacets;
 using Audit.Application.Features.AuditRecords.Queries.SearchAuditTrail;
 using Audit.Domain.AuditRecords.Enums;
+using Audit.Domain.Errors;
 using BB.Domain;
 
 namespace Audit.Application.Tests;
@@ -118,7 +119,7 @@ public class SearchTests
     {
         var result = await Search().Handle(new SearchAuditTrailQuery(AuditAccess.All, PageSize: pageSize), default);
 
-        Assert.Equal("Audit.PageSize", Assert.Single(result.Errors).Code);
+        Assert.Equal(AuditErrorCodes.Record.PageSize.OutOfRange.Code, Assert.Single(result.Errors).Code);
     }
 
     [Fact]
@@ -128,8 +129,8 @@ public class SearchTests
         var cursor = await Search().Handle(new SearchAuditTrailQuery(AuditAccess.All, Cursor: "not-a-cursor"), default);
         var category = await Search().Handle(new SearchAuditTrailQuery(AuditAccess.All, Category: "Nope"), default);
 
-        Assert.Equal("Audit.Range", Assert.Single(range.Errors).Code);
-        Assert.Equal("Audit.Cursor", Assert.Single(cursor.Errors).Code);
+        Assert.Equal(AuditErrorCodes.Record.Range.Invalid.Code, Assert.Single(range.Errors).Code);
+        Assert.Equal(AuditErrorCodes.Record.Cursor.Invalid.Code, Assert.Single(cursor.Errors).Code);
         Assert.Equal(ErrorType.Validation, Assert.Single(category.Errors).Type);
     }
 

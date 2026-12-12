@@ -5,6 +5,7 @@ using BB.Observability;
 using BB.Observability.BrowserErrors;
 using BB.Observability.Errors;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Web.Bff.Errors;
 using Web.Bff.RateLimiting;
 
 namespace Web.Bff.ClientErrors;
@@ -72,22 +73,22 @@ public static class ClientErrorEndpoints
         }
         catch (JsonException)
         {
-            return Invalid("The body is not a valid error report.");
+            return Invalid();
         }
 
         if (request is null)
         {
-            return Invalid("The body is not a valid error report.");
+            return Invalid();
         }
 
         if (!ErrorId.IsValid(request.ErrorId))
         {
-            return Invalid("errorId must be XXXX-XXXX in Crockford base32.");
+            return BffProblems.Of(BffErrorCodes.ClientError.ErrorId.Invalid);
         }
 
         if (request.Kind is null || !Kinds.Contains(request.Kind))
         {
-            return Invalid("kind must be render, uncaught, promise or chunk-load.");
+            return BffProblems.Of(BffErrorCodes.ClientError.Kind.Unknown);
         }
 
         log.Write(new BrowserErrorReport
@@ -153,14 +154,9 @@ public static class ClientErrorEndpoints
     private static string? Cut(string? value, int maxLength) =>
         string.IsNullOrEmpty(value) ? null : value.Length <= maxLength ? value : value[..maxLength];
 
-    private static ProblemHttpResult Invalid(string detail) =>
-        TypedResults.Problem(title: "Invalid error report", detail: detail, statusCode: StatusCodes.Status400BadRequest);
+    private static ProblemHttpResult Invalid() => BffProblems.Of(BffErrorCodes.ClientError.Report.Invalid);
 
-    private static ProblemHttpResult TooLarge() =>
-        TypedResults.Problem(
-            title: "Error report too large",
-            detail: $"An error report can be at most {MaxBodyBytes} bytes.",
-            statusCode: StatusCodes.Status413PayloadTooLarge);
+    private static ProblemHttpResult TooLarge() => BffProblems.Of(BffErrorCodes.ClientError.Report.TooLarge.ToError(("max", MaxBodyBytes)));
 
     /// <summary>The body the frontend sends (<c>frontend/src/shared/errors/clientErrors.ts</c>).</summary>
     private sealed record ClientErrorRequest(

@@ -41,7 +41,7 @@ public static class SalesWorkerHost
         // The job management API's document (/openapi/v1.json; Swagger UI in Development). Routes are /jobs/{service}/...,
         // the same in every worker, so the frontend generates one client from it (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §10).
         builder.Services.AddServiceApiDocs(ApiTitle, "Sales' background jobs: definitions, runs, run now / at, pause and resume, "
-            + "retry and cancel. Every route is under /jobs/{service} (here `sales`). Errors are RFC 7807 problem details.");
+            + "retry and cancel. Every route is under /jobs/{service} (here `sales`). Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`).");
         builder.Services.AddSalesApplication();
         builder.Services.AddSalesPersistence(builder.Configuration);
         // Every endpoint needs a valid access token and a permission (the job management API, J5); no manifest here:

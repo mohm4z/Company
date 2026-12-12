@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using BB.Domain.Errors;
 using System.Net;
 using BB.Grpc.Client;
 using BB.Grpc.Tests.Support;
@@ -162,6 +163,95 @@ public sealed class ClientTests : IAsyncLifetime
 
         Assert.Equal(StatusCode.Unavailable, last!.StatusCode);
         Assert.Contains("circuit", last.Status.Detail, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_target_that_does_not_answer_is_dependency_unavailable_with_the_logged_error_id()
+    {
+        var logs = new CapturingLoggerProvider();
+        var dead = new IPEndPoint(IPAddress.Parse("127.0.0.9"), TestGrpcServer.FreePort());
+        await using var provider = TestClient.Create($"static:///dead:{dead.Port}", _tokens, () => [dead], logs: logs);
+        var client = provider.GetRequiredService<Echo.EchoClient>();
+
+        var exception = await Assert.ThrowsAsync<RpcException>(() => client.WriteAsync(new WhoRequest()).ResponseAsync);
+
+        Assert.Equal(StatusCode.Unavailable, exception.StatusCode);
+        var error = exception.ToError();
+        Assert.Equal(PlatformErrorCodes.Dependency.Unavailable.Code, error.Code);
+        Assert.Equal(BB.Domain.ErrorType.Unavailable, error.Type);
+        Assert.True(BB.Observability.Errors.ErrorId.IsValid(error.ErrorId), error.ErrorId);
+        var line = Assert.Single(logs.Lines, l => l.Category == "BB.Grpc.Client");
+        Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, line.Level);
+        Assert.Equal(error.ErrorId, line.Fields[BB.Observability.LogFields.ErrorId]);
+    }
+
+    [Fact]
+    public async Task A_call_past_its_deadline_is_dependency_unavailable()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var provider = TestClient.Create(Address, _tokens, Endpoints, logs: logs);
+        var client = provider.GetRequiredService<Echo.EchoClient>();
+
+        var exception = await Assert.ThrowsAsync<RpcException>(() => client.SlowAsync(
+            new WhoRequest { DelayMs = 5_000 }, deadline: DateTime.UtcNow.AddMilliseconds(200)).ResponseAsync);
+
+        Assert.Equal(StatusCode.DeadlineExceeded, exception.StatusCode);
+        var error = exception.ToError();
+        Assert.Equal(PlatformErrorCodes.Dependency.Unavailable.Code, error.Code);
+        Assert.Equal(error.ErrorId, Assert.Single(logs.Lines, l => l.Category == "BB.Grpc.Client").Fields[BB.Observability.LogFields.ErrorId]);
+    }
+
+    [Fact]
+    public async Task A_server_failure_keeps_the_server_error_id_and_the_client_logs_nothing_more()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var provider = TestClient.Create(Address, _tokens, Endpoints, logs: logs);
+        var client = provider.GetRequiredService<Echo.EchoClient>();
+
+        var exception = await Assert.ThrowsAsync<RpcException>(() => client.FailAsync(new WhoRequest()).ResponseAsync);
+
+        var error = exception.ToError();
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, error.Code);
+        Assert.Equal(exception.Trailers.GetValue(GrpcErrors.ErrorIdTrailer), error.ErrorId);
+        Assert.DoesNotContain(logs.Lines, l => l.Category == "BB.Grpc.Client");
+    }
+
+    [Fact]
+    public async Task A_refusal_reaches_the_caller_through_the_client_pipeline_with_its_code()
+    {
+        await using var provider = TestClient.Create(Address, _tokens, Endpoints);
+        var client = provider.GetRequiredService<Echo.EchoClient>();
+
+        var exception = await Assert.ThrowsAsync<RpcException>(() => client.WhoAsync(new WhoRequest { Note = "refuse" }).ResponseAsync);
+
+        var result = exception.ToResult<WhoResponse>();
+        Assert.True(result.IsFailure);
+        Assert.Contains(result.Errors, e => e.Code == EchoService.LimitExceeded.Code && e.Field == "amount" && (string)e.Params["limit"] == "250");
+    }
+
+    [Theory]
+    [InlineData("not-a-code")]
+    [InlineData("BUS-sal-0001")]
+    [InlineData("XYZ-SAL-0001")]
+    [InlineData("BUS-SAL-001")]
+    [InlineData("")]
+    public void A_received_entry_without_a_well_formed_code_is_not_an_error(string reason)
+    {
+        var status = new Google.Rpc.Status { Code = (int)StatusCode.FailedPrecondition, Message = "refused" };
+        status.Details.Add(Google.Protobuf.WellKnownTypes.Any.Pack(new Google.Rpc.ErrorInfo { Reason = reason }));
+
+        Assert.Empty(GrpcErrors.ErrorsOf(status));
+        // A status that carries no error of ours falls back to the transport's meaning.
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, status.ToRpcException().ToError().Code);
+    }
+
+    [Fact]
+    public void Every_error_kind_has_a_gRPC_status()
+    {
+        foreach (var kind in Enum.GetValues<BB.Domain.ErrorType>())
+        {
+            Assert.True(GrpcErrors.Statuses.ContainsKey(kind), kind.ToString());
+        }
     }
 
     [Fact]

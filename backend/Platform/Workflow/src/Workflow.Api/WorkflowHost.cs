@@ -31,7 +31,7 @@ public static class WorkflowHost
     {
         // Strict numbers: the OpenAPI document then types ints as `integer` (not `integer | string`) for the generated TS client.
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
-        builder.Services.AddServiceApiDocs(ApiTitle, "Workflow service: definitions, cases, tasks and jobs. Errors are RFC 7807 problem details.");
+        builder.Services.AddServiceApiDocs(ApiTitle, "Workflow service: definitions, cases, tasks and jobs. Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`).");
         builder.Services.AddWorkflowApplication();
         builder.Services.AddWorkflowInfrastructure(builder.Configuration, database);
         builder.Services.AddHttpContextAccessor();

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Platform.Authorization.Client.Enforcement;
+using Web.Bff.Errors;
 using Web.Bff.RateLimiting;
 
 namespace Web.Bff.Auth;
@@ -43,12 +44,12 @@ public static class AuthEndpoints
         var redirectUri = string.IsNullOrEmpty(returnUrl) ? settings.RedirectUris.FirstOrDefault() : returnUrl;
         if (redirectUri is null || !settings.RedirectUris.Contains(redirectUri, StringComparer.Ordinal))
         {
-            return BadRequest("Unknown returnUrl", "returnUrl must be one of the registered callback URLs.");
+            return BffProblems.Of(BffErrorCodes.SignIn.ReturnUrl.Unknown);
         }
 
         if (state is { Length: > MaxStateLength })
         {
-            return BadRequest("State too long", $"state can be at most {MaxStateLength} characters.");
+            return BffProblems.Of(BffErrorCodes.SignIn.State.TooLong.ToError(("max", MaxStateLength)));
         }
 
         // 256 random bits each (RFC 7636 §4.1). The app's own state (the page to come back to) is kept as given.
@@ -92,17 +93,17 @@ public static class AuthEndpoints
         var started = cookies.TakeAuthorizationRequest(http);
         if (started is null)
         {
-            return BadRequest("No sign-in in progress", "The sign-in expired or was started in another browser. Start again.");
+            return BffProblems.Of(BffErrorCodes.SignIn.NotStarted);
         }
 
         if (string.IsNullOrEmpty(request.Code) || !string.Equals(request.State, started.State, StringComparison.Ordinal))
         {
-            return BadRequest("Invalid callback", "The callback does not match the sign-in that was started.");
+            return BffProblems.Of(BffErrorCodes.SignIn.Callback.Invalid);
         }
 
         if (!SameIssuer(request.Iss, authentication.Value.Authority))
         {
-            return BadRequest("Invalid callback", "The authorization response was not issued by our Identity service.");
+            return BffProblems.Of(BffErrorCodes.SignIn.Callback.WrongIssuer);
         }
 
         var result = await identity.ExchangeCodeAsync(request.Code, started.CodeVerifier, started.RedirectUri, cancellationToken);
@@ -110,7 +111,7 @@ public static class AuthEndpoints
         {
             return result.Error == IdentityTokenClient.Unavailable
                 ? Unavailable()
-                : BadRequest("Sign-in failed", "The authorization code was refused. Start again.");
+                : BffProblems.Of(BffErrorCodes.SignIn.Code.Refused);
         }
 
         return Issue(http, cookies, result);
@@ -176,8 +177,7 @@ public static class AuthEndpoints
             await identity.RevokeAsync(cookie.Token, cancellationToken);
             if (!revocation.Durable)
             {
-                return TypedResults.Problem(
-                    title: "Sign-out incomplete", detail: "Try again shortly.", statusCode: StatusCodes.Status503ServiceUnavailable);
+                return BffProblems.Of(BffErrorCodes.SignOut.Incomplete);
             }
         }
 
@@ -194,8 +194,7 @@ public static class AuthEndpoints
     {
         if (!permissions.IsReady)
         {
-            return TypedResults.Problem(
-                title: "Permissions loading", detail: "Try again shortly.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return BffProblems.Of(BffErrorCodes.Permissions.Loading);
         }
 
         http.Response.Headers.CacheControl = "no-store";
@@ -222,12 +221,7 @@ public static class AuthEndpoints
         && Uri.TryCreate(authority, UriKind.Absolute, out var expected)
         && string.Equals(received.AbsoluteUri.TrimEnd('/'), expected.AbsoluteUri.TrimEnd('/'), StringComparison.Ordinal);
 
-    private static ProblemHttpResult BadRequest(string title, string detail) =>
-        TypedResults.Problem(title: title, detail: detail, statusCode: StatusCodes.Status400BadRequest);
+    private static ProblemHttpResult SessionEnded() => BffProblems.Of(BffErrorCodes.Session.Ended);
 
-    private static ProblemHttpResult SessionEnded() =>
-        TypedResults.Problem(title: "Session ended", detail: "Sign in again.", statusCode: StatusCodes.Status401Unauthorized);
-
-    private static ProblemHttpResult Unavailable() =>
-        TypedResults.Problem(title: "Sign-in service unavailable", detail: "Try again shortly.", statusCode: StatusCodes.Status503ServiceUnavailable);
+    private static ProblemHttpResult Unavailable() => BffProblems.Of(BffErrorCodes.SignIn.Unavailable);
 }

@@ -2,8 +2,11 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { JobDefinitionDto, JobRunDto } from '@shared/api/generated/jobs/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
+import { i18n } from '@shared/i18n/config';
 import { historyPurgeDefinition, purgeDefinition, run } from '@test/fixtures/jobs';
+import { problemResponse } from '@test/fixtures/problems';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { RunsTable } from './components/RunsTable';
@@ -140,10 +143,10 @@ describe('service-jobs', () => {
           const body = (await request.json()) as { runAtUtc: string };
           api.posts.push({ path: 'runs', key: request.headers.get('Idempotency-Key'), body });
           if (attempts === 1) {
-            return HttpResponse.json(
-              { status: 400, title: 'Invalid input', codes: ['jobs.input.invalid'], errors: { 'input.batchSize': ['Batch size is too large for this server.'] } },
-              { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
-            );
+            // BB.Jobs refuses an input with VAL-JOB-0001 on `input.<field>` (its English detail names the schema's rule).
+            return problemResponse(400, [{ code: ErrorCodes.Jobs.Run.Input.Invalid, field: 'input.batchSize' }], {
+              detail: 'Batch size is too large for this server.',
+            });
           }
           return HttpResponse.json({ runId: '91', statusUrl: '/api/jobs/sales/runs/91' }, { status: 202 });
         }),
@@ -167,7 +170,13 @@ describe('service-jobs', () => {
       await user.clear(runAt);
       await user.type(runAt, local);
       await user.click(within(dialog).getByRole('button', { name: 'Schedule run' }));
-      expect(await within(dialog).findByText('Batch size is too large for this server.')).toBeInTheDocument();
+      // The catalog's message on the input it belongs to, and in Arabic once the language changes.
+      expect(await within(dialog).findByText('This value is not valid for this job.')).toBeInTheDocument();
+      expect(within(dialog).getByLabelText(/Batch size/)).toHaveAccessibleDescription(/This value is not valid for this job\./);
+      await act(() => i18n.changeLanguage('ar'));
+      expect(await within(dialog).findByText('هذه القيمة غير صالحة لهذه المهمة.')).toBeInTheDocument();
+      await act(() => i18n.changeLanguage('en'));
+      expect(await within(dialog).findByText('This value is not valid for this job.')).toBeInTheDocument();
 
       // A definite refusal ends the action: the next press is a new one with a new key.
       await user.click(within(dialog).getByRole('button', { name: 'Schedule run' }));

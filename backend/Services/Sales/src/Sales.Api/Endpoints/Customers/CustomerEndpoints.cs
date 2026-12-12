@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using BB.Application.Paging;
+using BB.Domain;
 using BB.Web;
 using BB.Web.Idempotency;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,6 +13,7 @@ using Sales.Application.Features.Customers.Commands.UpdateCustomer;
 using Sales.Application.Features.Customers.Queries.GetCustomerById;
 using Sales.Application.Features.Customers.Queries.ListCustomers;
 using Sales.Application.Permissions;
+using Sales.Domain.Errors;
 
 namespace Sales.Api.Endpoints.Customers;
 
@@ -47,9 +49,11 @@ public static class CustomerEndpoints
                 + "`defaultWarehouseId` is optional and must be an active warehouse from GET /warehouses. "
                 + "`taxNumber` is optional; when given it is checked with the tax registry (through Integration) and the request "
                 + "waits for the answer, then it is stored Verified with the registry's legal name. "
-                + "400: invalid fields (`errors` is keyed by field). 409: the email is already used. 422: the registry does not know "
-                + "the tax number (`errors.TaxNumber`, code Customer.TaxNumber.Rejected). 503: the registry could not be asked "
-                + "(codes Customer.TaxNumber.VerificationUnavailable or Customer.TaxNumber.VerificationTimedOut, with `errorId`). "
+                + "400: invalid fields (`errors` is keyed by field). 409: the email is already used "
+                + $"({Described(SalesErrorCodes.Customer.Email.Taken)}). 422: the registry does not know the tax number "
+                + $"(`errors.TaxNumber`, {Described(SalesErrorCodes.Customer.TaxNumber.Rejected)}). 503: the registry could not be asked "
+                + $"({Described(SalesErrorCodes.Customer.TaxNumber.VerificationUnavailable)} or "
+                + $"{Described(SalesErrorCodes.Customer.TaxNumber.VerificationTimedOut)}, with `errorId`). "
                 + "Nothing is saved on any error.")
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesValidationProblem(StatusCodes.Status409Conflict)
@@ -117,4 +121,7 @@ public static class CustomerEndpoints
         var result = await handler.Handle(new DeleteCustomerCommand(id), cancellationToken);
         return result.IsSuccess ? TypedResults.NoContent() : result.ToProblem();
     }
+
+    /// <summary>How the API document names a code: the numbered code and its name, from the catalog definition.</summary>
+    private static string Described(ErrorCode code) => $"code `{code.Code}` `{code.Name}`";
 }

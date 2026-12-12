@@ -2,8 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { CustomerDto, CustomerRequest, WarehouseDto } from '@shared/api/generated/sales/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
+import { problemResponse } from '@test/fixtures/problems';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
 import { CustomersPage } from '.';
@@ -58,7 +60,7 @@ function mockCustomersApi(initial: CustomerDto[] = [], warehouses: WarehouseDto[
       const body = (await request.json()) as CustomerRequest;
       requests.push(body);
       if (customers.some((c) => c.email === body.email.toLowerCase())) {
-        return HttpResponse.json({ title: 'Conflict', status: 409, errors: { Email: ['taken'] } }, { status: 409 });
+        return problemResponse(409, [{ code: ErrorCodes.Sales.Customer.Email.Taken, field: 'Email' }]);
       }
       const created = toDto(`id-${customers.length + 1}`, body);
       customers = [...customers, created];
@@ -210,7 +212,9 @@ describe('customers', () => {
     await user.type(screen.getByLabelText(/Phone/), '0123456');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
+    // The catalog's message of BUS-SAL-0001, on the email field.
     expect(await screen.findByText('Another customer already uses this email.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Email/)).toHaveAccessibleDescription('Another customer already uses this email.');
   });
 
   it('shows the error reference when the list fails on the server', async () => {
@@ -285,10 +289,10 @@ describe('customers', () => {
     mockCustomersApi();
     server.use(
       http.post(url, () =>
-        HttpResponse.json(
-          { title: 'One or more validation errors occurred.', status: 400, errors: { Phone: ['Phone is not valid.'] }, traceId: '4bf92f3577b34da6a3ce929d0e0e4736' },
-          { status: 400 },
-        ),
+        problemResponse(400, [
+          { code: ErrorCodes.Sales.Customer.Phone.Invalid, field: 'Phone' },
+          { code: ErrorCodes.Sales.Customer.Name.TooLong, field: 'Name', params: { max: 200 } },
+        ]),
       ),
     );
     const user = userEvent.setup();
@@ -300,7 +304,11 @@ describe('customers', () => {
     await user.type(screen.getByLabelText(/Phone/), '01012345678');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('Phone is not valid.')).toBeInTheDocument();
+    const phoneMessage = "Phone may contain only digits, spaces, '+', '-' and parentheses.";
+    expect(await screen.findByText(phoneMessage)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Phone/)).toHaveAccessibleDescription(phoneMessage);
+    // The params fill the catalog message's placeholders.
+    expect(screen.getByLabelText(/Name/)).toHaveAccessibleDescription('Name can be at most 200 characters.');
     expect(screen.queryByText('Reference number:')).not.toBeInTheDocument();
   });
 
@@ -360,17 +368,7 @@ describe('customers', () => {
   it('shows the registry refusal (422) on the tax number field, without a reference', async () => {
     mockCustomersApi();
     server.use(
-      http.post(url, () =>
-        HttpResponse.json(
-          {
-            title: 'The request was refused.',
-            status: 422,
-            errors: { TaxNumber: ['The tax registry does not know this tax number. Check it and try again.'] },
-            codes: ['Customer.TaxNumber.Rejected'],
-          },
-          { status: 422 },
-        ),
-      ),
+      http.post(url, () => problemResponse(422, [{ code: ErrorCodes.Sales.Customer.TaxNumber.Rejected, field: 'TaxNumber' }])),
     );
     await i18n.changeLanguage('ar');
     const user = userEvent.setup();
@@ -383,18 +381,20 @@ describe('customers', () => {
     await user.type(screen.getByLabelText(/الرقم الضريبي/), '300123456789000');
     await user.click(screen.getByRole('button', { name: 'حفظ' }));
 
-    expect(await screen.findByText('سجل الضرائب لا يعرف هذا الرقم الضريبي. تحقّق منه وحاول مرة أخرى.')).toBeInTheDocument();
+    // The Arabic catalog message of INT-SAL-0001, on the tax number field.
+    const message = 'سجل الضرائب لا يعرف هذا الرقم الضريبي. تحقق منه وحاول مرة أخرى.';
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByLabelText(/الرقم الضريبي/)).toHaveAccessibleDescription(message);
+    expect(screen.queryByText(/رقم المرجع/)).not.toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it.each([
-    ['Customer.TaxNumber.VerificationUnavailable', 'Tax number verification is unavailable right now. Nothing was saved; try again later.'],
-    ['Customer.TaxNumber.VerificationTimedOut', 'The tax registry did not answer in time. Nothing was saved; try again later.'],
-  ])('explains a 503 %s with its error reference', async (code, message) => {
+    [ErrorCodes.Sales.Customer.TaxNumber.VerificationUnavailable, 'Tax number verification is unavailable. Nothing was saved; try again later.'],
+    [ErrorCodes.Sales.Customer.TaxNumber.VerificationTimedOut, 'The tax registry did not answer in time. Nothing was saved; try again later.'],
+  ])('explains a 503 %s with its code and error reference', async (code, message) => {
     mockCustomersApi();
-    server.use(
-      http.post(url, () => HttpResponse.json({ title: 'Service unavailable', status: 503, codes: [code], errorId: 'V3R1-FY00' }, { status: 503 })),
-    );
+    server.use(http.post(url, () => problemResponse(503, [{ code }], { errorId: 'V3R1-FY00' })));
     const user = userEvent.setup();
     renderWithProviders(<CustomersPage />, { permissions: manage });
 
@@ -405,8 +405,11 @@ describe('customers', () => {
     await user.type(screen.getByLabelText(/Tax number/), '300123456799999');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByText('V3R1-FY00')).toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The customer could not be saved.');
+    expect(within(alert).getByText(message)).toBeInTheDocument();
+    expect(within(alert).getByText(code)).toBeInTheDocument();
+    expect(within(alert).getByText('V3R1-FY00')).toBeInTheDocument();
   });
 
   it('shows the error reference when a delete fails on the server', async () => {

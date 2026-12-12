@@ -69,6 +69,12 @@ public sealed class JobRun
     /// <summary>A message safe to show: never a stack trace, never an arbitrary exception text.</summary>
     public string? ErrorMessage { get; private set; }
 
+    /// <summary>
+    /// Error code of the latest failure (docs/plans/ERROR-HANDLING-PLAN.md §7): the use case's code when the job failed with
+    /// a failed result, <c>SYS-PLT-0001</c> for an unexpected one; cleared when the run succeeds.
+    /// </summary>
+    public string? ErrorCode { get; private set; }
+
     /// <summary>W3C trace id of the latest attempt (its <c>BackgroundRun</c>).</summary>
     public string? TraceId { get; private set; }
 
@@ -111,6 +117,7 @@ public sealed class JobRun
                 FinishedAtUtc = change.AtUtc;
                 ErrorId = null;
                 ErrorMessage = null;
+                ErrorCode = null;
                 break;
             case JobRunState.Failed or JobRunState.Cancelled:
                 FinishedAtUtc = change.AtUtc;
@@ -122,6 +129,7 @@ public sealed class JobRun
         {
             ErrorId = change.ErrorId;
             ErrorMessage = Cut(change.ErrorMessage, JobRunConfiguration.ErrorMessageMaxLength);
+            ErrorCode = Cut(change.ErrorCode, JobRunConfiguration.ErrorCodeMaxLength);
         }
     }
 

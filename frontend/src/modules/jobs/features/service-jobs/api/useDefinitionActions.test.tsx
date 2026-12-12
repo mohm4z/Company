@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { env } from '@shared/config/env';
-import { IDEMPOTENCY_IN_PROGRESS_CODE, isApiError, NetworkError } from '@shared/api/problemDetails';
+import { ErrorCodes, IDEMPOTENCY_IN_PROGRESS_CODE, isApiError, NetworkError } from '@shared/api/problemDetails';
 import { server } from '@test/setup';
 import { useStartRunMutation } from './useDefinitionActions';
 
@@ -69,7 +69,7 @@ describe('useStartRunMutation (PR 9 review finding 5)', () => {
         keys.push(received.headers.get('Idempotency-Key'));
         return keys.length === 1
           ? HttpResponse.json(
-              { status: 409, title: 'Conflict', codes: ['jobs.definition.manual-run-disabled'] },
+              { status: 409, title: 'Conflict', codes: [ErrorCodes.Jobs.Definition.ManualRunDisabled] },
               { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
             )
           : HttpResponse.json({ runId: '92', statusUrl: '/api/jobs/sales/runs/92' }, { status: 202 });

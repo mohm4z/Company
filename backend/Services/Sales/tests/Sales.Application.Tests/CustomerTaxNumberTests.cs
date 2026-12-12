@@ -5,6 +5,7 @@ using Sales.Application.Features.Customers;
 using Sales.Application.Features.Customers.Commands.CreateCustomer;
 using Sales.Application.Features.Customers.Commands.UpdateCustomer;
 using Sales.Domain.Customers;
+using Sales.Domain.Errors;
 using Sales.Domain.Shared.ValueObjects;
 using Sales.Domain.Warehouses;
 
@@ -49,16 +50,19 @@ public sealed class CustomerTaxNumberTests
 
         var error = Assert.Single(result.Errors);
         Assert.Equal(ErrorType.Unprocessable, error.Type);
-        Assert.Equal("Customer.TaxNumber.Rejected", error.Code);
+        Assert.Equal(SalesErrorCodes.Customer.TaxNumber.Rejected.Code, error.Code);
         Assert.Empty(_customers.Added);
         Assert.Equal(0, _unitOfWork.Saves);
     }
 
     [Theory]
-    [InlineData(TaxNumberCheckOutcome.Unavailable, "Customer.TaxNumber.VerificationUnavailable")]
-    [InlineData(TaxNumberCheckOutcome.TimedOut, "Customer.TaxNumber.VerificationTimedOut")]
-    public async Task No_answer_is_503_with_the_error_id_and_nothing_is_saved(TaxNumberCheckOutcome outcome, string code)
+    [InlineData(TaxNumberCheckOutcome.Unavailable)]
+    [InlineData(TaxNumberCheckOutcome.TimedOut)]
+    public async Task No_answer_is_503_with_the_error_id_and_nothing_is_saved(TaxNumberCheckOutcome outcome)
     {
+        var code = outcome == TaxNumberCheckOutcome.TimedOut
+            ? SalesErrorCodes.Customer.TaxNumber.VerificationTimedOut.Code
+            : SalesErrorCodes.Customer.TaxNumber.VerificationUnavailable.Code;
         _verifier.Answer = new TaxNumberCheck(outcome, ErrorId: "AB12-CD34");
 
         var result = await Create("300123456700503");
@@ -78,7 +82,7 @@ public sealed class CustomerTaxNumberTests
 
         var error = Assert.Single(result.Errors);
         Assert.Equal(ErrorType.Validation, error.Type);
-        Assert.Equal("Customer.TaxNumber.Invalid", error.Code);
+        Assert.Equal(SalesErrorCodes.Customer.TaxNumber.Invalid.Code, error.Code);
         Assert.Empty(_verifier.Asked);
     }
 
@@ -141,7 +145,7 @@ public sealed class CustomerTaxNumberTests
 
         var updated = await Update(created.Value, "300123456789000");
 
-        Assert.Equal("Customer.TaxNumber.Rejected", Assert.Single(updated.Errors).Code);
+        Assert.Equal(SalesErrorCodes.Customer.TaxNumber.Rejected.Code, Assert.Single(updated.Errors).Code);
         Assert.Equal(saves, _unitOfWork.Saves);
         var stored = Assert.Single(_customers.Added);
         Assert.Equal("300123456700003", stored.TaxNumber);

@@ -18,7 +18,7 @@ export function useRunDetailsQuery(service: string, runId: string) {
 
 /**
  * Retry (Failed / Cancelled) or cancel (Scheduled / Queued / Running). Every POST carries an `Idempotency-Key` made once
- * per user action: the same key after a lost answer, and while the server answers `409 idempotency.in-progress` (sent
+ * per user action: the same key after a lost answer, and while the server answers `409 SYS-PLT-0004` (`Idempotency.InProgress`) (sent
  * again after its `Retry-After`); a new one after a success or a definite refusal (another 4xx). Refreshes the run, the runs list, the definitions (last run) and the overview counts.
  */
 export function useRunActionMutation(service: string, runId: string) {

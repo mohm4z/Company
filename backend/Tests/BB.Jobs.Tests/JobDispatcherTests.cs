@@ -1,4 +1,6 @@
 using BB.Application.Jobs;
+using BB.Jobs.Errors;
+using BB.Domain.Errors;
 using BB.Jobs.Definitions;
 using BB.Jobs.Execution;
 using BB.Jobs.Hosting;
@@ -58,6 +60,7 @@ public sealed class JobDispatcherTests : IDisposable
         var failure = JobFailure.FromException(exception);
         Assert.Equal(errorId, failure.ErrorId);
         Assert.Equal("This worker has no job definition 'test.gone.job'.", failure.Message);
+        Assert.Equal((JobErrorCodes.Definition.NotFound.Code, JobErrorCodes.Definition.NotFound.Code), (failure.Code, error.Properties[LogFields.ErrorCode]));
     }
 
     [Theory]
@@ -73,7 +76,10 @@ public sealed class JobDispatcherTests : IDisposable
 
         Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
         Assert.Empty(_recorder.Started);
-        Assert.Single(_logs.At(LogLevel.Error));
+        var error = Assert.Single(_logs.At(LogLevel.Error));
+        var failure = JobFailure.FromException(exception);
+        Assert.Equal((JobErrorCodes.Run.Input.Invalid.Code, JobErrorCodes.Run.Input.Invalid.Code), (failure.Code, error.Properties[LogFields.ErrorCode]));
+        Assert.Equal(error.Properties[LogFields.ErrorId], failure.ErrorId);
     }
 
     [Theory]
@@ -135,6 +141,38 @@ public sealed class JobDispatcherTests : IDisposable
         Assert.Equal(error.Properties[LogFields.ErrorId], failure.ErrorId);
         Assert.Equal("The job failed with InvalidOperationException; the details are in the logs under the error id.", failure.Message);
         Assert.DoesNotContain("hunter2", failure.Message, StringComparison.Ordinal);
+        Assert.Equal((PlatformErrorCodes.Unexpected.Code, PlatformErrorCodes.Unexpected.Code), (failure.Code, error.Properties[LogFields.ErrorCode]));
+    }
+
+    [Fact]
+    public async Task A_failed_result_lands_on_the_run_with_its_own_code_and_message()
+    {
+        var dispatcher = Create(JobRegistration.Create<RefuseJob, RefuseInput>(TestDefinitions.Work("test.unit.refuse")));
+
+        var exception = await Assert.ThrowsAsync<JobFailedException>(
+            () => dispatcher.RunAsync("test.unit.refuse", """{"limit":5}""", null, CancellationToken.None));
+
+        Assert.Equal(RefuseJob.LimitExceeded.Code, Assert.Single(exception.Errors).Code);
+        var error = Assert.Single(_logs.At(LogLevel.Error));
+        var failure = JobFailure.FromException(exception);
+        Assert.Equal((RefuseJob.LimitExceeded.Code, RefuseJob.LimitExceeded.Code), (failure.Code, error.Properties[LogFields.ErrorCode]));
+        Assert.Equal(error.Properties[LogFields.ErrorId], failure.ErrorId);
+        Assert.Equal($"The batch is over the limit of 5. ({RefuseJob.LimitExceeded.Code})", failure.Message);
+    }
+
+    [Fact]
+    public void A_successful_result_does_not_throw() => BB.Domain.Result.Success().ThrowIfFailed();
+
+    [Fact]
+    public void A_job_input_refused_by_its_use_case_records_the_use_case_code()
+    {
+        // As the purge jobs throw it when their handler refuses the input (Sales, Inventory, Integration workers).
+        var exception = new JobInputException([PlatformErrorCodes.Request.Malformed.ToError("OlderThanDays")]);
+
+        Assert.Equal(PlatformErrorCodes.Request.Malformed.Code, JobErrorMessages.CodeOf(exception));
+        Assert.Equal($"OlderThanDays: {PlatformErrorCodes.Request.Malformed.Message} ({PlatformErrorCodes.Request.Malformed.Code})", exception.Message);
+        Assert.Equal(JobErrorCodes.Run.Input.Invalid.Code, JobErrorMessages.CodeOf(new JobInputException("Items: out of range")));
+        Assert.Equal(PlatformErrorCodes.Unexpected.Code, JobErrorMessages.CodeOf(new JobTimeoutException("test.unit.wait", TimeSpan.FromSeconds(1), new OperationCanceledException())));
     }
 
     [Fact]
@@ -181,6 +219,7 @@ public sealed class JobDispatcherTests : IDisposable
         services.AddSingleton(_recorder);
         services.AddScoped<WorkJob>();
         services.AddScoped<WaitJob>();
+        services.AddScoped<RefuseJob>();
         services.AddSingleton<IJobLock>(_lock);
         _provider = services.BuildServiceProvider();
         var options = new JobsOptions();

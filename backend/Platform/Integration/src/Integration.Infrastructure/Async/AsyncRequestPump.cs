@@ -1,3 +1,5 @@
+using BB.Observability;
+using BB.Observability.Errors;
 using Integration.Application.Features.AsyncRequests;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -65,7 +67,10 @@ internal sealed partial class AsyncRequestPump(
                         catch (Exception exception) when (exception is not OperationCanceledException)
                         {
                             // The row keeps its lease and comes back after it.
-                            AttemptCrashed(logger, exception, row.RequestId);
+                            using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value }))
+                            {
+                                AttemptCrashed(logger, exception, row.RequestId);
+                            }
                         }
                     });
             }

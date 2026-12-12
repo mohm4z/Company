@@ -9,6 +9,7 @@ background jobs (background jobs plan §12, phase J8) and Integration and the gR
 | Area | Series (Prometheus names) | Source |
 |---|---|---|
 | Requests per route: rate, latency, errors | `http_server_request_duration_seconds_*` (labels `http_route`, `http_request_method`, `http_response_status_code`) | ASP.NET Core meter `Microsoft.AspNetCore.Hosting` |
+| Failed answers by error code | `company_http_server_failures_total` (labels `error_code`: the catalog code, `http_response_status_code`) | BB.Observability `FailureMetrics` (meter `Company.Http`, every service, worker, gateway and Web.Bff): one count per distinct code of every Problem Details answer the host writes itself (Web.Bff counts its own answers, not a service's problem it passes on). A counter of its own rather than an `error.code` tag on `http.server.request.duration`, whose buckets would multiply per code and route; the codes are a closed list from the catalogs, so the label stays bounded ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §10, E5). Read it as `sum by (error_code) (rate(company_http_server_failures_total[5m]))`; the request line in Elasticsearch has the route, the code and the error id together |
 | Calls to other services | `http_client_request_duration_seconds_*` | `System.Net.Http` |
 | Runtime | `dotnet_*` (CPU, memory, GC, thread pool, exceptions), `kestrel_*` | `System.Runtime`, Kestrel |
 | Oracle connection pool | `odp_number_of_active_connections`, `odp_number_of_free_connections`, `odp_number_of_pooled_connections`, …; `company_db_pool_max_size` | ODP.NET meter `Oracle.ManagedDataAccess.Core` (switched on by `PlatformDatabase.EnableConnectionPoolMetrics`); BB.Infrastructure |
@@ -24,7 +25,7 @@ background jobs (background jobs plan §12, phase J8) and Integration and the gR
 | Workflow | Counted by the pod that did the work: `workflow_trigger_duration_seconds_*`, `workflow_command_retries_total`, `workflow_start_refused_total`, `workflow_messages_expired_total`. Read from the database: `workflow_cases` (labels `definition`, `status`), `workflow_jobs_backlog` and `workflow_jobs_oldest_seconds` (label `type`), `workflow_tasks_oldest_seconds` and `workflow_tasks_allocated` (labels `definition`, `queue`), `workflow_tasks_overdue`, `workflow_incidents_open`, `workflow_messages_kept`, `workflow_timers_lag_seconds` | Workflow `WorkflowMeasurements` and `WorkflowMetricsCollector` (meter `Company.Workflow`; the collector reads committed rows once a minute on every pod) |
 
 The platform's own instruments are on meters named `Company.*` (`Company.Messaging`, `Company.Database`,
-`Company.Authorization.Client`, `Company.Jobs`, `Company.Grpc`, `Company.Integration`, `Company.Workflow`). `BB.Observability.Metrics.PlatformMetrics` exports every meter named `Company.*`, so a
+`Company.Authorization.Client`, `Company.Jobs`, `Company.Grpc`, `Company.Integration`, `Company.Http`, `Company.Workflow`). `BB.Observability.Metrics.PlatformMetrics` exports every meter named `Company.*`, so a
 new instrument only needs a meter with that prefix.
 
 The instruments of the Workflow meter are named `workflow.*`, so their series do not start with `company_`. The

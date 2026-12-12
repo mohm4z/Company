@@ -52,7 +52,7 @@ export function CustomerFormDialog({
 
   useEffect(() => {
     for (const [field, message] of Object.entries(fieldErrors ?? {})) {
-      if (message) setError(field as keyof CustomerFormValues, { type: 'server', message });
+      if (message && field) setError(field as keyof CustomerFormValues, { type: 'server', message });
     }
   }, [fieldErrors, setError]);
 
