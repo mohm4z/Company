@@ -5,7 +5,7 @@ using Integration.Application.Features.Maintenance;
 namespace Integration.Application.Tests;
 
 /// <summary>
-/// Phase I9 (docs/INTEGRATION-PLAN.md §10 "Retention"): the purge use cases behind Integration.Worker's jobs, on a fixed
+/// Phase I9 (docs/plans/INTEGRATION-PLAN.md §10 "Retention"): the purge use cases behind Integration.Worker's jobs, on a fixed
 /// clock: the cutoff, the batch loop (until a short batch), the order of the steps, progress after every batch, and
 /// validation before any delete.
 /// </summary>

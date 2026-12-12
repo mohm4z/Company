@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace BB.Redis;
 
-/// <summary>Registers the platform's Redis connections (docs/CACHING-REALTIME-PLAN.md §4 "BB.Redis").</summary>
+/// <summary>Registers the platform's Redis connections (docs/plans/CACHING-REALTIME-PLAN.md §4 "BB.Redis").</summary>
 public static class DependencyInjection
 {
     /// <summary>

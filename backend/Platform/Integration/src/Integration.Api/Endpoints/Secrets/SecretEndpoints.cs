@@ -5,7 +5,7 @@ using Platform.Authorization.Client.Enforcement;
 
 namespace Integration.Api.Endpoints.Secrets;
 
-/// <summary>Master key rotation (docs/INTEGRATION-PLAN.md D16, §10).</summary>
+/// <summary>Master key rotation (docs/plans/INTEGRATION-PLAN.md D16, §10).</summary>
 public static class SecretEndpoints
 {
     public static IEndpointRouteBuilder MapSecretEndpoints(this IEndpointRouteBuilder app)

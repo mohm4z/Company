@@ -8,7 +8,7 @@ using Platform.Audit.Client.Configuration;
 
 namespace Integration.Infrastructure.Persistence.Configurations;
 
-/// <summary>INT_PARTNERS and INT_PARTNER_KEYS (docs/INTEGRATION-PLAN.md §9, §10). Both audited; a key's secret never.</summary>
+/// <summary>INT_PARTNERS and INT_PARTNER_KEYS (docs/plans/INTEGRATION-PLAN.md §9, §10). Both audited; a key's secret never.</summary>
 internal sealed class PartnerConfiguration : IEntityTypeConfiguration<Partner>
 {
     public void Configure(EntityTypeBuilder<Partner> builder)

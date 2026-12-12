@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace BB.Jobs.Definitions;
 
 /// <summary>
-/// What a job is (docs/BACKGROUND-JOBS-PLAN.md §7 "Definition", D8): a stable id, names for the UI and default
+/// What a job is (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "Definition", D8): a stable id, names for the UI and default
 /// settings. The UI and the management API speak in definitions, never in Hangfire method names. A service keeps its
 /// definitions as constants (<c>SalesJobs.PurgeMessages</c>) and registers each with its job class through
 /// <see cref="JobsBuilder.Add{TJob, TInput}"/>.

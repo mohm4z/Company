@@ -9,7 +9,7 @@ using Web.Bff.RateLimiting;
 using Web.Bff.Routes;
 
 var builder = WebApplication.CreateBuilder(args);
-// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/LOGGING-PLAN.md.
+// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/plans/LOGGING-PLAN.md.
 builder.AddPlatformObservability("web-bff");
 
 // API gateway for the React app: every service is exposed under /api/<service>/... and forwarded with YARP.
@@ -22,13 +22,13 @@ builder.Services.AddBffAuth(builder.Configuration, builder.Environment);
 // Its own copy of every user's permissions (Kafka snapshot topic) for /bff/auth/me. Declares none itself.
 builder.Services.AddPlatformAuthorization(builder.Configuration);
 builder.Services.AddAuthRateLimiting(builder.Configuration);
-// JavaScript errors of signed-in users, written as web-frontend documents (docs/LOGGING-PLAN.md §10 "Browser errors").
+// JavaScript errors of signed-in users, written as web-frontend documents (docs/plans/LOGGING-PLAN.md §10 "Browser errors").
 builder.AddClientErrorReporting();
 // Behind the ingress (nginx in docker-compose.multipod.yml, the Kubernetes ingress in production): X-Forwarded-For /
 // -Proto / -Host, trusted only from loopback and the "ForwardedHeaders" networks, so the per-IP sign-in limits count
 // each browser instead of the ingress (Ingress/IngressForwardedHeaders.cs).
 builder.Services.AddIngressForwardedHeaders();
-// GET /api/jobs/overview: every job worker's summary in one call (docs/BACKGROUND-JOBS-PLAN.md §9). The workers
+// GET /api/jobs/overview: every job worker's summary in one call (docs/plans/BACKGROUND-JOBS-PLAN.md §9). The workers
 // themselves are proxied like any service, under /api/jobs/<service>/... (routes jobs-<service>*).
 builder.Services.AddJobsOverview(builder.Configuration);
 

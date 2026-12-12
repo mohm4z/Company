@@ -11,7 +11,7 @@ using static BB.Jobs.Tests.Support.JobsApiCalls;
 namespace BB.Jobs.Tests.Oracle;
 
 /// <summary>
-/// PR 9 review finding 3 (docs/BACKGROUND-JOBS-PLAN.md §7 "Retention"): the history purge deletes finished runs by when
+/// PR 9 review finding 3 (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "Retention"): the history purge deletes finished runs by when
 /// they finished, and an unfinished run only after Hangfire confirms it has no such job. A run scheduled months ahead
 /// stays visible and cancellable through the API and never runs. The worker's clock (<see cref="ShiftedTimeProvider"/>)
 /// is moved past the retention; Hangfire keeps the real clock, so the far run never comes due during the test.

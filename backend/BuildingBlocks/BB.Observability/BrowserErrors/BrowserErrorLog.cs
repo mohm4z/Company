@@ -4,7 +4,7 @@ using Serilog.Events;
 namespace BB.Observability.BrowserErrors;
 
 /// <summary>
-/// The logger of forwarded browser errors (docs/LOGGING-PLAN.md §10 "Browser errors", B5): a second Serilog logger in
+/// The logger of forwarded browser errors (docs/plans/LOGGING-PLAN.md §10 "Browser errors", B5): a second Serilog logger in
 /// Web.Bff with the same sinks as the service's own, but whose documents carry the frontend's service name
 /// (<c>web-frontend</c>, data stream <c>logs-company.web_frontend-&lt;environment&gt;</c>) and the frontend's version.
 /// One <c>Error</c> document per report: <c>Browser error Q4MZ-81RD (render) on /sales/customers/:id: …</c>.

@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Inventory.Worker.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md J8: <c>inventory.diagnostics.fail</c>, the job that fails on purpose, is in the Development
+/// docs/plans/BACKGROUND-JOBS-PLAN.md J8: <c>inventory.diagnostics.fail</c>, the job that fails on purpose, is in the Development
 /// worker only. A Production worker never has it, and asking for it there stops the start.
 /// </summary>
 public sealed class DiagnosticJobTests

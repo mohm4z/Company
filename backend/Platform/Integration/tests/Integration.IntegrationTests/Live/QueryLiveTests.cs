@@ -41,7 +41,7 @@ using SalesInternalGrpcService = salesapi::Sales.Api.GrpcServices.SalesInternalG
 namespace Integration.IntegrationTests.Live;
 
 /// <summary>
-/// Phase I6 of docs/INTEGRATION-PLAN.md: partner queries (§9 "Query", §16 flow 4). The real MockPartner app signs and
+/// Phase I6 of docs/plans/INTEGRATION-PLAN.md: partner queries (§9 "Query", §16 flow 4). The real MockPartner app signs and
 /// sends <c>GET /partners/v1/queries/customer-status</c> (<c>/admin/query-customer</c>) to a real Integration.Gateway host
 /// (the same registrations as its Program), which answers through Sales' <b>real</b> internal gRPC service
 /// (<c>SalesInternalGrpcService</c> with Sales' read store on the SALES schema, served by BB.Grpc on a Kestrel h2c port)

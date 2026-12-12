@@ -1,4 +1,4 @@
-# Buf (docs/INTEGRATION-PLAN.md §5.4): lints the internal gRPC contracts and, in CI, refuses breaking changes against
+# Buf (docs/plans/INTEGRATION-PLAN.md §5.4): lints the internal gRPC contracts and, in CI, refuses breaking changes against
 # main (`buf breaking --against '../.git#branch=main,subdir=backend'`). One module per Contracts project that owns protos.
 version: v2
 modules:

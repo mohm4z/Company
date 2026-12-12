@@ -1,7 +1,7 @@
 namespace Inventory.Application.Features.Maintenance.Commands.PurgeMessages;
 
 /// <summary>
-/// Command: delete the messaging rows Inventory no longer needs (docs/BACKGROUND-JOBS-PLAN.md D17): OUTBOX_MESSAGES rows
+/// Command: delete the messaging rows Inventory no longer needs (docs/plans/BACKGROUND-JOBS-PLAN.md D17): OUTBOX_MESSAGES rows
 /// the broker acknowledged more than <paramref name="OlderThanDays"/> days ago, and INBOX_MESSAGES rows (ids of handled
 /// Kafka messages) handled more than <paramref name="OlderThanDays"/> days ago, <paramref name="BatchSize"/> rows per
 /// batch and commit. Unpublished outbox rows are never deleted. Run by the <c>inventory.messaging.purge</c> job.

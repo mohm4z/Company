@@ -95,9 +95,9 @@ Swapping password login for SSO changes only the Identity service.
 
 ## 4. Architecture
 
-![Authentication and authorization architecture: browser and Web.Bff on the left; Identity.Api issues the token; AuthZ, Sales and Inventory check it and a permission; Kafka below carries users, permission manifests and effective permissions; Audit.Api stores the security events; corporate SSO dashed as planned](auth-architecture.svg)
+![Authentication and authorization architecture: browser and Web.Bff on the left; Identity.Api issues the token; AuthZ, Sales and Inventory check it and a permission; Kafka below carries users, permission manifests and effective permissions; Audit.Api stores the security events; corporate SSO dashed as planned](../architecture/auth-architecture.svg)
 
-The diagram above is the architecture **as built in phases 1–4** ([`auth-architecture.svg`](auth-architecture.svg), plain SVG). The flowchart below is the original design view.
+The diagram above is the architecture **as built in phases 1–4** ([`auth-architecture.svg`](../architecture/auth-architecture.svg), plain SVG). The flowchart below is the original design view.
 
 ```mermaid
 flowchart LR
@@ -827,7 +827,7 @@ branch `feature/auth` and merged into `main`. Phase 5 (audit) was then built sep
 - **Phase 4, admin console:** the **Administration** section in the React app: overview, users (create, edit, disable,
   reset password), sessions (end a session), roles with their permissions, user roles, effective user permissions and
   the permission catalog.
-- **Architecture diagram:** [auth-architecture.svg](auth-architecture.svg) shows the system as built.
+- **Architecture diagram:** [auth-architecture.svg](../architecture/auth-architecture.svg) shows the system as built.
 - Build with 0 warnings and all backend and frontend tests green at the time of the merge.
 
 **What the next person should do:**

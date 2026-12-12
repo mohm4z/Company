@@ -3,7 +3,7 @@ using Workflow.Api;
 using Workflow.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
-// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/LOGGING-PLAN.md.
+// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/plans/LOGGING-PLAN.md.
 // This call and UsePlatformObservability below stay in this file: the platform's architecture tests read them here.
 builder.AddPlatformObservability("workflow");
 // Everything else the service registers and maps is in WorkflowHost, where a test can host the same service.

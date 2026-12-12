@@ -1,7 +1,7 @@
 namespace Integration.Contracts.Messaging;
 
 /// <summary>
-/// One async request on <see cref="Topics.Requests"/> (docs/INTEGRATION-PLAN.md §8), written to the caller's outbox in its
+/// One async request on <see cref="Topics.Requests"/> (docs/plans/INTEGRATION-PLAN.md §8), written to the caller's outbox in its
 /// business transaction by <c>IIntegrationClient.EnqueueAsync</c>. JSON with camelCase names (EVENT-COMPATIBILITY rules:
 /// fields are only added). Kafka key = <see cref="OrderingKey"/> (or the request id), so requests for one entity stay in order.
 /// </summary>

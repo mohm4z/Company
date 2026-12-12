@@ -8,7 +8,7 @@ namespace BB.Messaging;
 /// <summary>
 /// Kafka message layout shared by every service: key = partition key, value = the event as JSON,
 /// headers = <see cref="MessageId"/> (for de-duplication), <see cref="EventType"/> (for dispatch) and, when the message
-/// was produced inside a trace, <see cref="TraceParent"/> (W3C trace context, docs/LOGGING-PLAN.md §7).
+/// was produced inside a trace, <see cref="TraceParent"/> (W3C trace context, docs/plans/LOGGING-PLAN.md §7).
 /// </summary>
 public static class MessageHeaders
 {

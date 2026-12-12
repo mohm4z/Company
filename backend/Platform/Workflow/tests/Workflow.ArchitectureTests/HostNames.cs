@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Workflow.ArchitectureTests;
 
 /// <summary>
-/// Finds the names of the business services in the files of the engine (docs/WORKFLOW-PLAN.md §9, invariant 10). The
+/// Finds the names of the business services in the files of the engine (docs/plans/WORKFLOW-PLAN.md §9, invariant 10). The
 /// engine learns what a host is only as data — definitions, variables, commands — so its files name none of them: not
 /// as a type or a member, not in a topic or a permission code, not in a comment. No name is written here: the names
 /// are the folders under backend/Services when the test runs, so a new business service is covered the day it is added.

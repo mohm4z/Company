@@ -1,7 +1,7 @@
 namespace Integration.Connectors.Abstractions.Internal;
 
 /// <summary>
-/// Sales' internal customer API as connectors see it (docs/INTEGRATION-PLAN.md D15, §9 "Query", §16 flow 4). An inbound
+/// Sales' internal customer API as connectors see it (docs/plans/INTEGRATION-PLAN.md D15, §9 "Query", §16 flow 4). An inbound
 /// query handler asks through this port; Integration.Gateway implements it over gRPC
 /// (<c>sales.internal.v1.SalesInternal</c>, its own service token with the scope <c>sales.internal</c>, round-robin over
 /// every Sales pod, the partner's deadline passed on), so connectors stay free of gRPC, tokens and service addresses.

@@ -11,7 +11,7 @@ using Workflow.Infrastructure.Persistence;
 namespace Workflow.IntegrationTests;
 
 /// <summary>
-/// The <c>schema</c> readiness check (docs/WORKFLOW-PLAN.md §6.7): a pod is not ready while a migration of its build is
+/// The <c>schema</c> readiness check (docs/plans/WORKFLOW-PLAN.md §6.7): a pod is not ready while a migration of its build is
 /// not applied. Run on SQLite with a migration that lives in this test assembly, so the answer does not depend on which
 /// migrations the service has.
 /// </summary>

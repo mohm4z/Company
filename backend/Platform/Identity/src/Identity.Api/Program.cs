@@ -18,7 +18,7 @@ using Platform.Authorization.Client;
 const string ApiTitle = "Identity";
 
 var builder = WebApplication.CreateBuilder(args);
-// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/LOGGING-PLAN.md.
+// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/plans/LOGGING-PLAN.md.
 builder.AddPlatformObservability("identity");
 
 var identitySection = builder.Configuration.GetSection(IdentityServerOptions.SectionName);
@@ -37,7 +37,7 @@ builder.Services.AddIdentityInfrastructure(builder.Configuration);
 // The signed-in admin of a /users request (from the access token validated by this server), e.g. as the audit actor.
 builder.Services.AddCurrentUser();
 // The company.identity sign-in cookie: its own Data Protection key ring in the Coordination Redis ({env}:dp:identity),
-// never shared with Web.Bff, so any Identity pod reads it (docs/CACHING-REALTIME-PLAN.md §8).
+// never shared with Web.Bff, so any Identity pod reads it (docs/plans/CACHING-REALTIME-PLAN.md §8).
 builder.Services.AddPlatformDataProtection(builder.Configuration, builder.Environment, "Company.Identity", "identity");
 builder.Services.AddSessionCookie(identityOptions.RequireHttps);
 builder.Services.AddIdentityOpenIdConnectServer(identityOptions, builder.Environment);

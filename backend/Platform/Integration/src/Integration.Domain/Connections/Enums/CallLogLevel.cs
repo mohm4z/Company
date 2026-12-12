@@ -1,6 +1,6 @@
 namespace Integration.Domain.Connections.Enums;
 
-/// <summary>What the calls log keeps of a connection's payloads (docs/INTEGRATION-PLAN.md D19).</summary>
+/// <summary>What the calls log keeps of a connection's payloads (docs/plans/INTEGRATION-PLAN.md D19).</summary>
 public enum CallLogLevel
 {
     /// <summary>No calls-log rows for this connection (metrics and logs still count it).</summary>

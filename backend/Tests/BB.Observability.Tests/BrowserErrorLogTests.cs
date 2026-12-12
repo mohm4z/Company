@@ -8,7 +8,7 @@ using Serilog.Events;
 namespace BB.Observability.Tests;
 
 /// <summary>
-/// docs/LOGGING-PLAN.md §10 "Browser errors" (B5): the logger behind Web.Bff's <c>/bff/client-errors</c> writes
+/// docs/plans/LOGGING-PLAN.md §10 "Browser errors" (B5): the logger behind Web.Bff's <c>/bff/client-errors</c> writes
 /// <c>web-frontend</c> documents with the same sinks and enrichers as the service. The endpoint itself and the document
 /// fields are tested in Web.Bff.Tests (ClientErrorTests).
 /// </summary>

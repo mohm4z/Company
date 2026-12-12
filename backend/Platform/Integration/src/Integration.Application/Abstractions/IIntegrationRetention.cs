@@ -1,7 +1,7 @@
 namespace Integration.Application.Abstractions;
 
 /// <summary>
-/// Batched deletes of Integration's own history (docs/INTEGRATION-PLAN.md §10 "Retention", phase I9). Every method
+/// Batched deletes of Integration's own history (docs/plans/INTEGRATION-PLAN.md §10 "Retention", phase I9). Every method
 /// deletes at most <c>batchSize</c> rows, oldest first, in one commit, and returns how many it deleted; the purge use
 /// cases call it until a batch comes back short. Implemented in Integration.Infrastructure on the INTEGRATION schema.
 /// </summary>

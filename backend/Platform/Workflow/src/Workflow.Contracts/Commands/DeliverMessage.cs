@@ -2,7 +2,7 @@ namespace Workflow.Contracts.Commands;
 
 /// <summary>
 /// Delivers a message to a case, or to the case its definition key and business key name
-/// (docs/WORKFLOW-PLAN.md §6.3), on <see cref="WorkflowTopics.Commands"/>. Built with
+/// (docs/plans/WORKFLOW-PLAN.md §6.3), on <see cref="WorkflowTopics.Commands"/>. Built with
 /// <see cref="WorkflowCommands.DeliverMessage(string, string, string, Guid, string, string, Guid?, string?, Guid?)"/> or
 /// <see cref="WorkflowCommands.DeliverMessage(string, string, Guid, Guid, string, string, Guid?, Guid?)"/>. It names its
 /// case one way: by <paramref name="CaseId"/>, or by <paramref name="DefinitionKey"/> and

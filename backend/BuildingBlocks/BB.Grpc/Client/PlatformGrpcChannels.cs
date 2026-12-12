@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace BB.Grpc.Client;
 
 /// <summary>
-/// One long-lived <see cref="GrpcChannel"/> per target, the only place channels are made (docs/INTEGRATION-PLAN.md
+/// One long-lived <see cref="GrpcChannel"/> per target, the only place channels are made (docs/plans/INTEGRATION-PLAN.md
 /// §5.2, §5.3). The channel resolves every pod behind the <c>dns:///</c> name, keeps a sub-connection per pod and sends
 /// calls round-robin across the ready ones; a channel lives as long as the process, so its sub-connections and DNS
 /// refresh keep working (a channel per call would lose both).

@@ -7,7 +7,7 @@
 | Branch | `feature/caching-realtime` (from `main` @ `3913588`) |
 | Scope | Redis in the architecture (`BB.Redis`), service-level caching (`BB.Caching`), realtime to clients through a new **Notification** platform service (SignalR + Redis backplane), the frontend realtime client, and moving `Web.Bff` / Identity per-pod state to Redis |
 | Target | Kubernetes, **several pods** of every service, platform service and `Web.Bff` |
-| Related | [PLATFORM-CHALLENGES.md](PLATFORM-CHALLENGES.md) ("State inside a pod"), [Astra High Review Round 1](Astra%20High%20Review%20Round%201/IMPLEMENTATION-PLAN.en.md) (phase 4: BFF keys and refresh; this plan uses Redis instead of the proposed Oracle `BFFSESSION` schema), [AUTH-PLAN.md](AUTH-PLAN.md), [LOGGING-PLAN.md](LOGGING-PLAN.md) |
+| Related | [PLATFORM-CHALLENGES.md](../reviews/readiness/PLATFORM-CHALLENGES.md) ("State inside a pod"), [Astra High Review Round 1](../reviews/readiness/round-1/IMPLEMENTATION-PLAN.en.md) (phase 4: BFF keys and refresh; this plan uses Redis instead of the proposed Oracle `BFFSESSION` schema), [AUTH-PLAN.md](AUTH-PLAN.md), [LOGGING-PLAN.md](LOGGING-PLAN.md) |
 
 The plan in one paragraph: a **Redis-compatible server** joins the platform in two roles: **Cache** (evictable, no
 persistence) and **Coordination** (no eviction, persisted). Each service caches its own reads through

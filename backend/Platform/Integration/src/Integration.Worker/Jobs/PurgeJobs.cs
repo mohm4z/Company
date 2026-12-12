@@ -9,7 +9,7 @@ namespace Integration.Worker.Jobs;
 
 /// <summary>
 /// Input of <c>integration.calls.purge</c>, stored as JSON with every queued run: only add optional members once
-/// released (docs/EVENT-COMPATIBILITY.md). Validated by the dispatcher before the job runs.
+/// released (docs/reference/EVENT-COMPATIBILITY.md). Validated by the dispatcher before the job runs.
 /// </summary>
 /// <param name="OlderThanDays">INT_CALLS rows older than this many days are deleted.</param>
 /// <param name="BatchSize">Rows per DELETE and commit.</param>

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Phase I9 many-pod checks of the Integration service (docs/INTEGRATION-PLAN.md §5.3, §15, §18 I9) on
+# Phase I9 many-pod checks of the Integration service (docs/plans/INTEGRATION-PLAN.md §5.3, §15, §18 I9) on
 # docker-compose.multipod.yml: integration-api x3 (x2 before the scale-out), integration-worker x2,
 # integration-gateway x2, sales-api x3, the mock partner, and two callers (grpc-probe) that call
 # integration.v1.PartyVerification/Verify the way Sales does (Platform.Integration.Client, Sales' machine client).

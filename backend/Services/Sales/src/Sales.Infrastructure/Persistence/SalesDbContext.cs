@@ -34,7 +34,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
         // Idempotency-Key requests (round-3 B-03, BB.Web WithIdempotency).
         modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration());
 
-        // Background jobs of Sales.Worker (docs/BACKGROUND-JOBS-PLAN.md D9-D11): run history (JOB_RUNS, JOB_RUN_EVENTS),
+        // Background jobs of Sales.Worker (docs/plans/BACKGROUND-JOBS-PLAN.md D9-D11): run history (JOB_RUNS, JOB_RUN_EVENTS),
         // paused schedules (JOB_SCHEDULES) and one JOB_LOCK row per non-concurrent job. Part of the normal Sales
         // migrations; Sales.Api only owns the tables, it never runs jobs.
         modelBuilder.ApplyJobHistory();

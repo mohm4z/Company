@@ -7,7 +7,7 @@ using Integration.Domain.AsyncRequests.Enums;
 namespace Integration.Application.Features.AsyncRequests.Commands;
 
 /// <summary>
-/// <c>POST /integration/async-requests/{id}/replay</c> (docs/INTEGRATION-PLAN.md §8 step 4, §11): a <c>Failed</c> request
+/// <c>POST /integration/async-requests/{id}/replay</c> (docs/plans/INTEGRATION-PLAN.md §8 step 4, §11): a <c>Failed</c> request
 /// runs again with the same request id (a new round of attempts); 409 in any other state. Audited.
 /// </summary>
 public sealed class ReplayAsyncRequestCommandHandler(IAsyncRequestRepository requests, IUnitOfWork unitOfWork, IClock clock)

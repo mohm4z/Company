@@ -16,7 +16,7 @@ using Microsoft.Extensions.Options;
 namespace Platform.Integration.Client.Tests;
 
 /// <summary>
-/// The caller's side of async requests (docs/INTEGRATION-PLAN.md §8 "Caller"): EnqueueAsync writes one envelope to the
+/// The caller's side of async requests (docs/plans/INTEGRATION-PLAN.md §8 "Caller"): EnqueueAsync writes one envelope to the
 /// caller's outbox (keyed by the ordering key), the results topic follows the caller's client id, and the results
 /// consumer hands each result to the handler of its operation as <see cref="IntegrationAsyncResult{TResult}"/>.
 /// </summary>

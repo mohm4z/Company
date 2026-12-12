@@ -16,7 +16,7 @@ namespace Platform.Audit.Client.Capture;
 /// otherwise (fail closed):
 /// <list type="bullet">
 /// <item>no recorded property is named like a secret (password, hash, secret, token, ...) unless it is
-/// <see cref="NotAuditedAttribute"/> (docs/AUDIT-PLAN.md §12);</item>
+/// <see cref="NotAuditedAttribute"/> (docs/plans/AUDIT-PLAN.md §12);</item>
 /// <item>keys of roots and child items are known before the save (no database-generated numbers), so the recorded id
 /// is never a temporary one (§5);</item>
 /// <item>the outbox and inbox tables are never audited.</item>

@@ -7,7 +7,7 @@ using Workflow.Domain.Definitions.Validation;
 namespace Workflow.Domain.Definitions;
 
 /// <summary>
-/// Reads a definition document (docs/WORKFLOW-PLAN.md §§3.1–3.4) from JSON text. It judges the shape of the text and
+/// Reads a definition document (docs/plans/WORKFLOW-PLAN.md §§3.1–3.4) from JSON text. It judges the shape of the text and
 /// the grammar of each value — never how values relate to each other, which is the validator's work (§3.5) — and it
 /// never throws, whatever the text.
 /// <code>

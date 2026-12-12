@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace BB.Redis.Tests;
 
-/// <summary>The key and channel shapes of docs/CACHING-REALTIME-PLAN.md §4 "Configuration".</summary>
+/// <summary>The key and channel shapes of docs/plans/CACHING-REALTIME-PLAN.md §4 "Configuration".</summary>
 public class KeyspaceTests
 {
     private readonly RedisKeyspace _keys = new("dev");

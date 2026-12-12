@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace Platform.Authorization.Client.Cache;
 
 /// <summary>
-/// Readiness: unhealthy until the permission cache has read the whole snapshot topic (docs/AUTH-PLAN.md §7), and again
+/// Readiness: unhealthy until the permission cache has read the whole snapshot topic (docs/plans/AUTH-PLAN.md §7), and again
 /// whenever the consumer has not been confirmed caught up for <see cref="PermissionCacheOptions.StaleAfter"/>: a pod
 /// whose consumer stopped or lost the broker could be granting permissions that were revoked (round-2 A-06).
 /// </summary>

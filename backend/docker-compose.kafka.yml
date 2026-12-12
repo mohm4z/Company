@@ -9,7 +9,7 @@
 # The broker keeps its data inside the container: `docker compose ... down` deletes topics and offsets.
 # After that: Inventory's "republish" endpoint resends every warehouse; services resend their permission manifest at
 # every start; Authorization republishes the permission snapshots it no longer finds on the topic (on its start).
-# Identity's user events are not resent (Authorization then lacks users it never saw: see docs/AUTH-PLAN.md, phase 3).
+# Identity's user events are not resent (Authorization then lacks users it never saw: see docs/plans/AUTH-PLAN.md, phase 3).
 name: company-kafka
 
 services:
@@ -101,14 +101,14 @@ services:
         # days), so a command is gone before the record that it was applied is purged.
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
           --topic workflow.commands.v1 --partitions 12 --replication-factor 1 --config retention.ms=604800000
-        # Async integration requests from business services (docs/INTEGRATION-PLAN.md D11), read by Integration.Worker.
+        # Async integration requests from business services (docs/plans/INTEGRATION-PLAN.md D11), read by Integration.Worker.
         # Key = the caller's ordering key, so the requests for one entity stay in order.
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
           --topic integration.requests.v1 --partitions 12 --replication-factor 1
-        # Results of Sales' async integration requests (docs/INTEGRATION-PLAN.md §8), written by Integration.Worker.
+        # Results of Sales' async integration requests (docs/plans/INTEGRATION-PLAN.md §8), written by Integration.Worker.
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
           --topic integration.results.sales.v1 --partitions 6 --replication-factor 1
-        # Inbound partner events of capability party-verification (docs/INTEGRATION-PLAN.md §9), written by
+        # Inbound partner events of capability party-verification (docs/plans/INTEGRATION-PLAN.md §9), written by
         # Integration.Worker, read by Sales (flow 3: revoked tax numbers).
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
           --topic integration.inbound.party-verification.v1 --partitions 6 --replication-factor 1

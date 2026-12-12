@@ -1,7 +1,7 @@
 namespace Notification.Contracts;
 
 /// <summary>
-/// Kafka topics of the Notification service (docs/CACHING-REALTIME-PLAN.md §6). Producers and consumers reference these
+/// Kafka topics of the Notification service (docs/plans/CACHING-REALTIME-PLAN.md §6). Producers and consumers reference these
 /// constants, never a string copy. Created by <c>docker-compose.kafka.yml</c> (kafka-init).
 /// </summary>
 public static class RealtimeTopics

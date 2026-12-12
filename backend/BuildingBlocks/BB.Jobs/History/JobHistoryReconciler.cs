@@ -19,7 +19,7 @@ internal sealed class JobHistoryHooks
 }
 
 /// <summary>
-/// Repairs the run history from what Hangfire committed (PR 9 review findings 3 and 7, docs/BACKGROUND-JOBS-PLAN.md §7
+/// Repairs the run history from what Hangfire committed (PR 9 review findings 3 and 7, docs/plans/BACKGROUND-JOBS-PLAN.md §7
 /// "History and Hangfire"). The history is written in Hangfire's transaction, so the two only part when that write
 /// failed and was rolled back to its savepoint: the run id is then in Hangfire's set <see cref="RepairSet"/>, committed
 /// with the state. Every <c>Jobs:History:ReconcileInterval</c>, on every worker pod, the runs in that set are repaired

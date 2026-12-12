@@ -6,7 +6,7 @@ using Notification.Contracts.Events;
 namespace Platform.Notification.Client.Topics;
 
 /// <summary>
-/// Where a service declares its realtime topics and the permissions a subscriber needs (docs/CACHING-REALTIME-PLAN.md
+/// Where a service declares its realtime topics and the permissions a subscriber needs (docs/plans/CACHING-REALTIME-PLAN.md
 /// §6, decision D12). <see cref="Manifest.RealtimeTopicManifestPublisher"/> sends them to Notification at startup:
 /// <code>
 /// services.AddPlatformRealtime(configuration, serviceName: "inventory", topics => topics

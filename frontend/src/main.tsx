@@ -12,7 +12,7 @@ async function enableMocking() {
   await startMockWorker();
 }
 
-// Uncaught errors and unhandled rejections of signed-in users go to Web.Bff (docs/LOGGING-PLAN.md §10 "Browser errors").
+// Uncaught errors and unhandled rejections of signed-in users go to Web.Bff (docs/plans/LOGGING-PLAN.md §10 "Browser errors").
 installClientErrorListeners();
 
 void enableMocking().then(() => {

@@ -7,7 +7,7 @@ using Platform.Audit.Client.Configuration;
 namespace Integration.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// INT_ASYNC_REQUESTS (docs/INTEGRATION-PLAN.md §8, §10). Not audited: the worker changes it on every attempt (the calls
+/// INT_ASYNC_REQUESTS (docs/plans/INTEGRATION-PLAN.md §8, §10). Not audited: the worker changes it on every attempt (the calls
 /// log has those); operators' replays and cancels are audited through <see cref="AsyncRequestAction"/>.
 /// </summary>
 internal sealed class AsyncRequestConfiguration : IEntityTypeConfiguration<AsyncRequest>

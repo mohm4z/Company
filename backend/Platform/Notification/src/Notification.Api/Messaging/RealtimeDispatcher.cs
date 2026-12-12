@@ -8,7 +8,7 @@ using Notification.Contracts.Hub;
 namespace Notification.Api.Messaging;
 
 /// <summary>
-/// Forwards one <see cref="RealtimeChange"/> to the hub (docs/CACHING-REALTIME-PLAN.md §6 "Kafka → hub"):
+/// Forwards one <see cref="RealtimeChange"/> to the hub (docs/plans/CACHING-REALTIME-PLAN.md §6 "Kafka → hub"):
 /// <see cref="RealtimeChange.UserId"/> set → that user's connections, otherwise the topic's group. Through the Redis
 /// backplane it reaches the connections on every pod. Messages older than <see cref="NotificationOptions.MaxMessageAge"/>
 /// are skipped. Never throws for a send failure (logged): the clients get <c>resync</c> when the backplane is back.

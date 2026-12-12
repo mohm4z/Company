@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace Integration.Infrastructure.Inbound.Queries;
 
 /// <summary>
-/// <c>GET /partners/v1/queries/{queryName}?...</c> on Integration.Gateway (docs/INTEGRATION-PLAN.md D13, D15, §9 "Query"):
+/// <c>GET /partners/v1/queries/{queryName}?...</c> on Integration.Gateway (docs/plans/INTEGRATION-PLAN.md D13, D15, §9 "Query"):
 /// the same partner headers and checks as a webhook, the signature over <c>timestamp + "." + method + path + query</c>
 /// (<see cref="WebhookSignature.QueryMessage"/>), then the partner's connector answers through
 /// <see cref="InboundQueryRunner"/> within 5 s. Answers: 200 with the connector's JSON; 400 when the partner's parameters

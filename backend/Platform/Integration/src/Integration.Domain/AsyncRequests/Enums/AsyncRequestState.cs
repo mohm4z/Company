@@ -1,6 +1,6 @@
 namespace Integration.Domain.AsyncRequests.Enums;
 
-/// <summary>States of an async request (docs/INTEGRATION-PLAN.md §8).</summary>
+/// <summary>States of an async request (docs/plans/INTEGRATION-PLAN.md §8).</summary>
 public enum AsyncRequestState
 {
     Pending = 1,

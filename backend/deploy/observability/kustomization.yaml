@@ -1,4 +1,4 @@
-# Metrics for Kubernetes (round-3 A-08, docs/METRICS.md): the alert rules and the Grafana dashboard, for a cluster with
+# Metrics for Kubernetes (round-3 A-08, docs/reference/METRICS.md): the alert rules and the Grafana dashboard, for a cluster with
 # the Prometheus Operator and Grafana's dashboard sidecar (kube-prometheus-stack). The services' ServiceMonitors come
 # with their Helm releases (deploy/helm/platform-service, metrics.serviceMonitor).
 #

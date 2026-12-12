@@ -14,7 +14,7 @@ using static BB.Jobs.Tests.Support.JobsApiCalls;
 namespace BB.Jobs.Tests.Oracle;
 
 /// <summary>
-/// PR 9 review finding 6 (docs/BACKGROUND-JOBS-PLAN.md §12 "Pause and resume"): every change of a recurring schedule,
+/// PR 9 review finding 6 (docs/plans/BACKGROUND-JOBS-PLAN.md §12 "Pause and resume"): every change of a recurring schedule,
 /// a pod's sync or an operator's pause, holds the definition's JOB_SCHEDULES row lock and reads the flag under it, so a
 /// replica's stale read is never applied after a pause of another replica. Two hosts on the same tables are the two
 /// replicas; a hook stops the sync of one of them right after it read the flag.

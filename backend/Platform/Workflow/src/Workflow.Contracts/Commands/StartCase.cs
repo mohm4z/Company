@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Commands;
 
 /// <summary>
-/// Starts a case of a definition (docs/WORKFLOW-PLAN.md §6.3), on <see cref="WorkflowTopics.Commands"/>. Built with
+/// Starts a case of a definition (docs/plans/WORKFLOW-PLAN.md §6.3), on <see cref="WorkflowTopics.Commands"/>. Built with
 /// <see cref="WorkflowCommands.StartCase"/>. The first three fields are the ones every command carries; they are
 /// described here once.
 /// </summary>

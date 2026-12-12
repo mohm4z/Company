@@ -18,7 +18,7 @@ namespace Sales.Api.Endpoints.Customers;
 /// <summary>HTTP surface of the Customers feature. Thin: binds input, calls the use-case handler, maps the result.</summary>
 public static class CustomerEndpoints
 {
-    // Reads need Sales.Customers.View (or Manage: who may change may also read), changes Sales.Customers.Manage (docs/AUTH-PLAN.md §7).
+    // Reads need Sales.Customers.View (or Manage: who may change may also read), changes Sales.Customers.Manage (docs/plans/AUTH-PLAN.md §7).
     public static IEndpointRouteBuilder MapCustomerEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/customers").WithTags("Customers");

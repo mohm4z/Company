@@ -1,7 +1,7 @@
 # Workflow service: status
 
 What the Workflow service does today and what is still open. One row per point; change the mark in the same commit
-that changes the point. The design is in [WORKFLOW-PLAN.md](WORKFLOW-PLAN.md).
+that changes the point. The design is in [WORKFLOW-PLAN.md](../plans/WORKFLOW-PLAN.md).
 
 Marks: ✅ built and tested · ⚠️ built, not proven: it carries an open High finding of a review, or gives a wrong result in ordinary use · ❌ not built, or a promised behaviour is missing.
 "Tested" means the automated tests of `backend/Workflow.slnf`, which run on SQLite, unless the row says otherwise.
@@ -9,7 +9,7 @@ Rows 20 to 23 and 43, and of rows 27 to 30 and 35 the path the cluster test take
 
 Last update: 2026-12-12, branch `feature/workflow`.
 
-Review round 1 (2026-12-11, an outside reviewer on the code of `68c494b`) found 33 defects and showed that this file overstated: it had 42 of 43 points as done. The marks below are the ones after the review; `F-…` names a finding. The findings, their order and the whole argument are in `docs/Workflow Assessment Round 1/FINDINGS-REGISTER.en.md` on the branch `assessment/workflow-round1`. Those counts describe the round-one baseline. The [PR 10 verification register](PR-8-GENERIC-WORKFLOW-REVIEW.md#pr-10-verification-on-12-december-2026) records later fixes, provider evidence and remaining release checks.
+Review round 1 (2026-12-11, an outside reviewer on the code of `68c494b`) found 33 defects and showed that this file overstated: it had 42 of 43 points as done. The marks below are the ones after the review; `F-…` names a finding. The findings, their order and the whole argument are in `docs/Workflow Assessment Round 1/FINDINGS-REGISTER.en.md` on the branch `assessment/workflow-round1`. Those counts describe the round-one baseline. The [PR 10 verification register](../reviews/pull-requests/PR-8-GENERIC-WORKFLOW-REVIEW.md#pr-10-verification-on-12-december-2026) records later fixes, provider evidence and remaining release checks.
 
 | # | Point | Mark | Note |
 |---|---|---|---|

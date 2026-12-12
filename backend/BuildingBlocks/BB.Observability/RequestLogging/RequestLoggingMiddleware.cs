@@ -9,11 +9,11 @@ using Microsoft.Extensions.Options;
 namespace BB.Observability.RequestLogging;
 
 /// <summary>
-/// One summary line per request when it ends (docs/LOGGING-PLAN.md §5 item 4), through <see cref="ILogger"/> so
+/// One summary line per request when it ends (docs/plans/LOGGING-PLAN.md §5 item 4), through <see cref="ILogger"/> so
 /// <c>Logging:LogLevel</c> filters it like any other line:
 /// <c>HTTP GET /customers/{id} answered 200 in 4.1 ms</c>, with <c>http.request.method</c>, <c>url.path</c>,
 /// <c>http.route</c>, <c>http.response.status_code</c>, <c>event.duration</c> (ns) and <c>error.id</c> (when the
-/// failure has one, docs/LOGGING-PLAN.md §6) as fields.
+/// failure has one, docs/plans/LOGGING-PLAN.md §6) as fields.
 /// <list type="bullet">
 /// <item><c>Information</c> below 500 (also 4xx and a request the client cancelled, 499); <c>Warning</c> for 5xx (L9).</item>
 /// <item>Never the query string (on any route: sign-in and token routes carry codes and tokens in it), headers or bodies.</item>

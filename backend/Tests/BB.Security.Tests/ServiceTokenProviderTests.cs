@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace BB.Security.Tests;
 
 /// <summary>
-/// <see cref="IServiceTokenProvider"/> (docs/INTEGRATION-PLAN.md §5.1): one token per (client, audience, scope), cached,
+/// <see cref="IServiceTokenProvider"/> (docs/plans/INTEGRATION-PLAN.md §5.1): one token per (client, audience, scope), cached,
 /// renewed at 80 % of its lifetime without making callers wait, one request in flight per key, and a failure handled
 /// without losing a token that is still valid.
 /// </summary>

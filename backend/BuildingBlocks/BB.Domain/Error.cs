@@ -24,7 +24,7 @@ public enum ErrorType
 public sealed record Error(string Code, string Message, ErrorType Type = ErrorType.Validation, string? Field = null)
 {
     /// <summary>
-    /// The error id (docs/LOGGING-PLAN.md) of an <see cref="ErrorType.Unavailable"/> failure, as logged where it
+    /// The error id (docs/plans/LOGGING-PLAN.md) of an <see cref="ErrorType.Unavailable"/> failure, as logged where it
     /// happened, so the user's message and the operator's log meet.
     /// </summary>
     public string? ErrorId { get; init; }

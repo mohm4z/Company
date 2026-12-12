@@ -9,7 +9,7 @@ image:
 # the outbox, reads the permission snapshot. It consumes no business topic; Sales.Api keeps the consumers.
 kafka:
   user: sales-worker
-# Migration order (docs/BACKGROUND-JOBS-PLAN.md section 15): `Sales.Worker.dll --migrate` applies the SALES EF
+# Migration order (docs/plans/BACKGROUND-JOBS-PLAN.md section 15): `Sales.Worker.dll --migrate` applies the SALES EF
 # migrations (the same history as Sales.Api) and then the HF_ job storage, so this hook needs nothing from the API
 # release. Both steps are idempotent. The pipeline deploys sales-api first and sales-worker after it, one release at a
 # time, so two migration Jobs never run against SALES together.

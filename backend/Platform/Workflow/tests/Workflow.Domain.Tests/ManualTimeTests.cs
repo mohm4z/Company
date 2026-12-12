@@ -3,7 +3,7 @@ using Workflow.TestSupport;
 namespace Workflow.Domain.Tests;
 
 /// <summary>
-/// The clock a Workflow test reads "now" from (docs/WORKFLOW-PLAN.md §9.1). It is checked here, in the lowest test
+/// The clock a Workflow test reads "now" from (docs/plans/WORKFLOW-PLAN.md §9.1). It is checked here, in the lowest test
 /// project, because every test of time stands on it.
 /// </summary>
 public class ManualTimeTests

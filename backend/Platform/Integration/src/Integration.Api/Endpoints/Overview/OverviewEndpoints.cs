@@ -9,7 +9,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Api.Endpoints.Overview;
 
 /// <summary>
-/// The overview and the callers list (docs/INTEGRATION-PLAN.md §11): read-only, for the Integrations module's first screen
+/// The overview and the callers list (docs/plans/INTEGRATION-PLAN.md §11): read-only, for the Integrations module's first screen
 /// and its Capabilities screen (§13).
 /// </summary>
 public static class OverviewEndpoints

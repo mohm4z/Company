@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Workflow.Application.Configuration;
 
 /// <summary>
-/// The <c>Workflow</c> section of the settings (docs/WORKFLOW-PLAN.md §6.7). Every key has a default, so an empty
+/// The <c>Workflow</c> section of the settings (docs/plans/WORKFLOW-PLAN.md §6.7). Every key has a default, so an empty
 /// section is valid; a value that cannot work stops the service at start (<see cref="Validate"/>).
 /// <code>
 /// "Workflow": {
@@ -74,7 +74,7 @@ public sealed partial class WorkflowOptions
         AtLeast(Engine.MaxDataBytes, 1, nameof(Engine), nameof(Engine.MaxDataBytes));
 
         // Each number is checked on its own. The lease is not tied to the poll period or to the round: a claimed row
-        // is read again under the guard of its case tree (docs/WORKFLOW-PLAN.md §5.4), so a short lease costs work,
+        // is read again under the guard of its case tree (docs/plans/WORKFLOW-PLAN.md §5.4), so a short lease costs work,
         // never a second firing.
         AtLeast(Workers.TimerPollSeconds, 1, nameof(Workers), nameof(Workers.TimerPollSeconds));
         AtLeast(Workers.TimerBatch, 1, nameof(Workers), nameof(Workers.TimerBatch));
@@ -128,7 +128,7 @@ public sealed partial class WorkflowOptions
         return failures;
     }
 
-    /// <summary>The owner part of a definition key (docs/WORKFLOW-PLAN.md §3.1): a client is the owner of its definitions.</summary>
+    /// <summary>The owner part of a definition key (docs/plans/WORKFLOW-PLAN.md §3.1): a client is the owner of its definitions.</summary>
     [GeneratedRegex(@"^[a-z][a-z0-9-]{1,29}\z")]
     private static partial Regex ClientCode();
 }

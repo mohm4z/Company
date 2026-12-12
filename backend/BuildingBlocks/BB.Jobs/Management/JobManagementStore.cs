@@ -21,7 +21,7 @@ internal sealed record JobRunQuery(
     DateTime? FromUtc,
     DateTime? ToUtc);
 
-/// <summary>An operator action for the audit log (docs/BACKGROUND-JOBS-PLAN.md §11), described as a data change.</summary>
+/// <summary>An operator action for the audit log (docs/plans/BACKGROUND-JOBS-PLAN.md §11), described as a data change.</summary>
 internal sealed record JobAuditEntry(string EntityType, string EntityId, string? Label, string Operation, IReadOnlyList<AuditPropertyChange> Changes);
 
 /// <summary>The management API's access to the run history and schedules in the service's own schema.</summary>

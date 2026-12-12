@@ -5,7 +5,7 @@ using Integration.Contracts.Operations;
 namespace Integration.Application.Features.Callers;
 
 /// <summary>
-/// A machine client that may use Integration (docs/INTEGRATION-PLAN.md §5, §11 <c>GET /integration/callers</c>), from the
+/// A machine client that may use Integration (docs/plans/INTEGRATION-PLAN.md §5, §11 <c>GET /integration/callers</c>), from the
 /// <c>Integration:Callers</c> settings of this deployment. Read-only: the list is changed in configuration, not from the UI
 /// (§19), so <see cref="Actions"/> is always empty. <see cref="UnknownCapabilities"/> are configured ids the contract does
 /// not have (a typo there means the caller is refused).

@@ -4,7 +4,7 @@ using Sales.Domain.Customers;
 namespace Sales.Application.Features.Customers;
 
 /// <summary>
-/// When a customer goes to the partner CRM (docs/INTEGRATION-PLAN.md §16 flow 2): only with a verified tax number, and
+/// When a customer goes to the partner CRM (docs/plans/INTEGRATION-PLAN.md §16 flow 2): only with a verified tax number, and
 /// once per change of what the CRM keeps (name, email, tax number and its status). An update that changes none of them
 /// (a phone or warehouse change) sends nothing.
 /// </summary>

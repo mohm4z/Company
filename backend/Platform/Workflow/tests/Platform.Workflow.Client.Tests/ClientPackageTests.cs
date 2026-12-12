@@ -4,7 +4,7 @@ using Workflow.Contracts;
 namespace Platform.Workflow.Client.Tests;
 
 /// <summary>
-/// What a host gets by referencing the client package alone (docs/WORKFLOW-PLAN.md §7): the contracts of the service,
+/// What a host gets by referencing the client package alone (docs/plans/WORKFLOW-PLAN.md §7): the contracts of the service,
 /// and nothing of the engine. This project also references the test support library, which stands on the domain of
 /// the engine, so the output folder says nothing here: what the package brings is read from the dependency file of
 /// this assembly. The tests of the client's own types join it when those types are written.

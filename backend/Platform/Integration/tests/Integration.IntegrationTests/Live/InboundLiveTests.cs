@@ -39,7 +39,7 @@ using MockPartnerEntryPoint = mockpartner::MockPartner.MockPartnerEntryPoint;
 namespace Integration.IntegrationTests.Live;
 
 /// <summary>
-/// Phase I5 of docs/INTEGRATION-PLAN.md: partner webhooks through a real Integration.Gateway host (the same registrations
+/// Phase I5 of docs/plans/INTEGRATION-PLAN.md: partner webhooks through a real Integration.Gateway host (the same registrations
 /// as its Program), the inbound pump of a real Integration.Worker host and the management API, on Oracle INTEGRATION,
 /// Kafka and Redis; the webhooks are signed and sent by the real MockPartner app (<c>/admin/send-webhook</c>, in memory).
 /// Every test runs on an inbound topic of its own. The exit test adds Sales' consumer (Sales.Infrastructure's

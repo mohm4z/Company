@@ -32,7 +32,7 @@ The YAML file is the source of truth; the table is a summary.
 No service is a client of Workflow yet. A client system is registered by giving its user Write on
 `workflow.commands.v1`, Read on the Workflow topics it consumes and Write on their `.dlq` twins; the twin of a Workflow
 event topic is added to `kafka-topics.yaml` and to the loop in `docker-compose.kafka.yml` with the topic's first
-consumer (`docs/WORKFLOW-PLAN.md` §7).
+consumer (`docs/plans/WORKFLOW-PLAN.md` §7).
 
 ## Apply
 
@@ -65,7 +65,7 @@ breaks per-key order for records in flight. `docker-compose.kafka.yml` uses the 
 | workflow.definitions.v1 | 3 | definition key |
 | every `.dlq` | 1 | (no order to keep) |
 
-A topic needing more partitions later gets a new versioned topic (see `docs/EVENT-COMPATIBILITY.md`), not an in-place
+A topic needing more partitions later gets a new versioned topic (see `docs/reference/EVENT-COMPATIBILITY.md`), not an in-place
 change.
 
 Strimzi creates a Secret named after each user with the generated password (key `password`). Copy it into the

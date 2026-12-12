@@ -4,7 +4,7 @@ using Workflow.Contracts.Commands;
 namespace Workflow.Application.Tests.Contracts;
 
 /// <summary>
-/// The factories of docs/WORKFLOW-PLAN.md §6.3: one for each command and for each way of naming its case. A factory
+/// The factories of docs/plans/WORKFLOW-PLAN.md §6.3: one for each command and for each way of naming its case. A factory
 /// sets the CommandId once, because the service applies a command once however often it is delivered, and the
 /// CommandKey by the rule of the plan, so that a sender cannot give the commands of one case tree a second key.
 /// </summary>

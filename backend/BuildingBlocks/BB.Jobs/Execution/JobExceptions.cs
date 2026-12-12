@@ -41,7 +41,7 @@ public sealed class JobTimeoutException(string definitionId, TimeSpan timeout, E
 }
 
 /// <summary>
-/// What operators may see of a failure (docs/BACKGROUND-JOBS-PLAN.md §11): BB.Jobs' own failures and
+/// What operators may see of a failure (docs/plans/BACKGROUND-JOBS-PLAN.md §11): BB.Jobs' own failures and
 /// <see cref="JobFailedException"/> by their message, anything else by its type only, with the error id that leads to the
 /// full details in the logs.
 /// </summary>

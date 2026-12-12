@@ -1,6 +1,6 @@
 namespace Identity.Api.OpenIdConnect;
 
-/// <summary>Settings of the "Identity" configuration section (docs/AUTH-PLAN.md §5, §13).</summary>
+/// <summary>Settings of the "Identity" configuration section (docs/plans/AUTH-PLAN.md §5, §13).</summary>
 public sealed class IdentityServerOptions
 {
     public const string SectionName = "Identity";
@@ -23,7 +23,7 @@ public sealed class IdentityServerOptions
 
     /// <summary>
     /// Machine clients (OAuth <c>client_credentials</c>), one per calling deployable: <c>sales-api</c>,
-    /// <c>integration-gateway</c>, … (docs/INTEGRATION-PLAN.md §5.1). Seeded per environment; a machine client that is
+    /// <c>integration-gateway</c>, … (docs/plans/INTEGRATION-PLAN.md §5.1). Seeded per environment; a machine client that is
     /// no longer listed is deleted at the next seed.
     /// </summary>
     public List<MachineClientSettings> MachineClients { get; set; } = [];

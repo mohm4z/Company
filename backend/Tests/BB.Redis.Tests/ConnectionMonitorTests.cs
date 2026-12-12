@@ -5,7 +5,7 @@ using StackExchange.Redis;
 
 namespace BB.Redis.Tests;
 
-/// <summary>One log line per transition, never per event or retry (docs/CACHING-REALTIME-PLAN.md §4).</summary>
+/// <summary>One log line per transition, never per event or retry (docs/plans/CACHING-REALTIME-PLAN.md §4).</summary>
 public class ConnectionMonitorTests
 {
     private static readonly EndPoint Server = new DnsEndPoint("redis-0", 6379);

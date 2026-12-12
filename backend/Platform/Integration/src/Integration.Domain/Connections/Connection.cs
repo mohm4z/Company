@@ -5,7 +5,7 @@ using Integration.Domain.Shared;
 namespace Integration.Domain.Connections;
 
 /// <summary>
-/// The configured instance of a connector in this environment (docs/INTEGRATION-PLAN.md §3, §10 <c>INT_CONNECTIONS</c>):
+/// The configured instance of a connector in this environment (docs/plans/INTEGRATION-PLAN.md §3, §10 <c>INT_CONNECTIONS</c>):
 /// enabled flag, settings (validated by the application against the connector's schema), logging level and the
 /// per-operation policies. Secrets are a separate aggregate (<c>INT_SECRETS</c>) that no read path loads with it.
 /// Every change by a person raises <see cref="Version"/> (optimistic concurrency, <c>If-Match</c>).

@@ -6,7 +6,7 @@ namespace AuthZ.Domain.PermissionCatalog;
 
 /// <summary>
 /// Aggregate Root: the permissions one service declared (its <see cref="Entity{TId}.Id"/> is the service name, e.g.
-/// <c>Sales</c>). Filled only from the service's manifests (docs/AUTH-PLAN.md §7): admins read it, they never edit it.
+/// <c>Sales</c>). Filled only from the service's manifests (docs/plans/AUTH-PLAN.md §7): admins read it, they never edit it.
 /// </summary>
 public sealed partial class PermissionCatalog : AggregateRoot<string>
 {

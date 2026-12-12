@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Integration.Infrastructure.Caching;
 
 /// <summary>
-/// Connections and bindings for the runtime (docs/INTEGRATION-PLAN.md §10 "Config cache"), through <c>BB.Caching</c>:
+/// Connections and bindings for the runtime (docs/plans/INTEGRATION-PLAN.md §10 "Config cache"), through <c>BB.Caching</c>:
 /// L1 per pod + Redis, tagged per connection and for all bindings, dropped on every pod through the Redis backplane when
 /// a command handler invalidates the tag after its commit. Entries live 30 s at most, so a lost invalidation (Redis
 /// down) heals within 30 s.

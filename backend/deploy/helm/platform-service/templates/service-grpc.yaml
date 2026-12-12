@@ -1,5 +1,5 @@
 {{- if .Values.grpc.enabled }}
-# Headless Service of the gRPC port (docs/INTEGRATION-PLAN.md §5.3, D23): DNS answers with the address of every ready
+# Headless Service of the gRPC port (docs/plans/INTEGRATION-PLAN.md §5.3, D23): DNS answers with the address of every ready
 # pod, so gRPC clients (BB.Grpc, dns:///<release>-grpc...:<port>) balance per call over all pods. Not-ready and
 # terminating pods are left out.
 apiVersion: v1

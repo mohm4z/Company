@@ -3,7 +3,7 @@ using Integration.Contracts.V1;
 namespace Platform.Integration.Client;
 
 /// <summary>
-/// Integration's capabilities for a business service (docs/INTEGRATION-PLAN.md §7), one typed facade per capability.
+/// Integration's capabilities for a business service (docs/plans/INTEGRATION-PLAN.md §7), one typed facade per capability.
 /// Register with <c>services.AddPlatformIntegrationClient(configuration)</c>.
 /// </summary>
 public interface IIntegrationClient
@@ -11,7 +11,7 @@ public interface IIntegrationClient
     IPartyVerificationClient PartyVerification { get; }
 
     /// <summary>
-    /// Enqueues async operation <paramref name="operationId"/> (docs/INTEGRATION-PLAN.md §8): adds one
+    /// Enqueues async operation <paramref name="operationId"/> (docs/plans/INTEGRATION-PLAN.md §8): adds one
     /// <c>IntegrationRequestMessage</c> to this service's outbox, so it leaves with the business change of the same
     /// SaveChanges, or not at all. Call it before that SaveChanges. The result comes back later to the handler registered
     /// with <c>AddIntegrationResultHandler</c> for the operation.

@@ -9,7 +9,7 @@ using Platform.Authorization.Client.Enforcement;
 
 namespace BB.Security.Tests;
 
-/// <summary><c>RequireServiceCaller(scope)</c> (docs/INTEGRATION-PLAN.md §5.1): service tokens with the scope only.</summary>
+/// <summary><c>RequireServiceCaller(scope)</c> (docs/plans/INTEGRATION-PLAN.md §5.1): service tokens with the scope only.</summary>
 public sealed class ServiceCallerTests
 {
     [Theory]

@@ -7,7 +7,7 @@ on top of that.
 |---|---|
 | Updated | 2026-12-09 (after the caching + realtime work, branch `feature/caching-realtime`) |
 | Details | [README.md](README.md) (features, design), [backend/README.md](backend/README.md) (per-service notes, runbooks), [frontend/README.md](frontend/README.md) |
-| Known gaps | [docs/PLATFORM-CHALLENGES.md](docs/PLATFORM-CHALLENGES.md), [docs/CACHING-REALTIME-PLAN.md §12](docs/CACHING-REALTIME-PLAN.md#12-still-open) |
+| Known gaps | [docs/reviews/readiness/PLATFORM-CHALLENGES.md](docs/reviews/readiness/PLATFORM-CHALLENGES.md), [docs/plans/CACHING-REALTIME-PLAN.md §12](docs/plans/CACHING-REALTIME-PLAN.md#12-still-open) |
 
 ## Contents
 
@@ -29,7 +29,7 @@ on top of that.
 | `AuthZ.Api` | Permissions, roles, user roles | 5063 | Oracle `AUTHZ`, Kafka |
 | `Audit.Api` | Audit trail | 5097 | Oracle `AUDITLOG`, Kafka, Redis |
 | `Notification.Api` | Realtime hub (SignalR) `/hubs/notification` | 5065 | Kafka, Redis |
-| `Workflow.Api` | Workflow engine: cases, tasks, timers, jobs (`docs/WORKFLOW-PLAN.md`) | 5067 | Oracle `WORKFLOW`, Kafka |
+| `Workflow.Api` | Workflow engine: cases, tasks, timers, jobs (`docs/plans/WORKFLOW-PLAN.md`) | 5067 | Oracle `WORKFLOW`, Kafka |
 | `Sales.Api` | Customers (+ copy of warehouses); internal gRPC API on its own port | 5087, gRPC 5086 | Oracle `SALES`, Kafka, Redis |
 | `Sales.Worker` | Sales background jobs (Hangfire): message purge, job history purge | 5088 | Oracle `SALES` (+ `HF_*` tables), Kafka, Redis |
 | `Inventory.Api` | Warehouses | 5071 | Oracle `INVENTORY`, Kafka, Redis |
@@ -289,7 +289,7 @@ configuration and secrets, and real TLS.
 | TLS certificate | For the public host name (e.g. `staging.company.example`) | All browser traffic over HTTPS |
 | Secrets store | Kubernetes Secrets at least | For the passwords and certificates in 3.5 |
 | Elasticsearch + Kibana (recommended) | Logs shipped from stdout by Filebeat | [backend/README.md](backend/README.md#production-ecs-json-on-stdout-shipped-by-filebeat-logging-plan-9) |
-| Prometheus Operator + Grafana (recommended) | e.g. kube-prometheus-stack | The chart creates a ServiceMonitor per service; `kubectl apply -k backend/deploy/observability` adds the alert rules and the dashboard ([docs/METRICS.md](docs/METRICS.md)) |
+| Prometheus Operator + Grafana (recommended) | e.g. kube-prometheus-stack | The chart creates a ServiceMonitor per service; `kubectl apply -k backend/deploy/observability` adds the alert rules and the dashboard ([docs/reference/METRICS.md](docs/reference/METRICS.md)) |
 
 ### 3.2 Build what you deploy
 
@@ -367,7 +367,7 @@ before the first deploy:
 | every `<topic>.dlq` | 1 | — |
 
 The partition count limits how many pods of one consumer group do work, and raising it later breaks per-key ordering:
-a topic that needs more partitions gets a new versioned topic ([docs/EVENT-COMPATIBILITY.md](docs/EVENT-COMPATIBILITY.md)).
+a topic that needs more partitions gets a new versioned topic ([docs/reference/EVENT-COMPATIBILITY.md](docs/reference/EVENT-COMPATIBILITY.md)).
 
 ### 3.5 Configuration and secrets
 
@@ -401,7 +401,7 @@ secrets store, never from the image.**
 | `ForwardedHeaders:KnownNetworks` | Web.Bff, Identity (and every service behind the ingress) | the pod network CIDR, so client IPs and HTTPS are taken from the ingress |
 | `ReverseProxy:Clusters:<name>:Destinations:primary:Address` | Web.Bff | in-cluster service URLs (defaults are `http://<service>-api:8080/`) |
 
-**Needed for internal gRPC calls (service tokens, [docs/INTEGRATION-PLAN.md](docs/INTEGRATION-PLAN.md) §5):**
+**Needed for internal gRPC calls (service tokens, [docs/plans/INTEGRATION-PLAN.md](docs/plans/INTEGRATION-PLAN.md) §5):**
 
 | Setting | Services | Value |
 |---|---|---|
@@ -534,8 +534,8 @@ Production needs everything in staging, **plus** the items below.
 
 ### 4.4 Must be fixed before go-live
 
-The code items of the readiness reviews are done ([docs/ROUND2-FIXES.md](docs/ROUND2-FIXES.md),
-[docs/ROUND3-FIXES.md](docs/ROUND3-FIXES.md)): one outbox publisher and one job runner at a time, migrations and
+The code items of the readiness reviews are done ([docs/reviews/readiness/ROUND2-FIXES.md](docs/reviews/readiness/ROUND2-FIXES.md),
+[docs/reviews/readiness/ROUND3-FIXES.md](docs/reviews/readiness/ROUND3-FIXES.md)): one outbox publisher and one job runner at a time, migrations and
 seeders as a release Job, readiness that checks Oracle, Kafka TLS / SASL, dead-letter topics, the Helm chart, CI,
 metrics with alerts and a dashboard, idempotent creates. Still to do before go-live:
 
@@ -551,7 +551,7 @@ metrics with alerts and a dashboard, idempotent creates. Still to do before go-l
 | **gRPC load spreading on Kubernetes: [§4.5](#45-grpc-load-spreading-on-a-real-kubernetes-cluster-required-before-the-first-production-release)** | Internal sync calls (Sales ↔ Integration) were proven to spread over every pod on Docker Compose only; the Helm chart's headless Services, DNS and drain were never checked on a cluster |
 
 Decisions still open: Valkey or Redis in production, the Data Protection key ring store, guaranteed (inbox)
-notifications, devices: [docs/CACHING-REALTIME-PLAN.md §12](docs/CACHING-REALTIME-PLAN.md#12-still-open).
+notifications, devices: [docs/plans/CACHING-REALTIME-PLAN.md §12](docs/plans/CACHING-REALTIME-PLAN.md#12-still-open).
 
 ### 4.5 gRPC load spreading on a real Kubernetes cluster (required before the first production release)
 
@@ -560,7 +560,7 @@ Integration.Gateway → Sales). gRPC uses HTTP/2, so one connection carries ever
 (kube-proxy) balances **connections**, not calls. Without the setup below, a Sales pod would open one connection to
 one Integration.Api pod and send it every call for days. That pod would take all the load, and pods added later
 would get none. The design that prevents this is in
-[docs/INTEGRATION-PLAN.md §5.3](docs/INTEGRATION-PLAN.md#53-how-the-spreading-over-pods-is-guaranteed-d23):
+[docs/plans/INTEGRATION-PLAN.md §5.3](docs/plans/INTEGRATION-PLAN.md#53-how-the-spreading-over-pods-is-guaranteed-d23):
 
 - a headless Service `<release>-grpc` (`clusterIP: None`, ready pods only);
 - per-call round-robin in BB.Grpc on `dns:///<release>-grpc:8081`, with DNS refreshed every 15 s;

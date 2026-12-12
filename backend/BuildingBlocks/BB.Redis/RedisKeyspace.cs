@@ -2,7 +2,7 @@ namespace BB.Redis;
 
 /// <summary>
 /// The <c>{env}:</c> prefix on every key and pub/sub channel, and the shapes of the platform's keys
-/// (docs/CACHING-REALTIME-PLAN.md §4 "Configuration"). Pub/sub ignores database numbers, so the prefix is the only
+/// (docs/plans/CACHING-REALTIME-PLAN.md §4 "Configuration"). Pub/sub ignores database numbers, so the prefix is the only
 /// isolation between environments that share a server. Build every key and channel through this class.
 /// </summary>
 public sealed class RedisKeyspace

@@ -3,7 +3,7 @@ using Workflow.Domain.Data;
 namespace Workflow.Domain.Definitions.Validation;
 
 /// <summary>
-/// The rule codes of docs/WORKFLOW-PLAN.md §3.5, each with a one-line title. A code is stable: it is what a finding
+/// The rule codes of docs/plans/WORKFLOW-PLAN.md §3.5, each with a one-line title. A code is stable: it is what a finding
 /// carries and what a client system may test. WF004 and WF021 are warnings; every other rule is an error.
 /// </summary>
 public static class ValidationCodes

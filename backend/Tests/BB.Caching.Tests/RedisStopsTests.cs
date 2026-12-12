@@ -3,7 +3,7 @@ using BB.Caching.Tests.Support;
 
 namespace BB.Caching.Tests;
 
-/// <summary>Redis stops while the service runs (docs/CACHING-REALTIME-PLAN.md §9): reads keep working from memory and the source.</summary>
+/// <summary>Redis stops while the service runs (docs/plans/CACHING-REALTIME-PLAN.md §9): reads keep working from memory and the source.</summary>
 public sealed class RedisStopsTests : IAsyncLifetime
 {
     private readonly RedisContainerFixture _redis = new();

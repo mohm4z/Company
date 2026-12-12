@@ -6,7 +6,7 @@ using Workflow.Api.Permissions;
 namespace Workflow.IntegrationTests;
 
 /// <summary>
-/// What the host publishes about itself at startup: its permissions (docs/WORKFLOW-PLAN.md §6.1) and its realtime
+/// What the host publishes about itself at startup: its permissions (docs/plans/WORKFLOW-PLAN.md §6.1) and its realtime
 /// topics. The registries refuse a malformed entry, so declaring into them is the same check the host passes.
 /// </summary>
 public partial class HostManifestTests

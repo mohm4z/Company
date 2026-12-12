@@ -80,7 +80,7 @@ There are 12 tests in each project.
   cookie.
 - On load it removes the old `localStorage` key and the IndexedDB key database.
 - `crypto.ts` is deleted.
-- docs/AUTH-PLAN.md is updated.
+- docs/plans/AUTH-PLAN.md is updated.
 
 ## 6: Idempotency-Key on create endpoints
 
@@ -105,7 +105,7 @@ There are 12 tests in each project.
 
 ## 5: metrics
 
-docs/METRICS.md has the details.
+docs/reference/METRICS.md has the details.
 
 - **Endpoint:** `/metrics` (Prometheus format) on every .NET service and Web.Bff. It answers direct requests only, so
   it is not reachable through the ingress or the BFF proxy.
@@ -129,7 +129,7 @@ docs/METRICS.md has the details.
 
 ## 9: event compatibility
 
-The policy is in docs/EVENT-COMPATIBILITY.md:
+The policy is in docs/reference/EVENT-COMPATIBILITY.md:
 
 - topic names end in their version;
 - only additive changes within a version;

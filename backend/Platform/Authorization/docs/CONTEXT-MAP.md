@@ -1,6 +1,6 @@
 # Authorization - Context Map
 
-Relationships between the Authorization bounded context and the other contexts. Full design: [docs/AUTH-PLAN.md](../../../../docs/AUTH-PLAN.md) (§7, phase 3).
+Relationships between the Authorization bounded context and the other contexts. Full design: [docs/plans/AUTH-PLAN.md](../../../../docs/plans/AUTH-PLAN.md) (§7, phase 3).
 
 Authorization answers **what a user may do**. It never signs anyone in: that is the Identity context. Code everywhere
 checks permissions, never role names, and the token carries no permissions.

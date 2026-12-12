@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Platform.Authorization.Client.Enforcement;
 
-/// <summary><c>.RequirePermission(...)</c> for minimal-API endpoints and groups (docs/AUTH-PLAN.md §7, enforcement).</summary>
+/// <summary><c>.RequirePermission(...)</c> for minimal-API endpoints and groups (docs/plans/AUTH-PLAN.md §7, enforcement).</summary>
 public static class PermissionEndpointExtensions
 {
     /// <summary>
@@ -32,7 +32,7 @@ public static class PermissionEndpointExtensions
     /// <summary>
     /// Startup guard: throws when an endpoint mapped so far neither requires a permission, nor is explicitly public
     /// (<c>AllowAnonymous()</c>, e.g. health and the OpenAPI document), nor is an internal endpoint for service callers
-    /// only (<c>RequireServiceCaller(scope)</c>, the gRPC services: docs/INTEGRATION-PLAN.md §5.1). Call it after mapping every endpoint, so a new
+    /// only (<c>RequireServiceCaller(scope)</c>, the gRPC services: docs/plans/INTEGRATION-PLAN.md §5.1). Call it after mapping every endpoint, so a new
     /// endpoint without <c>.RequirePermission(...)</c> stops the service instead of being open to every signed-in user.
     /// </summary>
     public static void VerifyEveryEndpointRequiresAPermission(this IEndpointRouteBuilder app)

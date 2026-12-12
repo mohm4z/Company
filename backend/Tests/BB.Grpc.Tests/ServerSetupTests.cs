@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace BB.Grpc.Tests;
 
-/// <summary>The REST/health port keeps the address it had before the gRPC port was added (docs/INTEGRATION-PLAN.md §5.2).</summary>
+/// <summary>The REST/health port keeps the address it had before the gRPC port was added (docs/plans/INTEGRATION-PLAN.md §5.2).</summary>
 public sealed class ServerSetupTests
 {
     [Theory]

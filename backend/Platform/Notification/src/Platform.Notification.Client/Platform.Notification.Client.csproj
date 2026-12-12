@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
-  <!-- What a business service references to send realtime changes (docs/CACHING-REALTIME-PLAN.md §6). No SignalR and no
+  <!-- What a business service references to send realtime changes (docs/plans/CACHING-REALTIME-PLAN.md §6). No SignalR and no
        Redis here (decision D5): the change goes into the service's own outbox (BB.Messaging), Notification does the rest. -->
   <ItemGroup>
     <ProjectReference Include="..\Notification.Contracts\Notification.Contracts.csproj" />

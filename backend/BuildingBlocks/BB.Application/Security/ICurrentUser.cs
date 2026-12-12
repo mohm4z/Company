@@ -1,7 +1,7 @@
 namespace BB.Application.Security;
 
 /// <summary>
-/// The signed-in user of the current request, read from our own access token (docs/AUTH-PLAN.md §5). Use cases depend on
+/// The signed-in user of the current request, read from our own access token (docs/plans/AUTH-PLAN.md §5). Use cases depend on
 /// this port; the implementation lives in <c>BB.Security</c>. Ids are the internal user id (<c>sub</c>), never an SSO id.
 /// </summary>
 public interface ICurrentUser

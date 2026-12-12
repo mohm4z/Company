@@ -10,7 +10,7 @@ using Hangfire.Storage;
 namespace BB.Jobs.Execution;
 
 /// <summary>
-/// Hangfire's <c>AutomaticRetry</c> with each definition's settings (docs/BACKGROUND-JOBS-PLAN.md §7 "Retries"): <c>Retries</c> attempts after
+/// Hangfire's <c>AutomaticRetry</c> with each definition's settings (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "Retries"): <c>Retries</c> attempts after
 /// the first, the definition's delays, then Failed. Unknown definitions and invalid inputs are never retried. Before
 /// Hangfire turns a failure into a retry, the attempt's error id and safe message are handed to
 /// <see cref="JobHistoryStateFilter"/> (<see cref="JobFailureHandoff"/>). Retries are not logged again: the dispatcher logged the failure once.
@@ -114,7 +114,7 @@ internal sealed class PlatformJobFilterProvider : IJobFilterProvider
         _filters.Add(new ContinuationsSupportAttribute());
         _filters.Add(creation);
         _filters.Add(retry);
-        // Marks an operator action as accepted in Hangfire's own transaction (docs/BACKGROUND-JOBS-PLAN.md §8).
+        // Marks an operator action as accepted in Hangfire's own transaction (docs/plans/BACKGROUND-JOBS-PLAN.md §8).
         _filters.Add(submissions, int.MaxValue - 1);
         // Last: it records the state the others settled on.
         _filters.Add(history, int.MaxValue);

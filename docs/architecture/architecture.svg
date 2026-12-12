@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="730" viewBox="0 0 1120 730" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
-  <title id="title">Company architecture (local development)</title>
+  <title id="title">Company architecture: the first Kafka example (historical, focused view)</title>
   <desc id="desc">Browser to Web.Bff gateway to Sales.Api and Inventory.Api, each with its own Oracle schema. Kafka sits above the services: Inventory publishes warehouse events to topic inventory.warehouses.v1 and Sales consumes them.</desc>
 
   <defs>
@@ -16,6 +16,9 @@
 
   <!-- Card background (keeps the diagram readable in light and dark themes) -->
   <rect x="0.5" y="0.5" width="1119" height="729" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+
+  <!-- Scope of this diagram -->
+  <text x="30" y="22" font-size="11" font-style="italic" fill="#64748b">Historical, focused view: the first Kafka example (Inventory → Sales). The whole platform: architecture-full.svg</text>
 
   <!-- ============ Left column: browser and gateway ============ -->
   <rect x="30" y="60" width="200" height="96" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
@@ -45,7 +48,7 @@
 
   <rect x="380" y="80" width="340" height="66" rx="33" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
   <text x="550" y="108" text-anchor="middle" font-size="14" font-weight="700" font-family="Consolas, Menlo, monospace" fill="#7c2d12">inventory.warehouses.v1</text>
-  <text x="550" y="130" text-anchor="middle" font-size="11" fill="#9a3412">topic · 3 partitions · key = warehouse id</text>
+  <text x="550" y="130" text-anchor="middle" font-size="11" fill="#9a3412">topic · 6 partitions · key = warehouse id</text>
 
   <line x1="720" y1="113" x2="760" y2="113" stroke="#ea580c" stroke-width="2"/>
   <rect x="760" y="72" width="150" height="82" rx="10" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/>

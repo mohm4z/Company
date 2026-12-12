@@ -31,7 +31,7 @@ internal sealed record SendWebhookBody(
 internal sealed record SendWebhookResult(string EventId, int Status, string Response);
 
 /// <summary>
-/// Plays the partner's side of a webhook (docs/INTEGRATION-PLAN.md D13, §16; PARTNER-GUIDE.md): signs
+/// Plays the partner's side of a webhook (docs/plans/INTEGRATION-PLAN.md D13, §16; PARTNER-GUIDE.md): signs
 /// <c>timestamp + "." + body</c> with HMAC-SHA256 under the key's secret and posts it to the Gateway with
 /// <c>X-Partner-Key</c>, <c>X-Partner-Timestamp</c>, <c>X-Partner-Signature: sha256=&lt;hex&gt;</c> and
 /// <c>X-Partner-Event-Id</c>. Written from the partner guide alone, as a partner would (it references nothing of the platform).

@@ -9,7 +9,7 @@ using StackExchange.Redis;
 namespace Web.Bff.Auth;
 
 /// <summary>
-/// Single-flight refresh per session across every Web.Bff pod (docs/AUTH-PLAN.md §12; docs/CACHING-REALTIME-PLAN.md §8).
+/// Single-flight refresh per session across every Web.Bff pod (docs/plans/AUTH-PLAN.md §12; docs/plans/CACHING-REALTIME-PLAN.md §8).
 /// Identity accepts each refresh token once: a second use is treated as theft and ends the session. So every request
 /// presenting the same refresh token, on any pod, at the same time or within <see cref="BffAuthOptions.RefreshSharingWindow"/>
 /// after (two tabs, a retried request), shares one call to Identity and gets the same new tokens.

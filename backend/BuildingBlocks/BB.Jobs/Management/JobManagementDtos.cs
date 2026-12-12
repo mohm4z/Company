@@ -5,7 +5,7 @@ using BB.Jobs.History;
 
 namespace BB.Jobs.Management;
 
-// The management API's contract (docs/BACKGROUND-JOBS-PLAN.md §8). One OpenAPI document describes it for every worker,
+// The management API's contract (docs/plans/BACKGROUND-JOBS-PLAN.md §8). One OpenAPI document describes it for every worker,
 // so one generated TS client serves every service: keep the shapes service-neutral and only add optional members.
 
 /// <summary>Counts for the jobs overview (<c>GET /jobs/{service}/summary</c>; Web.Bff's overview reads it from every worker).</summary>

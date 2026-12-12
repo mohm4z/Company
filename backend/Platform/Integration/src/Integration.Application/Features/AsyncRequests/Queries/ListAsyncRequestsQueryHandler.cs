@@ -6,7 +6,7 @@ namespace Integration.Application.Features.AsyncRequests.Queries;
 
 public sealed record ListAsyncRequestsQuery(AsyncRequestFilter Filter, string? Cursor, int PageSize);
 
-/// <summary><c>GET /integration/async-requests</c> (docs/INTEGRATION-PLAN.md §11), keyset-paged, newest first.</summary>
+/// <summary><c>GET /integration/async-requests</c> (docs/plans/INTEGRATION-PLAN.md §11), keyset-paged, newest first.</summary>
 public sealed class ListAsyncRequestsQueryHandler(IAsyncRequestReadStore store)
 {
     public const int MaxPageSize = 200;

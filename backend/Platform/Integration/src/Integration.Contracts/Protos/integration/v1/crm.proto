@@ -1,4 +1,4 @@
-// Capability "crm" (docs/INTEGRATION-PLAN.md §6, §8, §16): keeps a customer in the partner's CRM. Async only: a business
+// Capability "crm" (docs/plans/INTEGRATION-PLAN.md §6, §8, §16): keeps a customer in the partner's CRM. Async only: a business
 // service enqueues the request through its outbox (Platform.Integration.Client EnqueueAsync), Integration.Worker runs it
 // with retries, and the result returns on the caller's results topic. The messages travel as protobuf JSON inside the
 // Kafka envelopes of Integration.Contracts.Messaging; there is no gRPC service.

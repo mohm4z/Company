@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
-  <!-- What a business service references to use Integration (docs/INTEGRATION-PLAN.md §7-§9), with Integration.Contracts
+  <!-- What a business service references to use Integration (docs/plans/INTEGRATION-PLAN.md §7-§9), with Integration.Contracts
        and nothing else of Integration: the typed sync facade over the generated gRPC clients, registered through BB.Grpc
        (round-robin over every Integration.Api pod, service token, deadline, retries of reads, circuit breaker). From I4 also
        EnqueueAsync (through the caller's outbox) and the results consumer with its handlers. -->

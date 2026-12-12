@@ -45,7 +45,7 @@ internal sealed record WebhookCheck(WebhookRefusal Refusal, string? PartnerId, s
 }
 
 /// <summary>
-/// The Gateway's checks of a partner webhook or query (docs/INTEGRATION-PLAN.md D13, §9), cheap ones first: the key
+/// The Gateway's checks of a partner webhook or query (docs/plans/INTEGRATION-PLAN.md D13, §9), cheap ones first: the key
 /// (cached), the partner's rate limit and IP allow-list, partner enabled, event allowed (by the partner and declared by
 /// its connector), key active, timestamp within ±5 minutes, then the HMAC-SHA256 signature compared in constant time.
 /// A query is checked against the partner's allowed queries only after the signature, so an unsigned caller cannot learn

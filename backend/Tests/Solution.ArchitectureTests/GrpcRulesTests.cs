@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// docs/INTEGRATION-PLAN.md §4 and §5.3 (D23, D24), phase I1: no gRPC client can skip the per-call load balancing, and
+/// docs/plans/INTEGRATION-PLAN.md §4 and §5.3 (D23, D24), phase I1: no gRPC client can skip the per-call load balancing, and
 /// internal gRPC services stay on their own port, behind service tokens, out of Web.Bff's reach. Source and settings
 /// are read from disk, so a new service or caller is checked without changing this file. Test projects (folders
 /// <c>Tests</c> / <c>tests</c>) may build raw channels on purpose.

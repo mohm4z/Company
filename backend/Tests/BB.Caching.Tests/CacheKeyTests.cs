@@ -2,7 +2,7 @@ using BB.Redis;
 
 namespace BB.Caching.Tests;
 
-/// <summary>docs/CACHING-REALTIME-PLAN.md §4 key shapes and §5 rule 3 (a version in every key).</summary>
+/// <summary>docs/plans/CACHING-REALTIME-PLAN.md §4 key shapes and §5 rule 3 (a version in every key).</summary>
 public sealed class CacheKeyTests
 {
     [Fact]

@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A root case was started (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. A branch and a called
+/// A root case was started (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Cases"/>. A branch and a called
 /// process never emit it: theirs is <see cref="ChildCaseStarted"/>. The first ten fields are the ones every case, task
 /// and job event carries; they are described here once.
 /// </summary>

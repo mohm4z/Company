@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Integration.Infrastructure.Caching;
 
 /// <summary>
-/// Decrypted secrets (docs/INTEGRATION-PLAN.md §10): cached in this pod's memory only — the distributed cache (Redis) is
+/// Decrypted secrets (docs/plans/INTEGRATION-PLAN.md §10): cached in this pod's memory only — the distributed cache (Redis) is
 /// switched off for these entries in both directions — for 5 minutes, tagged with the connection, so setting a secret
 /// drops every pod's copy through the backplane.
 /// </summary>

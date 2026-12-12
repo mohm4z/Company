@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
-  <!-- The Redis connections of the platform (docs/CACHING-REALTIME-PLAN.md §4). Used by BB.Caching, Notification,
+  <!-- The Redis connections of the platform (docs/plans/CACHING-REALTIME-PLAN.md §4). Used by BB.Caching, Notification,
        Web.Bff and Identity only; business code never references it. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" />

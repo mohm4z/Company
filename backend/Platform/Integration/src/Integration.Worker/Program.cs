@@ -1,6 +1,6 @@
 using Integration.Worker;
 
-// Integration.Worker (docs/INTEGRATION-PLAN.md D21): the consumer of integration.requests.v1 and the retry pump (I4), the
+// Integration.Worker (docs/plans/INTEGRATION-PLAN.md D21): the consumer of integration.requests.v1 and the retry pump (I4), the
 // inbound pump (I5), the Integration outbox publisher, and the purge jobs on BB.Jobs with their management API (I9).
 var builder = WebApplication.CreateBuilder(args);
 builder.AddIntegrationWorker();

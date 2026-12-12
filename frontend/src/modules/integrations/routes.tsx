@@ -2,7 +2,7 @@ import type { ModuleRoute } from '@shared/types/module';
 import { readIntegrations } from './permissions';
 
 /**
- * Mounted under /integrations by app/router (docs/INTEGRATION-PLAN.md §13). Each page is lazy-loaded into its own
+ * Mounted under /integrations by app/router (docs/plans/INTEGRATION-PLAN.md §13). Each page is lazy-loaded into its own
  * chunk. Every screen needs View or Manage; what a user may change comes from the DTOs' `actions`.
  */
 const handle = { permission: readIntegrations };

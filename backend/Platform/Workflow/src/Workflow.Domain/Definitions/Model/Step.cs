@@ -3,7 +3,7 @@ using Workflow.Domain.Rules;
 
 namespace Workflow.Domain.Definitions.Model;
 
-/// <summary>What entering a step creates (docs/WORKFLOW-PLAN.md §3.2), in the plan's words.</summary>
+/// <summary>What entering a step creates (docs/plans/WORKFLOW-PLAN.md §3.2), in the plan's words.</summary>
 public enum StepKind
 {
     Start,

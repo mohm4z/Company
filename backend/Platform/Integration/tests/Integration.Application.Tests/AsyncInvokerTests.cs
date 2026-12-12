@@ -22,7 +22,7 @@ using Microsoft.Extensions.Options;
 namespace Integration.Application.Tests;
 
 /// <summary>
-/// One attempt of an async request (docs/INTEGRATION-PLAN.md §8 step 2) against a scripted connector: what each vendor
+/// One attempt of an async request (docs/plans/INTEGRATION-PLAN.md §8 step 2) against a scripted connector: what each vendor
 /// answer becomes for the worker (succeeded, rejected, permanent, transient, paused), the request id as idempotency key,
 /// the calls-log row per attempt, the timeout, and the per-pod circuit breaker. The state changes that follow are
 /// <see cref="AsyncRequestTests"/>; the whole loop against Oracle and Kafka is the live test.

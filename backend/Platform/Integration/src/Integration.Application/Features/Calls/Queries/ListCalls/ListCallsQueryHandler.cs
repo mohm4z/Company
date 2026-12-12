@@ -3,7 +3,7 @@ using BB.Domain;
 
 namespace Integration.Application.Features.Calls.Queries.ListCalls;
 
-/// <summary>The calls log (docs/INTEGRATION-PLAN.md §11 <c>GET /integration/calls</c>), keyset-paged, newest first.</summary>
+/// <summary>The calls log (docs/plans/INTEGRATION-PLAN.md §11 <c>GET /integration/calls</c>), keyset-paged, newest first.</summary>
 public sealed class ListCallsQueryHandler(ICallReadStore store)
 {
     public const int MaxPageSize = 200;

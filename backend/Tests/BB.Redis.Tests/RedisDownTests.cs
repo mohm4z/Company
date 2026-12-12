@@ -16,7 +16,7 @@ using ReadinessRegistration = Platform.Authorization.Client.DependencyInjection;
 namespace BB.Redis.Tests;
 
 /// <summary>
-/// A pod starts and stays ready while Redis is down (docs/CACHING-REALTIME-PLAN.md D10, §9): <c>abortConnect=false</c>,
+/// A pod starts and stays ready while Redis is down (docs/plans/CACHING-REALTIME-PLAN.md D10, §9): <c>abortConnect=false</c>,
 /// connections made in the background, and the <c>redis</c> health check outside <c>/health/ready</c>.
 /// </summary>
 public sealed class RedisDownTests : IAsyncLifetime

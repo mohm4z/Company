@@ -3,7 +3,7 @@ using BB.Domain;
 namespace Integration.Domain.Bindings;
 
 /// <summary>
-/// Which connection serves a capability now (docs/INTEGRATION-PLAN.md D4, §10 <c>INT_BINDINGS</c>). One per capability;
+/// Which connection serves a capability now (docs/plans/INTEGRATION-PLAN.md D4, §10 <c>INT_BINDINGS</c>). One per capability;
 /// operators switch it to another connection whose connector implements the capability, or disable it.
 /// </summary>
 public sealed class Binding : AggregateRoot<string>, IVersioned

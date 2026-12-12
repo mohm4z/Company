@@ -1,4 +1,4 @@
-# Many pods on one machine: docs/CACHING-REALTIME-PLAN.md phase C6, runbook in backend/README.md
+# Many pods on one machine: docs/plans/CACHING-REALTIME-PLAN.md phase C6, runbook in backend/README.md
 # ("Many pods locally: docker-compose.multipod.yml").
 #
 #   (cd ../frontend && npm run build)                      # nginx serves frontend/dist
@@ -87,7 +87,7 @@ services:
       Identity__Keys__SigningCertificatePassword: MultipodTest123
       Identity__Keys__EncryptionCertificatePath: /certs/multipod-test.pfx
       Identity__Keys__EncryptionCertificatePassword: MultipodTest123
-      # Machine clients for service tokens (docs/INTEGRATION-PLAN.md §5.1). Like the web-bff client, they are seeded by
+      # Machine clients for service tokens (docs/plans/INTEGRATION-PLAN.md §5.1). Like the web-bff client, they are seeded by
       # the migrate step: `docker compose -f docker-compose.multipod.yml run --rm identity-api --migrate`.
       Identity__MachineClients__0__ClientId: sales-api
       Identity__MachineClients__0__Secrets__0: sales-api-dev-secret
@@ -121,7 +121,7 @@ services:
       ConnectionStrings__InventoryDb: User Id=INVENTORY;Password=InventoryDev123;Data Source=host.docker.internal:1521/FREEPDB1
 
   # Also serves its internal gRPC API on 8081 (h2c, service tokens only). gRPC callers use dns:///sales-api:8081: the
-  # compose DNS returns every replica, as the headless Service does in Kubernetes (docs/INTEGRATION-PLAN.md §5.3).
+  # compose DNS returns every replica, as the headless Service does in Kubernetes (docs/plans/INTEGRATION-PLAN.md §5.3).
   sales-api:
     <<: *dotnet-service
     build:
@@ -200,7 +200,7 @@ services:
       # Plain HTTP on localhost here; production serves HTTPS and keeps the default (true).
       BffAuth__SecureCookies: "false"
 
-  # Integration service (docs/INTEGRATION-PLAN.md phase I2): the management API twice (a change on one replica reaches the
+  # Integration service (docs/plans/INTEGRATION-PLAN.md phase I2): the management API twice (a change on one replica reaches the
   # other through the Redis invalidation), the Worker twice (phase I4: both consume integration.requests.v1 in one group
   # and lease due requests with SKIP LOCKED, so no request is processed twice; phase I5: both map stored webhooks, also
   # with SKIP LOCKED; phase I9: both are job servers of the purge jobs, each recurring occurrence runs once) and the

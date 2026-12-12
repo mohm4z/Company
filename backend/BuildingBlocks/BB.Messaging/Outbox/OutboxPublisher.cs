@@ -15,7 +15,7 @@ namespace BB.Messaging.Outbox;
 /// every <see cref="KafkaOptions.OutboxPollingInterval"/> to retry failures and pick up rows written by other processes. If Kafka is down the rows simply wait and go out when it is back (at-least-once:
 /// a crash between "sent" and "marked" resends the message, which consumers drop by its message id).
 /// <para>
-/// Tracing (docs/LOGGING-PLAN.md §7): each round is a <see cref="BackgroundRun"/> (<c>labels.job: outbox-publisher</c>,
+/// Tracing (docs/plans/LOGGING-PLAN.md §7): each round is a <see cref="BackgroundRun"/> (<c>labels.job: outbox-publisher</c>,
 /// its own trace; a failed round is logged once with an error id). Each message is sent inside an activity whose parent
 /// is the trace stored with the row, so its "Published …" line has the request's <c>trace.id</c>, and the message
 /// carries that trace on in its <c>traceparent</c> header.

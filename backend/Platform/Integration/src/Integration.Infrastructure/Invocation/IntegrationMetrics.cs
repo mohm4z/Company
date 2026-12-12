@@ -6,7 +6,7 @@ using Polly.CircuitBreaker;
 namespace Integration.Infrastructure.Invocation;
 
 /// <summary>
-/// Integration's metrics on the <c>Company.Integration</c> meter (docs/INTEGRATION-PLAN.md §15), exported by
+/// Integration's metrics on the <c>Company.Integration</c> meter (docs/plans/INTEGRATION-PLAN.md §15), exported by
 /// BB.Observability as <c>integration_calls_total{connection,operation,direction,outcome}</c>,
 /// <c>integration_call_duration_seconds{connection,operation}</c>, <c>integration_circuit_state{connection,operation}</c>
 /// (0 closed, 1 open, 2 half-open, 3 isolated; per pod), <c>integration_inbound_total{partner,event,outcome}</c> and, from the

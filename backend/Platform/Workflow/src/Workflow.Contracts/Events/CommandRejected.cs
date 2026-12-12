@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// The answer to a command the service refused (docs/WORKFLOW-PLAN.md §6.2 and §6.3), on
+/// The answer to a command the service refused (docs/plans/WORKFLOW-PLAN.md §6.2 and §6.3), on
 /// <see cref="WorkflowTopics.Cases"/>, keyed by <paramref name="CommandKey"/>. It belongs to no case: it has no case
 /// fields and no <c>CaseSeq</c>. A refused command is never retried, and a command that was applied is not answered.
 /// </summary>

@@ -26,7 +26,7 @@ using Platform.Authorization.Client.Enforcement;
 const string ApiTitle = "Integration";
 
 var builder = WebApplication.CreateBuilder(args);
-// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/LOGGING-PLAN.md.
+// Technical logs (ILogger -> ECS -> Elasticsearch / stdout), problem details and the request line: docs/plans/LOGGING-PLAN.md.
 builder.AddPlatformObservability("integration");
 
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -40,7 +40,7 @@ builder.Services.AddServiceApiDocs(ApiTitle,
     + "policies, enable/disable, test) and which connection serves each capability. Errors are RFC 7807 problem details; "
     + "changes need If-Match (the ETag) and every POST an Idempotency-Key.");
 
-// Connectors are compiled in (docs/INTEGRATION-PLAN.md D5); the registry checks them at start.
+// Connectors are compiled in (docs/plans/INTEGRATION-PLAN.md D5); the registry checks them at start.
 builder.Services.AddConnector<MockPartnerConnector>();
 builder.Services.AddIntegrationApplication(enforceAllowedHosts: !builder.Environment.IsDevelopment());
 builder.Services.AddIntegrationInfrastructure(builder.Configuration);

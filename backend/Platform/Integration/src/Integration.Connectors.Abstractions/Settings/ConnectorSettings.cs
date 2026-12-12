@@ -16,7 +16,7 @@ public sealed record SettingsValidationResult(object? Settings, string? Json, IR
 
 /// <summary>
 /// Validates a connection's settings against the connector's JSON Schema (<see cref="SettingsSchema"/>), then binds them
-/// to the settings type (docs/INTEGRATION-PLAN.md §10, §11). Outside Development every <c>format: uri</c> value must point
+/// to the settings type (docs/plans/INTEGRATION-PLAN.md §10, §11). Outside Development every <c>format: uri</c> value must point
 /// to one of <see cref="ConnectorDescriptor.AllowedHosts"/> (§14).
 /// </summary>
 public static class ConnectorSettings

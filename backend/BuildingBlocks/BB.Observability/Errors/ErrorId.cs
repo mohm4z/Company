@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace BB.Observability.Errors;
 
 /// <summary>
-/// The short reference of one error (docs/LOGGING-PLAN.md §6): 8 random characters (40 bits) in Crockford base32
+/// The short reference of one error (docs/plans/LOGGING-PLAN.md §6): 8 random characters (40 bits) in Crockford base32
 /// (<c>0-9</c>, <c>A-Z</c> without <c>I</c>, <c>L</c>, <c>O</c>, <c>U</c>), written <c>XXXX-XXXX</c> (<c>7K3Q-9XMA</c>).
 /// Logged in <c>error.id</c> exactly as shown, returned as <c>errorId</c> in the problem details and shown to the user.
 /// Always made by the server.
