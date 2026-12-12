@@ -27,6 +27,8 @@
     <ProjectReference Include="..\..\..\..\Platform\Audit\src\Platform.Audit.Client\Platform.Audit.Client.csproj" />
     <!-- The realtime topics both hosts declare (Realtime/SalesRealtimeTopics.cs). -->
     <ProjectReference Include="..\..\..\..\Platform\Notification\src\Platform.Notification.Client\Platform.Notification.Client.csproj" />
+    <!-- Third parties only through Integration (docs/INTEGRATION-PLAN.md D2): the client and the contracts, nothing else. -->
+    <ProjectReference Include="..\..\..\..\Platform\Integration\src\Platform.Integration.Client\Platform.Integration.Client.csproj" />
   </ItemGroup>
 
 </Project>

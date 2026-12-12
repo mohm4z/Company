@@ -74,48 +74,6 @@ spec:
             annotations:
               summary: "{{ $labels.service }} ({{ $labels.pod }}): Oracle pool more than 90% in use"
               description: "Requests will start waiting for a connection (Database:ConnectionTimeout). Look for slow queries or raise Database:MaxPoolSize."
-      - name: company-workflow
-        rules:
-          - alert: WorkflowTimersStuck
-            expr: max by (service) (company_workflow_timers_oldest_due_age_seconds) > 300
-            for: 5m
-            labels:
-              severity: critical
-            annotations:
-              summary: "{{ $labels.service }}: a due timer has waited more than 5 minutes"
-              description: "The oldest due timer is {{ $value | humanizeDuration }} late while the pods are ready: the timers round is stuck, too slow or not started (Workflow:Workers:Enabled). See GET /v1/operations/backlog and company_workflow_rounds_runs_total."
-          - alert: WorkflowRoundFailing
-            expr: sum by (service, round) (increase(company_workflow_rounds_runs_total{outcome="failed"}[10m])) > 0
-            for: 10m
-            labels:
-              severity: warning
-            annotations:
-              summary: "{{ $labels.service }}: the {{ $labels.round }} round keeps failing"
-              description: "Runs of the round have ended with an error for 10 minutes. Look up the errors in the logs of the service."
-          - alert: WorkflowJobsNotTaken
-            expr: max by (service, job_type) (company_workflow_jobs_oldest_age_seconds) > 1800
-            for: 5m
-            labels:
-              severity: warning
-            annotations:
-              summary: "{{ $labels.service }}: a {{ $labels.job_type }} job has been open for more than 30 minutes"
-              description: "The oldest open job of the type is {{ $value | humanizeDuration }} old: its workers do not take it or do not answer."
-          - alert: WorkflowIncidentsOpen
-            expr: sum by (service) (max by (service, kind) (company_workflow_incidents_open)) > 0
-            for: 15m
-            labels:
-              severity: warning
-            annotations:
-              summary: "{{ $labels.service }}: {{ $value }} incidents wait for an operator"
-              description: "Cases have stood on a failure nobody resolved for 15 minutes. GET /v1/operations/backlog counts them by kind."
-          - alert: WorkflowBacklogNotRead
-            expr: min by (service) (company_workflow_backlog_sample_age_seconds) > 300
-            for: 5m
-            labels:
-              severity: warning
-            annotations:
-              summary: "{{ $labels.service }}: no pod has read the workflow backlog for 5 minutes"
-              description: "The gauges of the Workflow service are stale: its pods cannot query the database for what waits."
       - name: company-jobs
         rules:
           - alert: JobRunsFailed
@@ -148,3 +106,55 @@ spec:
             annotations:
               summary: "{{ $labels.service }}: {{ $labels.definition }} has not succeeded in 2 days"
               description: "The job ran (failed, timed out, was skipped or cancelled) but no attempt succeeded in 2 days, twice the interval of the daily recurring jobs. Open its runs in Administration, Background jobs."
+      - name: company-integration
+        rules:
+          - alert: IntegrationCallFailureRate
+            expr: |
+              sum by (service, connection, operation) (rate(integration_calls_total{outcome=~"Unavailable|Timeout|Forbidden|NotConfigured"}[5m]))
+                / sum by (service, connection, operation) (rate(integration_calls_total[5m])) > 0.2
+              and sum by (service, connection, operation) (rate(integration_calls_total[5m])) > 0.01
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: more than 20% of {{ $labels.operation }} calls on {{ $labels.connection }} fail, for 10 minutes"
+              description: "Unavailable, Timeout, Forbidden or NotConfigured (Rejected and Invalid are answers, not failures). Open Administration, Integrations, the connection's calls, and look up the error ids in Kibana (labels.integration_connection)."
+          - alert: IntegrationCircuitOpen
+            expr: max by (service, connection, operation) (integration_circuit_state) == 1
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: the circuit of {{ $labels.operation }} on {{ $labels.connection }} has been open for 5 minutes"
+              description: "Calls fail fast with Unavailable without reaching the vendor. Check the vendor's status and the connection's last failed calls; the breaker is per pod, so other pods may still be calling."
+          - alert: IntegrationAsyncRequestsFailed
+            expr: max by (service, operation) (integration_async_pending{state="Failed"}) > 0
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: {{ $value }} async {{ $labels.operation }} requests failed"
+              description: "Rejected, permanent failures or out of attempts: the caller got a Failed result. Open Administration, Integrations, Async requests, filter by Failed and replay once the cause is fixed (the history purge removes them after 90 days)."
+          - alert: IntegrationInboundFailed
+            expr: max by (service) (integration_inbound_failed_current) > 0
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: {{ $value }} partner messages failed to map"
+              description: "Stored partner webhooks that could not be turned into internal events. Open Administration, Integrations, Inbound, filter by Failed, look up the error id and replay once the cause is fixed."
+          - alert: GrpcPodImbalance
+            expr: |
+              sum by (service, pod, exported_pod) (rate(grpc_server_calls_total[5m]))
+              > 2 * (
+                  sum by (service) (rate(grpc_server_calls_total[5m]))
+                    - on (service) group_right sum by (service, pod, exported_pod) (rate(grpc_server_calls_total[5m]))
+                )
+                / on (service) group_left () (count by (service) (sum by (service, pod, exported_pod) (rate(grpc_server_calls_total[5m]))) - 1)
+              and on (service) sum by (service) (rate(grpc_server_calls_total[5m])) > 1
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.service }}: pod {{ $labels.pod }} answers more than twice its peers' average gRPC calls, for 15 minutes"
+              description: "gRPC callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."

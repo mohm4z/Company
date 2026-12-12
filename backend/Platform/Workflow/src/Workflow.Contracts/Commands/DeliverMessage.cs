@@ -34,4 +34,4 @@ public sealed record DeliverMessage(
     string? BusinessKey,
     string? Scope,
     string PayloadJson,
-    Guid? ActingUserId);
+    Guid? ActingUserId) : IWorkflowCommand;

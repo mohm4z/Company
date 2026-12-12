@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "key": "people.balance-check",
+  "owner": "people",
+  "name": {
+    "en": "Check leave balance",
+    "ar": "فحص رصيد الإجازة"
+  },
+  "variables": {
+    "days": {
+      "type": "number",
+      "required": true
+    },
+    "balance": {
+      "type": "number",
+      "required": true
+    }
+  },
+  "steps": [
+    {
+      "code": "START",
+      "kind": "start",
+      "name": {
+        "en": "Start",
+        "ar": "البداية"
+      }
+    },
+    {
+      "code": "CHECK",
+      "kind": "route",
+      "name": {
+        "en": "Check balance",
+        "ar": "فحص الرصيد"
+      }
+    },
+    {
+      "code": "ENOUGH",
+      "kind": "end",
+      "name": {
+        "en": "Sufficient",
+        "ar": "كافٍ"
+      },
+      "outcome": "ENOUGH"
+    },
+    {
+      "code": "SHORT",
+      "kind": "end",
+      "name": {
+        "en": "Insufficient",
+        "ar": "غير كافٍ"
+      },
+      "outcome": "SHORT"
+    }
+  ],
+  "transitions": [
+    {
+      "code": "BEGIN",
+      "from": "START",
+      "to": "CHECK",
+      "trigger": "automatic",
+      "order": 1
+    },
+    {
+      "code": "SUFFICIENT",
+      "from": "CHECK",
+      "to": "ENOUGH",
+      "trigger": "automatic",
+      "order": 1,
+      "condition": {
+        "field": "vars.days",
+        "op": "lte",
+        "valueOf": "vars.balance"
+      }
+    },
+    {
+      "code": "INSUFFICIENT",
+      "from": "CHECK",
+      "to": "SHORT",
+      "trigger": "automatic",
+      "order": 2
+    }
+  ]
+}

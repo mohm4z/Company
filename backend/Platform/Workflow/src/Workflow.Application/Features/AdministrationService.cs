@@ -1,5 +1,7 @@
 using System.Text.Json;
 using BB.Domain;
+using BB.Application.Paging;
+using Workflow.Application.Models;
 using Workflow.Application.Administration;
 using Workflow.Application.Cases;
 using Workflow.Application.Ports;
@@ -32,9 +34,25 @@ public sealed class AdministrationService(IWorkflowStore store, CaseRunner runne
     private const int MaxValueLength = 2000;
 
     public async Task<IReadOnlyList<SettingDto>> SettingsAsync(string? owner, CancellationToken cancellationToken) =>
-        [.. (await store.ListSettingsAsync(cancellationToken)).Where(setting => owner is null || setting.Owner == owner).Select(Of)];
+        [.. (await store.ListSettingsAsync(cancellationToken, owner)).Select(Of)];
 
     /// <summary>Writes the value of a setting for an owner (or <c>*</c>) at a scope (or <c>*</c>).</summary>
+    public async Task<Result<CursorPage<SettingDto>>> SettingsPageAsync(string? owner, string? cursor, int size, CancellationToken cancellationToken)
+    {
+        const string view = "settings";
+        if (!CatalogCursor.TryRead(cursor, view, size, out var after)) return WorkCursor.Invalid;
+        var rows = await store.ListSettingsAsync(cancellationToken, owner, after, size + 1);
+        return CatalogCursor.Page(rows.Select(Of).ToList(), size, s => new(view, s.Owner, s.Key, s.Scope));
+    }
+
+    public async Task<Result<CursorPage<CalendarDto>>> CalendarsPageAsync(string? cursor, int size, CancellationToken cancellationToken)
+    {
+        const string view = "calendars";
+        if (!CatalogCursor.TryRead(cursor, view, size, out var after)) return WorkCursor.Invalid;
+        var rows = await store.ListCalendarsAsync(cancellationToken, after, size + 1);
+        return CatalogCursor.Page(rows.Select(Of).ToList(), size, c => new(view, c.Owner, c.Code));
+    }
+
     public async Task<Result<SettingDto>> PutSettingAsync(string owner, string key, string? scope, string? valueJson, Guid? by, CancellationToken cancellationToken)
     {
         scope ??= Setting.Any;

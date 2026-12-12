@@ -162,9 +162,9 @@ function start(businessKey, name) {
 /** Claims the task of the case and takes the manual transition: the case is at its job step afterwards. */
 function check(started, name) {
   const task = started.tasks[0].id;
-  let r = wf('POST', `/v1/tasks/${task}/claim`, undefined, uuid());
+  let r = wf('POST', `/v1/tasks/${task}/claim`, { version: started.tasks[0].version }, uuid());
   if (r.status !== 200) stop(`${name}: claim ${brief(r)}`);
-  r = wf('POST', `/v1/tasks/${task}/complete`, { transition: 'OK', comment: 'checked by the test' }, uuid());
+  r = wf('POST', `/v1/tasks/${task}/complete`, { transition: 'OK', comment: 'checked by the test', version: r.json().version }, uuid());
   ok(r.status === 200 && theCase(started.id).step === 'PAY', name, brief(r));
 }
 
@@ -175,7 +175,8 @@ function publish(document, name) {
   const errors = r.json().findings.filter((f) => f.severity === 'Error');
   if (errors.length) stop(`${name}: ${JSON.stringify(errors).slice(0, 600)}`);
   const definition = r.json().definition;
-  r = wf('POST', `/v1/definitions/${definition.id}/publish`, undefined, uuid());
+  if (definition.status === 'Published') return definition.version;
+  r = wf('POST', `/v1/definitions/${definition.id}/publish`, { version: definition.rowVersion }, uuid());
   if (r.status !== 200) stop(`${name}: publish ${brief(r)}`);
   return definition.version;
 }
@@ -217,7 +218,7 @@ export default function () {
   r = wf('PUT', `/v1/directory/qa/people/${me}`, { displayName: 'QA admin', groups: [{ code: GROUP }] });
   ok(r.status === 200, 'directory: the caller is a person with a group', brief(r));
   for (const open of wf('GET', '/v1/cases?take=200').json().filter((c) => (c.definitionKey === KEY || c.definitionKey === INTAKE) && c.closedAtUtc === null)) {
-    wf('POST', `/v1/cases/${open.id}/cancel`, { reason: 'left by an earlier test run' }, uuid());
+    wf('POST', `/v1/cases/${open.id}/cancel`, { reason: 'left by an earlier test run', version: theCase(open.id).version }, uuid());
   }
 
   // ---- definition
@@ -230,8 +231,12 @@ export default function () {
   r = wf('POST', '/v1/definitions', { document: DOCUMENT }, importKey);
   ok(r.status === 200 && r.json().definition.id === definition.id && r.headers['Idempotent-Replayed'] === 'true',
     'the same Idempotency-Key answers the first response again', brief(r));
-  r = wf('POST', `/v1/definitions/${definition.id}/publish`, undefined, uuid());
-  ok(r.status === 200 && r.json().status === 'Published', `definition published (version ${definition.version})`, brief(r));
+  if (definition.status === 'Published') {
+    ok(true, `existing published definition reused (version ${definition.version})`);
+  } else {
+    r = wf('POST', `/v1/definitions/${definition.id}/publish`, { version: definition.rowVersion }, uuid());
+    ok(r.status === 200 && r.json().status === 'Published', `definition published (version ${definition.version})`, brief(r));
+  }
 
   const run = Date.now().toString(36);
 
@@ -262,7 +267,7 @@ export default function () {
   r = wf('POST', '/v1/messages', { messageId, name: 'qa-confirmed', caseId: a.id, payload: { note: 'seen' } }, uuid());
   ok(r.status === 200 && r.json().outcome === 'Duplicate', 'A: the same message id again is a duplicate', brief(r));
   r = wf('GET', `/v1/cases/${a.id}/history`);
-  ok(r.status === 200 && r.json().length >= 6, `A: history has every move (${r.status === 200 ? r.json().length : 0} rows)`, brief(r));
+  ok(r.status === 200 && r.json().items.length >= 6, `A: history has every move (${r.status === 200 ? r.json().items.length : 0} rows)`, brief(r));
 
   // ---- B: timer
   const b = start(`${run}-B`, 'B: case started');
@@ -275,15 +280,15 @@ export default function () {
 
   // ---- C: suspend, resume, cancel
   const c = start(`${run}-C`, 'C: case started');
-  r = wf('POST', `/v1/cases/${c.id}/suspend`, { reason: 'test' }, uuid());
+  r = wf('POST', `/v1/cases/${c.id}/suspend`, { reason: 'test', version: c.version }, uuid());
   ok(r.status === 200 && theCase(c.id).status === 'Suspended', 'C: case suspended', brief(r));
-  r = wf('POST', `/v1/tasks/${c.tasks[0].id}/claim`, undefined, uuid());
+  r = wf('POST', `/v1/tasks/${c.tasks[0].id}/claim`, { version: theCase(c.id).tasks[0].version }, uuid());
   ok(r.status >= 400 && r.status < 500, `C: work on a suspended case is refused (${r.status})`, brief(r));
-  r = wf('POST', `/v1/cases/${c.id}/resume`, { reason: 'test' }, uuid());
+  r = wf('POST', `/v1/cases/${c.id}/resume`, { reason: 'test', version: theCase(c.id).version }, uuid());
   ok(r.status === 200 && theCase(c.id).status === 'Running', 'C: case resumed', brief(r));
-  r = wf('POST', `/v1/tasks/${c.tasks[0].id}/claim`, undefined, uuid());
+  r = wf('POST', `/v1/tasks/${c.tasks[0].id}/claim`, { version: theCase(c.id).tasks[0].version }, uuid());
   ok(r.status === 200, 'C: the task is claimed after the resume', brief(r));
-  r = wf('POST', `/v1/cases/${c.id}/cancel`, { reason: 'test' }, uuid());
+  r = wf('POST', `/v1/cases/${c.id}/cancel`, { reason: 'test', version: theCase(c.id).version }, uuid());
   ok(r.status === 200 && theCase(c.id).status === 'Cancelled', 'C: case cancelled', brief(r));
 
   // ---- D: a business failure of the job
@@ -337,22 +342,25 @@ export default function () {
   ok(moved && moved.tasks.length === 1 && moved.tasks[0].id === e.tasks[0].id && moved.tasks[0].assignee === me && moved.tasks[0].step === 'CHECK',
     'E: the running case is on the new version, in its step under the new code, and its task kept its holder', JSON.stringify(moved).slice(0, 400));
   r = wf('GET', `/v1/cases/${e.id}/history`);
-  ok(r.status === 200 && r.json().some((line) => line.kind === 'VersionChanged'), 'E: the history of the case says so', brief(r));
+  ok(r.status === 200 && r.json().items.some((line) => line.kind === 'VersionChanged'), 'E: the history of the case says so', brief(r));
   const finished = waitFor(() => {
     wf('POST', '/v1/operations/rounds/migrations/run', undefined, uuid());
     const seen = wf('GET', `/v1/migrations/${plan}`);
     return seen.status === 200 && seen.json().status === 'Completed' ? seen.json() : null;
   }, 120, 2);
   ok(finished && finished.moved === 1 && finished.refused === 0, 'E: the plan is completed: one case tree moved, none refused', JSON.stringify(finished).slice(0, 300));
-  r = wf('POST', `/v1/tasks/${e.tasks[0].id}/complete`, { transition: 'FINISH' }, uuid());
+  r = wf('POST', `/v1/tasks/${e.tasks[0].id}/complete`, { transition: 'FINISH', version: moved.tasks[0].version }, uuid());
   now = theCase(e.id);
   ok(r.status === 200 && now.status === 'Completed' && now.outcome === 'DONE', 'E: the case finishes by the rules of the new version', `${brief(r)} status ${now.status}`);
 
   // ---- operations
+  r = wf('GET', '/v1/operations/status');
+  ok(r.status === 200 && r.json().timerLagSeconds >= 0 && r.json().outboxLagSeconds >= 0 &&
+    r.json().jobBacklog >= 0 && r.json().openIncidents >= 0, 'operations: lag and backlog are reported', brief(r));
   r = wf('GET', '/v1/operations/rounds');
-  ok(r.status === 200 && ['timers', 'messages', 'distribution', 'migrations', 'retention'].every((name) => r.json().some((round) => round.name === name)),
-    'operations: the five background rounds are listed', brief(r));
-  for (const name of ['distribution', 'retention']) {
+  ok(r.status === 200 && ['timers', 'messages', 'distribution', 'absence', 'migrations', 'retention'].every((name) => r.json().some((round) => round.name === name)),
+    'operations: the six background rounds are listed', brief(r));
+  for (const name of ['distribution', 'absence', 'retention']) {
     const ran = wf('POST', `/v1/operations/rounds/${name}/run`, undefined, uuid());
     ok(ran.status === 200 && ran.json().name === name, `operations: the ${name} round runs on request`, brief(ran));
   }

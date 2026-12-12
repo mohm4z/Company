@@ -9,6 +9,9 @@ internal sealed class CustomerRepository(SalesDbContext db) : ICustomerRepositor
     public Task<Customer?> GetByIdAsync(CustomerId id, CancellationToken cancellationToken) =>
         db.Customers.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Customer>> ListByTaxNumberAsync(string taxNumber, CancellationToken cancellationToken) =>
+        await db.Customers.Where(c => c.TaxNumber == taxNumber).ToListAsync(cancellationToken);
+
     public Task<bool> EmailExistsAsync(Email email, CustomerId? excludeId, CancellationToken cancellationToken)
     {
         var query = db.Customers.Where(c => c.Email.Value == email.Value);

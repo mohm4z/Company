@@ -1,8 +1,8 @@
 # Metrics
 
 Round 3, item 5 (A-08). Every .NET service and Web.Bff exports OpenTelemetry metrics in the Prometheus format.
-One Grafana dashboard shows them per service, and Prometheus alert rules watch the outbox, Kafka consumer lag and the
-background jobs (background jobs plan §12, phase J8).
+One Grafana dashboard shows them per service, and Prometheus alert rules watch the outbox, Kafka consumer lag, the
+background jobs (background jobs plan §12, phase J8) and Integration and the gRPC spread (integration plan §15, phase I9).
 
 ## What is measured
 
@@ -15,13 +15,15 @@ background jobs (background jobs plan §12, phase J8).
 | Outbox backlog | `company_outbox_pending`, `company_outbox_oldest_pending_age_seconds` (label `outbox`) | BB.Messaging `OutboxPublisher` (every pod, every 15 s) |
 | Kafka consumer lag | `company_kafka_consumer_lag` (labels `consumer_group`, `topic`, `partition`) | BB.Messaging `KafkaConsumerLagMonitor` (admin client, every 30 s) |
 | Permission cache | `company_permission_cache_age_seconds`, `company_permission_cache_ready`, `company_permission_cache_entries` | Platform.Authorization.Client |
-| Workflow: what waits | `company_workflow_timers_due`, `company_workflow_timers_oldest_due_age_seconds` (timer lag), `company_workflow_timers_failed`, `company_workflow_jobs_open` and `company_workflow_jobs_oldest_age_seconds` (label `job_type`), `company_workflow_tasks_waiting` and `company_workflow_tasks_oldest_waiting_age_seconds` (labels `definition`, `queue`), `company_workflow_tasks_overdue_open`, `company_workflow_incidents_open` (label `kind`), `company_workflow_messages_kept`, `company_workflow_backlog_sample_age_seconds` | Workflow meter `Company.Workflow`, from `BacklogSampler` (every pod, every 30 s) |
-| Workflow: what a pod did | `company_workflow_cases_started_total`, `_completed_total`, `_cancelled_total` (label `definition`), `company_workflow_trigger_duration_seconds_*` (label `outcome`), `company_workflow_pipeline_retries_total`, `company_workflow_tasks_allocated_total` (labels `definition`, `queue`), `company_workflow_tasks_overdue_total`, `company_workflow_messages_expired_total`, `company_workflow_rounds_runs_total` (labels `round`, `outcome`: completed, partial, deferred, failed) | Workflow meter `Company.Workflow` |
+| Internal gRPC calls | `grpc_server_calls_total`, `grpc_server_call_duration_seconds_*` (labels `service`, `method`, `status`, `pod` = the answering pod); `grpc_client_calls_total`, `grpc_client_call_duration_seconds_*` (labels `target`, `method`, `status`, `pod` = the caller) | BB.Grpc meter `Company.Grpc` ([INTEGRATION-PLAN.md](INTEGRATION-PLAN.md) §5.3: calls per pod show the spread; panel "gRPC calls / s per answering pod", alert `GrpcPodImbalance`) |
+| Integration calls | `integration_calls_total` (labels `connection`, `operation`, `direction`: Sync, AsyncAttempt, InboundQuery; `outcome`: Success, Rejected, Invalid, Disabled, NotConfigured, Unavailable, Timeout, Forbidden), `integration_call_duration_seconds_*` (`connection`, `operation`), `integration_circuit_state` (`connection`, `operation`; 0 closed, 1 open, 2 half-open, 3 isolated; per pod) | Integration meter `Company.Integration` (Integration.Api and Integration.Worker) |
+| Integration inbound | `integration_inbound_total` (labels `partner`, `event`, `outcome`: webhooks on the Gateway, mapping on the worker, partner queries) | `Company.Integration` |
+| Integration backlog | `integration_async_pending` (labels `operation`, `state`: Pending, WaitingRetry, Paused, Failed), `integration_inbound_failed_current` | Integration.Worker `IntegrationBacklogMonitor` (every worker pod, every 30 s; an operation seen once keeps reporting 0) |
 | Cache hits and misses | `fusioncache_cache_hit_total`, `fusioncache_cache_miss_total` (also `fusioncache_memory_*`, `fusioncache_distributed_*`) | FusionCache meter `ZiggyCreatures.Caching.Fusion` |
 | Background jobs | `company_jobs_runs_total` (labels `definition`, `outcome`: succeeded, skipped, failed, timeout, cancelled), `company_jobs_run_duration_seconds_*` (label `definition`), `company_jobs_queued`, `company_jobs_failed_current`, `company_jobs_servers` | BB.Jobs `JobsMetrics` (meter `Company.Jobs`, the workers only; the three gauges are Hangfire's numbers for the service's schema, read by every pod every `Jobs:Server:StatisticsInterval`) |
 
 The platform's own instruments are on meters named `Company.*` (`Company.Messaging`, `Company.Database`,
-`Company.Authorization.Client`, `Company.Jobs`). `BB.Observability.Metrics.PlatformMetrics` exports every meter named `Company.*`, so a
+`Company.Authorization.Client`, `Company.Jobs`, `Company.Grpc`, `Company.Integration`). `BB.Observability.Metrics.PlatformMetrics` exports every meter named `Company.*`, so a
 new instrument only needs a meter with that prefix.
 
 Gauges such as the outbox backlog and the consumer lag are reported by every pod of a service with the same value.
@@ -37,15 +39,20 @@ Read them with `max by (...)`, as the dashboard and the alerts do.
   A view drops every tag, so the database user and host never reach Prometheus.
 - **Outbox:** each pod counts the unsent rows at most every 15 s, whether or not it holds the publish lock. The gauge
   stays current even when the pod that holds the lock is the stuck one.
-- **Workflow:** readiness says a pod can serve, not that work moves. A growing `company_workflow_timers_oldest_due_age_seconds`
-  with ready pods means the timers round is stuck or too slow; `company_workflow_rounds_runs_total{outcome="failed"}` and
-  `{outcome="partial"}` say which round; `company_workflow_backlog_sample_age_seconds` grows when a pod cannot read the
-  backlog at all. The ages are counted against the clock at scrape time, so they grow between two samples. The same
-  view, read at the moment of the call, is `GET /v1/operations/backlog` (permission `Workflow.Operations.Read`).
 - **Jobs:** the job instruments carry their own `service` attribute (`sales`, `inventory`). The scrape sets `service`
   too (`sales-worker`), so Prometheus keeps the scrape's value and renames the instrument's to `exported_service`.
   Rules and panels group by `service`, i.e. by worker. `company_jobs_failed_current` counts Hangfire jobs in the
   Failed state (no retry left); it drops when an operator retries or cancels them.
+- **gRPC `pod`:** BB.Grpc tags every call with its own `pod` (the host name). The scrape sets `pod` too (the
+  ServiceMonitor in Kubernetes, `pod: local` in `prometheus.local.yml`), so Prometheus keeps the scrape's value and
+  renames the instrument's to `exported_pod`. In Kubernetes both are the same pod. The panel prefers `exported_pod`
+  (`label_replace`) and the alert groups by `service, pod, exported_pod`, so both work with or without the rename;
+  `service` is the scrape's (the deployment) and the gRPC service name is `exported_service`.
+- **Integration failures:** `Rejected` (the vendor said no) and `Invalid` (the caller's input) are answers;
+  `Disabled` is an operator's choice. The failure ratio counts `Unavailable`, `Timeout`, `Forbidden` and
+  `NotConfigured`.
+- **Integration backlog:** `Failed` async requests and inbound messages stay until an operator replays them (or the
+  history purge removes them after 90 days), so their alerts stay on until then, like `JobRunsFailed`.
 
 ## The endpoint
 
@@ -77,15 +84,16 @@ docker compose -f backend/docker-compose.metrics.yml up -d
 ```
 
 - **Prometheus** at <http://localhost:9090> scrapes the services you run with `dotnet run`, on their launchSettings
-  ports (`observability/metrics/prometheus.local.yml`, including `Sales.Worker` 5088 and `Inventory.Worker` 5072), and
+  ports (`observability/metrics/prometheus.local.yml`, including `Sales.Worker` 5088, `Inventory.Worker` 5072 and
+  Integration's Api 5081, Worker 5082 and Gateway 5083), and
   loads the alert rules.
 - **Grafana** at <http://localhost:3000> opens read-only without signing in: Dashboards → Company → Company services.
 
 ## Alerts
 
 Source: `backend/observability/metrics/alerts.yaml`. `deploy/observability/prometheus-rule.yaml` carries the same
-groups, and `Solution.ArchitectureTests` fails when the two differ or when a `company_*` series they use does not
-exist in the code.
+groups, and `Solution.ArchitectureTests` fails when the two differ or when a `company_*` or `integration_*` series they
+use does not exist in the code.
 
 | Alert | Fires when | Severity |
 |---|---|---|
@@ -95,18 +103,19 @@ exist in the code.
 | `PermissionCacheStale` | the permission snapshots have not been confirmed for 5 minutes, for 5 minutes | warning |
 | `HighServerErrorRate` | more than 5% of a service's requests answer 5xx, for 10 minutes | warning |
 | `OracleConnectionPoolNearlyFull` | more than 90% of a pod's pool is in use, for 5 minutes | warning |
-| `WorkflowTimersStuck` | the oldest due Workflow timer is more than 5 minutes late, for 5 minutes | critical |
-| `WorkflowRoundFailing` | runs of a Workflow background round end with an error, for 10 minutes | warning |
-| `WorkflowJobsNotTaken` | the oldest open job of a type is older than 30 minutes, for 5 minutes | warning |
-| `WorkflowIncidentsOpen` | Workflow incidents stay open, for 15 minutes | warning |
-| `WorkflowBacklogNotRead` | no Workflow pod has read the backlog for 5 minutes, for 5 minutes | warning |
 | `JobRunsFailed` | a worker has job runs that failed with no retry left, for 15 minutes | warning |
 | `JobServerMissing` | a worker has no live job server (or every pod of it is down), for 5 minutes | critical |
 | `JobNotSucceeding` | a job definition had attempts in the last 2 days but none succeeded (twice the daily interval of the recurring jobs) | warning |
+| `IntegrationCallFailureRate` | more than 20% of a (connection, operation)'s calls fail (Unavailable, Timeout, Forbidden, NotConfigured), at least 0.01 calls/s, for 10 minutes | warning |
+| `IntegrationCircuitOpen` | a (connection, operation)'s sync circuit is open on a pod for 5 minutes (isolated is not alerted) | warning |
+| `IntegrationAsyncRequestsFailed` | an operation has async requests in `Failed`, for 5 minutes | warning |
+| `IntegrationInboundFailed` | partner messages in `Failed` (mapping failed), for 5 minutes | warning |
+| `GrpcPodImbalance` | one pod of a gRPC target answers more than twice its peers' average for 15 minutes (targets with more than 1 call/s) | warning |
 
 The rules have unit tests (`alerts.test.yaml`): a growing backlog or lag fires, while a flat or shrinking one does not;
-failed jobs, missing job servers and a job that keeps failing fire, a job that fails once and then succeeds does not.
-The five `Workflow*` rules have none yet.
+failed jobs, missing job servers and a job that keeps failing fire, a job that fails once and then succeeds does not;
+a 33% Unavailable share fires and the same share of Rejected does not; an isolated circuit does not; a pod with 10 calls/s
+against peers at 2 fires, an even spread, a single pod and a quiet target do not.
 Run them from `backend/observability/metrics`:
 
 ```
@@ -117,5 +126,6 @@ docker run --rm -v "$PWD:/rules" --entrypoint promtool prom/prometheus:v3.5.0 te
 
 `deploy/observability/dashboards/company-services.json` is generated by `make_dashboard.py` in the same folder. Edit
 the script and run `python make_dashboard.py company-services.json`. It has one row each for requests, runtime, the
-Oracle pool, messaging, caches and background jobs (attempts by outcome, p95 attempt duration, queued / failed /
-servers), and a service picker that reads the `service` label.
+Oracle pool, messaging, caches, background jobs (attempts by outcome, p95 attempt duration, queued / failed /
+servers) and integration (calls by outcome, failure ratio, p95 duration, gRPC calls per answering pod, circuit state,
+async requests by state and inbound failures), and a service picker that reads the `service` label.

@@ -32,3 +32,9 @@ scrape_configs:
         labels: { service: sales-worker, pod: local }
       - targets: ["host.docker.internal:5072"]
         labels: { service: inventory-worker, pod: local }
+      - targets: ["host.docker.internal:5081"]
+        labels: { service: integration-api, pod: local }
+      - targets: ["host.docker.internal:5082"]
+        labels: { service: integration-worker, pod: local }
+      - targets: ["host.docker.internal:5083"]
+        labels: { service: integration-gateway, pod: local }

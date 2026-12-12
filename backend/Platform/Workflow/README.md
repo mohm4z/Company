@@ -28,13 +28,6 @@ Who starts a round is the only thing that changes:
 - **With a scheduler in another service (Hangfire)** set `Workflow:Workers:Enabled = false` and let it call
   `POST /v1/operations/rounds/{name}/run` as a recurring job (permission `Workflow.Operations.Manage`).
   `GET /v1/operations/rounds` lists the rounds and how often each is meant to run. No code of the engine changes.
-  A run answers `outcome`: `Completed`, `Partial` (its time, `Workflow:Workers:RoundBudgetSeconds`, ran out and
-  `left` items wait for the next run) or `Deferred` (another pod runs the round now or ran it a moment ago). The
-  retention round does not count what it leaves: its `left` is 1 when the next run finds more.
-
-What waits and what a pod did is measured on the meter `Company.Workflow` (`docs/METRICS.md`): timer lag, open jobs
-and their age by type, tasks waiting by queue, open incidents, runs of each round by outcome. `GET
-/v1/operations/backlog` answers the same view at the moment of the call.
 
 Jobs for client systems are not background work of this service. A client system hears `JobCreated` on
 `workflow.jobs.v1`, or its worker asks for work with `POST /v1/jobs/activate` and gets each job with a lease; it
@@ -59,8 +52,7 @@ reports with `/v1/jobs/{id}/complete` or `/fail`. A worker that runs under Hangf
 - **Retention.** The round `retention` runs hourly on one pod at a time and deletes, a bounded part each pass:
   closed cases older than `Workflow:Retention:HistoryDays` with everything of theirs (a tree goes whole, when its
   root is closed), applied requests, handled commands and sent events older than `MessagingDays`, and resolved
-  incidents older than `IncidentDays`. A pass takes about 5000 rows of each kind, the oldest first; what hangs on a
-  closed tree goes in statements of 500 rows, and its cases go last, in one transaction.
+  incidents older than `IncidentDays`.
 
 ## Who gets a task
 
@@ -73,13 +65,16 @@ reports with `/v1/jobs/{id}/complete` or `/fail`. A worker that runs under Hangf
 - **Retain** (`"assignment": "retain"`, with `retainFrom`): the task goes to the last person who acted in that step,
   in the case or in another of its tree; without `retainFrom`, to the last person who acted in the case.
 - **Direct** and **starter**: the one person the rule yields, or the case's starter.
-- `GET /v1/queues` lists the queues of the published definitions with what waits and what is held;
-  `GET /v1/tasks/administer?definitionKey=&queue=` lists the open tasks. Both need `Workflow.Tasks.Administer`.
+- `GET /v1/queues?scope=` returns queues visible to the worker. Administrators see all queues. Counts use the actual case scope, including cases started on a wildcard definition.
+- `GET /v1/tasks/administer?definitionKey=&queue=` requires `Workflow.Tasks.Administer`.
 
-Limits of this version, on purpose stated: the loads are read from the tasks when a command begins, so two commands
-on two cases at the same moment can give one person a task above `capacityPerPerson` (the limit is exact on one
-pod's command, soft across pods); a person who is away is not skipped, and `returnAfterAbsence` is read and not
-acted on (publishing says so with a warning).
+Oracle serializes admission at the queue/person boundary. Directory availability affects allocation. When a queue declares `returnAfterAbsence`, the absence round rechecks the holder, current policy and grace period before releasing the task.
+
+### Paged reads and operations
+
+Use `/page` on the cases, tasks, tasks/administer, definitions, queues, settings, calendars, migrations or incidents collection to request a cursor envelope. The existing collection URLs retain their array responses for existing clients. Supply `pageSize` (1–200, default 50) and pass `nextCursor` back as `cursor` with the same filters. Case history serves its cursor envelope directly. An empty next cursor ends the walk.
+
+`GET /v1/operations/status` requires `Workflow.Operations.Read` and reports timer lag, outbox lag, job backlog and open incidents. Lag is measured in seconds at the returned sample time.
 
 ## Moving running cases to a new version
 
@@ -128,10 +123,7 @@ in the cluster before it is installed:
   `/api/workflow`. It starts no pod of its own: it runs in a pod that already has a test account in its
   environment (`QA_USER`, `QA_PASSWORD`).
 - `kafka-commands.sh`: sends `StartCase` and `CancelCase` on `workflow.commands.v1` as a client system does, with a Kafka
-  user of its own that may write that topic and read the answers on `workflow.cases.v1`. A run fails when the producer
-  did not write the record, and ends well only when the expected answer came in time: the event of the case, or a
-  `CommandRejected` with the command's own `CommandId`. `forbidden` sends a command in the name of a client that is
-  not registered and expects the rejection; `selftest` checks the reading of answers without a cluster.
+  user of its own that may only write that topic.
 
 First real run, 2026-12-11, on the development cluster (Kubernetes, Oracle 23, Strimzi Kafka, two pods): the five
 migrations applied, all 35 checks passed, also while one of the two pods was deleted in the middle of the run; every
@@ -146,3 +138,27 @@ Third run, the same day: the gateway (`web-bff`, image `v4` built from this bran
 service; all 56 checks passed, four of them through the gateway (a read, a case, a write with its idempotency key, a
 call without a token refused with 401). The cluster needs one setting for it, the address of the service for the
 gateway: `ReverseProxy__Clusters__workflow__Destinations__primary__Address`.
+## Upgrading an existing Oracle Workflow schema
+
+Run the Workflow migration job before deploying the new API and worker replicas. The Administration migration widens eleven columns across six tables through Oracle online redefinition. It keeps the original table and column names available to existing writers. The final swap needs a short DDL lock. Budget space for the interim table, its indexes, change logs and incoming writes. Rehearse the upgrade against production-sized data and long-running transactions to size the migration job deadline.
+
+The migration connection owns the WORKFLOW tables. Its database administrator must provision the table, trigger and materialized view creation privileges and access to `SYS.DBMS_REDEFINITION` in the application PDB. The regression harness includes the grants used against Oracle Free 23. The API migration command uses a ten-minute minimum SQL command timeout. For the EF CLI set `Database__CommandTimeout=00:10:00` in the migration process. Configure the Helm operation timeout to allow the hook to finish.
+
+Run `backend/Platform/Workflow/deploy/qa/oracle-online-upgrade.ps1` from PowerShell with Docker and the .NET SDK. The script creates its own loopback-only Oracle database, applies the pre-Administration schema, seeds 1,000 documents and linked workflow records, then updates every converted column in one transaction per iteration through an independent session. It upgrades twice, checks the final document against the independent commit ledger, verifies types and constraints and checks a 4,000-character write. It removes the test database when done.
+
+For application rollback, redeploy the previous application against the expanded schema. Keep feature traffic within the old application's document-size and contract limits while rollback to that version is required. A schema downgrade across Administration is disabled because the old types cannot hold all new values.
+
+If a migration job is killed, inspect Oracle's redefinition status and EF history before restarting it. A DBA should identify the original and interim tables of the interrupted operation. Abort a still-active operation using those exact names. After a completed swap, verify the original table's indexes and enabled foreign keys before removing a leftover interim table and its disabled references. A retry skips tables whose columns already have the target types. Inspect any later DDL already applied without an EF history entry before retrying. [Oracle online table redefinition](https://docs.oracle.com/en/database/oracle/oracle-database/21/admin/managing-tables.html)
+## Redriving an oversized Workflow event
+
+The Workflow publisher checks the UTF-8 bytes of the Kafka key, serialized body and header names and values against `Kafka:OutboxMaxEnvelopeBytes` (default 900,000 here). The broker can also reject a record based on its own limit. The publisher leaves the original row pending with `LAST_ERROR = 'outbox.oversize'`. Later rows for the same topic and key wait. Other keys can continue. Retention keeps unpublished rows.
+
+Use the Workflow schema to inspect the parked record IDs, topics, event types and sizes. Correct the applicable record-size limit on the publisher, producer, broker or topic and compatible consumer limits before redrive. Run the following conditional update for the reviewed row's numeric outbox ID and commit if exactly one row changed. The next publisher pass sends the original message ID and restores per-key order.
+
+```sql
+UPDATE WORKFLOW.OUTBOX_MESSAGES
+SET LAST_ERROR = NULL
+WHERE ID = :outbox_id
+  AND PROCESSED_AT_UTC IS NULL
+  AND LAST_ERROR = 'outbox.oversize';
+```

@@ -101,10 +101,21 @@ services:
         # days), so a command is gone before the record that it was applied is purged.
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
           --topic workflow.commands.v1 --partitions 12 --replication-factor 1 --config retention.ms=604800000
+        # Async integration requests from business services (docs/INTEGRATION-PLAN.md D11), read by Integration.Worker.
+        # Key = the caller's ordering key, so the requests for one entity stay in order.
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
+          --topic integration.requests.v1 --partitions 12 --replication-factor 1
+        # Results of Sales' async integration requests (docs/INTEGRATION-PLAN.md §8), written by Integration.Worker.
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
+          --topic integration.results.sales.v1 --partitions 6 --replication-factor 1
+        # Inbound partner events of capability party-verification (docs/INTEGRATION-PLAN.md §9), written by
+        # Integration.Worker, read by Sales (flow 3: revoked tax numbers).
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists \
+          --topic integration.inbound.party-verification.v1 --partitions 6 --replication-factor 1
         # Dead-letter topics (round-2 A-03): messages an inbox consumer gave up on after Kafka:ConsumerMaxAttempts while
         # its database was up, with dlq-* headers (consumer group, error, attempts, source topic/partition/offset).
         # One partition (no order to keep), 14 days to inspect and replay them.
-        for topic in inventory.warehouses.v1 identity.users.v1 identity.security-events.v1 audit.entries.v1 authz.permission-manifests.v1 workflow.commands.v1; do
+        for topic in inventory.warehouses.v1 identity.users.v1 identity.security-events.v1 audit.entries.v1 authz.permission-manifests.v1 workflow.commands.v1 integration.requests.v1 integration.results.sales.v1 integration.inbound.party-verification.v1; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists             --topic "$$topic.dlq" --partitions 1 --replication-factor 1 --config retention.ms=1209600000
         done
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list

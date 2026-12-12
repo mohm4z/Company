@@ -26,4 +26,9 @@ export interface CustomerRequest {
      * @nullable
      */
   version?: number | null;
+  /**
+     * Optional tax number, 3-30 letters, digits or '-' (stored upper case). A new or changed number is checked with the tax registry and the request waits for it: 422 when the registry does not know it, 503 (with errorId) when the registry cannot be asked. Omit or null to remove it.
+     * @nullable
+     */
+  taxNumber?: string | null;
 }

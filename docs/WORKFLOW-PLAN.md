@@ -259,11 +259,6 @@ completes the task: `"holder": true` and `"managerOf": "holder"`; in any other e
 is recorded as skipped). `after` is measured from the task's due
 time on the same clock as the `sla`: with `businessTime`, hours and minutes are working time and `PnD` is n
 working days at the same time of day, moved to the next opening when that falls outside working hours.
-The same holds for the `sla` itself and for a timer transition's `wait`: `P1D` and `PT24H` are different periods on
-a calendar (on a week of eight-hour days the first is the next working day, the second three of them). The days
-are counted first, from the moment itself or, outside working hours, from the next opening; the hours, minutes and
-seconds are counted from where the days end. A negative `after` is counted back the same way, with the last
-closing in place of the next opening. Without `businessTime` a day is 24 hours on the clock.
 `reassign` replaces the task's candidates with the rule and clears the holder (`Ready`, waiting time kept); a
 rule that yields exactly one available person makes that person the holder, through the queue's admission when
 the task has a queue. `move` names a `timer` transition of the step that has no `wait`.
@@ -294,13 +289,6 @@ mean the root's starter; `notActorOf` and `retainFrom` search the tree's actor l
   "managerOf": "starter",                               // "starter" | { "of": "starter" | { "$": "vars.x" }, "relation": "line", "source": "hr" }
   "starter": true }                                     // the person who started the root case
 ```
-
-`scoped: true` holds on every path that reads the rule: a task candidate row carries the scope of the case
-(`TASK_CANDIDATES.SCOPE`), so the task list, the case list, a claim, a read and the people a group is expanded
-to (ballots, `notify`, a push queue) all take a membership at the scope of the case or at `*` only.
-`managerOf` with `{ "$": … }` names a person through the data of the case: the service loads the manager links
-of the people that data names before the rule is judged; when the command itself wrote the data (a form field,
-a message, a job result), it loads them and runs the command again on the case as it was stored.
 
 A rule is the **union** of its parts. `permission` can only test a caller (it cannot list people). A rule is
 **enumerable** when it has at least one of `users`, `groups`, `managerOf`, `starter` — or, in an escalation
@@ -411,7 +399,7 @@ values per scope, published definition keys, group codes with members) is loaded
 | WF011 | Each condition, value and duration parses against the exact context of its place (3.3) |
 | WF012 | No step strands a case (CD-04): `start` and `route` have at least one `automatic` transition and the last by (`order`, `code`) has no condition; an unconditional `automatic` only from `start` and `route`; a `task` step has `actors` or a `queue`, and a `fallback` when its rule has only run-time parts (`managerOf`, `starter`, `$` references) |
 | WF013 | Effects known and well-typed; a `notify` effect has a `template` and an enumerable `to`; `holder` and `managerOf: holder` only in an escalation entry and in a `notify` effect of a task action; no `sensitive` variable in a job input, a signal payload or a title |
-| WF014 | Fork: ≥ 2 branches, regions disjoint, a `count` between 1 and the number of branches, exactly one `joined` transition, `endEarlyOn` only with `all` or a count; a branch output is a declared variable. Call: exactly one `joined` transition; the called key is the document's own key or has a published version at any scope, and a `call.version` given as a number is a Published or Retired version of that key at some scope; a call output is a well-formed variable key. No output is named `outcome` |
+| WF014 | Fork: ≥ 2 branches, regions disjoint, a `count` between 1 and the number of branches, exactly one `joined` transition, `endEarlyOn` only with `all` or a count; a branch output is a declared variable. Call: exactly one `joined` transition; the called key is the document's own key or has a published version at any scope; a call output is a well-formed variable key. No output is named `outcome` |
 | WF015 | `multi`: `completion` lists every manual task transition of the step and nothing else; a count ≥ 1; exactly one `deadlock` transition when two or more rules are not `any` or a rule is a count, none otherwise and none without `multi`; actors enumerable; no groups with `sequential`; no `assignment`, `queue` or `holderOnly` beside `multi` |
 | WF016 | `assignment: distribute` needs a queue whose distribution is not `pull`, and `assignment: offer` a step with no queue or a `pull` queue (every `Ready` task of a push queue is distributed); the `actors` of a `distribute` task and the audience of a push queue are enumerable; a push queue has a capacity > 0; `retainFrom` names a `task` step |
 | WF017 | Decision tables: every `then` and the `default` have the same keys with the same JSON types; `default` is required; under `unique` two rules with equal `when` are an error |
@@ -545,7 +533,7 @@ is `NOT NULL`.
 | `HISTORY` | `ID` PK · `CASE_ID` FK, `ROOT_CASE_ID` · `SEQ` · `KIND` · `TRANSITION`, `FROM_STEP`, `TO_STEP`, `TRIGGER_KIND` · `ACTOR_ID`, `ACTOR_KIND` (User/Service/System), `CLIENT`, `ON_BEHALF_OF`, `ACTED_AS` (Candidate/Holder/Deputy/Administrator/Operator/Starter/Service/System), `AUTHORITY` (the rule part that matched) · `TASK_ID` · `REF_ID` RAW(16) (the other row the line is about) · `SUBJECT` VARCHAR2(36) (the other person of the line) · `COMMENT_TEXT`, `REASON_CODE` · `INPUTS` CLOB (sensitive masked), `EFFECTS` CLOB, `DETAILS` CLOB (the kind's own values, one flat JSON object) · `DEFINITION_ID`, `DEF_VERSION` · `TRACE_PARENT` · `AT` · `DWELL_SECONDS` | **UQ (`CASE_ID`,`SEQ`)** — order by `SEQ`, never by time (AO-01) · (`ROOT_CASE_ID`,`AT`) · (`AT`) |
 | `INCIDENTS` | `ID` PK · `CASE_ID`, `ROOT_CASE_ID` · `KIND`, `CAUSE` · `STEP`, `STEP_VISIT`, `TRANSITION` · `TRIGGER_KIND` (what was being applied) · `MESSAGE`, `DETAILS` CLOB (the case, step, transition and value where the error occurred) · `REF_ID` (timer, job or task; part of the open incident's key, 5.2b) · `OCCURRENCES`, `LAST_SEEN_AT` · `OPENED_AT`, `RESOLVED_AT`, `RESOLVED_BY`, `RESOLUTION` | (`RESOLVED_AT`,`OPENED_AT`) · (`CASE_ID`) |
 | `PENDING_MESSAGES` | `ID` PK · `MESSAGE_ID` · `PARKED_FOR` RAW(16) NOT NULL (the case a parked row waits for; the all-zero id for a kept row) · `NAME` · `ROOT_CASE_ID` (NULL before a case exists) · `DEF_KEY`, `SCOPE`, `BUSINESS_KEY` · `PAYLOAD` CLOB · `RECEIVED_AT`, `EXPIRES_AT` (NULL for a parked row) | **UQ (`MESSAGE_ID`,`PARKED_FOR`)** · (`ROOT_CASE_ID`,`NAME`) · (`PARKED_FOR`) · (`DEF_KEY`,`SCOPE`,`BUSINESS_KEY`) |
-| `APPLIED_REQUESTS` | `REQUEST_KEY` PK VARCHAR2(150) (`cmd:<Client>:<CommandId>`, `msg:<MessageId>` or `http:<hash>`, 6.1) · `APPLIED_AT` · `CASE_ID` RAW(16) NULL (the case an HTTP request was applied to) — written by every attempt that saved something for a Kafka command, for a message (from either door) or for an HTTP request with an `Idempotency-Key`, and was not refused; purged after `Retention:MessagingDays` | — |
+| `APPLIED_REQUESTS` | `REQUEST_KEY` PK VARCHAR2(150) (`cmd:<CommandId>` or `msg:<MessageId>`) · `APPLIED_AT` — written by every attempt that saved something for a Kafka command or for a message (from either door) and was not refused; purged after `Retention:MessagingDays` | — |
 | `PEOPLE` | `SUBJECT` PK VARCHAR2(36) · `DISPLAY_NAME` · `ACTIVE` · `AWAY_FROM`, `AWAY_UNTIL`, `DEPUTY` · `UPDATED_AT` · `ROW_VERSION` | — |
 | `PERSON_GROUPS` | PK (`SOURCE`,`SUBJECT`,`GROUP_CODE`,`SCOPE`) — `SOURCE` = the client that wrote the row | (`SOURCE`,`GROUP_CODE`,`SCOPE`) · (`SUBJECT`) |
 | `PERSON_MANAGERS` | PK (`SOURCE`,`SUBJECT`,`RELATION`) · `MANAGER` | (`SOURCE`,`MANAGER`) |
@@ -588,10 +576,8 @@ Notes that bind the engine and the stores:
   **`CAUSE`** is `IncidentCause`, the closed list of data errors of 5.2b (NULL for the other kinds);
   **`RESOLUTION`** is `Resolved`, `StepLeft`, `CaseClosed` or `Repaired`.
 - **`STEP_ACTORS`** (on the root row): per `<definition key>/<step code>`, the ordered list of people who took a
-  manual action there in this tree — the person an action was taken for (a delegated task), then the person who
-  took it; the last 50 per step — and under `~last` the last person who took any. Written on every manual
-  action, from whatever case of the tree; read by `notActorOf`, `retain` and `retainFrom` from the root, so the
-  work done in a branch that is finished still counts. History is never loaded to decide.
+  manual action there in this tree (`subject`, `onBehalfOf`, `visit`, `at`; the last 50 per step). Written on
+  every manual action; read by `notActorOf`, `retain` and `retainFrom`. History is never loaded to decide.
 - **Versions.** `CASES.ROW_VERSION` grows on every engine write to the row; the root's grows on every attempt
   that writes anything in its tree (§ 5.1) — it is the engine's guard and no person's form depends on it.
   `CASES.REVISION` is what a person saw: it grows when the step, status, variables or priority of that case
@@ -695,9 +681,7 @@ the key at its next attempt.
 ```
 0 status      the table of 5.2a decides: apply · refuse · defer
 1 transition  manual: the transition the command names, of the case's current step (a task action: of the open task's
-              step visit; a case action: of the step visit the request names, which must be the case's own — an
-              action sent from an old screen is never taken by a later step that offers the same code)
-              → gone: Action.StepMoved (the case left that step) | Action.NotOffered (no such action here);
+              step visit) → gone: Action.StepMoved (the case left that step) | Action.NotOffered (no such action here);
               the case-action endpoint naming a task action → Action.TaskRequired; `complete` naming a case action →
               Action.NotOffered
               any other trigger: the step's transitions of that trigger that match the event (message: same name;
@@ -829,8 +813,7 @@ one match (`DecisionNotUnique`), a duration that does not resolve to a positive 
 (`DeadlineUnresolved`), a call input the called definition refuses (`CallInputInvalid`), a called definition
 with no live version (`CalledDefinitionNotLive`) or one that uses the starter in a tree that has none
 (`StarterMissing`), a value an effect writes that does not fit the type or a constraint of its declared
-variable (`ValueInvalid`), a write that leaves `DATA` larger than `Engine:MaxDataBytes`, or data for an event
-(a job input, a signal payload) larger than `Engine:MaxEventDataBytes` as the event carries it (`DataTooLarge`),
+variable (`ValueInvalid`), a write that leaves `DATA` larger than `Engine:MaxDataBytes` (`DataTooLarge`),
 `AutoCapReached`, `TreeTooDeep`, `NoEligibleTransition`. The engine never throws for these and never drops them.
 
 - **A trigger is applied whole or not at all.** A data error anywhere in its run — its first move, a later move
@@ -932,11 +915,6 @@ every Workflow:Workers:TimerPollSeconds on every pod (no leader):
      CaseIncidentRaised; the case keeps its status and the other timers of the batch still fire (TM-04).
      A data error is not a failure: nothing of the run is kept, the case is Faulted and held, the timer with it (5.2b).
   release at the end of a round and on shutdown: the same conditional UPDATE without the penalty.
-  every round (timers, messages, distribution, migrations, retention) has the budget Workers:RoundBudgetSeconds: it
-     asks between two items and takes no new one when the budget is spent, and it answers how it ended -
-     Completed | Partial (items left for the next round) | Deferred (another pod runs it now or ran it a moment
-     ago). The worker of a pod runs each round on its own loop, so a slow round keeps no other round waiting;
-     POST /v1/operations/rounds/{name}/run answers the same outcome to a scheduler outside the service.
 lost race: a person and a timer at the same moment → whichever commits first; the other finds the step visit changed
            and does nothing. Two pods → the claim gives each row to one. After downtime a timer fires once (TM-05).
 ```
@@ -1011,17 +989,13 @@ create (enter)   ATTEMPT = 1, OFFERED_ATTEMPT = 1, Ready, RETRIES_LEFT = retries
 complete(jobId, attempt?, leaseToken?, result)   under the tree's guard:
                  Completed already → NoChange (idempotent); Cancelled or Failed (its step was left) → accepted,
                  nothing applied; an unknown job → Job.NotFound; a result that is not a JSON object → Job.ResultInvalid;
-                 a token, when given, must equal the lease as it stands (else Job.LeaseLost); over the pull API a
-                 Leased job is reported with its token and by nobody else (no token → Job.LeaseLost), also after
-                 LEASE_UNTIL while no other worker took it; over Kafka the owning client system reports without one;
+                 a token, when given, must equal the live lease (else Job.LeaseLost);
                  accepted from any attempt while the job is Ready, Waiting, Leased or Incident (work done is work done)
                  → Completed, result under vars.<resultInto>, timers cancelled, an open JobRetriesExhausted incident
                  repaired → the jobCompleted transition (5.2)
 fail(jobId, attempt, leaseToken?, errorCode, message, retry)   under the tree's guard:
-                 a finished or unknown job: as complete; a token, when given, must equal the lease as it stands, and
-                 over the pull API a Leased job is failed only with its token and while LEASE_UNTIL >= now (else
-                 Job.LeaseLost: the attempt is free for another worker); attempt ≠ ATTEMPT → refuse Job.StaleAttempt.
-                 A refusal writes nothing.
+                 a finished or unknown job: as complete; a token, when given, must equal the live lease (else
+                 Job.LeaseLost); attempt ≠ ATTEMPT → refuse Job.StaleAttempt. A refusal writes nothing.
                  1 a jobFailed transition whose errorCode equals the reported code and whose condition holds → take it
                    (job → Failed), whatever `retry` says
                  2 else retry asked and RETRIES_LEFT > 0 → Waiting, RETRIES_LEFT − 1, ATTEMPT + 1, lease cleared,
@@ -1046,12 +1020,9 @@ watchdog         every Jobs:WatchdogSeconds on every pod, each job through 5.1 (
                  nothing); Leased with LEASE_UNTIL < now → Ready, same attempt (the attempt's timeout bounds a worker
                  that keeps dying)
 activate(types, max, lease, worker)   the pull path: one conditional UPDATE per job, like the timer claim: Ready rows
-                 of the asked types with NEXT_ATTEMPT_AT <= now and no parked outcome, whose case is Running (a
-                 suspended tree gives out no new work) → Leased, a new LEASE_TOKEN, LEASE_UNTIL = the time of that
-                 UPDATE + lease, ROW_VERSION + 1; ATTEMPT does not change. Only a row that still carries the token this
-                 call wrote is answered. extend moves LEASE_UNTIL for the token of a lease that still runs
-                 (LEASE_UNTIL >= now, else Job.LeaseLost), also with ROW_VERSION + 1 (a watchdog that read the old
-                 lease then restarts).
+                 of the asked types with NEXT_ATTEMPT_AT <= now and no parked outcome → Leased, a new LEASE_TOKEN,
+                 LEASE_UNTIL, ROW_VERSION + 1; ATTEMPT does not change. extend moves LEASE_UNTIL for the live token,
+                 also with ROW_VERSION + 1 (a watchdog that read the old lease then restarts).
 lost race: two completions → the second finds Completed. Completion against JobTimeout → whichever commits first; the
            other finds the attempt closed. activate against fail → the pipeline's save meets the job's new ROW_VERSION
            and restarts.
@@ -1091,12 +1062,8 @@ rows (PENDING_MESSAGES)
     refused message can be sent again with the same id.
     a kept row (PARKED_FOR = the all-zero id) belongs to its tree, or to a key while no tree exists. It is offered
     again without a request key: when a step with a matching message transition is entered (5.2 step 8), when a
-    case starts for its key (5.3: the row moves under the new root), when the variables of a case are set
-    (SetVariables: a condition may hold now), by a Continue (5.2a) and by the pending pass (OfferKept). An offer
-    reads the row as a delivery does: a case takes it only when its own pinned definition declares the name and
-    accepts the payload, so a called child that declares the same name with another payload never takes a message
-    kept for the root. The run that applies it deletes it; an offer nobody takes leaves it; it expires at
-    EXPIRES_AT.
+    case starts for its key (5.3: the row moves under the new root), by a Continue (5.2a) and by the pending pass
+    (OfferKept). The run that applies it deletes it; an offer nobody takes leaves it; it expires at EXPIRES_AT.
     A kept row whose own offer faults (OfferKept) is replaced by parked rows, as a delivery's would be.
     a parked row belongs to one case and never expires. Only that case's Continue offers it: the case takes its
     first eligible message transition of that name and the row is deleted; with no eligible transition the row
@@ -1108,10 +1075,7 @@ pending pass   every Messages:PendingPassSeconds on every pod: each kept row tha
                5.1 (OfferKept) to its tree. A row kept by key goes to the open tree whose OPEN_SLOT is its
                key|scope|businessKey: that attempt writes the root's id on the row whether or not a case takes it —
                the row belongs to that tree from then on. For a row already under its root nothing is written when
-               nobody takes it. The trees that hold kept rows are taken a page a pass (Workers:TimerBatch), the
-               longest kept first, and the next pass goes on with the next page: an offer a step entry could not
-               make — a condition on `now` or on a setting that came to hold without a move — is made within one
-               turn of the pages. Expired rows are deleted outside the pipeline, one statement per row:
+               nobody takes it. Expired rows are deleted outside the pipeline, one statement per row:
                DELETE … WHERE ID = :id AND EXPIRES_AT <= :now (a metric counts them).
 lost race: a move that enters the waiting step and a delivery are two attempts on one tree: the move sees the kept
            row, or the delivery sees the new step. A delivery that arrives while the start is still open is kept by
@@ -1126,12 +1090,9 @@ import(document, scope = '*'):   POST /definitions, body { document, scope? }. C
                     document's owner → 409 Definition.OwnerMismatch; `key` does not start with `<owner>.` → 400
                     Definition.Invalid (WF001; a job type of another owner is refused at publish, by the same
                     rule). The hash of the document equals DOCUMENT_HASH of the live version of
-                    that key and scope → 200 with that version, nothing created; so does the hash of its
-                    newest version while that one is still a Draft (a pipeline that imports twice has one draft);
-                    else a Draft with the next version number of (key, scope). A document that breaks a rule
-                    of the validator is still kept as a Draft, with its findings in the answer.
-publish(definitionId, expectedVersion):   `expectedVersion` is the query parameter of that name, the `rowVersion`
-  the caller read; given and not the row's → 409 Concurrency.Conflict (the same for retire)
+                    that key and scope → 200 with that version, nothing created; else a Draft with the next version
+                    number of (key, scope).
+publish(definitionId, expectedVersion):
   must be Draft (else 409 Definition.NotDraft); report = Validate(document, catalog); errors → 400
   Definition.Invalid with the findings
   TX: the scope's live version → Retired, LIVE_SLOT = NULL, DefinitionRetired; this one → Published,
@@ -1187,18 +1148,11 @@ lost race: a person's action or a timer commits first → the attempt restarts c
 |---|---|---|
 | timers | `Workers:TimerPollSeconds` 5 s | 5.4, `Continue` timers included |
 | job watchdog | `Jobs:WatchdogSeconds` 30 s | 5.7: offers due retries, returns expired leases |
-| distribution pass | `Distribution:PassSeconds` 15 s | `Allocate`, queue by queue: for each push queue its `Ready` tasks of Running cases by `PRIORITY`, then `CREATED_AT`, at most `Distribution:BatchPerQueue` per round, each round continuing after the last task it tried in that queue (wrapping) — a task that cannot be given hides neither another queue nor the tasks behind it. A task of a push queue that its holder releases, or that an administrator takes back, goes at once to another free person of the queue and otherwise waits for the round again (`AWAITS_ALLOCATION` is set again); a task an escalation reassigns is offered to the people the escalation names and is not distributed. Lost race: the task was claimed → nothing; admission refused → it stays `Ready` (QD-10) |
+| distribution pass | `Distribution:PassSeconds` 15 s | `Allocate`, queue by queue: for each push queue its `Ready` tasks of Running cases by `PRIORITY`, then `CREATED_AT`, at most `Distribution:BatchPerQueue` per round, each round continuing after the last task it tried in that queue (wrapping) — a task that cannot be given hides neither another queue nor the tasks behind it. Lost race: the task was claimed → nothing; admission refused → it stays `Ready` (QD-10) |
 | absence return | `Distribution:AbsenceSeconds` 60 s | `ReturnAbsent`: a `Reserved` task of a queue with a grace whose holder is away or inactive longer than it → after the guard, still `Reserved` by the same holder who is still gone → `Ready`, `CREATED_AT` untouched; the holder acted first → nothing (QD-07). A task without a queue is not returned: the deputy rule and the escalation chain cover it |
 | pending messages | `Messages:PendingPassSeconds` 30 s | 5.8 |
 | migration runner | on demand + `Workers:MigrationPassSeconds` 60 s | 5.10 |
 | retention | daily, under `IJobLock` (`retention`) | closed trees older than `Retention:HistoryDays` from `CLOSED_AT` with their history; technical rows by their own age (AO-07) |
-
-The retention round works in bounded passes until nothing is left or its time is spent: a pass looks at 200 trees,
-deletes what hangs on them (history first) in statements of 500 rows and about 5000 rows in all, and deletes the cases
-themselves only when nothing hangs on them any more; technical rows and resolved incidents go the oldest first, about
-5000 of each kind in a pass, on the index of their time (`IX_APPLIED_REQUESTS_APPLIED`, `IX_INBOX_MESSAGES_HANDLED`,
-`IX_OUTBOX_MESSAGES_PENDING`, `IX_INCIDENTS_RESOLVED`; the trees by `IX_CASES_CLOSED`). A pass that is cut leaves a
-closed tree with a shorter record, and the next pass takes it up.
 
 Timers and migration plans are claimed by lease. The job watchdog, the distribution pass, the absence return
 and the pending pass claim nothing: every pod reads the same candidates and applies each through 5.1, where the
@@ -1218,23 +1172,6 @@ Every endpoint chains exactly one `.RequirePermission(...)`; every POST chains `
 platform's optional `Idempotency-Key`: replay of the first answer, 409 while in flight, 422 for another body).
 A key is repeated only to resend a request whose answer never arrived; after any received answer, 2xx or 4xx,
 the next attempt carries a new key (the filter would otherwise replay a refusal that is no longer true).
-
-A text longer than the place it is stored in never reaches the database, over HTTP or over Kafka. A value a caller
-gives (a comment, a reason, a code, a display name) refuses the whole command with 400 `Workflow.Value.TooLong`,
-which names the field, and over Kafka with `CommandRejected`: the command pipeline asks the model for the lengths
-before it saves, and nothing of the command is kept. A text the service makes itself (a task title rendered from the
-data of the case, the words of a failure on a job, a timer or an incident) is cut to fit, with a mark. A save that
-does not pass the pipeline meets the same check in the DbContext and fails there, on any database
-(`ValueTooLongException`).
-
-The kept answer is a shortcut, not the guarantee: a pod can be lost after the save and before the answer is
-kept, and an answer over 64 KB is never kept. So a request that carries a key and changes a case also writes a
-receipt, `http:<SHA-256 of caller, method, path and key>` with the case id, into `APPLIED_REQUESTS` in the save
-that applies it. A repeat that finds the receipt runs no command: it is answered 200 with the case (or the
-task) as it stands, so a start opens no second case and an action is never applied to the step after its own.
-A refusal writes no receipt. A request that saves more than once (a resume, then each case going on) writes the
-receipt with its first save and is not a repeat of itself. Two deliveries of one key at the same moment: the
-second loses on the primary key, saves nothing, and its repeat is answered from the receipt.
 Commands on an existing definition, case or task carry `version` in the body (§ 4 Versions). Lists are
 `CursorPage<T>`, page size ≤ 200.
 
@@ -1244,8 +1181,8 @@ Commands on an existing definition, case or task carry `version` in the body (§
 | | `POST /definitions` (import: body `{ document, scope? }`, 5.9) · `PUT /definitions/{id}` (save draft) · `POST …/{id}/validate` · `POST …/{id}/new-version` · `DELETE …/{id}` | `Workflow.Definitions.Manage` |
 | | `POST …/{id}/publish` · `POST …/{id}/retire` | `Workflow.Definitions.Publish` |
 | Cases | `POST /cases` (start) | `Workflow.Cases.Start` |
-| | `GET /cases` · `GET /cases/{id}` (step, data, tasks, timers, incidents, **every action with a reason for each one withheld**) · `GET /cases/{id}/history?after=&take=` (a page: 200 lines when not said, 1000 at most, after the line whose `seq` is `after`) | `Workflow.Cases.Read` |
-| | `POST /cases/{id}/actions/{code}` (case actions only; the body names `stepVisit` as `GET /cases/{id}` answered it: 400 `Action.StepVisitRequired` without it, 409 `Action.StepMoved` when the case has left that visit) | `Workflow.Cases.Act` |
+| | `GET /cases` · `GET /cases/{id}` (step, data, tasks, timers, incidents, **every action with a reason for each one withheld**) · `GET /cases/{id}/history` | `Workflow.Cases.Read` |
+| | `POST /cases/{id}/actions/{code}` (case actions only) | `Workflow.Cases.Act` |
 | Case control | `POST /cases/{id}/cancel` · `/suspend` · `/resume` · `/move` · `/variables` | `Workflow.Cases.Operate` |
 | Tasks | `GET /tasks?view=mine|available|queue|administer&queue=<queue id>&status=` · `GET /tasks/{id}` (form, actions, due, version, case id, business key, case title) · `POST /tasks/{id}/claim` · `/release` · `/delegate` · `/complete` · `GET /queues` (id, definition key, scope, code, name, counts — the caller's) · `PUT /directory/me/availability` | `Workflow.Tasks.Work` |
 | Task administration | `POST /tasks/{id}/reassign` | `Workflow.Tasks.Administer` |
@@ -1269,11 +1206,6 @@ must match `access.start`). What a caller may read (HT-13): a task
 they hold, are a candidate of or completed; a case they started or have such a task in (anywhere in its
 tree); every case of a definition whose `access.read` or `access.administer` they match at the case's scope;
 everything with `Workflow.Cases.ReadAll`. Anything else answers 404 — lists apply the same rule in the query.
-It is one set of grants (`CaseEngine.MayRead`) for a case, its history, its tasks and the case list: what the list
-shows is what opens. A candidate has the grant while the task is open; once it is closed, only who completed it
-keeps the case. Because the list asks `access.read` and `access.administer` of no one case, those two rules name
-people by id, by group, by permission, as `starter` or as `managerOf: starter` only: a user or a manager named
-through `$` there is refused at publish (WF011).
 
 Errors are the platform's RFC 7807 problems with `codes[]`. The service's codes are constants of one class,
 `Workflow.Domain/WorkflowErrors`; on the wire each is `Workflow.<Area>.<Name>`. The two platform codes are
@@ -1282,10 +1214,10 @@ BB.Domain's (`Concurrency.ConflictCode` = `Concurrency.Conflict`, `Concurrency.V
 
 | Status | When | Codes (stable) |
 |---|---|---|
-| 400 | malformed, inputs invalid, comment or reason missing | `Action.InputsInvalid`, `Action.StepVisitRequired`, `Case.VariablesInvalid`, `Case.BusinessKeyRequired`, `Definition.Invalid`, `Message.PayloadInvalid`, `Message.Unknown`, `Job.ResultInvalid`, `Concurrency.VersionRequired` (platform) |
+| 400 | malformed, inputs invalid, comment or reason missing | `Action.InputsInvalid`, `Case.VariablesInvalid`, `Case.BusinessKeyRequired`, `Definition.Invalid`, `Message.PayloadInvalid`, `Message.Unknown`, `Job.ResultInvalid`, `Concurrency.VersionRequired` (platform) |
 | 403 | a rule of the definition refuses this person | `Action.NotPermitted`, `Task.NotCandidate`, `Task.NotHolder`, `Case.StartNotPermitted` |
 | 404 | unknown or not readable by this caller | `Case.NotFound`, `Task.NotFound`, `Definition.NotFound`, `Job.NotFound`, `Incident.NotFound`, `Migration.NotFound`, `Person.NotFound`, `Calendar.NotFound`, `Queue.NotFound` |
-| 409 | conflict with the current state | `Concurrency.Conflict` (platform), `Action.StepMoved`, `Action.NotOffered`, `Action.ConditionFalse`, `Action.DataError`, `Action.TaskRequired`, `Case.Closed`, `Case.Suspended`, `Case.NotSuspended`, `Case.Faulted`, `Case.NotRoot`, `Case.StarterRequired`, `Task.ClaimedByOther`, `Task.CapacityReached`, `Task.OneVoteEach`, `Task.Closed`, `Definition.NotDraft`, `Definition.NotPublished`, `Definition.PublishConflict`, `Definition.OwnerMismatch`, `Job.LeaseLost`, `Job.StaleAttempt`, `Message.NotAwaited`, `Incident.StillFailing`, `Migration.AlreadyRunning` |
+| 409 | conflict with the current state | `Concurrency.Conflict` (platform), `Action.StepMoved`, `Action.NotOffered`, `Action.ConditionFalse`, `Action.DataError`, `Action.TaskRequired`, `Case.Closed`, `Case.Suspended`, `Case.NotSuspended`, `Case.Faulted`, `Case.NotRoot`, `Case.StarterRequired`, `Task.ClaimedByOther`, `Task.CapacityReached`, `Task.Closed`, `Definition.NotDraft`, `Definition.NotPublished`, `Definition.PublishConflict`, `Definition.OwnerMismatch`, `Job.LeaseLost`, `Job.StaleAttempt`, `Message.NotAwaited`, `Incident.StillFailing`, `Migration.AlreadyRunning` |
 | — | Kafka only, answered by `CommandRejected` | `Client.Unknown`, `Client.NotOwner` |
 
 `Action.DataError` is the one code of every data error (5.2b); the cause (`IncidentCause`) and the incident id
@@ -1315,9 +1247,7 @@ DefinitionKey, DefinitionVersion, BusinessKey?, CommandKey, CaseSeq, OccurredAtU
   can therefore see a missing event. `CaseSeqGuard.Check(mark, caseSeq)` in the client package is a pure
   function: `Apply` (the number is the mark + 1), `Drop` (at or below the mark), `Gap` (further ahead: applied
   and reported — it never waits). The client system keeps the mark per case and topic on its own record and
-  writes it in its consumer's single save. A record whose business key is used again follows one case at a
-  time: `CaseSeqGuard.Follows` says when a `CaseStarted` makes its case the one followed, and
-  `Check(followedCaseId, mark, caseId, caseSeq)` drops the events of any other case.
+  writes it in its consumer's single save.
 - `CommandKey` is what a client system uses as the Kafka key of its next command for this case tree (6.3):
   `WorkflowKeys.Case(definitionKey, businessKey)` of the **root**, on child events too; for a root started
   without a business key, `WorkflowKeys.Case(definitionKey, <the root case id, "D" format>)`. Never null or empty.
@@ -1387,7 +1317,7 @@ a case is never started for a change that rolled back and never missed for one t
 | `CancelCase` | `CaseId?` or `DefinitionKey` + `BusinessKey` + `Scope?`, `Reason`, `ActingUserId?` |
 | `UpdateCaseVariables` | `CaseId?` or `DefinitionKey` + `BusinessKey` + `Scope?`, `VariablesJson`, `ActingUserId?` |
 | `UpsertPerson` | `Subject`, `DisplayName?`, `Groups: PersonGroup[] { Code, Scope }`, `Managers: PersonManager[] { Relation, Subject }` |
-| `SetAvailability` | `Subject`, `Active?`, `AwayFrom?`, `AwayUntil?`, `Deputy?` — **not built**: the directory holds no availability yet, so the command is in neither `Workflow.Contracts`, the client package nor `asyncapi.json`. A command is published only when the consumer applies it (`CommandCatalogTests`). |
+| `SetAvailability` | `Subject`, `Active?`, `AwayFrom?`, `AwayUntil?`, `Deputy?` |
 
 **Key.** `CommandKey` is the string a command is keyed with on Kafka: the `WorkflowCommands` factory sets it and
 the sender passes it to `IOutbox.Enqueue` unchanged. `StartCase`, and every command that names a case by
@@ -1402,8 +1332,7 @@ before it. The consumer's handler is not given the Kafka key, which is why the c
 **Consumption.** `CommandId` is a GUID set once when the command is created (`WorkflowCommands.*` factories in
 `Workflow.Contracts`), so it survives redelivery. `WorkflowCommandsConsumer : KafkaInboxConsumer<WorkflowDbContext>`
 (Workflow.Infrastructure/Messaging) decodes the record, checks the client (6.5) and calls the pipeline (5.1) with
-`requestKey = cmd:<Client>:<CommandId>` (`msg:<MessageId>` for `DeliverMessage`). A command without a `CommandId`
-is refused (`Workflow.Client.CommandIdRequired`).
+`requestKey = cmd:<CommandId>` (`msg:<MessageId>` for `DeliverMessage`).
 
 - *Applied* (also deferred, kept, duplicate, no change). The pipeline works in its own scope and commits itself:
   whenever it saved something for the command, the `APPLIED_REQUESTS` row is in that transaction, which is the
@@ -1490,13 +1419,7 @@ unannounced change fail CI.
 ### 6.7 Packaging, configuration, scaling
 
 Same image, three roles: API + workers (default), API only (`Workflow:Workers:Enabled=false`), and `--migrate`
-(Helm pre-install/pre-upgrade Job; Development migrates on start). The job runs while the pods of the version
-before still serve, and Oracle commits around every DDL statement, so a migration that copies data is written
-for both: each step reads what is there and can be run again after a run that was cut, and a column being
-replaced loses its name before its values are copied, so a pod that still writes it is refused for that while
-and never overwritten (`LongTexts`, the NVARCHAR2 → NCLOB conversion; a test holds its order). For such a
-migration stop the pods first (replicas 0): nothing is lost if they run, but their callers are refused until
-the copy ends. Non-root image, at least two replicas,
+(Helm pre-install/pre-upgrade Job; Development migrates on start). Non-root image, at least two replicas,
 `/health` (alive) and the platform readiness check plus a `schema` check tagged `ready` (not ready while a
 migration is pending). Nodes are stateless; background work is claimed per row with leases in Oracle or
 guarded by the tree's version (5.11; Workflow may not reference Redis: CachingRulesTests), so any number of
@@ -1504,8 +1427,7 @@ pods run without a leader.
 
 Configuration (`Workflow:` section, every key with a default):
 `Engine:MaxAutomaticSteps` 64 · `Engine:MaxTreeDepth` 8 · `Engine:CommandRetries` 3 (retries after the first
-attempt) · `Engine:RootLockWaitSeconds` 10 · `Engine:MaxDataBytes` 262144 ·
-`Engine:MaxEventDataBytes` 786432 · `Engine:MaxDefinitionBytes` 1048576 · `Workers:Enabled` true ·
+attempt) · `Engine:RootLockWaitSeconds` 10 · `Engine:MaxDataBytes` 262144 · `Workers:Enabled` true ·
 `Workers:TimerPollSeconds` 5 · `Workers:TimerBatch` 50 · `Workers:LeaseSeconds` 60 · `Workers:MaxTimerAttempts` 5 ·
 `Workers:TimerBackoffSeconds` 30 · `Workers:TimerMaxBackoffSeconds` 900 · `Workers:RoundBudgetSeconds` 30 ·
 `Workers:MigrationPassSeconds` 60 · `Jobs:DefaultLeaseSeconds` 300 · `Jobs:DefaultRetries` 3 ·
@@ -1523,9 +1445,7 @@ below it — a purged `APPLIED_REQUESTS` row then never meets its command again.
 
 Metrics on `Company.Workflow`: cases started / completed / cancelled by definition · trigger duration ·
 pipeline retries · timer lag · job backlog and age by type · task wait by queue · open incidents · tasks overdue
-· allocations by queue · kept and expired messages · runs of each background round by outcome (completed, partial, deferred, failed).
-The gauges are fed by a sample of the backlog every pod reads each 30 s (`BacklogSampler`); the age of that sample is a
-measure too, and `GET /v1/operations/backlog` answers the same view at the moment of the call (`docs/METRICS.md`). Traces: `traceparent` is accepted on every call and stored
+· allocations by queue · kept and expired messages. Traces: `traceparent` is accepted on every call and stored
 on the case (`TRACE_PARENT`) and its history. The platform outbox stamps each row with the current activity:
 the caller's trace for HTTP commands, the producer's for Kafka commands, and — because workers open a child
 activity of the case's stored trace (5.11) — the case's trace for what timers raise.
@@ -1618,11 +1538,6 @@ line 3 refuses every task action of the step (the starter under `notStarter`, an
 `notActorOf`; a person it refuses only some of them stays a candidate and is allocated): allocation removes
 them before the strategy runs; `claim` by them, and `delegate` or
 `reassign` to them, answer `Task.NotCandidate`; lists show the task to them as not claimable, with the reason.
-A task is also never handed to a person the step has no task action for: `delegate` and `reassign` to a person
-whom line 2 or line 3 refuses every task action of the step answer `Task.NotCandidate` and the holder keeps the
-task; an escalation entry that reassigns leaves such a person out, and with nobody left the entry is skipped. The
-person is judged by the groups the directory holds; a `rights.allow` that names a `permission` is not judged for
-another person, because what they are permitted in the caller's systems is not known to the service.
 
 **Assignment** — decided once, when the task is created (omitted: `distribute` when the step's queue is a push
 queue, else `offer`); each mode names at most one person P:

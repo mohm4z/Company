@@ -158,6 +158,17 @@ public static class WorkflowCommands
         Guid? commandId = null) =>
         new(IdOf(commandId), client, WorkflowKeys.Person(subject), subject, displayName, groups, managers);
 
+    /// <summary>Tells the directory whether a person is active, when the person is away and who stands in.</summary>
+    public static SetAvailability SetAvailability(
+        string client,
+        Guid subject,
+        bool? active = null,
+        DateTimeOffset? awayFrom = null,
+        DateTimeOffset? awayUntil = null,
+        Guid? deputy = null,
+        Guid? commandId = null) =>
+        new(IdOf(commandId), client, WorkflowKeys.Person(subject), subject, active, awayFrom, awayUntil, deputy);
+
     // The id is made here, once, so that a command that is sent or delivered again is still the same command. This
     // project references nothing and runs inside the sender, so the id cannot come from a port of the service.
     private static Guid IdOf(Guid? commandId) => commandId ?? Guid.NewGuid();

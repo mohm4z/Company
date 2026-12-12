@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Integration.Application\Integration.Application.csproj" />
+    <ProjectReference Include="..\Integration.Infrastructure\Integration.Infrastructure.csproj" />
+    <!-- Connectors are compiled into the hosts (docs/INTEGRATION-PLAN.md D5); only the three hosts may reference them. -->
+    <ProjectReference Include="..\Integration.Connectors.MockPartner\Integration.Connectors.MockPartner.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Observability\BB.Observability.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Security\BB.Security.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -7,6 +7,7 @@ kafka:
   user: workflow-api
 migrations:
   enabled: true
+  activeDeadlineSeconds: 3600
 # Secret keys: ConnectionStrings__WorkflowDb, plus the observability settings. Workflow does not use Redis.
 envFromSecrets: [workflow-api-settings]
 # The organisation's working week (docs/WORKFLOW-PLAN.md, A8) goes here: Workflow__Calendars__Default__TimeZone, and

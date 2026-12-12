@@ -118,18 +118,38 @@ internal sealed class OutboxPublisher<TDbContext>(
             return LockBusy;
         }
 
-        var pending = await db.Set<OutboxMessage>()
-            .Where(m => m.ProcessedAtUtc == null)
-            .OrderBy(m => m.Id)
+        var rows = db.Set<OutboxMessage>();
+        var eligible = rows.Where(m => m.ProcessedAtUtc == null);
+        if (_options.OutboxMaxEnvelopeBytes.HasValue)
+        {
+            eligible = eligible.Where(m => !rows.Any(parked => parked.ProcessedAtUtc == null
+                && parked.LastError == OutboxMessage.OversizeDisposition && parked.Topic == m.Topic
+                && parked.MessageKey == m.MessageKey && parked.Id <= m.Id));
+        }
+
+        var pending = await eligible.OrderBy(m => m.Id)
             .Take(_options.OutboxBatchSize)
             .ToListAsync(cancellationToken);
 
         var sent = 0;
+        var blocked = new HashSet<(string Topic, string Key)>();
         foreach (var message in pending)
         {
+            var stream = (message.Topic, message.MessageKey);
+            if (blocked.Contains(stream))
+            {
+                continue;
+            }
+
             if (!await PublishAsync(message, cancellationToken))
             {
-                // Stop here: sending later messages first would break the per-key order.
+                if (message.LastError == OutboxMessage.OversizeDisposition)
+                {
+                    blocked.Add(stream);
+                    continue;
+                }
+
+                // A transport failure may affect the whole broker. Retry the batch on the next poll.
                 break;
             }
 
@@ -165,7 +185,19 @@ internal sealed class OutboxPublisher<TDbContext>(
         using var operation = MessageTracing.StartPublish(message.TraceParent);
         try
         {
-            var result = await producer.Producer.ProduceAsync(message.Topic, ToKafkaMessage(message, operation.Activity.Id), cancellationToken);
+            var record = ToKafkaMessage(message, operation.Activity.Id);
+            if (_options.OutboxMaxEnvelopeBytes is { } maximum)
+            {
+                var encoded = (long)Encoding.UTF8.GetByteCount(record.Key) + Encoding.UTF8.GetByteCount(record.Value)
+                    + record.Headers.Sum(header => (long)Encoding.UTF8.GetByteCount(header.Key) + header.GetValueBytes().Length);
+                if (encoded > maximum)
+                {
+                    Park(message);
+                    return false;
+                }
+            }
+
+            var result = await producer.Producer.ProduceAsync(message.Topic, record, cancellationToken);
             message.MarkPublished(timeProvider.GetUtcNow().UtcDateTime);
             logger.LogInformation(
                 "Published {EventType} {MessageId} to {Topic} [partition {Partition} @ offset {Offset}] key {Key}",
@@ -175,11 +207,23 @@ internal sealed class OutboxPublisher<TDbContext>(
         catch (ProduceException<string, string> ex)
         {
             // Not an error: Kafka unreachable is retried by the next round, and the row keeps the reason.
+            if (_options.OutboxMaxEnvelopeBytes.HasValue && ex.Error.Code == ErrorCode.MsgSizeTooLarge)
+            {
+                Park(message);
+                return false;
+            }
+
             message.MarkFailed(ex.Error.Reason);
             logger.LogWarning("Could not publish {EventType} {MessageId} (attempt {Attempt}): {Reason}",
                 message.EventType, message.MessageId, message.Attempts, ex.Error.Reason);
             return false;
         }
+    }
+
+    private void Park(OutboxMessage message)
+    {
+        message.MarkFailed(OutboxMessage.OversizeDisposition);
+        logger.LogError("Outbox record {MessageId} on {Topic} exceeds the record size limit and needs redrive", message.MessageId, message.Topic);
     }
 
     /// <param name="publishTraceParent">

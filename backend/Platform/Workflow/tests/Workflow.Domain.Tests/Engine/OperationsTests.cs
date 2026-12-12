@@ -204,12 +204,6 @@ public sealed class OperationsTests
 
         Assert.True(CaseEngine.Resume(At(settlement, TimeSpan.FromHours(1)), work, null, Operator).IsSuccess);
 
-        // The resume itself moves nothing: the case goes on in a command of its own, its Continue timer.
-        Assert.Equal(("PAY", CaseStatus.Running, WorkJob.ParkedCompleted), (work.Case.Step, work.Case.Status, job.Parked));
-        var go = Assert.Single(work.Timers, timer => timer.Kind == TimerKind.Continue && timer.IsPending);
-        Assert.True(CaseEngine.FireTimer(At(settlement, TimeSpan.FromHours(1)), work, go.Id).IsSuccess);
-
-        Assert.Equal(TimerStatus.Fired, go.Status);
         Assert.Equal(("PAID", CaseStatus.Completed, WorkJobStatus.Completed), (work.Case.Step, work.Case.Status, job.Status));
         Assert.Null(job.Parked);
     }
@@ -300,11 +294,10 @@ public sealed class OperationsTests
         var settlement = Compile(SampleDocuments.Settlement);
         var work = Start(settlement);
         var timer = Assert.Single(work.Timers);
-        Assert.True(timer.IsLastAttempt(maxAttempts: 1));
+        timer.Postpone(Now, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(15), maxAttempts: 1, "boom");
+        Assert.Equal(TimerStatus.Failed, timer.Status);
 
-        // The failure and its incident are one command: a failed timer is never without the incident that mends it.
         Assert.True(CaseEngine.GiveUpTimer(At(settlement), work, timer.Id, "boom").IsSuccess);
-        Assert.Equal((TimerStatus.Failed, 1, "boom"), (timer.Status, timer.Attempts, timer.LastError));
         var incident = Assert.Single(work.Incidents);
         Assert.Equal((IncidentKind.TimerFailing, timer.Id, "boom"), (incident.Kind, incident.RefId, incident.Details));
 

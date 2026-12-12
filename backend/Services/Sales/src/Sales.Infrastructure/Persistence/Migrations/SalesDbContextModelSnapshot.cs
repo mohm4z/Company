@@ -554,6 +554,11 @@ namespace Sales.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("CREATED_AT_UTC");
 
+                    b.Property<string>("CrmCustomerId")
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)")
+                        .HasColumnName("CRM_CUSTOMER_ID");
+
                     b.Property<Guid?>("DefaultWarehouseId")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("DEFAULT_WAREHOUSE_ID");
@@ -570,10 +575,29 @@ namespace Sales.Infrastructure.Persistence.Migrations
                         .HasColumnType("NVARCHAR2(30)")
                         .HasColumnName("PHONE");
 
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("NVARCHAR2(30)")
+                        .HasColumnName("TAX_NUMBER");
+
+                    b.Property<string>("TaxNumberStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)")
+                        .HasColumnName("TAX_NUMBER_STATUS");
+
+                    b.Property<DateTime?>("TaxNumberVerifiedAtUtc")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("TAX_NUMBER_VERIFIED_AT_UTC");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("UPDATED_AT_UTC")
                         .HasAnnotation("Platform:Audit:NotAudited", true);
+
+                    b.Property<string>("VerifiedLegalName")
+                        .HasMaxLength(300)
+                        .HasColumnType("NVARCHAR2(300)")
+                        .HasColumnName("VERIFIED_LEGAL_NAME");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -596,6 +620,9 @@ namespace Sales.Infrastructure.Persistence.Migrations
                         .HasName("PK_CUSTOMERS");
 
                     b.HasIndex("DefaultWarehouseId");
+
+                    b.HasIndex("TaxNumber")
+                        .HasDatabaseName("IX_CUSTOMERS_TAX_NUMBER");
 
                     b.ToTable("CUSTOMERS", "SALES");
 

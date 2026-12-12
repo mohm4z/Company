@@ -51,6 +51,8 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/api/jobs/sales/openapi/v1.json", "Sales jobs");
         options.SwaggerEndpoint("/api/jobs/inventory/openapi/v1.json", "Inventory jobs");
         options.SwaggerEndpoint("/api/workflow/openapi/v1.json", "Workflow");
+        options.SwaggerEndpoint("/api/jobs/integration/openapi/v1.json", "Integration jobs");
+        options.SwaggerEndpoint("/api/integration/openapi/v1.json", "Integration");
         options.RoutePrefix = "swagger";
         options.DocumentTitle = "Company APIs";
         options.DisplayRequestDuration();

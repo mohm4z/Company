@@ -3,13 +3,13 @@
   "info": {
     "title": "Workflow service: messages",
     "version": "1.0.0",
-    "description": "The Kafka topics of the Workflow service. Values are JSON (camelCase). Delivery is at least once: a reader drops what it has seen (message-id, or CaseSeq with CaseSeqGuard). CaseSeq counts the events of one case on one topic, from 1 and without a gap; each topic counts on its own. A reader skips an event-type it does not know."
+    "description": "The Kafka topics of the Workflow service. Values are JSON (camelCase). Delivery is at least once: a reader drops what it has seen (message-id, or CaseSeq with CaseSeqGuard). A reader skips an event-type it does not know."
   },
   "defaultContentType": "application/json",
   "channels": {
     "workflow.cases.v1": {
       "address": "workflow.cases.v1",
-      "description": "What happened to a case: started, moved, suspended, closed, and the commands the service refused. Key: the root case id; a refused command (CommandRejected) is answered under the key of that command, not of a case.",
+      "description": "What happened to a case: started, moved, suspended, closed, and the commands the service refused. Key: the root case id.",
       "messages": {
         "CaseStarted": {
           "$ref": "#/components/messages/CaseStarted"
@@ -79,6 +79,9 @@
         },
         "UpsertPerson": {
           "$ref": "#/components/messages/UpsertPerson"
+        },
+        "SetAvailability": {
+          "$ref": "#/components/messages/SetAvailability"
         }
       }
     },
@@ -2512,6 +2515,100 @@
                   "subject": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41"
                 }
               ]
+            }
+          }
+        ]
+      },
+      "SetAvailability": {
+        "name": "SetAvailability",
+        "title": "SetAvailability",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "event-type": {
+              "type": "string",
+              "const": "SetAvailability"
+            },
+            "message-id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "traceparent": {
+              "type": "string"
+            }
+          }
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "client": {
+              "type": "string"
+            },
+            "commandKey": {
+              "type": "string"
+            },
+            "subject": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "active": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "awayFrom": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "awayUntil": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "deputy": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "commandId",
+            "client",
+            "commandKey",
+            "subject",
+            "active",
+            "awayFrom",
+            "awayUntil",
+            "deputy"
+          ]
+        },
+        "examples": [
+          {
+            "payload": {
+              "commandId": "88776655-4a39-412c-8dbe-af908b7c6df8",
+              "client": "people",
+              "commandKey": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41",
+              "subject": "8a2c4e6f-0b1d-4c3e-b5a7-9d1f3b5c7e41",
+              "active": true,
+              "awayFrom": "2026-12-19T21:00:00+00:00",
+              "awayUntil": "2026-12-26T21:00:00+00:00",
+              "deputy": "4b6d8f0a-2c1e-4e3a-9c7b-5e3a1c9f7b64"
             }
           }
         ]

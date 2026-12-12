@@ -15,14 +15,15 @@ public sealed record DefinitionDto(
     string NameEn,
     string NameAr,
     DateTime CreatedAtUtc,
-    DateTime? PublishedAtUtc,
-    long RowVersion)
+    DateTime? PublishedAtUtc)
 {
+    public long RowVersion { get; init; }
+
     public static DefinitionDto Of(Definition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return new(definition.Id, definition.Key, definition.Version, definition.Scope, definition.Owner, definition.Status.ToString(),
-            definition.NameEn, definition.NameAr, definition.CreatedAt, definition.PublishedAt, definition.RowVersion);
+            definition.NameEn, definition.NameAr, definition.CreatedAt, definition.PublishedAt) { RowVersion = definition.RowVersion };
     }
 }
 
@@ -31,9 +32,18 @@ public sealed record DefinitionDetailDto(DefinitionDto Definition, JsonElement D
 
 public sealed record FindingDto(string Code, string Severity, string Path, string Message);
 
-public sealed record FormFieldDto(string Key, string LabelEn, string LabelAr, string Type, bool Required);
+public sealed record FormChoiceDto(JsonElement Value, string LabelEn, string LabelAr);
+public sealed record FormFieldDto(string Key, string LabelEn, string LabelAr, string Type, bool Required)
+{
+    public decimal? Min { get; init; }
+    public decimal? Max { get; init; }
+    public int? MaxLength { get; init; }
+    public IReadOnlyList<FormChoiceDto> Options { get; init; } = [];
+}
 
 /// <summary>A manual transition the caller may take now.</summary>
+public sealed record ActionDecisionDto(string Code, bool Available, string? Reason);
+
 public sealed record ActionDto(
     string Code,
     string NameEn,
@@ -54,7 +64,14 @@ public sealed record ActionDto(
             transition.EffectiveRequiresReason,
             transition.ReasonList,
             [.. (transition.Form ?? []).Select(field => new FormFieldDto(
-                field.Key, field.Label.En, field.Label.Ar, DefinitionVocabulary.WordOf(field.Type), field.EffectiveRequired))]);
+                field.Key, field.Label.En, field.Label.Ar, DefinitionVocabulary.WordOf(field.Type), field.EffectiveRequired)
+                {
+                    Min = field.Min,
+                    Max = field.Max,
+                    MaxLength = field.MaxLength,
+                    Options = [.. (field.Options ?? []).Select(option => new FormChoiceDto(
+                        JsonSerializer.Deserialize<JsonElement>(option.Value.ToJson()), option.Label.En, option.Label.Ar))],
+                })]);
     }
 }
 
@@ -75,11 +92,20 @@ public sealed record TaskDto(
     Guid? DelegatedBy,
     IReadOnlyList<ActionDto> Actions)
 {
+    public long Version { get; init; }
+
+    public int StepVisit { get; init; }
+    public IReadOnlyList<ActionDecisionDto> Decisions { get; init; } = [];
+
+    public string? BusinessKey { get; init; }
+    public string? CaseTitleEn { get; init; }
+    public string? CaseTitleAr { get; init; }
+
     public static TaskDto Of(WorkTask task, IReadOnlyList<ActionDto>? actions = null)
     {
         ArgumentNullException.ThrowIfNull(task);
         return new(task.Id, task.CaseId, task.DefinitionKey, task.Step, task.TitleEn, task.TitleAr, task.Status.ToString(), task.Assignee,
-            task.QueueCode, task.DueAt, task.Priority, task.CreatedAt, task.Outcome, task.DelegatedBy, actions ?? []);
+            task.QueueCode, task.DueAt, task.Priority, task.CreatedAt, task.Outcome, task.DelegatedBy, actions ?? []) { Version = task.Version, StepVisit = task.StepVisit };
     }
 }
 
@@ -104,8 +130,13 @@ public sealed record CaseDto(
     Guid? ParentCaseId,
     string? BranchCode,
     IReadOnlyList<ChildCaseDto> Children,
-    IReadOnlyList<IncidentDto> Incidents,
-    int StepVisit);
+    IReadOnlyList<IncidentDto> Incidents)
+{
+    public long Version { get; init; }
+
+    public int StepVisit { get; init; }
+    public IReadOnlyList<ActionDecisionDto> Decisions { get; init; } = [];
+}
 
 /// <summary>A case opened by a fork or a call step of this case, as far as this unit of work knows it.</summary>
 public sealed record ChildCaseDto(Guid Id, string DefinitionKey, string? BranchCode, string Step, string Status);
@@ -139,7 +170,11 @@ public sealed record CaseSummaryDto(
 }
 
 /// <summary>The answer to a start: the case, and whether this call made it or found it already open.</summary>
+public sealed record PersonAvailabilityDto(Guid Subject, string? DisplayName, bool Active, DateTime? AwayFrom, DateTime? AwayUntil, Guid? Deputy);
+
 public sealed record StartedCaseDto(CaseDto Case, bool Created);
+
+public sealed record DefinitionFieldChange(string Field, JsonElement? Before, JsonElement? After);
 
 public sealed record HistoryDto(
     long Seq,
@@ -177,17 +212,12 @@ public sealed record QueueDto(
     int Ready,
     int Held);
 
+public sealed record OperationsStatusDto(DateTime SampledAtUtc, double TimerLagSeconds, double OutboxLagSeconds, long JobBacklog, long OpenIncidents);
+
 public sealed record RoundDto(string Name, int EverySeconds, string Summary);
 
-/// <summary>What one run of a background round did.</summary>
-/// <param name="Name">The round.</param>
-/// <param name="Handled">How many items it handled.</param>
-/// <param name="Outcome">
-/// <c>Completed</c>: it looked at everything it took. <c>Partial</c>: its time ran out and <paramref name="Left"/> items
-/// wait for the next run. <c>Deferred</c>: it did not run on this pod, because another pod runs it now or ran it a moment ago.
-/// </param>
-/// <param name="Left">The items it had in hand and did not reach.</param>
-public sealed record RoundRunDto(string Name, int Handled, string Outcome, int Left);
+/// <summary>What one run of a background round handled.</summary>
+public sealed record RoundRunDto(string Name, int Handled, string Outcome);
 
 /// <summary>Something that stopped a case, a task, a job or a timer, and that a person has to look at.</summary>
 public sealed record IncidentDto(

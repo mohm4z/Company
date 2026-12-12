@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CustomerDto, CustomerRequest } from '@shared/api/generated/sales/model';
-import { isApiError, isConcurrencyConflict } from '@shared/api/problemDetails';
+import { fieldErrorsFor, isApiError, isConcurrencyConflict, type ErrorCodeMap } from '@shared/api/problemDetails';
 import { Can } from '@shared/auth/permissions';
 import { useDebounce } from '@shared/hooks/useDebounce';
 import { Button, ConfirmDialog, EmptyState, ErrorAlert, Input, LoadError, Pagination, type SelectOption } from '@shared/ui';
@@ -18,22 +18,42 @@ const PAGE_SIZE = 10;
 
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; customer: CustomerDto };
 
+/** Error codes whose message the form shows in the user's language on the field they belong to. */
+const knownFieldErrors: ErrorCodeMap = {
+  'Customer.TaxNumber.Invalid': ['taxNumber', 'customers.validation.taxNumberInvalid'],
+  // 422: the tax registry answered that it does not know the number. Nothing was saved.
+  'Customer.TaxNumber.Rejected': ['taxNumber', 'customers.validation.taxNumberRejected'],
+};
+
+/** 503 codes of a save that could not verify the tax number → the title of the error shown above the form. */
+const verificationFailures: Readonly<Record<string, string>> = {
+  'Customer.TaxNumber.VerificationUnavailable': 'customers.taxNumberUnavailable',
+  'Customer.TaxNumber.VerificationTimedOut': 'customers.taxNumberTimedOut',
+};
+
 /**
- * Turns a failed save into per-field messages: 409 → "email taken", 400 → the server's field messages. A stale version
- * (someone else saved first) is no field's fault: none, so the form shows the reload message instead.
+ * Turns a failed save into per-field messages: 409 → "email taken", 400/422 → the server's field messages (known codes
+ * translated). A stale version (someone else saved first) is no field's fault: none, so the form shows the reload message
+ * instead.
  */
 function toFieldErrors(error: unknown): Partial<Record<keyof CustomerFormValues, string>> | undefined {
   if (!isApiError(error) || isConcurrencyConflict(error)) return undefined;
   if (error.status === 409) return { email: 'customers.validation.emailTaken' };
-  const fieldErrors: Partial<Record<keyof CustomerFormValues, string>> = error.fieldErrors;
+  const fieldErrors: Partial<Record<keyof CustomerFormValues, string>> = fieldErrorsFor(error, knownFieldErrors) ?? {};
   // The warehouse was deleted in Inventory between loading the list and saving.
   if (fieldErrors.defaultWarehouseId) fieldErrors.defaultWarehouseId = 'customers.validation.warehouseUnknown';
   return fieldErrors;
 }
 
-/** Form values → API body: '' in the drop-down means "no default warehouse". */
+/** The title of a failed save shown above the form: a tax-registry failure (503) says so, anything else is generic. */
+function saveFailedTitle(error: unknown): string {
+  const code = isApiError(error) ? (error.problem.codes ?? []).find((c) => c in verificationFailures) : undefined;
+  return code ? verificationFailures[code]! : 'customers.saveFailed';
+}
+
+/** Form values → API body: '' in the drop-down means "no default warehouse", '' tax number means "none". */
 function toRequest(values: CustomerFormValues): CustomerRequest {
-  return { ...values, defaultWarehouseId: values.defaultWarehouseId || null };
+  return { ...values, defaultWarehouseId: values.defaultWarehouseId || null, taxNumber: values.taxNumber || null };
 }
 
 /** Customers CRUD: list + search + paging, create/edit in a dialog, delete with confirmation. */
@@ -94,6 +114,7 @@ export function CustomersPage() {
             email: editedCustomer.email,
             phone: editedCustomer.phone,
             defaultWarehouseId: editedCustomer.defaultWarehouseId ?? '',
+            taxNumber: editedCustomer.taxNumber ?? '',
           }
         : undefined,
     [editedCustomer],
@@ -183,7 +204,7 @@ export function CustomersPage() {
         warehouseHint={warehousesFailed ? t('customers.warehousesLoadFailed') : t('customers.warehouseHint')}
         isPending={saveMutation.isPending}
         fieldErrors={fieldErrors}
-        formError={saveMutation.isError && !hasFieldErrors ? <ErrorAlert error={saveMutation.error} title={t('customers.saveFailed')} /> : undefined}
+        formError={saveMutation.isError && !hasFieldErrors ? <ErrorAlert error={saveMutation.error} title={t(saveFailedTitle(saveMutation.error))} /> : undefined}
         onSubmit={handleSubmit}
         onClose={() => setForm({ mode: 'closed' })}
       />

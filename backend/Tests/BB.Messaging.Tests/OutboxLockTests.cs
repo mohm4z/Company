@@ -35,12 +35,35 @@ public sealed class OutboxLockTests : IAsyncLifetime
         Assert.NotNull(row.LockedAtUtc);
     }
 
-    internal static OutboxPublisher<TContext> Publisher<TContext>(IServiceScopeFactory scopes, IProducer<string, string> producer)
+    [Fact]
+    public async Task Oversize_parks_only_its_key_until_the_operator_releases_the_original_record()
+    {
+        var now = DateTime.UtcNow;
+        var oversized = OutboxMessage.Create("t", "a", "E", new string('é', 80), now, null);
+        await _services.AddAsync(oversized);
+        await _services.AddAsync(OutboxMessage.Create("t", "a", "E", "{}", now, null));
+        await _services.AddAsync(OutboxMessage.Create("t", "b", "E", "{}", now, null));
+        var (producer, _) = FakeProducer.Create();
+        var limit = new KafkaOptions { BootstrapServers = "localhost:9092", OutboxMaxEnvelopeBytes = 150 };
+        var round = Publisher<TestDbContext>(_services.ScopeFactory, producer, limit);
+        Assert.Equal(1, await round.RunRoundAsync(default));
+        Assert.Equal(0, await round.RunRoundAsync(default));
+        await using var scope = _services.Provider.CreateAsyncScope();
+        var rows = scope.ServiceProvider.GetRequiredService<TestDbContext>().Set<OutboxMessage>();
+        Assert.Equal(OutboxMessage.OversizeDisposition, (await rows.AsNoTracking().SingleAsync(row => row.Id == oversized.Id)).LastError);
+        Assert.Equal(2, await rows.CountAsync(row => row.ProcessedAtUtc == null));
+        limit.OutboxMaxEnvelopeBytes = 1000;
+        Assert.Equal(1, await rows.Where(row => row.MessageId == oversized.MessageId && row.LastError == OutboxMessage.OversizeDisposition)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.LastError, (string?)null)));
+        Assert.Equal(2, await round.RunRoundAsync(default));
+    }
+
+    internal static OutboxPublisher<TContext> Publisher<TContext>(IServiceScopeFactory scopes, IProducer<string, string> producer, KafkaOptions? options = null)
         where TContext : DbContext => new(
         scopes,
         new KafkaProducer(producer),
         new OutboxSignal(),
-        Options.Create(new KafkaOptions { BootstrapServers = "localhost:9092", OutboxBatchSize = 50 }),
+        Options.Create(options ?? new KafkaOptions { BootstrapServers = "localhost:9092", OutboxBatchSize = 50 }),
         TimeProvider.System,
         NullLogger<OutboxPublisher<TContext>>.Instance);
 

@@ -5,6 +5,7 @@ import { identityAdminModule } from '@modules/identity-admin';
 import { authzAdminModule } from '@modules/authz-admin';
 import { auditModule } from '@modules/audit';
 import { jobsModule } from '@modules/jobs';
+import { integrationsModule } from '@modules/integrations';
 // plop:module-imports
 
 /**
@@ -19,5 +20,6 @@ export const appModules: readonly AppModule[] = [
   identityAdminModule,
   auditModule,
   jobsModule,
+  integrationsModule,
   // plop:module-list
 ];

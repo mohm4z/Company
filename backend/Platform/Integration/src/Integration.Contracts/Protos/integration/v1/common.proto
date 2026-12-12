@@ -1,0 +1,47 @@
+// Messages shared by every capability of the Integration service (docs/INTEGRATION-PLAN.md §6, §7, D7).
+// Compatibility: never reuse or renumber a field, `reserved` for removed ones; a breaking change is a new package
+// (integration.v2) served side by side. Checked by `buf breaking` in CI.
+syntax = "proto3";
+
+package integration.v1;
+
+option csharp_namespace = "Integration.Contracts.V1";
+
+// What Integration decided about one call. Business outcomes travel in the reply with gRPC status OK; a non-OK status
+// means Integration itself (or the network) failed (§7).
+enum Outcome {
+  OUTCOME_UNSPECIFIED = 0;
+  // The vendor answered and the connector mapped the answer.
+  OUTCOME_SUCCESS = 1;
+  // The vendor refused for a business reason (see Rejection).
+  OUTCOME_REJECTED = 2;
+  // Our request failed the capability's validation (a bug in the caller).
+  OUTCOME_INVALID = 3;
+  // The connection or the binding is disabled.
+  OUTCOME_DISABLED = 4;
+  // No binding or connection for the capability in this environment.
+  OUTCOME_NOT_CONFIGURED = 5;
+  // Nobody could answer: the vendor is down, the circuit is open, a limit was reached.
+  OUTCOME_UNAVAILABLE = 6;
+  // No answer within the deadline.
+  OUTCOME_TIMEOUT = 7;
+}
+
+// A vendor's business refusal, mapped by the connector to a stable code the caller may switch on.
+message Rejection {
+  string code = 1;
+  string message = 2;
+}
+
+// In every reply of every capability.
+message CallInfo {
+  Outcome outcome = 1;
+  // The calls-log row (INT_CALLS), shown in the dashboard.
+  string call_id = 2;
+  // Set on any failure: the same id is in Integration's error log.
+  string error_id = 3;
+  // Set when the outcome is REJECTED.
+  Rejection rejection = 4;
+  // TIMEOUT on a non-idempotent operation: the vendor may have applied it.
+  bool outcome_unknown = 5;
+}

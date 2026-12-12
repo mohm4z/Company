@@ -37,6 +37,26 @@ public sealed record ActorRule
     /// <summary>True when <c>"starter": true</c> is written.</summary>
     public bool HasStarter => Starter == true;
 
+    /// <summary>The stored group identities accepted by this rule at the given case scope.</summary>
+    public IEnumerable<string> GroupKeys(string owner, string scope)
+    {
+        foreach (var group in Groups.OrEmpty())
+        {
+            var name = group.Qualified(owner);
+            if (!EffectiveScoped)
+            {
+                yield return name;
+                continue;
+            }
+
+            yield return name + "@*";
+            if (scope != "*")
+            {
+                yield return name + "@" + scope;
+            }
+        }
+    }
+
     /// <summary>True when <c>"holder": true</c> is written.</summary>
     public bool HasHolder => Holder == true;
 

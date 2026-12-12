@@ -73,7 +73,7 @@ public sealed class SchemaReadinessTests : IDisposable
     }
 
     private SchemaReadinessCheck Check() =>
-        new(_services.GetRequiredService<IServiceScopeFactory>(), Options.Create(new DatabaseOptions()));
+        new(_services.GetRequiredService<IServiceScopeFactory>(), Options.Create(new DatabaseOptions { ReadinessTimeout = TimeSpan.FromSeconds(45) }));
 }
 
 /// <summary>A migration of this test assembly only: it changes nothing, so the tests have one migration to leave pending or to apply.</summary>

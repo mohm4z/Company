@@ -1,0 +1,38 @@
+{
+  "solution": {
+    "path": "Company.sln",
+    "projects": [
+      "BuildingBlocks\\BB.Application\\BB.Application.csproj",
+      "BuildingBlocks\\BB.Caching\\BB.Caching.csproj",
+      "BuildingBlocks\\BB.Domain\\BB.Domain.csproj",
+      "BuildingBlocks\\BB.Grpc\\BB.Grpc.csproj",
+      "BuildingBlocks\\BB.Infrastructure\\BB.Infrastructure.csproj",
+      "BuildingBlocks\\BB.Messaging\\BB.Messaging.csproj",
+      "BuildingBlocks\\BB.Observability\\BB.Observability.csproj",
+      "BuildingBlocks\\BB.Redis\\BB.Redis.csproj",
+      "BuildingBlocks\\BB.Security\\BB.Security.csproj",
+      "BuildingBlocks\\BB.Web\\BB.Web.csproj",
+      "Platform\\Audit\\src\\Audit.Contracts\\Audit.Contracts.csproj",
+      "Platform\\Audit\\src\\Platform.Audit.Client\\Platform.Audit.Client.csproj",
+      "Platform\\Authorization\\src\\AuthZ.Contracts\\AuthZ.Contracts.csproj",
+      "Platform\\Authorization\\src\\Platform.Authorization.Client\\Platform.Authorization.Client.csproj",
+      "Platform\\Integration\\src\\Integration.Api\\Integration.Api.csproj",
+      "Platform\\Integration\\src\\Integration.Application\\Integration.Application.csproj",
+      "Platform\\Integration\\src\\Integration.Connectors.Abstractions\\Integration.Connectors.Abstractions.csproj",
+      "Platform\\Integration\\src\\Integration.Connectors.MockPartner\\Integration.Connectors.MockPartner.csproj",
+      "Platform\\Integration\\src\\Integration.Contracts\\Integration.Contracts.csproj",
+      "Platform\\Integration\\src\\Integration.Domain\\Integration.Domain.csproj",
+      "Platform\\Integration\\src\\Integration.Gateway\\Integration.Gateway.csproj",
+      "Platform\\Integration\\src\\Integration.Infrastructure\\Integration.Infrastructure.csproj",
+      "Platform\\Integration\\src\\Integration.Worker\\Integration.Worker.csproj",
+      "Platform\\Integration\\src\\Platform.Integration.Client\\Platform.Integration.Client.csproj",
+      "Platform\\Integration\\tests\\Integration.Application.Tests\\Integration.Application.Tests.csproj",
+      "Platform\\Integration\\tests\\Integration.Connectors.MockPartner.Tests\\Integration.Connectors.MockPartner.Tests.csproj",
+      "Platform\\Integration\\tests\\Integration.Domain.Tests\\Integration.Domain.Tests.csproj",
+      "Platform\\Integration\\tests\\Integration.IntegrationTests\\Integration.IntegrationTests.csproj",
+      "Platform\\Integration\\tests\\Platform.Integration.Client.Tests\\Platform.Integration.Client.Tests.csproj",
+      "Platform\\Integration\\tests\\Integration.Worker.Tests\\Integration.Worker.Tests.csproj",
+      "Tools\\MockPartner\\MockPartner.csproj"
+    ]
+  }
+}

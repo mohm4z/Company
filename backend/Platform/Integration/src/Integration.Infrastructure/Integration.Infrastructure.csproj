@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- IHttpClientFactory for the connectors' HTTP clients, hosted services for the start-up checks. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Oracle.EntityFrameworkCore" />
+    <!-- The sync pipeline's circuit breaker per connection and operation (docs/INTEGRATION-PLAN.md §7). -->
+    <PackageReference Include="Polly.Core" />
+    <!-- Pins the patched version over the vulnerable 8.0.1 pulled in by Oracle.ManagedDataAccess.Core. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Integration.IntegrationTests" />
+    <InternalsVisibleTo Include="Integration.Application.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Integration.Application\Integration.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Caching\BB.Caching.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Infrastructure\BB.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Messaging\BB.Messaging.csproj" />
+    <!-- Job definitions and the JOB_* tables of IntegrationDbContext (docs/INTEGRATION-PLAN.md I9, as Sales and Inventory);
+         Hangfire itself is used by Integration.Worker only. -->
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Jobs\BB.Jobs.csproj" />
+    <!-- Error ids of failed connection tests (docs/LOGGING-PLAN.md §6). -->
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Observability\BB.Observability.csproj" />
+    <ProjectReference Include="..\..\..\Audit\src\Platform.Audit.Client\Platform.Audit.Client.csproj" />
+    <!-- Phase I6: the Gateway answers partner queries through Sales' internal gRPC API (D15), over BB.Grpc. -->
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Grpc\BB.Grpc.csproj" />
+    <ProjectReference Include="..\..\..\..\Services\Sales\src\Sales.Contracts\Sales.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

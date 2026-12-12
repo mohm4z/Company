@@ -8,13 +8,14 @@ Backend solution organised by Domain-Driven Design: one isolated service per bou
 | `Services/` | Business services (Sales, Inventory, Payments). Each has `docs/`, `src/`, `tests/`, `deploy/`. |
 | `Platform/` | Platform services (Identity, Authorization, Audit, ...) + the `Platform.*.Client` packages used by services. |
 | `BFF/` | `Web.Bff`: Backend for Frontend built on YARP. |
-| `Tests/` | `Solution.ArchitectureTests`: enforces isolation between services. |
+| `Tests/` | `Solution.ArchitectureTests`: enforces isolation between services; building-block tests; `Grpc.LoadBalancing.Probe` (a test gRPC caller). |
+| `Tools/` | Development and CI tools that play outside parties: `MockPartner` (a fake third party for the Integration service). |
 
 Per service: `Domain` → `BB.Domain` only; `Contracts` → nothing; `Application` → `Domain` + `Contracts` + `BB.Application`;
 `Infrastructure` → `Application` + `BB.Infrastructure` + `BB.Messaging`; `Api` (host) → `Application` + `Infrastructure` + `BB.Web/Security/Observability`.
 Cross-service references are allowed **only** to another service's `*.Contracts` or a `Platform.*.Client` package.
 
-Solution filters: `Sales.slnf`, `Inventory.slnf`, `Payments.slnf`, `Identity.slnf`, `Authorization.slnf`, `Audit.slnf`, `Notification.slnf`, `Workflow.slnf`.
+Solution filters: `Sales.slnf`, `Inventory.slnf`, `Payments.slnf`, `Identity.slnf`, `Authorization.slnf`, `Audit.slnf`, `Notification.slnf`, `Workflow.slnf`, `Integration.slnf`.
 
 ```
 dotnet build Company.sln
@@ -131,25 +132,157 @@ dotnet run --project Platform/Audit/src/Audit.Api            # migrations, then 
 
 ### Platform service: Workflow (generic workflow engine)
 
-`Platform/Workflow`, being built as [docs/WORKFLOW-PLAN.md](../docs/WORKFLOW-PLAN.md) (read its section 0 first). Same
+`Platform/Workflow` implements the generic workflow engine described in [docs/WORKFLOW-PLAN.md](../docs/WORKFLOW-PLAN.md). Same
 layering, plus the client package a host references: `Workflow.Domain`, `Workflow.Contracts` (`WorkflowTopics`),
 `Workflow.Application`, `Workflow.Infrastructure` (Oracle `WORKFLOW` schema, outbox, job lock; no Redis),
 `Workflow.Api` (`Permissions/WorkflowPermissions.cs`, `Permissions/WorkflowRealtimeTopics.cs`) and
-`Platform.Workflow.Client`. Own API on :5067, routed by Web.Bff as `/api/workflow/*`. So far it is the host only: no
-endpoint, no migration and no Kafka consumer yet.
+`Platform.Workflow.Client`. Web.Bff routes `/api/workflow/*` to the API on port 5067.
+The [Workflow guide](Platform/Workflow/README.md) covers the API, background processing and Oracle migrations.
 
 ```
 docker exec company-oracle createAppUser WORKFLOW WorkflowDev123 FREEPDB1   # once
 dotnet run --project Platform/Workflow/src/Workflow.Api      # publishes its permission manifest
 ```
 
-- Kafka: it will publish `workflow.cases.v1`, `workflow.tasks.v1`, `workflow.jobs.v1` and `workflow.definitions.v1`
-  through its outbox and read `workflow.commands.v1` (group `workflow-service`, dead-letter twin
+- Kafka: Workflow publishes `workflow.cases.v1`, `workflow.tasks.v1`, `workflow.jobs.v1` and `workflow.definitions.v1`
+  through its outbox and reads `workflow.commands.v1` (group `workflow-service`, dead-letter twin
   `workflow.commands.v1.dlq`). The topics and the user `workflow-api` are declared in `deploy/kafka` and
   `docker-compose.kafka.yml`; a client system gets its own ACLs when it is registered (plan §7).
 - Permissions: the `Workflow.*` codes of the plan. In Development the seed role "Sales and Inventory (local demo)"
   lists them for `admin`; a seed role is created once, so on an existing `AUTHZ` schema add them to that role by hand.
 - Build and test it alone with `Workflow.slnf`.
+
+### Platform service: Integration (third parties)
+
+`Platform/Integration`, built as [docs/INTEGRATION-PLAN.md](../docs/INTEGRATION-PLAN.md) (phases I0-I9, done: skeleton,
+storage, connector SDK, management API, the outbound sync path with Sales' tax-number verification, the outbound
+async path with Sales' CRM upsert, partner webhooks that revoke tax numbers in Sales, partner queries, the
+Integrations screen, and the purge jobs, metrics, alerts and many-pod checks of I9). `Integration.Domain` (connections with settings and per-operation policies,
+encrypted secrets, capability bindings, partners, the calls log, async requests, inbound messages),
+`Integration.Application` (`Features/Connectors`, `Connections`, `Bindings`, `Secrets`), `Integration.Infrastructure`
+(Oracle `INTEGRATION` schema, AES-256-GCM secret protector, connector registry, config cache, seeding),
+`Integration.Connectors.Abstractions` (the connector SDK: a connector references only it and `Integration.Contracts`),
+`Integration.Connectors.MockPartner`, and three hosts: `Integration.Api` (management REST :5081, capability gRPC :5084),
+`Integration.Worker` (:5082) and `Integration.Gateway` (:5083, partners only: webhooks from I5).
+`Tools/MockPartner` (:5099) is the fake vendor the mockpartner connector talks to.
+
+```
+docker exec company-oracle createAppUser INTEGRATION IntegrationDev123 FREEPDB1   # once
+dotnet run --project Tools/MockPartner --launch-profile http                       # :5099, Development only
+dotnet run --project Platform/Integration/src/Integration.Api --launch-profile http # :5081/:5084, migrates and seeds
+```
+
+- Permissions: `Integration.Connections.View`, `Integration.Connections.Manage`, `Integration.Secrets.Manage`,
+  `Integration.Payloads.View`, `Integration.Messages.Replay`.
+- Master keys: `Integration:Secrets:Keys` (id, base64 of 32 bytes, exactly one `Active`). Development has a throwaway
+  key; real environments get theirs from a Secret. Rotate: add a new active key, deploy,
+  `POST /integration/secrets/re-encrypt`, then remove the old key. The app refuses to start while a stored secret uses
+  a key id that is not configured.
+- Development seed (`Integration:Seed`): the `mockpartner` connection (base URL http://localhost:5099, API key
+  `mock-partner-dev-key`) and the bindings `party-verification` and `crm`. Only missing items are created.
+- No API returns a secret value: connections list secret names and dates only.
+- Live tests (two API instances on Oracle and Redis, the mock partner in memory):
+  `$env:COMPANY_INTEGRATION_LIVE_TESTS=1; dotnet test Platform/Integration/tests/Integration.IntegrationTests`.
+- **Sync capabilities (phase I3).** `integration.v1.PartyVerification/Verify` on the gRPC port (`Integration.Contracts/Protos`,
+  service tokens with scope `integration.invoke`). Who may call what: `Integration:Callers:<client_id>:Capabilities`
+  (Development: `sales-api` → `party-verification`, `crm`). Every call goes through one pipeline
+  (`Integration.Infrastructure/Invocation/SyncInvoker.cs`): caller check, binding and connection from the cache,
+  validation, budget = min(connection timeout, caller deadline − 250 ms), per-pod circuit breaker / one retry (reads
+  only) / concurrency and rate limits from the connection's policy, idempotency keys for writes, one `INT_CALLS` row,
+  metrics `integration_calls_total` and `integration_call_duration_seconds`. Business outcomes come back in `CallInfo`
+  with status OK; a forbidden caller gets `PERMISSION_DENIED`.
+- Callers use `Platform.Integration.Client`: `services.AddPlatformIntegrationClient(configuration)` (with `ServiceClient`
+  and `Grpc:Clients:integration:Address = dns:///…:8081`), then `IIntegrationClient.PartyVerification.VerifyAsync`, which
+  returns an `IntegrationResult<T>` (outcome, value, rejection, call id, error id; `ToProblem()` for HTTP).
+- Calls log: `GET /integration/calls` (filters `connectionId`, `operation`, `direction`, `outcome`, `caller`, `correlationId`, `from`, `to`; cursor
+  paging) and `GET /integration/calls/{callId}`; bodies only at the connection's `Masked` log level and with
+  `Integration.Payloads.View`.
+- Sales: a customer's tax number is verified on create/update when it is new or changed, and the save waits for the
+  answer (`Sales:Customers:TaxNumberVerification` = `Required` (default) or `Off`). Mock partner numbers: ending `000` →
+  not valid (422), `503` → registry down (503), `999` → slow (timeout); `PUT /admin/mode {"mode":"all503"}` on the mock.
+- **Async requests (phase I4).** A caller enqueues with `IIntegrationClient.EnqueueAsync(operationId, request,
+  new EnqueueOptions { CorrelationId, OrderingKey })`: one `IntegrationRequestMessage` into its own outbox, in the same
+  transaction as its change (topic `integration.requests.v1`, key = ordering key). `Integration.Worker` (run it like the
+  API: `dotnet run --project Platform/Integration/src/Integration.Worker --launch-profile http`, :5082) stores each request
+  once in `INT_ASYNC_REQUESTS` (inbox dedupe; states Pending / WaitingRetry / Paused / Failed / Succeeded / Cancelled),
+  and its pump leases due requests with `FOR UPDATE SKIP LOCKED` (`Integration:Async:Lease`, default 2 min; a crashed
+  pod's requests are taken over when it runs out), one at a time per ordering key, with exponential back-off and jitter
+  from the connection's policy (`RetryInitialDelayMs`, `RetryMaxDelayMs`, `MaxAttempts`). A disabled connection or
+  binding pauses requests without counting attempts; they resume by themselves. Each attempt is an `INT_CALLS` row
+  (`direction = AsyncAttempt`) and sends the request id as the vendor's idempotency key. Final states go through
+  Integration's outbox to `integration.results.<service>.v1` (service = the caller's client id without `-api` /
+  `-worker`); the caller handles them with `services.AddIntegrationResults<TDbContext>()` and
+  `AddIntegrationResultHandler<THandler>(operationId)` (inbox dedupe, `IntegrationAsyncResult<T>`).
+  Operators: `GET /integration/async-requests` (filters `state`, `operation`, `caller`, `correlationId`, cursor),
+  `GET /integration/async-requests/{id}` (payload and result with `Integration.Payloads.View`, the attempt calls),
+  `POST …/{id}/replay` (Failed only) and `POST …/{id}/cancel` (before the end): `Integration.Messages.Replay` and an
+  `Idempotency-Key`, 409 in a wrong state, audited (`INT_ASYNC_REQUEST_ACTIONS`).
+- Sales: a customer whose tax number is Verified is sent to the CRM (`crm.upsert-customer`) on create, and on update
+  when its name, e-mail, tax number, status or legal name changed; the result stores `CrmCustomerId` (in the DTO).
+  `Sales:Customers:CrmSync` = `Enabled` (default) or `Off`. Mock partner CRM: `PUT /crm/customers/{ref}` keeps one effect
+  per `Idempotency-Key`; modes `all503`, `reject` (422), `slow` (applies, then answers after `SlowDelay`); a tax number
+  ending `503` → 503; `GET /admin/crm/{ref}` (record with the names in order) and `GET /admin/crm-keys`.
+- **Partner webhooks (phase I5).** Partners send `POST /partners/v1/events/{eventType}` to `Integration.Gateway` (run it
+  like the API: `dotnet run --project Platform/Integration/src/Integration.Gateway --launch-profile http`, :5083) with
+  `X-Partner-Key`, `X-Partner-Timestamp` (Unix seconds, ±5 min), `X-Partner-Event-Id` and
+  `X-Partner-Signature: sha256=<hex HMAC-SHA256(secret, timestamp + "." + body)>`: the partner guide is
+  [Platform/Integration/docs/PARTNER-GUIDE.md](Platform/Integration/docs/PARTNER-GUIDE.md). Body ≤ 256 KB (413), per-partner
+  rate limit per pod (429 + `Retry-After`), optional IP allow-list; every other refusal is a bare 401 (the reason is only
+  logged). Stored once per partner + event id in `INT_INBOUND_MESSAGES` → 202 `{receiptId}`; a resend → 200 with the same
+  receipt; no connector code runs in the request. The worker's inbound pump (`FOR UPDATE SKIP LOCKED`) maps each with the
+  connector's `IInboundEventHandler` and publishes an `IntegrationInboundEvent` on `integration.inbound.<capability>.v1`
+  through the outbox (Processed), or marks it Failed with an error id. Partners and keys:
+  `GET /integration/partners`, `GET|PUT /integration/partners/{id}`, `POST …/{id}/enable|disable`;
+  `POST …/{id}/keys` (`Integration.Secrets.Manage`; the secret is in this answer only, `Cache-Control: no-store`, at most
+  two active keys) and `POST …/{id}/keys/{keyId}/revoke`. Inbound messages: `GET /integration/inbound` (filters
+  `partner`, `eventType`, `state`, `eventId`, cursor), `GET /integration/inbound/{receiptId}` (masked body with
+  `Integration.Payloads.View`), `POST …/{receiptId}/replay` (Failed only, `Integration.Messages.Replay`,
+  `Idempotency-Key`, audited). Development seed: partner `mockpartner` with key `pk-mockpartner-dev` (secret
+  `mock-partner-webhook-dev-secret`). Try it: `POST http://localhost:5099/admin/send-webhook {"taxNumber":"300123456700003"}`
+  on the mock partner (it signs and sends; options `reason`, `eventId`, `eventType`, `keyId`, `secret`,
+  `timestampOffsetSeconds`, `tamperBody`).
+- **Partner queries** (phase I6, D15): `GET /partners/v1/queries/{queryName}?…` on the Gateway, the same headers and
+  checks, the signature over `timestamp + "." + method + path + query` (no body, no event id). A signed query the partner
+  may not ask → 403 (checked after the signature, so unsigned callers learn nothing); bad parameters → 400 with the
+  connector's reason; path + query over 2 KB → 414. The connector's `IInboundQueryHandler` answers within
+  `Integration:Gateway:QueryTimeout` (5 s); it reaches a business service only through an SDK port
+  (`ICustomerDirectory`), which the Gateway implements over the service's internal gRPC API with its own service token
+  (`ServiceClient` = `integration-gateway`, scope `sales.internal`, `Grpc:Clients:sales` = `dns:///` round-robin over every
+  Sales pod, the partner's deadline passed on). Sales down or too slow → 503 with an `errorId`. One `INT_CALLS` row per
+  query (direction `InboundQuery`). mockpartner's `customer-status` →
+  `sales.internal.v1.SalesInternal/GetCustomerStatusByTaxNumber` → `{ "exists": true, "status": "verified" }` (no other
+  customer data). Try it: `GET http://localhost:5099/admin/query-customer?taxNumber=300123456700003` on the mock partner
+  (options `queryName`, `keyId`, `secret`, `timestampOffsetSeconds`, `tamper`).
+- Sales: `services.AddIntegrationInboundHandler<PartyVerificationRevoked, …>(…)` consumes
+  `integration.inbound.party-verification.v1`; every customer with the revoked tax number becomes `Revoked` (audited,
+  one realtime change each on `sales.customers`, the customer list refreshes by itself).
+- **Jobs, metrics and alerts (phase I9).** `Integration.Worker` is a `BB.Jobs` job server on the `INTEGRATION` schema
+  (`HF_*`, `JOB_*`; `dotnet Integration.Worker.dll --migrate` creates both, as the Helm migration Job does):
+  `integration.calls.purge` (`INT_CALLS` older than 30 days, 02:45 UTC), `integration.history.purge` (finished async
+  requests and handled inbound messages older than 90 days, with their actions, 03:00), `integration.messaging.purge`
+  (sent outbox and handled inbox rows older than 7 days, 03:15) and `integration.jobs.history-purge`. Each takes
+  `olderThanDays` / `batchSize` when run by hand. Permissions `Integration.Jobs.View` / `Integration.Jobs.Manage`
+  (declared by Integration.Api); Web.Bff routes `jobs-integration*` to cluster `integration-worker`
+  (`http://localhost:5082/` locally), and Administration → Background jobs shows Integration. Metrics:
+  `integration_async_pending{operation,state}` and `integration_inbound_failed_current` (counted by the worker every
+  30 s), the dashboard's Integration row (incl. gRPC calls per answering pod) and five alerts ([METRICS.md](../docs/METRICS.md)).
+- **Management API through Web.Bff (phase I7).** The React app calls `/api/integration/...`; Web.Bff (routes
+  `integration`, `integration-openapi`, `integration-swagger`, cluster `integration` = `http://integration-api:8080/`,
+  local `http://localhost:5081/`) strips only `/api`, so the service's routes stay `/integration/...`. Never the gRPC port
+  (an architecture test checks the route table). OpenAPI: one public document,
+  `http://localhost:5016/api/integration/openapi/v1.json` (server URL `…/api`; strict numbers, string enums, every answer
+  typed, an `operationId` per route), and "Integration" in the gateway's Swagger UI (http://localhost:5016/swagger).
+  `GET /integration/overview` (View): per connection enabled, `health` (`Healthy` / `Degraded` / `Failing` / `Unknown` /
+  `Disabled`, from the newest call or test and the circuit state found in the calls log), last test, calls and failures
+  (Unavailable / Timeout) in 24 h, async `WaitingRetry` / `Paused` / `Failed`, failed inbound messages of its connector's
+  partners, `badges` (`disabled`, `circuitOpen`, `notBound`), plus `totals` of the queues. `GET /integration/callers`
+  (View, read-only): `Integration:Callers` with each caller's capabilities, `unknownCapabilities` (typos) and its results
+  topic. Every DTO the UI acts on carries `actions` from the caller's permissions and the row's state: connections
+  (`enable`/`disable`, `editSettings`, `editPolicies`, `test`, `setSecrets`), overview cards (`enable`/`disable`, `test`),
+  bindings (`edit`), partners (`enable`/`disable`, `edit`, `createKey` while fewer than two keys are active), keys
+  (`revoke`), async requests (`replay` when Failed, `cancel` before the end, `viewPayloads`), inbound messages (`replay`
+  when Failed, `viewPayloads`). The Gateway gets its Sales service token right after start (`ServiceTokenWarmUp`), so
+  the first partner query does not wait for Identity.
 
 ### Enforcing permissions in a service (`Platform.Authorization.Client`)
 
@@ -203,6 +336,79 @@ group.MapGet("/", ListCustomers).RequirePermission(SalesPermissions.CustomersVie
   not start. Mark a public one with `.AllowAnonymous()` (as `/health`).
 - Several Web.Bff pods share their state in the Coordination Redis (no sticky sessions; see "Web.Bff and Identity on
   several pods" below).
+
+## Service-to-service calls: the communication standard and gRPC (`BB.Grpc`)
+
+Who talks to whom, and how ([docs/INTEGRATION-PLAN.md](../docs/INTEGRATION-PLAN.md) D22). It applies to every service.
+
+| From → to | Need | Transport |
+|---|---|---|
+| Service → service | The caller **cannot continue without the answer now** | **gRPC** (`BB.Grpc`: service token, deadline, client-side round-robin over every pod) |
+| Service → service | Tell others something happened, or ask for work that can finish later | **Kafka** events and requests through the outbox (`BB.Messaging`). **This is the default**; choose gRPC only when the line above is true |
+| Browser → backend | Screens | **REST/JSON** through `Web.Bff` (YARP), orval clients |
+| Service → third party | Any | Only through **Integration** (`Platform.Integration.Client`): a capability, sync (gRPC) or async (Kafka) |
+| Third party → us | Webhooks and queries | Only through **`Integration.Gateway`** (REST/JSON + API key + HMAC); never directly to a business service |
+| Kubernetes, Prometheus → service | Probes, metrics | HTTP/1.1 on port 8080 |
+
+Avoid chains of sync calls (A → B → C): each link lowers availability and adds latency. A design that needs one is
+reviewed; usually B should keep a Kafka-fed copy of what it needs from C (as Sales keeps its copy of warehouses).
+
+**Serving gRPC** (Sales is the first: `sales.internal.v1.SalesInternal`, proto in `Sales.Contracts/Protos`):
+
+```csharp
+builder.AddPlatformGrpcServer();       // Grpc:Port (8081 in containers, 5086 for Sales locally), HTTP/2 only
+...
+app.MapPlatformGrpcService<SalesInternalGrpcService>().RequireServiceCaller("sales.internal");
+```
+
+- Its own port, HTTP/2 only (h2c). REST, health and `/metrics` stay on 8080; each port answers 404 to the other kind of
+  request. No ingress and no Web.Bff route ever reaches it (architecture test).
+- Service tokens only: `Authentication:ServiceAudience` (`sales`) and the scope; a user token is refused
+  (`UNAUTHENTICATED` / `PERMISSION_DENIED`). `VerifyEveryEndpointRequiresAPermission()` accepts `RequireServiceCaller`.
+- Interceptors: per-pod metrics `grpc_server_calls_total{service,method,status,pod}` and log labels
+  `labels.grpc_service` / `labels.grpc_method`; an unexpected exception → `INTERNAL` with an `error-id` trailer and
+  one error log; `IGrpcRequestValidator<T>` → `INVALID_ARGUMENT` with field errors.
+- Development only: reflection and `grpc.health.v1` for `grpcurl` (HOW-TO-RUN §2.5).
+
+**Calling gRPC** (`AddPlatformGrpcClient`, the only way; an architecture test forbids `GrpcChannel` and
+`AddGrpcClient` elsewhere):
+
+```csharp
+builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales", audience: "sales", scope: "sales.internal");
+```
+
+| Setting | Value |
+|---|---|
+| `Grpc:Clients:<target>:Address` | `dns:///<release>-grpc.<namespace>.svc.cluster.local:8081` (the **headless** Service: every ready pod); compose `dns:///sales-api:8081`; `http://localhost:<port>` in Development only, anything else stops the start |
+| Balancing | round-robin **per call** over every resolved pod, DNS refreshed every 15 s and at once on a failed connection |
+| `Grpc:Clients:<target>:Timeout` | deadline of a call that sets none (5 s); inside a gRPC call the incoming deadline and cancellation apply |
+| `Grpc:Clients:<target>:ConnectTimeout` | opening a connection to one pod (default 1 s, or half of `Timeout` when shorter; at most half of `Timeout`): a pod that went away fails the attempt fast with `UNAVAILABLE`, which is retried on another pod, instead of using up the deadline (phase I9) |
+| Retries | `UNAVAILABLE` only, only methods marked `option idempotency_level = NO_SIDE_EFFECTS` / `IDEMPOTENT`, up to `MaxAttempts` (3), on another pod |
+| Circuit breaker | per target: 50 % failures of ≥ 20 calls in 30 s → `UNAVAILABLE` at once for 15 s |
+| `ServiceClient:ClientId` / `ClientSecret` | the deployable's machine client at Identity; tokens (5 min) are cached and renewed at 80 % |
+
+Identity seeds the machine clients and their scopes from `Identity:MachineClients` / `Identity:ServiceScopes`
+(development values in its appsettings.Development.json, two secrets per client while one is rotated). Contracts are
+linted and checked for breaking changes by Buf (`backend/buf.yaml`, CI job `protos`).
+
+**Proof that calls spread over every pod** (phase I1): `sh multipod/grpc-lb-check.sh` from `backend/` starts Identity
+and three Sales replicas of `docker-compose.multipod.yml`, then runs two callers (`Tests/Grpc.LoadBalancing.Probe`,
+profile `grpc-probe`) through the checks of the plan's §5.3: the spread of 3,000 calls, a scale-out from 2 to 3 under
+load, one pod stopped under load and a rolling restart under load (no failed call), and the service-token checks
+against the real Identity. Results of the last run are in the plan's "As built (phase I1)".
+
+The same for Sales → Integration (phase I3): with `integration-api` ×2 and `mockpartner` up, the probe's `integration`
+mode calls `PartyVerification/Verify` through `Platform.Integration.Client` with Sales' machine client and prints the
+calls each Integration pod answered (from every pod's `/metrics`):
+
+```
+docker compose -f docker-compose.multipod.yml --profile grpc-probe run --rm -e Probe__Mode=integration -e Probe__Calls=2000 \
+  -e ServiceClient__ClientId=sales-api -e ServiceClient__ClientSecret=sales-api-dev-secret \
+  -e Grpc__Clients__integration__Address=dns:///integration-api:8081 grpc-probe
+```
+
+The mockpartner connection must point to `http://mockpartner:8080` for the containers (Production allows only the
+connector's hosts); the development run of Integration.Api seeds http://localhost:5099.
 
 ## Kafka example: Inventory → Sales (warehouse events)
 
@@ -429,7 +635,7 @@ Several pods of every scaled service on one machine, behind an nginx that plays 
 ```
 browser ──► http://localhost:5180  nginx (multipod/nginx.conf)
               ├─ /hubs/*                 ──► notification-api ×3   (WebSockets, read timeout 120 s)
-              ├─ /api, /bff, /identity   ──► web-bff ×3 ──YARP──► inventory-api ×3, sales-api ×2, workflow-api ×2, identity-api, authz-api
+              ├─ /api, /bff, /identity   ──► web-bff ×3 ──YARP──► inventory-api ×3, sales-api ×3, workflow-api ×2, identity-api, authz-api
               └─ everything else         ──► frontend/dist (the SPA)
 ```
 

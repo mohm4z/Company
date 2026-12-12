@@ -37,6 +37,33 @@ public sealed class WorkCalendar
 
     public TimeZoneInfo Zone { get; }
 
+    /// <summary>Count working dates at the same local time before counting the time component in working intervals.</summary>
+    public DateTime? AddPeriod(DateTime fromUtc, Workflow.Domain.Rules.IsoPeriod period)
+    {
+        if (period.Days == 0)
+        {
+            return Add(fromUtc, period.Total);
+        }
+
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(fromUtc, DateTimeKind.Utc), Zone);
+        var remaining = period.Days;
+        for (var scanned = 0; scanned < MaxDays && remaining > 0; scanned++)
+        {
+            local = local.AddDays(period.IsNegative ? -1 : 1);
+            if (IntervalsOf(DateOnly.FromDateTime(local)).Count > 0)
+            {
+                remaining--;
+            }
+        }
+
+        if (remaining != 0 || Forward(local, TimeSpan.Zero) is not { } opening)
+        {
+            return null;
+        }
+
+        return period.Time == TimeSpan.Zero ? opening : Add(opening, period.IsNegative ? -period.Time : period.Time);
+    }
+
     /// <summary>The working intervals of a date, the earliest first; none on a day off.</summary>
     public IReadOnlyList<WorkInterval> IntervalsOf(DateOnly date) =>
         _days.TryGetValue(date, out var special) ? special : _week.TryGetValue(date.DayOfWeek, out var usual) ? usual : [];
@@ -50,64 +77,6 @@ public sealed class WorkCalendar
     {
         var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(fromUtc, DateTimeKind.Utc), Zone);
         return working < TimeSpan.Zero ? Back(local, working.Negate()) : Forward(local, working);
-    }
-
-    /// <summary>
-    /// The moment a period lies after <paramref name="fromUtc"/> when its days are working days and its time is
-    /// working time: on a week of eight-hour days, one day is the same time on the next working day and 24 hours
-    /// are three of them. The days are counted first, from the moment itself or, outside working hours, from the
-    /// next opening, to the same time of day on the working day that many days on, moved to the next opening when
-    /// the calendar does not work at that time on that day; the working time is counted from there. Both negative:
-    /// the same backwards, with the last closing for the next opening. Null when the calendar has no working time
-    /// left to count on.
-    /// </summary>
-    public DateTime? Add(DateTime fromUtc, int workingDays, TimeSpan working)
-    {
-        if (workingDays == 0)
-        {
-            return Add(fromUtc, working);
-        }
-
-        var back = workingDays < 0;
-        if (back ? working > TimeSpan.Zero : working < TimeSpan.Zero)
-        {
-            throw new ArgumentException("The days and the time of a period have one sign.", nameof(working));
-        }
-
-        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(fromUtc, DateTimeKind.Utc), Zone);
-        if (!Works(local))
-        {
-            if ((back ? BackLocal(local, TimeSpan.Zero) : ForwardLocal(local, TimeSpan.Zero)) is not { } moment)
-            {
-                return null;
-            }
-
-            local = moment;
-        }
-
-        var date = DateOnly.FromDateTime(local);
-        var left = Math.Abs((long)workingDays);
-        for (var looked = 0; left > 0; looked++)
-        {
-            if (looked == MaxDays)
-            {
-                return null;
-            }
-
-            date = date.AddDays(back ? -1 : 1);
-            if (IntervalsOf(date).Any(interval => interval.To > interval.From))
-            {
-                left--;
-            }
-        }
-
-        var moved = date.ToDateTime(TimeOnly.MinValue) + local.TimeOfDay;
-        if (working == TimeSpan.Zero && Works(moved))
-        {
-            return ToUtc(moved);
-        }
-
-        return back ? Back(moved, working.Negate()) : Forward(moved, working);
     }
 
     /// <summary>The working time between two moments; none when the second is not after the first.</summary>
@@ -138,18 +107,7 @@ public sealed class WorkCalendar
         return total;
     }
 
-    /// <summary>True inside a working interval of the moment's own day, its first and its last moment included.</summary>
-    private bool Works(DateTime local)
-    {
-        var midnight = local.Date;
-        return IntervalsOf(DateOnly.FromDateTime(local)).Any(interval => midnight + interval.From <= local && local <= midnight + interval.To);
-    }
-
-    private DateTime? Forward(DateTime local, TimeSpan remaining) => ForwardLocal(local, remaining) is { } moment ? ToUtc(moment) : null;
-
-    private DateTime? Back(DateTime local, TimeSpan remaining) => BackLocal(local, remaining) is { } moment ? ToUtc(moment) : null;
-
-    private DateTime? ForwardLocal(DateTime local, TimeSpan remaining)
+    private DateTime? Forward(DateTime local, TimeSpan remaining)
     {
         var date = DateOnly.FromDateTime(local);
         for (var day = 0; day < MaxDays; day++, date = date.AddDays(1))
@@ -166,7 +124,7 @@ public sealed class WorkCalendar
 
                 if (remaining <= end - start)
                 {
-                    return start + remaining;
+                    return ToUtc(start + remaining);
                 }
 
                 remaining -= end - start;
@@ -176,7 +134,7 @@ public sealed class WorkCalendar
         return null;
     }
 
-    private DateTime? BackLocal(DateTime local, TimeSpan remaining)
+    private DateTime? Back(DateTime local, TimeSpan remaining)
     {
         var date = DateOnly.FromDateTime(local);
         for (var day = 0; day < MaxDays; day++, date = date.AddDays(-1))
@@ -193,7 +151,7 @@ public sealed class WorkCalendar
 
                 if (remaining <= end - start)
                 {
-                    return end - remaining;
+                    return ToUtc(end - remaining);
                 }
 
                 remaining -= end - start;

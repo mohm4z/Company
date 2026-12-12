@@ -1,7 +1,7 @@
 {
   "uid": "company-services",
   "title": "Company services",
-  "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches and background jobs per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
+  "description": "Requests, runtime, Oracle pool, outbox, Kafka lag, caches, background jobs and integration per service (round-3 A-08, docs/METRICS.md). Generated; edit the generator, not this file.",
   "tags": [
     "company"
   ],
@@ -1027,6 +1027,327 @@
           "refId": "C",
           "expr": "max by (service) (company_jobs_servers{service=~\"$service\"})",
           "legendFormat": "{{service}} servers",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Integration",
+      "id": 24,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 54
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Integration calls / s by outcome",
+      "id": 25,
+      "description": "Sync, async attempts and inbound queries (integration_calls_total). Rejected and Invalid are answers; the failures are Unavailable, Timeout, Forbidden and NotConfigured.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (connection, operation, outcome) (rate(integration_calls_total{service=~\"$service\"}[$__rate_interval]))",
+          "legendFormat": "{{connection}} {{operation}} {{outcome}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Integration failure ratio",
+      "id": 26,
+      "description": "Alert: IntegrationCallFailureRate above 20% for 10 min.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (connection, operation) (rate(integration_calls_total{service=~\"$service\", outcome=~\"Unavailable|Timeout|Forbidden|NotConfigured\"}[$__rate_interval])) / sum by (connection, operation) (rate(integration_calls_total{service=~\"$service\"}[$__rate_interval]))",
+          "legendFormat": "{{connection}} {{operation}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Integration call duration p95",
+      "id": 27,
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, connection, operation) (rate(integration_call_duration_seconds_bucket{service=~\"$service\"}[$__rate_interval])))",
+          "legendFormat": "{{connection}} {{operation}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "gRPC calls / s per answering pod",
+      "id": 28,
+      "description": "grpc_server_calls_total per pod of each gRPC target: callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md \u00a75.3), so the lines of one service should be close. Alert: GrpcPodImbalance (a pod above twice its peers' average for 15 min).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service, pod) (label_replace(sum by (service, pod, exported_pod) (rate(grpc_server_calls_total{service=~\"$service\"}[$__rate_interval])), \"pod\", \"$1\", \"exported_pod\", \"(.+)\"))",
+          "legendFormat": "{{service}} {{pod}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Circuit state",
+      "id": 29,
+      "description": "Worst pod per (connection, operation): 0 closed, 1 open, 2 half-open, 3 isolated. Alert: IntegrationCircuitOpen (open for 5 min).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (connection, operation) (integration_circuit_state{service=~\"$service\"})",
+          "legendFormat": "{{connection}} {{operation}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Async requests and inbound failures",
+      "id": 30,
+      "description": "Counted by Integration.Worker every 30 s. Alerts: IntegrationAsyncRequestsFailed, IntegrationInboundFailed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (operation, state) (integration_async_pending{service=~\"$service\"})",
+          "legendFormat": "{{operation}} {{state}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max by (service) (integration_inbound_failed_current{service=~\"$service\"})",
+          "legendFormat": "inbound Failed",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"

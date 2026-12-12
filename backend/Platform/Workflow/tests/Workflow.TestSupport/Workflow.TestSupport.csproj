@@ -8,6 +8,8 @@
   <!-- What the Workflow test projects share (docs/WORKFLOW-PLAN.md §9.1). A class library, not a test project: it has
        no test of its own and references nothing outside the service. -->
   <ItemGroup>
+    <Content Include="../Definitions/*.json" Link="Definitions/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/contract/definition.schema.v1.json" Link="Definitions/definition.schema.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\Workflow.Domain\Workflow.Domain.csproj" />
   </ItemGroup>
 

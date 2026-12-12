@@ -2,7 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace Solution.ArchitectureTests;
 
-/// <summary>Round-3 A-08: the alert rules and the dashboard stay in step with each other and with the code.</summary>
+/// <summary>
+/// Round-3 A-08: the alert rules and the dashboard stay in step with each other and with the code: every platform
+/// (<c>company_*</c>) and Integration (<c>integration_*</c>, docs/INTEGRATION-PLAN.md §15) series they use is an instrument.
+/// </summary>
 public sealed partial class MetricsDeployRulesTests
 {
     private static string Alerts => File.ReadAllText(Path.Combine(SourceTree.BackendRoot, "observability", "metrics", "alerts.yaml"));
@@ -11,10 +14,10 @@ public sealed partial class MetricsDeployRulesTests
 
     private static string Dashboard => File.ReadAllText(Path.Combine(SourceTree.BackendRoot, "deploy", "observability", "dashboards", "company-services.json"));
 
-    [GeneratedRegex(@"\bcompany_[a-z_]+")]
+    [GeneratedRegex(@"(?<!labels\.)\b(?:company|integration)_[a-z_]+")]
     private static partial Regex PrometheusName();
 
-    [GeneratedRegex(@"""(company\.[a-z_.]+)""")]
+    [GeneratedRegex(@"""((?:company|integration)\.[a-z_.]+)""")]
     private static partial Regex InstrumentName();
 
     [Fact]

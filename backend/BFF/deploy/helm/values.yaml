@@ -23,6 +23,8 @@ env:
   ReverseProxy__Clusters__authz__Destinations__primary__Address: "http://authz-api/"
   ReverseProxy__Clusters__audit__Destinations__primary__Address: "http://audit-api/"
   ReverseProxy__Clusters__notification__Destinations__primary__Address: "http://notification-api/"
+  ReverseProxy__Clusters__integration__Destinations__primary__Address: "http://integration-api/"
+  ReverseProxy__Clusters__integration-worker__Destinations__primary__Address: "http://integration-worker/"
 volumes:
   - name: certs
     secret:

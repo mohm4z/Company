@@ -51,7 +51,8 @@ public sealed class CompiledDefinition
         Start = document.Steps.FirstOrDefault(step => step.Kind == StepKind.Start)
             ?? throw new ArgumentException("The document has no start step.", nameof(document));
         UsesStarter = ReadsStarter(document);
-        ManagerRules = [.. Rules(document).Where(rule => rule.ManagerOf?.Of is ReferenceSubject)];
+        UsesActorLedger = document.Transitions.Any(t => t.Rights?.NotActorOf is { Count: > 0 })
+            || document.Steps.Any(s => s.Task?.Assignment == TaskAssignment.Retain);
         CallTargets = [.. document.Steps
             .Where(step => step.Call is not null)
             .Select(step => (step.Call!.Definition, step.Call.EffectiveVersion.Number))
@@ -67,8 +68,7 @@ public sealed class CompiledDefinition
 
     /// <summary>
     /// The groups (`source:CODE`) whose people the engine has to know one by one: the recipients of a notify effect
-    /// or an escalation entry, the voters of a multi-person step, the people a push queue distributes its tasks
-    /// among, and the people the task actions of a step allow when an escalation of the step reassigns its task.
+    /// or an escalation entry, and the people a push queue distributes its tasks among.
     /// </summary>
     public IReadOnlyList<string> RecipientGroups { get; }
 
@@ -87,18 +87,9 @@ public sealed class CompiledDefinition
                 yield return notify.To;
             }
 
-            // The voters of a multi-person step are fixed one by one when the step is entered.
-            if (step.Task is { Multi: not null } ballots)
+            if (step.Task is { Multi.Mode: MultiMode.Parallel, Actors: { } voters })
             {
-                if (ballots.Actors is { } voters)
-                {
-                    yield return voters;
-                }
-
-                if (ballots.Fallback is { } fallback)
-                {
-                    yield return fallback;
-                }
+                yield return voters;
             }
 
             foreach (var entry in (step.Task?.Escalation).OrEmpty())
@@ -106,17 +97,6 @@ public sealed class CompiledDefinition
                 if (entry.To is { } to)
                 {
                     yield return to;
-                }
-            }
-
-            // An escalation that gives the task to a person first asks whether the step has an action for them.
-            if ((step.Task?.Escalation).OrEmpty().Any(entry => entry.Action == EscalationAction.Reassign))
-            {
-                foreach (var allow in document.Transitions
-                    .Where(transition => transition.From == step.Code && transition.IsTaskAction && transition.Rights?.Allow is not null)
-                    .Select(transition => transition.Rights!.Allow!))
-                {
-                    yield return allow;
                 }
             }
         }
@@ -153,11 +133,8 @@ public sealed class CompiledDefinition
 
     public string Owner => Document.Owner;
 
-    /// <summary>
-    /// The rule of the Kafka door (docs/WORKFLOW-PLAN.md §6.5): a client system owns a definition when it is the
-    /// definition's <c>owner</c>, or when <c>access.clients</c> lists it.
-    /// </summary>
-    public bool OwnedBy(string client) => Owner == client || (Document.Access?.Clients?.Contains(client) ?? false);
+    public bool AllowsClient(string client) =>
+        string.Equals(Owner, client, StringComparison.Ordinal) || Document.Access?.Clients?.Contains(client) == true;
 
     /// <summary>The single start step.</summary>
     public Step Start { get; }
@@ -165,8 +142,7 @@ public sealed class CompiledDefinition
     /// <summary>True when a rule of the document needs the person who started the case.</summary>
     public bool UsesStarter { get; }
 
-    /// <summary>The rules that ask for the manager of a person the data of the case names.</summary>
-    public IReadOnlyList<ActorRule> ManagerRules { get; }
+    public bool UsesActorLedger { get; }
 
     public Step? FindStep(string code) => _steps.GetValueOrDefault(code);
 
@@ -187,24 +163,7 @@ public sealed class CompiledDefinition
 
     public VariableDeclaration? FindVariable(string key) => Document.Variables?.Find(key);
 
-    /// <summary>Every actor rule the document writes.</summary>
-    private static IEnumerable<ActorRule> Rules(DefinitionDocument document)
-    {
-        IEnumerable<ActorRule?> rules =
-        [
-            document.Access?.Start, document.Access?.Read, document.Access?.Administer,
-            .. document.Queues.OrEmpty().Select(queue => queue.Audience),
-            .. document.Steps.SelectMany(step => new[] { step.Task?.Actors, step.Task?.Fallback }),
-            .. document.Steps.SelectMany(step => (step.Task?.Escalation).OrEmpty().Select(entry => entry.To)),
-            .. document.Steps.SelectMany(step => step.OnEnter.OrEmpty().Concat(step.OnExit.OrEmpty())).OfType<NotifyEffect>().Select(notify => notify.To),
-            .. document.Transitions.Select(transition => transition.Rights?.Allow),
-            .. document.Transitions.SelectMany(transition => transition.Effects.OrEmpty()).OfType<NotifyEffect>().Select(notify => notify.To),
-        ];
-        return rules.OfType<ActorRule>();
-    }
-
-    /// <summary>True when a rule of the document reads who started the case. It needs no valid graph: a draft asks it too.</summary>
-    internal static bool ReadsStarter(DefinitionDocument document)
+    private static bool ReadsStarter(DefinitionDocument document)
     {
         static bool Reads(ActorRule? rule) => rule is not null && (rule.HasStarter || rule.ManagerOf?.Of is StarterSubject);
 

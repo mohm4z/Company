@@ -1,4 +1,5 @@
 using Platform.Notification.Client.Topics;
+using Sales.Application.Features.Customers;
 using Sales.Application.Features.Warehouses;
 using Sales.Application.Permissions;
 
@@ -15,5 +16,6 @@ public static class SalesRealtimeTopics
     public const string Service = "sales";
 
     public static void Declare(RealtimeTopicsRegistry topics) => topics
-        .Topic(WarehouseRealtime.Topic, SalesPermissions.CustomersView);
+        .Topic(WarehouseRealtime.Topic, SalesPermissions.CustomersView)
+        .Topic(CustomerRealtime.Topic, SalesPermissions.CustomersView);
 }

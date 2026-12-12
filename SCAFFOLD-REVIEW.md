@@ -57,6 +57,31 @@ Company.sln
 │   │       └── Platform.Authorization.Client.Tests
 │   ├── 📁 Files/
 │   │   └── README.md
+│   ├── 📁 Integration/
+│   │   ├── 📁 deploy/
+│   │   │   ├── 📁 helm/
+│   │   │   │   ├── values.gateway.yaml
+│   │   │   │   ├── values.worker.yaml
+│   │   │   │   └── values.yaml
+│   │   │   ├── Dockerfile
+│   │   │   ├── Dockerfile.gateway
+│   │   │   └── Dockerfile.worker
+│   │   ├── 📁 src/
+│   │   │   ├── Integration.Api
+│   │   │   ├── Integration.Application
+│   │   │   ├── Integration.Connectors.Abstractions
+│   │   │   ├── Integration.Connectors.MockPartner
+│   │   │   ├── Integration.Contracts
+│   │   │   ├── Integration.Domain
+│   │   │   ├── Integration.Gateway
+│   │   │   ├── Integration.Infrastructure
+│   │   │   ├── Integration.Worker
+│   │   │   └── Platform.Integration.Client
+│   │   └── 📁 tests/
+│   │       ├── Integration.Application.Tests
+│   │       ├── Integration.Connectors.MockPartner.Tests
+│   │       ├── Integration.Domain.Tests
+│   │       └── Integration.IntegrationTests
 │   ├── 📁 MasterData/
 │   │   └── README.md
 │   ├── 📁 Notification/
@@ -160,8 +185,10 @@ Company.sln
 │   ├── .editorconfig
 │   ├── README.md
 │   └── global.json
-└── 📁 Tests/
-    └── Solution.ArchitectureTests
+├── 📁 Tests/
+│   └── Solution.ArchitectureTests
+└── 📁 Tools/
+    └── MockPartner
 ```
 
 ## Directory tree (bin/ and obj/ excluded)

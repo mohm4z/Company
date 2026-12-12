@@ -34,4 +34,4 @@ public sealed record StartCase(
     string? Scope,
     int? Version,
     string VariablesJson,
-    Guid? ActingUserId);
+    Guid? ActingUserId) : IWorkflowCommand;

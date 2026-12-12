@@ -91,7 +91,8 @@ public static class ConnectEndpoints
     }
 
     /// <summary>
-    /// Token endpoint, for the authorization code and refresh token grants. Every call re-reads the user: a disabled or
+    /// Token endpoint, for the authorization code and refresh token grants (users) and the client credentials grant
+    /// (service tokens, <see cref="ServiceToken"/>). Every call re-reads the user: a disabled or
     /// deleted user gets no token, and profile changes reach the next token. A session older than the absolute limit
     /// cannot be refreshed (decision D9).
     /// </summary>
@@ -106,6 +107,11 @@ public static class ConnectEndpoints
     {
         var request = http.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
+        if (request.IsClientCredentialsGrantType())
+        {
+            return ServiceToken(request, options.Value);
+        }
+
         if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
         {
             throw new InvalidOperationException("The grant type is not supported.");
@@ -137,6 +143,40 @@ public static class ConnectEndpoints
         identity.SetScopes(principal.GetScopes());
         identity.SetAuthorizationId(sessionId);
 
+        return Results.SignIn(new ClaimsPrincipal(identity), properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    /// <summary>
+    /// A service token for a machine client (docs/INTEGRATION-PLAN.md §5.1). OpenIddict has already checked the client's
+    /// secret, that it may use this grant and that it may ask for every requested scope. Here: at least one scope, only
+    /// service scopes, and the token's audiences are the services those scopes give access to.
+    /// </summary>
+    private static IResult ServiceToken(OpenIddictRequest request, IdentityServerOptions options)
+    {
+        var client = options.MachineClients.FirstOrDefault(c => string.Equals(c.ClientId, request.ClientId, StringComparison.Ordinal));
+        if (client is null)
+        {
+            return Forbid(Errors.UnauthorizedClient, "The client is not a machine client.");
+        }
+
+        var scopes = request.GetScopes();
+        if (scopes.IsDefaultOrEmpty)
+        {
+            return Forbid(Errors.InvalidScope, "Ask for the scope of the service to call, e.g. sales.internal.");
+        }
+
+        var audiences = new List<string>();
+        foreach (var scope in scopes)
+        {
+            if (!options.ServiceScopes.TryGetValue(scope, out var audience) || !client.Scopes.Contains(scope, StringComparer.Ordinal))
+            {
+                return Forbid(Errors.InvalidScope, $"The scope '{scope}' is not allowed for this client.");
+            }
+
+            audiences.Add(audience);
+        }
+
+        var identity = TokenClaims.CreateService(client.ClientId, scopes, audiences, options.Tokens.ServiceTokenLifetime);
         return Results.SignIn(new ClaimsPrincipal(identity), properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 

@@ -33,18 +33,7 @@ public static class PlatformAuthenticationExtensions
         }
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(jwt =>
-            {
-                jwt.Authority = options.Authority;
-                jwt.Audience = options.Audience;
-                jwt.RequireHttpsMetadata = options.RequireHttpsMetadata;
-                // Keep the JWT claim names (sub, name, sid, ...) as they are.
-                jwt.MapInboundClaims = false;
-                jwt.TokenValidationParameters.NameClaimType = TokenClaimTypes.Name;
-                jwt.TokenValidationParameters.ClockSkew = options.ClockSkew;
-                // Only access tokens: an ID token (typ JWT, aud = client) is not accepted as an API credential.
-                jwt.TokenValidationParameters.ValidTypes = ["at+jwt"];
-            });
+            .AddJwtBearer(jwt => ConfigureJwtBearer(jwt, options, options.Audience));
 
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
@@ -52,6 +41,20 @@ public static class PlatformAuthenticationExtensions
                 .Build());
 
         return services.AddCurrentUser();
+    }
+
+    /// <summary>The token checks shared by user tokens and service tokens; only the audience differs.</summary>
+    internal static void ConfigureJwtBearer(JwtBearerOptions jwt, PlatformAuthenticationOptions options, string audience)
+    {
+        jwt.Authority = options.Authority;
+        jwt.Audience = audience;
+        jwt.RequireHttpsMetadata = options.RequireHttpsMetadata;
+        // Keep the JWT claim names (sub, name, sid, scope, token_use, ...) as they are.
+        jwt.MapInboundClaims = false;
+        jwt.TokenValidationParameters.NameClaimType = TokenClaimTypes.Name;
+        jwt.TokenValidationParameters.ClockSkew = options.ClockSkew;
+        // Only access tokens: an ID token (typ JWT, aud = client) is not accepted as an API credential.
+        jwt.TokenValidationParameters.ValidTypes = ["at+jwt"];
     }
 
     /// <summary>

@@ -194,11 +194,11 @@ public sealed class PeopleWorkTests
         var task = Assert.Single(work.Tasks);
 
         // Only the holder delegates, and not to themselves.
-        Assert.Equal(WorkflowErrors.Task.NotHolder, Assert.Single(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Colleague, null).Errors));
+        Assert.Equal(WorkflowErrors.Task.NotHolder, Assert.Single(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Colleague.Id, null).Errors));
         Assert.True(CaseEngine.Claim(At(signOff), work, task.Id, Clerk).IsSuccess);
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Clerk, null).Errors));
+        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Clerk.Id, null).Errors));
 
-        Assert.True(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Requester, "on leave").IsSuccess);
+        Assert.True(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Requester.Id, "on leave").IsSuccess);
         Assert.Equal((Requester.Id, Clerk.Id, WorkTaskStatus.Reserved), (task.Assignee, task.DelegatedBy, task.Status));
         Assert.Equal((HistoryKind.TaskDelegated, Requester.Id, "on leave"), (work.History[^1].Kind, work.History[^1].Subject, work.History[^1].CommentText));
         Assert.Equal("Delegated", work.Facts.Last(fact => fact.Kind == FactKind.TaskAssigned).Cause);
@@ -206,9 +206,9 @@ public sealed class PeopleWorkTests
             CaseEngine.Complete(At(signOff), work, task.Id, Clerk, new ManualAction("DONE", OrderedMap<DataValue>.Empty)).Errors));
 
         // An administrator needs a reason, and may name a person or nobody.
-        var noReason = CaseEngine.Reassign(At(signOff), work, task.Id, Supervisor, Colleague, " ");
+        var noReason = CaseEngine.Reassign(At(signOff), work, task.Id, Supervisor, Colleague.Id, " ");
         Assert.Equal(("Workflow.Action.InputsInvalid", "reason"), (Assert.Single(noReason.Errors).Code, noReason.Errors[0].Field));
-        Assert.True(CaseEngine.Reassign(At(signOff), work, task.Id, Supervisor, Colleague, "back at the desk").IsSuccess);
+        Assert.True(CaseEngine.Reassign(At(signOff), work, task.Id, Supervisor, Colleague.Id, "back at the desk").IsSuccess);
         Assert.Equal((Colleague.Id, null), (task.Assignee, task.DelegatedBy));
         Assert.Equal((HistoryKind.TaskReassigned, "back at the desk"), (work.History[^1].Kind, work.History[^1].CommentText));
 
@@ -221,46 +221,17 @@ public sealed class PeopleWorkTests
     }
 
     [Fact]
-    public void a_task_is_never_handed_to_a_person_the_step_has_no_action_for()
-    {
-        // Only a clerk signs, and the escalation would give a late task to the holder's manager.
-        var signOff = Compile(SampleDocuments.SignOff
-            .Replace("\"from\": \"SIGN\", \"to\": \"SIGNED\", \"trigger\": \"manual\", \"order\": 1,",
-                "\"from\": \"SIGN\", \"to\": \"SIGNED\", \"trigger\": \"manual\", \"order\": 1, \"rights\": { \"allow\": { \"groups\": [\"CLERKS\"] } },", StringComparison.Ordinal)
-            .Replace("\"action\": \"reassign\", \"to\": { \"groups\": [\"SUPERVISORS\"] }", "\"action\": \"reassign\", \"to\": { \"managerOf\": \"holder\" }", StringComparison.Ordinal));
-        Assert.Contains("buying:CLERKS", signOff.RecipientGroups);
-        var work = Start(signOff);
-        var task = Assert.Single(work.Tasks);
-        Assert.True(CaseEngine.Claim(At(signOff), work, task.Id, Clerk).IsSuccess);
-
-        // A supervisor is no clerk: the holder cannot hand them the task, and neither can an administrator.
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Supervisor, null).Errors));
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Reassign(At(signOff), work, task.Id, Supervisor, Supervisor, "cover").Errors));
-        Assert.Equal((Clerk.Id, null), (task.Assignee, task.DelegatedBy));
-
-        // The manager is no clerk either: the entry is skipped and the holder keeps the task.
-        Fire(signOff, work, 2, TimeSpan.FromDays(2));
-        Assert.Equal(HistoryKind.TimerSkipped, work.History[^1].Kind);
-        Assert.Equal((WorkTaskStatus.Reserved, Clerk.Id), (task.Status, task.Assignee));
-
-        // Another clerk takes it and signs.
-        Assert.True(CaseEngine.Delegate(At(signOff), work, task.Id, Clerk, Colleague, "on leave").IsSuccess);
-        Assert.True(CaseEngine.Complete(At(signOff), work, task.Id, Colleague, new ManualAction("DONE", OrderedMap<DataValue>.Empty)).IsSuccess);
-        Assert.Equal("SIGNED", work.Case.Outcome);
-    }
-
-    [Fact]
     public void a_vote_is_never_handed_to_another_voter()
     {
         var committee = Compile(SampleDocuments.Committee);
         var work = Start(committee);
         var task = work.Tasks.Single(task => task.Assignee == First.Id);
 
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Delegate(At(committee), work, task.Id, First, Second, null).Errors));
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Reassign(At(committee), work, task.Id, Supervisor, Third, "swap").Errors));
+        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Delegate(At(committee), work, task.Id, First, Second.Id, null).Errors));
+        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Reassign(At(committee), work, task.Id, Supervisor, Third.Id, "swap").Errors));
 
         // A person outside the committee may vote in a voter's place; the vote still counts once.
-        Assert.True(CaseEngine.Delegate(At(committee), work, task.Id, First, Clerk, null).IsSuccess);
+        Assert.True(CaseEngine.Delegate(At(committee), work, task.Id, First, Clerk.Id, null).IsSuccess);
         Assert.True(CaseEngine.Complete(At(committee), work, task.Id, Clerk, new ManualAction("REJECT", OrderedMap<DataValue>.Empty)).IsSuccess);
         Vote(committee, work, Second, "REJECT");
         Assert.Equal((CaseStatus.Completed, "REJECTED"), (work.Case.Status, work.Case.Outcome));

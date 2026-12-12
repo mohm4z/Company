@@ -1,0 +1,48 @@
+# Integration.Gateway on the shared chart (docs/INTEGRATION-PLAN.md §4, §14, §17): the only Integration host partners
+# reach (webhooks and inbound queries, phases I5-I6), on its own host name, never through Web.Bff. No gRPC, no
+# migrations.
+#   helm upgrade --install integration-gateway deploy/helm/platform-service \
+#     -f Platform/Integration/deploy/helm/values.gateway.yaml --set image.tag=<version> -n company
+service: integration-gateway
+image:
+  repository: registry.example.com/company/integration-gateway
+kafka:
+  user: integration-gateway
+migrations:
+  enabled: false
+# Same keys as integration-api-settings (connection string, Redis, master keys, Authentication__Authority), plus ServiceClient__ClientSecret (the
+# integration-gateway machine client's secret, for queries). It writes no Kafka message (webhooks are stored in
+# INT_INBOUND_MESSAGES; the worker publishes them), so the Kafka user only needs to exist.
+envFromSecrets: [integration-gateway-settings]
+env:
+  Database__MaxPoolSize: "10"
+  # Phase I5 webhooks (docs/INTEGRATION-PLAN.md §9): body cap (413 above it) and the signature's timestamp window.
+  Integration__Gateway__MaxBodyBytes: "262144"
+  Integration__Gateway__TimestampTolerance: "00:05:00"
+  # Phase I6 queries (§9 "Query", D15): the whole budget of a partner query, also the deadline of the call to Sales'
+  # internal gRPC API, which goes round-robin over every Sales pod (headless sales-api-grpc) with this pod's service
+  # token (machine client integration-gateway, scope sales.internal; ServiceClient__ClientSecret in the secret above).
+  Integration__Gateway__QueryTimeout: "00:00:05"
+  Grpc__Clients__sales__Address: "dns:///sales-api-grpc:8081"
+  ServiceClient__ClientId: integration-gateway
+  # The partners' addresses (IP allow-lists) come from the ingress's X-Forwarded-For: trust the ingress controller's
+  # pod network. Without it the Gateway does not start outside Development.
+  ForwardedHeaders__KnownNetworks__0: "10.0.0.0/8"
+ingress:
+  enabled: true
+  annotations:
+    # Partner payloads are small (§14: 256 KB cap, checked again in the app).
+    nginx.ingress.kubernetes.io/proxy-body-size: "256k"
+    # A coarse per-client-IP limit at the edge, against floods before any key is looked at. The real per-partner limit
+    # (RateLimitPerMinute, 429 with Retry-After) is in the app, per pod.
+    nginx.ingress.kubernetes.io/limit-rps: "50"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "3"
+    nginx.ingress.kubernetes.io/limit-connections: "20"
+    # TLS only: plain HTTP is redirected, and the signature never travels in clear.
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  hosts:
+    - host: partners.example.com
+      paths: [/partners]
+  tls:
+    - hosts: [partners.example.com]
+      secretName: partners-example-com-tls

@@ -4,6 +4,7 @@ using BB.Observability;
 using BB.Observability.Errors;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -253,7 +254,12 @@ public abstract class KafkaInboxConsumer<TDbContext>(
     private IDisposable? BeginErrorScope() =>
         logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = ErrorId.New().Value });
 
-    private async Task ProcessAsync(ConsumeResult<string, string> result, string? eventType, string? messageIdHeader, CancellationToken cancellationToken)
+    /// <summary>Consumers that take database locks can retain them through the inbox and outbox commit.</summary>
+    protected virtual Task<IDbContextTransaction?> BeginDeliveryAsync(TDbContext db, CancellationToken cancellationToken) =>
+        Task.FromResult<IDbContextTransaction?>(null);
+
+    /// <summary>Processes the inbox receipt and business writes in a fresh dependency-injection scope for each invocation.</summary>
+    protected virtual async Task ProcessAsync(ConsumeResult<string, string> result, string? eventType, string? messageIdHeader, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(messageIdHeader, out var messageId) || eventType is null)
         {
@@ -269,6 +275,7 @@ public abstract class KafkaInboxConsumer<TDbContext>(
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TDbContext>();
 
+        await using var transaction = await BeginDeliveryAsync(db, cancellationToken);
         if (await db.Set<InboxMessage>().AnyAsync(m => m.MessageId == messageId, cancellationToken))
         {
             logger.LogInformation("Skipping duplicate {EventType} {MessageId} (already handled)", eventType, messageId);
@@ -298,6 +305,7 @@ public abstract class KafkaInboxConsumer<TDbContext>(
 
         db.Set<InboxMessage>().Add(new InboxMessage(messageId, Topic, eventType, timeProvider.GetUtcNow().UtcDateTime));
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
 
         if (known)
         {

@@ -25,4 +25,4 @@ public sealed record CancelCase(
     string? BusinessKey,
     string? Scope,
     string Reason,
-    Guid? ActingUserId);
+    Guid? ActingUserId) : IWorkflowCommand;

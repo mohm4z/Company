@@ -45,18 +45,28 @@ public static class CustomerEndpoints
             .WithSummary("Create a customer")
             .WithDescription("Name, email and phone are required. The email is stored lower-case and must be unique. "
                 + "`defaultWarehouseId` is optional and must be an active warehouse from GET /warehouses. "
-                + "400: invalid fields (`errors` is keyed by field). 409: the email is already used.")
+                + "`taxNumber` is optional; when given it is checked with the tax registry (through Integration) and the request "
+                + "waits for the answer, then it is stored Verified with the registry's legal name. "
+                + "400: invalid fields (`errors` is keyed by field). 409: the email is already used. 422: the registry does not know "
+                + "the tax number (`errors.TaxNumber`, code Customer.TaxNumber.Rejected). 503: the registry could not be asked "
+                + "(codes Customer.TaxNumber.VerificationUnavailable or Customer.TaxNumber.VerificationTimedOut, with `errorId`). "
+                + "Nothing is saved on any error.")
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesValidationProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .RequirePermission(SalesPermissions.CustomersManage);
 
         group.MapPut("/{id:guid}", UpdateCustomer)
             .WithName("UpdateCustomer")
             .WithSummary("Update a customer")
-            .WithDescription("Replaces name, email and phone. Same rules as create.")
+            .WithDescription("Replaces name, email, phone, default warehouse and tax number. Same rules as create; the tax number is "
+                + "checked with the registry only when it is new or changed (an unchanged one keeps its status).")
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .RequirePermission(SalesPermissions.CustomersManage);
 
         group.MapDelete("/{id:guid}", DeleteCustomer)
@@ -90,14 +100,14 @@ public static class CustomerEndpoints
     private static async Task<Results<Created<CustomerDto>, ProblemHttpResult>> CreateCustomer(
         CustomerRequest request, CreateCustomerCommandHandler handler, CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new CreateCustomerCommand(request.Name, request.Email, request.Phone, request.DefaultWarehouseId), cancellationToken);
+        var result = await handler.Handle(new CreateCustomerCommand(request.Name, request.Email, request.Phone, request.DefaultWarehouseId, request.TaxNumber), cancellationToken);
         return result.IsSuccess ? TypedResults.Created($"/customers/{result.Value.Id}", result.Value) : result.ToProblem();
     }
 
     private static async Task<Results<Ok<CustomerDto>, ProblemHttpResult>> UpdateCustomer(
         [Description("Customer id.")] Guid id, CustomerRequest request, UpdateCustomerCommandHandler handler, CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new UpdateCustomerCommand(id, request.Name, request.Email, request.Phone, request.DefaultWarehouseId, request.Version), cancellationToken);
+        var result = await handler.Handle(new UpdateCustomerCommand(id, request.Name, request.Email, request.Phone, request.DefaultWarehouseId, request.Version, request.TaxNumber), cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.ToProblem();
     }
 

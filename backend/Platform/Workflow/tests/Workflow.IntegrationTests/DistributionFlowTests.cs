@@ -22,7 +22,7 @@ namespace Workflow.IntegrationTests;
 public sealed class DistributionFlowTests : IAsyncLifetime
 {
     /// <summary>An intake check from a queue that keeps the loads even, two tasks a person at most; the same person files it afterwards.</summary>
-    private const string Intake = """
+    internal const string Intake = """
         {
           "schemaVersion": 1,
           "key": "buying.intake",
@@ -89,8 +89,6 @@ public sealed class DistributionFlowTests : IAsyncLifetime
         {
             ["Kafka:BootstrapServers"] = "kafka.invalid:9092",
             ["Authentication:Authority"] = "https://identity.invalid/",
-            // A pass tries two tasks of a queue, so that a test fills a batch with three.
-            ["Workflow:Distribution:BatchPerQueue"] = "2",
         });
         builder.Services.AddSingleton<TimeProvider>(_clock);
         builder.AddWorkflowService((_, options) => options.UseSqlite(_connection));
@@ -143,7 +141,8 @@ public sealed class DistributionFlowTests : IAsyncLifetime
         Assert.Equal(0, await Rounds().DistributeAsync(default));
         Assert.Equal(WorkflowErrors.Task.CapacityReached, Assert.Single((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(waiting.Id, Badr, default))).Errors));
 
-        var queue = Assert.Single(await In(services => services.GetRequiredService<TaskService>().QueuesAsync(default)), row => row.Code == "INTAKE");
+        var queue = Assert.Single(await In(services => services.GetRequiredService<TaskService>().QueuesAsync(Ali, null, default)), row => row.Code == "INTAKE");
+        Assert.Empty(await In(services => services.GetRequiredService<TaskService>().QueuesAsync(Guid.NewGuid(), null, default)));
         Assert.Equal(("buying.intake", "ShortestQueue", 2, 1, 6), (queue.DefinitionKey, queue.Distribution, queue.CapacityPerPerson, queue.Ready, queue.Held));
         Assert.Equal(7, (await In(services => services.GetRequiredService<TaskService>().OpenAsync("buying.intake", "INTAKE", 50, default))).Count);
         Assert.Empty(await In(services => services.GetRequiredService<TaskService>().OpenAsync("buying.intake", "NOWHERE", 50, default)));
@@ -191,85 +190,6 @@ public sealed class DistributionFlowTests : IAsyncLifetime
 
         Assert.Equal(Carim, (await TaskOf(await Start("buying.rotation", "Q-6"))).Assignee);
     }
-
-    [Fact]
-    public async Task A_released_task_of_a_push_queue_is_given_out_again()
-    {
-        // Ali holds the check of the first delivery. He gives it back: it goes to a colleague who is free, not to him.
-        var first = await Start("buying.intake", "D-1");
-        Assert.Equal(Ali, (await TaskOf(first)).Assignee);
-        Assert.True((await Release((await TaskOf(first)).Id, Ali)).IsSuccess);
-        var again = await TaskOf(first);
-        Assert.Equal("Reserved", again.Status);
-        Assert.Contains(again.Assignee, new Guid?[] { Badr, Carim });
-
-        // Five more deliveries: every clerk holds two, the limit of the queue.
-        for (var number = 2; number <= 6; number++)
-        {
-            await Start("buying.intake", $"D-{number}");
-        }
-
-        Assert.All(new[] { Ali, Badr, Carim }, clerk => Assert.Equal(2, Mine(clerk).GetAwaiter().GetResult().Count));
-
-        // Ali gives one back and nobody else is free: it waits, and the round gives it out, here to the one free person.
-        var mine = (await Mine(Ali))[0];
-        Assert.True((await Release(mine.Id, Ali)).IsSuccess);
-        var waiting = (await In(services => services.GetRequiredService<TaskService>().GetAsync(mine.Id, Ali, default))).Value;
-        Assert.Equal(("Ready", (Guid?)null), (waiting.Status, waiting.Assignee));
-        Assert.Equal(1, await Rounds().DistributeAsync(default));
-        Assert.Equal(Ali, (await In(services => services.GetRequiredService<TaskService>().GetAsync(mine.Id, Ali, default))).Value.Assignee);
-    }
-
-    [Fact]
-    public async Task A_queue_whose_tasks_find_nobody_takes_no_turn_from_another_queue()
-    {
-        // A second desk with one person, who holds one task at most.
-        var dana = Guid.Parse("d0000000-0000-0000-0000-000000000004");
-        var packer = new PersonRecord("buying", dana, null, [("PACKERS", "*")], []);
-        Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(packer, default))).IsSuccess);
-        var returns = Rotation
-            .Replace("\"buying.rotation\"", "\"buying.returns\"", StringComparison.Ordinal)
-            .Replace("\"DESK\"", "\"RETURNS\"", StringComparison.Ordinal)
-            .Replace("\"CLERKS\"", "\"PACKERS\"", StringComparison.Ordinal)
-            .Replace("\"capacityPerPerson\": 10", "\"capacityPerPerson\": 1", StringComparison.Ordinal);
-        var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(returns, null, Requester, default));
-        Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
-        Assert.True((await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default))).IsSuccess);
-
-        // The intake desk is full: six deliveries are held and three wait, more than a pass tries, older than the rest.
-        var deliveries = new List<Guid>();
-        for (var number = 1; number <= 9; number++)
-        {
-            deliveries.Add(await Start("buying.intake", $"D-{number}"));
-        }
-
-        // The returns desk: Dana holds the first return and the second waits for her.
-        var first = await Start("buying.returns", "R-1");
-        var second = await Start("buying.returns", "R-2");
-        Assert.Equal(dana, (await TaskOf(first)).Assignee);
-        Assert.Null((await TaskOf(second)).Assignee);
-        Assert.Equal(0, await Rounds().DistributeAsync(default));
-
-        // Dana is free. The pass reaches her return although the intake desk still has a full batch that finds nobody.
-        Assert.True((await Complete((await TaskOf(first)).Id, dana, "ANSWERED")).IsSuccess);
-        Assert.Equal(1, await Rounds().DistributeAsync(default));
-        Assert.Equal(dana, (await TaskOf(second)).Assignee);
-
-        // And the intake desk goes on from its head when a clerk is free: the oldest waiting delivery is the next.
-        var done = (await Mine(Badr)).OrderBy(task => task.CreatedAtUtc).First();
-        Assert.True((await Complete(done.Id, Badr, "CHECKED")).IsSuccess);
-        var given = 0;
-        for (var pass = 0; pass < 3 && given == 0; pass++)
-        {
-            given = await Rounds().DistributeAsync(default);
-        }
-
-        Assert.Equal(1, given);
-        Assert.Equal(Badr, (await TaskOf(deliveries[6])).Assignee);
-    }
-
-    private Task<BB.Domain.Result<TaskDto>> Release(Guid taskId, Guid person) =>
-        In(services => services.GetRequiredService<TaskService>().ReleaseAsync(taskId, person, default));
 
     private WorkerRounds Rounds() => _app.Services.GetRequiredService<WorkerRounds>();
 

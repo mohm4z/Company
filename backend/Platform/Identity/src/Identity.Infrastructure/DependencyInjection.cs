@@ -5,6 +5,7 @@ using BB.Messaging.Outbox;
 using Identity.Application.Abstractions;
 using Identity.Application.Features.Users.Queries;
 using Identity.Domain.Users;
+using Identity.Infrastructure.Clients;
 using Identity.Infrastructure.Passwords;
 using Identity.Infrastructure.Persistence;
 using Identity.Infrastructure.Persistence.ReadModels;
@@ -46,7 +47,12 @@ public static class DependencyInjection
             .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>(), sp.GetRequiredService<OutboxSaveChangesInterceptor>()));
 
         services.AddOpenIddict()
-            .AddCore(options => options.UseEntityFrameworkCore().UseDbContext<IdentityDbContext>());
+            .AddCore(options =>
+            {
+                options.UseEntityFrameworkCore().UseDbContext<IdentityDbContext>();
+                // A machine client may hold two secrets at once, for rotation (docs/INTEGRATION-PLAN.md §5.1).
+                options.ReplaceApplicationManager(typeof(RotatingSecretApplicationManager<>));
+            });
 
         services.AddIdempotencyStore<IdentityDbContext>(configuration);
         services.AddScoped<IUserRepository, UserRepository>();

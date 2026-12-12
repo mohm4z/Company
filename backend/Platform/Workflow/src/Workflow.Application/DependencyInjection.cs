@@ -12,9 +12,7 @@ public static class DependencyInjection
     public static IServiceCollection AddWorkflowApplication(this IServiceCollection services)
     {
         services.AddSingleton<DefinitionCache>();
-        services.AddSingleton<Observability.WorkflowMetrics>();
         services.TryAddScoped<ICallerPermissions, NoCallerPermissions>();
-        services.AddScoped<RequestReceipt>();
         services.AddScoped<CaseRunner>();
         services.AddScoped<DefinitionService>();
         services.AddScoped<CaseService>();
@@ -24,7 +22,6 @@ public static class DependencyInjection
         services.AddScoped<TimerService>();
         services.AddScoped<OperationsService>();
         services.AddScoped<DirectoryService>();
-        services.AddScoped<CommandDoor>();
         services.AddScoped<AdministrationService>();
         services.AddScoped<MigrationService>();
         return services;

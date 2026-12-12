@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { env } from '@shared/config/env';
+import { createIntegrationMock } from './integrations/handlers';
 
 /**
  * API mocks shared by tests (msw/node) and dev mode (msw/browser, VITE_API_MOCKING=true; off by default since
@@ -14,7 +15,17 @@ export const devUser = {
   id: '00000000-0000-0000-0000-000000000001',
   name: 'Dev User',
   email: 'dev.user@example.test',
-  permissions: ['Sales.Customers.View', 'Sales.Customers.Manage', 'Inventory.Warehouses.View', 'Inventory.Warehouses.Manage'],
+  permissions: [
+    'Sales.Customers.View',
+    'Sales.Customers.Manage',
+    'Inventory.Warehouses.View',
+    'Inventory.Warehouses.Manage',
+    'Integration.Connections.View',
+    'Integration.Connections.Manage',
+    'Integration.Secrets.Manage',
+    'Integration.Payloads.View',
+    'Integration.Messages.Replay',
+  ],
 };
 
 export const authHandlers = [
@@ -33,4 +44,6 @@ export const authHandlers = [
 export const handlers = [
   ...authHandlers,
   // ...salesHandlers,
+  // Integration admin screens (docs/INTEGRATION-PLAN.md §13): one in-memory state for dev mode; tests use their own.
+  ...createIntegrationMock().handlers,
 ];

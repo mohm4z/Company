@@ -72,8 +72,6 @@ public sealed partial class WorkflowOptions
         AtLeast(Engine.CommandRetries, 0, nameof(Engine), nameof(Engine.CommandRetries));
         AtLeast(Engine.RootLockWaitSeconds, 1, nameof(Engine), nameof(Engine.RootLockWaitSeconds));
         AtLeast(Engine.MaxDataBytes, 1, nameof(Engine), nameof(Engine.MaxDataBytes));
-        AtLeast(Engine.MaxEventDataBytes, 1, nameof(Engine), nameof(Engine.MaxEventDataBytes));
-        AtLeast(Engine.MaxDefinitionBytes, 1, nameof(Engine), nameof(Engine.MaxDefinitionBytes));
 
         // Each number is checked on its own. The lease is not tied to the poll period or to the round: a claimed row
         // is read again under the guard of its case tree (docs/WORKFLOW-PLAN.md §5.4), so a short lease costs work,
@@ -157,22 +155,8 @@ public sealed class WorkflowEngineOptions
     /// <summary>Seconds a trigger waits for the lock on the root case of its tree before it counts as a lost race. At least 1.</summary>
     public int RootLockWaitSeconds { get; set; } = 10;
 
-    /// <summary>
-    /// Bytes the data of one case may take when it is written. A write that leaves more is a data error; variables,
-    /// form inputs, a message payload or a job result larger than this are refused before they are read. At least 1.
-    /// </summary>
+    /// <summary>Bytes the data of one case may take when it is written. A write that leaves more is a data error. At least 1.</summary>
     public int MaxDataBytes { get; set; } = 262144;
-
-    /// <summary>
-    /// Bytes the data one event carries (the input of a job, the payload of a signal) may take as it is written
-    /// inside the event, where a quote or a letter outside ASCII takes six bytes. More is a data error. Keep it
-    /// under the message limit of the broker and of the producer (1 MB by default) less a few kilobytes for the rest
-    /// of the event: an event the broker refuses stops the outbox of every case. At least 1.
-    /// </summary>
-    public int MaxEventDataBytes { get; set; } = 786432;
-
-    /// <summary>Bytes a definition document may take when it is imported. A larger one is refused. At least 1.</summary>
-    public int MaxDefinitionBytes { get; set; } = 1048576;
 }
 
 /// <summary>

@@ -1,0 +1,681 @@
+{
+  "schemaVersion": 1,
+  "key": "buying.purchase-approval",
+  "owner": "buying",
+  "name": {
+    "en": "Purchase approval",
+    "ar": "اعتماد الشراء"
+  },
+  "caseTitle": {
+    "en": "Purchase {vars.reference}",
+    "ar": "شراء {vars.reference}"
+  },
+  "calendar": "default",
+  "access": {
+    "start": {
+      "groups": [
+        "REQUESTERS"
+      ]
+    },
+    "read": {
+      "groups": [
+        "AUDITORS"
+      ]
+    },
+    "administer": {
+      "groups": [
+        "BUYING_ADMINS"
+      ]
+    },
+    "clients": [
+      "reporting"
+    ]
+  },
+  "variables": {
+    "reference": {
+      "type": "string",
+      "required": true,
+      "maxLength": 40
+    },
+    "amount": {
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    "managerId": {
+      "type": "string"
+    },
+    "iban": {
+      "type": "string",
+      "sensitive": true
+    },
+    "level": {
+      "type": "object"
+    },
+    "record": {
+      "type": "object"
+    },
+    "managerNote": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "finNote": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "legalNote": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "queues": [
+    {
+      "code": "FINANCE",
+      "name": {
+        "en": "Finance",
+        "ar": "المالية"
+      },
+      "audience": {
+        "groups": [
+          "FINANCE"
+        ]
+      },
+      "distribution": "shortestQueue",
+      "capacityPerPerson": 15,
+      "returnAfterAbsence": "PT30M"
+    },
+    {
+      "code": "LEGAL",
+      "name": {
+        "en": "Legal",
+        "ar": "الشؤون القانونية"
+      },
+      "audience": {
+        "groups": [
+          "LEGAL"
+        ]
+      },
+      "distribution": "pull"
+    }
+  ],
+  "reasonLists": {
+    "REJECT_REASONS": [
+      {
+        "code": "BUDGET",
+        "name": {
+          "en": "No budget",
+          "ar": "لا توجد ميزانية"
+        }
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "code": "LEVEL",
+      "hitPolicy": "first",
+      "rules": [
+        {
+          "when": {
+            "field": "vars.amount",
+            "op": "gt",
+            "value": 100000
+          },
+          "then": {
+            "route": "DIRECTOR",
+            "sla": "P1D"
+          }
+        }
+      ],
+      "default": {
+        "route": "MANAGER",
+        "sla": "P2D"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "name": "purchase-withdrawn",
+      "payload": {
+        "reason": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "whenNotAwaited": "refuse"
+    }
+  ],
+  "steps": [
+    {
+      "code": "START",
+      "kind": "start",
+      "name": {
+        "en": "Start",
+        "ar": "البداية"
+      }
+    },
+    {
+      "code": "CLASSIFY",
+      "kind": "route",
+      "name": {
+        "en": "Classify",
+        "ar": "تصنيف"
+      },
+      "onEnter": [
+        {
+          "do": "decide",
+          "decision": "LEVEL",
+          "into": "level"
+        }
+      ]
+    },
+    {
+      "code": "MANAGER_REVIEW",
+      "kind": "task",
+      "name": {
+        "en": "Manager review",
+        "ar": "مراجعة المدير"
+      },
+      "task": {
+        "title": {
+          "en": "Approve purchase",
+          "ar": "اعتماد الشراء"
+        },
+        "actors": {
+          "users": [
+            {
+              "$": "vars.managerId"
+            }
+          ]
+        },
+        "assignment": "direct",
+        "holderOnly": true,
+        "sla": {
+          "$": "vars.level.sla"
+        },
+        "businessTime": true,
+        "escalation": [
+          { "after": "-PT4H", "action": "notify", "to": { "holder": true }, "template": "task-due-soon" },
+          { "after": "PT0S", "action": "notify", "to": { "managerOf": "holder" }, "template": "task-overdue" },
+          { "after": "P1D", "action": "reassign", "to": { "groups": ["SUPERVISORS"] } },
+          { "after": "P2D", "action": "move", "transition": "ESCALATE" }
+        ],
+        "fallback": {
+          "groups": [
+            "BUYING_ADMINS"
+          ]
+        }
+      }
+    },
+    {
+      "code": "DIRECTOR_REVIEW",
+      "kind": "task",
+      "name": {
+        "en": "Director review",
+        "ar": "مراجعة المدير العام"
+      },
+      "task": {
+        "title": {
+          "en": "Approve large purchase",
+          "ar": "اعتماد شراء كبير"
+        },
+        "actors": {
+          "groups": [
+            "DIRECTORS"
+          ]
+        },
+        "assignment": "offer",
+        "sla": "P1D",
+        "businessTime": true
+      }
+    },
+    {
+      "code": "REVIEWS",
+      "kind": "fork",
+      "name": {
+        "en": "Reviews",
+        "ar": "المراجعات"
+      },
+      "branches": [
+        {
+          "code": "FINANCE",
+          "start": "FIN_REVIEW",
+          "outputs": [
+            "finNote"
+          ]
+        },
+        {
+          "code": "LEGAL",
+          "start": "LEGAL_REVIEW",
+          "outputs": [
+            "legalNote"
+          ]
+        }
+      ],
+      "join": "all",
+      "endEarlyOn": [
+        "REJECTED"
+      ]
+    },
+    {
+      "code": "FIN_REVIEW",
+      "kind": "task",
+      "name": {
+        "en": "Finance review",
+        "ar": "مراجعة المالية"
+      },
+      "task": {
+        "title": {
+          "en": "Review budget",
+          "ar": "مراجعة الميزانية"
+        },
+        "queue": "FINANCE",
+        "assignment": "distribute",
+        "sla": "P2D",
+        "businessTime": true
+      }
+    },
+    {
+      "code": "FIN_OK",
+      "kind": "end",
+      "outcome": "APPROVED",
+      "name": {
+        "en": "Finance approved",
+        "ar": "اعتمدت المالية"
+      }
+    },
+    {
+      "code": "FIN_NO",
+      "kind": "end",
+      "outcome": "REJECTED",
+      "name": {
+        "en": "Finance rejected",
+        "ar": "رفضت المالية"
+      }
+    },
+    {
+      "code": "LEGAL_REVIEW",
+      "kind": "task",
+      "name": {
+        "en": "Legal review",
+        "ar": "المراجعة القانونية"
+      },
+      "task": {
+        "title": {
+          "en": "Review terms",
+          "ar": "مراجعة الشروط"
+        },
+        "queue": "LEGAL",
+        "assignment": "offer"
+      }
+    },
+    {
+      "code": "LEGAL_OK",
+      "kind": "end",
+      "outcome": "APPROVED",
+      "name": {
+        "en": "Legal approved",
+        "ar": "اعتمد القانوني"
+      }
+    },
+    {
+      "code": "LEGAL_NO",
+      "kind": "end",
+      "outcome": "REJECTED",
+      "name": {
+        "en": "Legal rejected",
+        "ar": "رفض القانوني"
+      }
+    },
+    {
+      "code": "AFTER_REVIEWS",
+      "kind": "route",
+      "name": {
+        "en": "After reviews",
+        "ar": "بعد المراجعات"
+      }
+    },
+    {
+      "code": "RECORD",
+      "kind": "job",
+      "name": {
+        "en": "Record approval",
+        "ar": "تسجيل الاعتماد"
+      },
+      "job": {
+        "type": "buying.record-approval",
+        "input": {
+          "reference": {
+            "$": "vars.reference"
+          },
+          "amount": {
+            "$": "vars.amount"
+          }
+        },
+        "resultInto": "record",
+        "retries": 3,
+        "backoff": "PT1M",
+        "timeout": "PT15M"
+      }
+    },
+    {
+      "code": "APPROVED",
+      "kind": "end",
+      "outcome": "APPROVED",
+      "name": {
+        "en": "Approved",
+        "ar": "معتمد"
+      }
+    },
+    {
+      "code": "REJECTED",
+      "kind": "end",
+      "outcome": "REJECTED",
+      "name": {
+        "en": "Rejected",
+        "ar": "مرفوض"
+      }
+    },
+    {
+      "code": "WITHDRAWN",
+      "kind": "end",
+      "outcome": "WITHDRAWN",
+      "name": {
+        "en": "Withdrawn",
+        "ar": "مسحوب"
+      }
+    },
+    {
+      "code": "EXPIRED",
+      "kind": "end",
+      "outcome": "EXPIRED",
+      "name": {
+        "en": "Expired",
+        "ar": "منتهي"
+      }
+    },
+    {
+      "code": "NOT_RECORDED",
+      "kind": "end",
+      "outcome": "NOT_RECORDED",
+      "name": {
+        "en": "Not recorded",
+        "ar": "لم يسجل"
+      }
+    }
+  ],
+  "transitions": [
+    {
+      "code": "BEGIN",
+      "from": "START",
+      "to": "CLASSIFY",
+      "trigger": "automatic",
+      "order": 1
+    },
+    {
+      "code": "TO_DIRECTOR",
+      "from": "CLASSIFY",
+      "to": "DIRECTOR_REVIEW",
+      "trigger": "automatic",
+      "order": 1,
+      "condition": {
+        "field": "vars.level.route",
+        "op": "eq",
+        "value": "DIRECTOR"
+      }
+    },
+    {
+      "code": "TO_MANAGER",
+      "from": "CLASSIFY",
+      "to": "MANAGER_REVIEW",
+      "trigger": "automatic",
+      "order": 2
+    },
+    {
+      "code": "APPROVE",
+      "from": "MANAGER_REVIEW",
+      "to": "REVIEWS",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Approve",
+        "ar": "اعتماد"
+      },
+      "rights": {
+        "notStarter": true
+      },
+      "form": [
+        {
+          "key": "managerNote",
+          "label": {
+            "en": "Note",
+            "ar": "ملاحظة"
+          },
+          "type": "textarea",
+          "maxLength": 500
+        }
+      ]
+    },
+    {
+      "code": "REJECT",
+      "from": "MANAGER_REVIEW",
+      "to": "REJECTED",
+      "trigger": "manual",
+      "order": 2,
+      "name": {
+        "en": "Reject",
+        "ar": "رفض"
+      },
+      "requiresReason": true,
+      "reasonList": "REJECT_REASONS"
+    },
+    {
+      "code": "WITHDRAW",
+      "from": "MANAGER_REVIEW",
+      "to": "WITHDRAWN",
+      "trigger": "manual",
+      "on": "case",
+      "order": 3,
+      "name": {
+        "en": "Withdraw",
+        "ar": "سحب"
+      },
+      "rights": {
+        "allow": {
+          "starter": true
+        }
+      },
+      "requiresComment": true
+    },
+    {
+      "code": "ESCALATE",
+      "from": "MANAGER_REVIEW",
+      "to": "DIRECTOR_REVIEW",
+      "trigger": "timer",
+      "order": 4
+    },
+    {
+      "code": "APPROVE",
+      "from": "DIRECTOR_REVIEW",
+      "to": "REVIEWS",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Approve",
+        "ar": "اعتماد"
+      },
+      "rights": {
+        "notStarter": true
+      }
+    },
+    {
+      "code": "REJECT",
+      "from": "DIRECTOR_REVIEW",
+      "to": "REJECTED",
+      "trigger": "manual",
+      "order": 2,
+      "name": {
+        "en": "Reject",
+        "ar": "رفض"
+      },
+      "requiresReason": true,
+      "reasonList": "REJECT_REASONS"
+    },
+    {
+      "code": "GIVE_UP",
+      "from": "DIRECTOR_REVIEW",
+      "to": "EXPIRED",
+      "trigger": "timer",
+      "order": 3,
+      "wait": "P10D"
+    },
+    {
+      "code": "HOST_WITHDREW",
+      "from": "DIRECTOR_REVIEW",
+      "to": "WITHDRAWN",
+      "trigger": "message",
+      "order": 4,
+      "message": "purchase-withdrawn"
+    },
+    {
+      "code": "APPROVE",
+      "from": "FIN_REVIEW",
+      "to": "FIN_OK",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Approve",
+        "ar": "اعتماد"
+      },
+      "rights": {
+        "notStarter": true,
+        "notActorOf": [
+          "MANAGER_REVIEW",
+          "DIRECTOR_REVIEW"
+        ]
+      },
+      "form": [
+        {
+          "key": "finNote",
+          "label": {
+            "en": "Note",
+            "ar": "ملاحظة"
+          },
+          "type": "textarea",
+          "maxLength": 500
+        }
+      ]
+    },
+    {
+      "code": "REJECT",
+      "from": "FIN_REVIEW",
+      "to": "FIN_NO",
+      "trigger": "manual",
+      "order": 2,
+      "name": {
+        "en": "Reject",
+        "ar": "رفض"
+      },
+      "requiresReason": true,
+      "reasonList": "REJECT_REASONS",
+      "rights": {
+        "notStarter": true,
+        "notActorOf": [
+          "MANAGER_REVIEW",
+          "DIRECTOR_REVIEW"
+        ]
+      }
+    },
+    {
+      "code": "APPROVE",
+      "from": "LEGAL_REVIEW",
+      "to": "LEGAL_OK",
+      "trigger": "manual",
+      "order": 1,
+      "name": {
+        "en": "Approve",
+        "ar": "اعتماد"
+      },
+      "form": [
+        {
+          "key": "legalNote",
+          "label": {
+            "en": "Note",
+            "ar": "ملاحظة"
+          },
+          "type": "textarea",
+          "maxLength": 500
+        }
+      ]
+    },
+    {
+      "code": "REJECT",
+      "from": "LEGAL_REVIEW",
+      "to": "LEGAL_NO",
+      "trigger": "manual",
+      "order": 2,
+      "name": {
+        "en": "Reject",
+        "ar": "رفض"
+      }
+    },
+    {
+      "code": "JOINED",
+      "from": "REVIEWS",
+      "to": "AFTER_REVIEWS",
+      "trigger": "joined",
+      "order": 1
+    },
+    {
+      "code": "STALLED",
+      "from": "REVIEWS",
+      "to": "EXPIRED",
+      "trigger": "timer",
+      "order": 2,
+      "wait": "P14D"
+    },
+    {
+      "code": "ANY_REJECTED",
+      "from": "AFTER_REVIEWS",
+      "to": "REJECTED",
+      "trigger": "automatic",
+      "order": 1,
+      "condition": {
+        "any": [
+          {
+            "field": "branches.FINANCE.outcome",
+            "op": "eq",
+            "value": "REJECTED"
+          },
+          {
+            "field": "branches.LEGAL.outcome",
+            "op": "eq",
+            "value": "REJECTED"
+          }
+        ]
+      }
+    },
+    {
+      "code": "ALL_APPROVED",
+      "from": "AFTER_REVIEWS",
+      "to": "RECORD",
+      "trigger": "automatic",
+      "order": 2
+    },
+    {
+      "code": "RECORDED",
+      "from": "RECORD",
+      "to": "APPROVED",
+      "trigger": "jobCompleted",
+      "order": 1
+    },
+    {
+      "code": "REFUSED",
+      "from": "RECORD",
+      "to": "NOT_RECORDED",
+      "trigger": "jobFailed",
+      "order": 2,
+      "errorCode": "DUPLICATE"
+    }
+  ],
+  "layout": {}
+}

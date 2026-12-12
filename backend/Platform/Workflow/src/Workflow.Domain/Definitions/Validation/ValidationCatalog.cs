@@ -36,12 +36,6 @@ public sealed record ValidationCatalog
     /// <summary>The definition keys that have a published version at any scope (WF007, WF014: the definition a <c>call</c> names).</summary>
     public ValueList<string> PublishedDefinitionKeys { get; init; } = [];
 
-    /// <summary>
-    /// The versions a <c>call</c> may name by number (WF014): of each called key, the numbers that are published or
-    /// retired at some scope. A draft is no version a case can enter. Read through <see cref="HasDefinitionVersion"/>.
-    /// </summary>
-    public ValueList<CatalogVersion> DefinitionVersions { get; init; } = [];
-
     /// <summary>The directory groups with the number of their members at publish time (WF021: a group with no member). Read through <see cref="MembersOf"/>.</summary>
     public ValueList<CatalogGroup> Groups { get; init; } = [];
 
@@ -91,19 +85,6 @@ public sealed record ValidationCatalog
     /// <summary>True when <paramref name="key"/> has a published version at any scope.</summary>
     public bool HasPublishedDefinition(string key) => PublishedDefinitionKeys.Contains(key, StringComparer.Ordinal);
 
-    /// <summary>True when version <paramref name="version"/> of <paramref name="key"/> is published or retired at some scope.</summary>
-    public bool HasDefinitionVersion(string key, int version) => DefinitionVersions.Contains(new CatalogVersion(key, version));
-
-    /// <summary>
-    /// The variables the definitions this document calls declare <c>sensitive</c> (WF013): what a call hands over, and
-    /// what it hands back, keeps its secrecy across the two definitions. Read through <see cref="IsSensitive"/>.
-    /// </summary>
-    public ValueList<CatalogSensitive> SensitiveVariables { get; init; } = [];
-
-    /// <summary>True when the called definition <paramref name="definitionKey"/> declares <paramref name="variable"/> sensitive.</summary>
-    public bool IsSensitive(string definitionKey, string variable) =>
-        SensitiveVariables.Any(entry => entry.DefinitionKey == definitionKey && entry.Variable == variable);
-
     /// <summary>
     /// The number of members of the group <paramref name="code"/> of <paramref name="source"/>; 0 for a group the
     /// directory does not know.
@@ -120,12 +101,6 @@ public sealed record CatalogCalendar(string Owner, string Code);
 
 /// <summary>One setting row: its owner (a client code or <c>*</c>), its key, its scope (<c>*</c> for the default scope) and its value.</summary>
 public sealed record CatalogSetting(string Owner, string Key, string Scope, DataValue Value);
-
-/// <summary>A variable that a called definition declares sensitive.</summary>
-public sealed record CatalogSensitive(string DefinitionKey, string Variable);
-
-/// <summary>One version of a definition a case can enter: published or retired.</summary>
-public sealed record CatalogVersion(string DefinitionKey, int Version);
 
 /// <summary>A directory group: the source that wrote it (a client code), its code and how many people are members, at any scope.</summary>
 public sealed record CatalogGroup(string Source, string Code, int MemberCount);

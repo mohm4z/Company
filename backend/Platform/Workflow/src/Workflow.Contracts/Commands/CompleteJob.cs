@@ -15,4 +15,4 @@ public sealed record CompleteJob(
     string CommandKey,
     Guid JobId,
     int Attempt,
-    string ResultJson);
+    string ResultJson) : IWorkflowCommand;

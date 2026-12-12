@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <!-- ManagementThroughBffLiveTests: Web.Bff's integration routes (its appsettings.json) in front of the API. -->
+    <PackageReference Include="Yarp.ReverseProxy" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Integration.Api\Integration.Api.csproj" />
+    <!-- Phase I5 end to end: Sales' consumer of inbound events, hosted in the test like the worker and the Gateway. -->
+    <ProjectReference Include="..\..\..\..\Services\Sales\src\Sales.Infrastructure\Sales.Infrastructure.csproj" />
+    <!-- Aliased: both web apps get a public Program (.NET 10); this one is the in-memory vendor. -->
+    <ProjectReference Include="..\..\..\..\Tools\MockPartner\MockPartner.csproj" Aliases="mockpartner" />
+    <!-- Phase I6: Sales' real internal gRPC service (SalesInternalGrpcService), hosted on Kestrel in the query tests. -->
+    <ProjectReference Include="..\..\..\..\Services\Sales\src\Sales.Api\Sales.Api.csproj" Aliases="salesapi" />
+  </ItemGroup>
+
+</Project>

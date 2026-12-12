@@ -147,3 +147,124 @@ tests:
             exp_annotations:
               summary: "sales-worker: sales.messaging.purge has not succeeded in 2 days"
               description: "The job ran (failed, timed out, was skipped or cancelled) but no attempt succeeded in 2 days, twice the interval of the daily recurring jobs. Open its runs in Administration, Background jobs."
+
+  # Integration (docs/INTEGRATION-PLAN.md §15, phase I9). 1 call/s succeeds and 0.5/s is Unavailable (33 %): fires after 10 min.
+  - interval: 1m
+    input_series:
+      - series: 'integration_calls_total{service="integration-api", pod="a", connection="mockpartner", operation="tax-registry.verify", direction="Sync", outcome="Success"}'
+        values: '0+60x30'
+      - series: 'integration_calls_total{service="integration-api", pod="a", connection="mockpartner", operation="tax-registry.verify", direction="Sync", outcome="Unavailable"}'
+        values: '0+30x30'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: IntegrationCallFailureRate
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: IntegrationCallFailureRate
+        exp_alerts:
+          - exp_labels: { severity: warning, service: integration-api, connection: mockpartner, operation: tax-registry.verify }
+            exp_annotations:
+              summary: "integration-api: more than 20% of tax-registry.verify calls on mockpartner fail, for 10 minutes"
+              description: "Unavailable, Timeout, Forbidden or NotConfigured (Rejected and Invalid are answers, not failures). Open Administration, Integrations, the connection's calls, and look up the error ids in Kibana (labels.integration_connection)."
+
+  # The same share of Rejected answers is the vendor saying no, not a failure.
+  - interval: 1m
+    input_series:
+      - series: 'integration_calls_total{service="integration-api", pod="a", connection="mockpartner", operation="tax-registry.verify", direction="Sync", outcome="Success"}'
+        values: '0+60x30'
+      - series: 'integration_calls_total{service="integration-api", pod="a", connection="mockpartner", operation="tax-registry.verify", direction="Sync", outcome="Rejected"}'
+        values: '0+30x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: IntegrationCallFailureRate
+        exp_alerts: []
+
+  # A circuit open from minute 2 fires 5 minutes later; isolated (3) is an operator's choice and does not.
+  - interval: 1m
+    input_series:
+      - series: 'integration_circuit_state{service="integration-api", pod="a", connection="mockpartner", operation="tax-registry.verify"}'
+        values: '0 0 1x10'
+      - series: 'integration_circuit_state{service="integration-api", pod="a", connection="mockpartner", operation="crm.upsert-customer"}'
+        values: '3x12'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: IntegrationCircuitOpen
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: IntegrationCircuitOpen
+        exp_alerts:
+          - exp_labels: { severity: warning, service: integration-api, connection: mockpartner, operation: tax-registry.verify }
+            exp_annotations:
+              summary: "integration-api: the circuit of tax-registry.verify on mockpartner has been open for 5 minutes"
+              description: "Calls fail fast with Unavailable without reaching the vendor. Check the vendor's status and the connection's last failed calls; the breaker is per pod, so other pods may still be calling."
+
+  # Two worker pods report the same two failed requests; Pending is not a failure.
+  - interval: 1m
+    input_series:
+      - series: 'integration_async_pending{service="integration-worker", pod="a", operation="crm.upsert-customer", state="Failed"}'
+        values: '0 0 2x10'
+      - series: 'integration_async_pending{service="integration-worker", pod="b", operation="crm.upsert-customer", state="Failed"}'
+        values: '0 0 2x10'
+      - series: 'integration_async_pending{service="integration-worker", pod="a", operation="crm.upsert-customer", state="Pending"}'
+        values: '7x12'
+      - series: 'integration_inbound_failed_current{service="integration-worker", pod="a"}'
+        values: '0 1x11'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: IntegrationAsyncRequestsFailed
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: IntegrationAsyncRequestsFailed
+        exp_alerts:
+          - exp_labels: { severity: warning, service: integration-worker, operation: crm.upsert-customer }
+            exp_annotations:
+              summary: "integration-worker: 2 async crm.upsert-customer requests failed"
+              description: "Rejected, permanent failures or out of attempts: the caller got a Failed result. Open Administration, Integrations, Async requests, filter by Failed and replay once the cause is fixed (the history purge removes them after 90 days)."
+      - eval_time: 8m
+        alertname: IntegrationInboundFailed
+        exp_alerts:
+          - exp_labels: { severity: warning, service: integration-worker }
+            exp_annotations:
+              summary: "integration-worker: 1 partner messages failed to map"
+              description: "Stored partner webhooks that could not be turned into internal events. Open Administration, Integrations, Inbound, filter by Failed, look up the error id and replay once the cause is fixed."
+
+  # gRPC spread: pod a answers 10 calls/s, b and c 2/s each (peers' average 2): a fires after 15 minutes, b and c do not.
+  - interval: 1m
+    input_series:
+      - series: 'grpc_server_calls_total{service="integration-api", pod="a", exported_service="integration.v1.Integration", method="Call", status="OK"}'
+        values: '0+600x30'
+      - series: 'grpc_server_calls_total{service="integration-api", pod="b", exported_service="integration.v1.Integration", method="Call", status="OK"}'
+        values: '0+120x30'
+      - series: 'grpc_server_calls_total{service="integration-api", pod="c", exported_service="integration.v1.Integration", method="Call", status="OK"}'
+        values: '0+120x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: GrpcPodImbalance
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: GrpcPodImbalance
+        exp_alerts:
+          - exp_labels: { severity: warning, service: integration-api, pod: a }
+            exp_annotations:
+              summary: "integration-api: pod a answers more than twice its peers' average gRPC calls, for 15 minutes"
+              description: "gRPC callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
+
+  # An even spread (and a single pod) never fires; neither does a quiet target (< 1 call/s in all).
+  - interval: 1m
+    input_series:
+      - series: 'grpc_server_calls_total{service="integration-api", pod="a", method="Call", status="OK"}'
+        values: '0+300x30'
+      - series: 'grpc_server_calls_total{service="integration-api", pod="b", method="Call", status="OK"}'
+        values: '0+300x30'
+      - series: 'grpc_server_calls_total{service="integration-api", pod="c", method="Call", status="OK"}'
+        values: '0+270x30'
+      - series: 'grpc_server_calls_total{service="sales-api", pod="a", method="GetCustomer", status="OK"}'
+        values: '0+600x30'
+      - series: 'grpc_server_calls_total{service="audit-api", pod="a", method="Query", status="OK"}'
+        values: '0+30x30'
+      - series: 'grpc_server_calls_total{service="audit-api", pod="b", method="Query", status="OK"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: GrpcPodImbalance
+        exp_alerts: []

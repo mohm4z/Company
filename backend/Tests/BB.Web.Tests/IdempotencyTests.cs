@@ -17,8 +17,13 @@ namespace BB.Web.Tests;
 
 public sealed class IdempotencyDbContext(DbContextOptions<IdempotencyDbContext> options) : DbContext(options)
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    public DbSet<Thing> Entries => Set<Thing>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration());
+        modelBuilder.Entity<Thing>().HasKey(entry => entry.Id);
+    }
 }
 
 public sealed record ThingRequest(string Name);
@@ -80,6 +85,17 @@ public sealed class IdempotencyTests : IAsyncLifetime
             var id = things.Next();
             return TypedResults.Created($"/things/{id}", new Thing(id, request.Name));
         }).WithIdempotency();
+        _app.MapPost("/atomic", async Task<IResult> (ThingRequest request, IdempotencyDbContext db, Things calls) =>
+        {
+            db.Entries.Add(new Thing(calls.Next(), request.Name));
+            await db.SaveChangesAsync();
+            if (request.Name == "interrupt" && calls.Created == 1)
+            {
+                throw new InvalidOperationException("Interrupted after the business save.");
+            }
+
+            return TypedResults.Text(new string('z', 70000));
+        }).WithIdempotency(required: false, atomic: true);
         _app.MapPost("/required", (ThingRequest request, Things things) =>
         {
             var id = things.Next();
@@ -126,6 +142,21 @@ public sealed class IdempotencyTests : IAsyncLifetime
         }
 
         await _connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Atomic_replay_survives_a_failed_save_boundary_and_keeps_a_large_body()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Post("/atomic", "interrupt", key: "retry"));
+        var response = await Post("/atomic", "interrupt", key: "retry");
+        var replay = await Post("/atomic", "interrupt", key: "retry");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(70000, (await response.Content.ReadAsStringAsync()).Length);
+        Assert.Equal(await response.Content.ReadAsStringAsync(), await replay.Content.ReadAsStringAsync());
+        Assert.True(replay.Headers.Contains(IdempotencyEndpointExtensions.ReplayedHeaderName));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Post("/atomic", "different", key: "retry")).StatusCode);
+        await using var scope = _app!.Services.CreateAsyncScope();
+        Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<IdempotencyDbContext>().Entries.CountAsync());
     }
 
     [Fact]

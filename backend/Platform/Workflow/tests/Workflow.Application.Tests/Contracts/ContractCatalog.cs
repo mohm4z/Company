@@ -41,7 +41,7 @@ internal static class ContractCatalog
         [WorkflowTopics.Commands] =
         [
             typeof(StartCase), typeof(DeliverMessage), typeof(CompleteJob), typeof(FailJob), typeof(CancelCase),
-            typeof(UpdateCaseVariables), typeof(UpsertPerson),
+            typeof(UpdateCaseVariables), typeof(UpsertPerson), typeof(SetAvailability),
         ],
     };
 

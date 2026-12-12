@@ -1,0 +1,21 @@
+{{- if .Values.grpc.enabled }}
+# Headless Service of the gRPC port (docs/INTEGRATION-PLAN.md §5.3, D23): DNS answers with the address of every ready
+# pod, so gRPC clients (BB.Grpc, dns:///<release>-grpc...:<port>) balance per call over all pods. Not-ready and
+# terminating pods are left out.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "platform-service.name" . }}-grpc
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: false
+  selector:
+    {{- include "platform-service.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: grpc
+      port: {{ .Values.grpc.port }}
+      targetPort: grpc
+      appProtocol: kubernetes.io/h2c
+{{- end }}

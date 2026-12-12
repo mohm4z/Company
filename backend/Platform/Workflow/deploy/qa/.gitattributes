@@ -1,2 +1,0 @@
-# Shell scripts run in a Linux pod and in Git Bash: always LF, whatever core.autocrlf says.
-*.sh text eol=lf

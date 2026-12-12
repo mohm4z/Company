@@ -34,6 +34,8 @@ public enum IdempotencyClaimStatus
 
 public sealed record IdempotencyClaim(IdempotencyClaimStatus Status, IdempotentResponse? Response = null)
 {
+    public DateTime? ClaimedAtUtc { get; init; }
+
     public static readonly IdempotencyClaim Claimed = new(IdempotencyClaimStatus.Claimed);
     public static readonly IdempotencyClaim InProgress = new(IdempotencyClaimStatus.InProgress);
     public static readonly IdempotencyClaim Mismatch = new(IdempotencyClaimStatus.Mismatch);

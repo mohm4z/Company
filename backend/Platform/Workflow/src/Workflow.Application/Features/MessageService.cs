@@ -33,13 +33,14 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
     public async Task<Result<DeliveryDto>> DeliverAsync(MessageInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
+        if (input.Scope?.Length is 0 or > 100) return WorkflowErrors.Message.PayloadInvalid with { Field = "scope" };
         var requestKey = "msg:" + input.MessageId.ToString("D");
         if (await store.WasAppliedAsync(requestKey, cancellationToken))
         {
             return new DeliveryDto(DeliveryDto.Duplicate, null);
         }
 
-        if (input.MessageId == Guid.Empty || !runner.Fits(input.PayloadJson) || !CaseRunner.TryReadMap(input.PayloadJson, out var payload))
+        if (input.MessageId == Guid.Empty || !CaseRunner.TryReadMap(input.PayloadJson, out var payload))
         {
             return WorkflowErrors.Message.PayloadInvalid;
         }
@@ -62,10 +63,11 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
         if (caseId is { } open)
         {
             var outcome = DeliveryOutcome.Applied;
-            var faulted = false;
-            var run = await runner.RunFactAsync(
+            store.Add(applied);
+            var run = await runner.RunAsync(
                 open,
                 input.Client,
+                null,
                 (context, work) =>
                 {
                     var delivered = CaseEngine.Deliver(context, work, message);
@@ -74,37 +76,15 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
                         return Result.Failure([.. delivered.Errors]);
                     }
 
-                    // With its receipt, in the same save: a redelivery is a duplicate.
-                    store.Keep(applied);
                     outcome = delivered.Value;
                     return Result.Success();
                 },
-                (context, work) =>
-                {
-                    // A data error of the case does not refuse the message: it is parked for every case that waits
-                    // for it, with its receipt, so a redelivery is a duplicate and nothing is applied twice.
-                    var parked = CaseEngine.ParkDelivery(context, work, message);
-                    if (parked.IsSuccess)
-                    {
-                        store.Add(applied);
-                        outcome = DeliveryOutcome.Kept;
-                        faulted = true;
-                    }
-
-                    return parked;
-                },
-                cancellationToken);
+                cancellationToken, fact: new ParkedFact(ParkedFact.Delivery, message.MessageId, message.Payload.ToJson(), message.Name));
             if (run.IsFailure)
             {
                 // A refusal writes nothing, so a refused message can be sent again with the same id.
                 store.Discard();
                 return Result.Failure<DeliveryDto>([.. run.Errors]);
-            }
-
-            if (faulted && !runner.DeferSave)
-            {
-                // The cases that can take it do so now; the one that cannot keeps its row, with an incident on itself.
-                await runner.ContinueAsync(run.Value.Work, cancellationToken);
             }
 
             return new DeliveryDto(outcome.ToString(), open);
@@ -118,13 +98,13 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
             return WorkflowErrors.Definition.NotFound;
         }
 
-        if (input.Client is { } client && !runner.Owns(client, definition))
+        var sender = input.Sender is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
+        var engine = await runner.ContextAsync(definition, scope, input.Client, sender is null ? [] : [sender.Id], [], cancellationToken, payload.Values);
+        if (input.Client is { } client && !engine.Definition.AllowsClient(client))
         {
             return WorkflowErrors.Client.NotOwner;
         }
 
-        var sender = input.Sender is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
-        var engine = await runner.ContextAsync(definition, scope, input.Client, sender is null ? [] : [sender.Id], [], cancellationToken);
         var problems = CaseEngine.Problems(engine.Definition, message, out var declaration);
         if (problems.Length > 0 || declaration is null)
         {
@@ -135,15 +115,6 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
         {
             var kept = await store.KeptForKeyAsync(definition.Key, scope, input.BusinessKey!, cancellationToken);
             var started = CaseEngine.StartByMessage(engine, message, new StartRequest(input.BusinessKey, scope, OrderedMap<DataValue>.Empty, sender) { Kept = kept });
-
-            // A rule asked for the manager of a person the message names: their links are loaded, and the case starts again.
-            for (var round = 0; round < 2 && await runner.LearnManagersAsync(engine, cancellationToken); round++)
-            {
-                store.Discard();
-                kept = await store.KeptForKeyAsync(definition.Key, scope, input.BusinessKey!, cancellationToken);
-                started = CaseEngine.StartByMessage(engine, message, new StartRequest(input.BusinessKey, scope, OrderedMap<DataValue>.Empty, sender) { Kept = kept });
-            }
-
             if (started.IsFailure)
             {
                 store.Discard();
@@ -151,10 +122,8 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
             }
 
             store.Add(applied);
-            var committed = await runner.CommitAsync(started.Value, isNew: true, cancellationToken);
-            return committed.IsSuccess
-                ? new DeliveryDto(DeliveryDto.Started, started.Value.Case.Id)
-                : Result.Failure<DeliveryDto>([.. committed.Errors]);
+            await runner.CommitAsync(started.Value, isNew: true, cancellationToken);
+            return new DeliveryDto(DeliveryDto.Started, started.Value.Case.Id);
         }
 
         if (declaration.EffectiveWhenNotAwaited == WhenNotAwaited.Refuse)
@@ -165,33 +134,48 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
         var keepFor = declaration.KeepFor is LiteralDuration literal ? literal.Period.Total : options.Messages.GetKeepFor();
         store.Add(KeptMessage.ForKey(input.MessageId, input.Name, definition.Key, scope, input.BusinessKey!, message.Payload.ToJson(), runner.Now, keepFor));
         store.Add(applied);
-        var saved = await runner.SaveCheckedAsync(cancellationToken);
-        return saved.IsSuccess ? new DeliveryDto(nameof(DeliveryOutcome.Kept), null) : Result.Failure<DeliveryDto>([.. saved.Errors]);
+        await runner.SaveAsync(cancellationToken);
+        return new DeliveryDto(nameof(DeliveryOutcome.Kept), null);
     }
 }
 
 /// <summary>What the background rounds do to one case, each in its own unit of work.</summary>
 public sealed class TimerService(IWorkflowStore store, CaseRunner runner)
 {
-    /// <summary>
-    /// Fires one due timer of a case for the worker round that claimed it. A timer that is no longer pending, or
-    /// that this claim no longer holds, is left alone.
-    /// </summary>
-    public async Task<Result> FireAsync(Guid caseId, Guid timerId, string claim, CancellationToken cancellationToken)
+    public async Task<bool> OfferDeferredAsync(KeptMessage message, CancellationToken cancellationToken)
     {
-        var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.FireTimer(context, work, timerId, claim), cancellationToken);
+        if (message.DeferredForCaseId is not { } receiver) return false;
+        var result = await runner.RunAsync(receiver, null, null,
+            (context, work) => CaseEngine.OfferDeferred(context, work, message.Id), cancellationToken,
+            fact: new ParkedFact(ParkedFact.Delivery, message.MessageId, message.Payload, message.Name));
+        return result.IsSuccess;
+    }
+
+    /// <summary>Fires one due timer of a case. A timer that is no longer pending is left alone.</summary>
+    public async Task<Result> FireAsync(Guid caseId, Guid timerId, CancellationToken cancellationToken, string? claim = null)
+    {
+        var run = await runner.RunAsync(caseId, null, null, (context, work) =>
+            claim is null || work.Timers.Any(timer => timer.Id == timerId && timer.LeaseOwner == claim && timer.LeaseUntil > context.Now)
+                ? CaseEngine.FireTimer(context, work, timerId)
+                : Result.Failure(WorkflowErrors.Job.LeaseLost), cancellationToken, fact: new ParkedFact(ParkedFact.DueTimer, timerId));
         return run.IsSuccess ? Result.Success() : Result.Failure([.. run.Errors]);
     }
 
-    /// <summary>
-    /// The last allowed attempt of a timer failed: the timer stops being tried and an incident on its case says so,
-    /// in one save. Only the round that holds the timer gives it up.
-    /// </summary>
-    public async Task<Result> GiveUpAsync(Guid caseId, Guid timerId, string claim, string? error, CancellationToken cancellationToken)
-    {
-        var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.GiveUpTimer(context, work, timerId, error, claim), cancellationToken);
-        return run.IsSuccess ? Result.Success() : Result.Failure([.. run.Errors]);
-    }
+    /// <summary>Record the failed claim and its terminal incident in a single save.</summary>
+    public Task<Result<(CaseWork Work, EngineContext Context)>> PostponeAsync(Guid caseId, Guid timerId, string claim,
+        TimeSpan backoff, TimeSpan maximum, int maxAttempts, string error, CancellationToken cancellationToken) =>
+        runner.RunAsync(caseId, null, null, (context, work) =>
+        {
+            var timer = work.Timers.FirstOrDefault(candidate => candidate.Id == timerId && candidate.IsPending
+                && candidate.LeaseOwner == claim && candidate.LeaseUntil > context.Now);
+            if (timer is null)
+            {
+                return Result.Failure(WorkflowErrors.Job.LeaseLost);
+            }
+
+            timer.Postpone(context.Now, backoff, maximum, maxAttempts, error);
+            return timer.Status == TimerStatus.Failed ? CaseEngine.GiveUpTimer(context, work, timerId, error) : Result.Success();
+        }, cancellationToken);
 
     /// <summary>
     /// Messages kept for a business key before its case existed come under the case that is open for the key now.
@@ -210,17 +194,7 @@ public sealed class TimerService(IWorkflowStore store, CaseRunner runner)
             return false;
         }
 
-        var run = await runner.RunOnceAsync(caseId, (context, work) => CaseEngine.Adopt(context, work, kept), cancellationToken);
-        return run.IsSuccess;
-    }
-
-    /// <summary>
-    /// The kept messages of a tree are offered again to its cases: an offer that no step entry made, because a
-    /// condition came to hold without a move, is made here. True when a case took one; otherwise nothing is written.
-    /// </summary>
-    public async Task<bool> OfferKeptAsync(Guid rootId, CancellationToken cancellationToken)
-    {
-        var run = await runner.RunAsync(rootId, null, null, CaseEngine.OfferKept, cancellationToken);
+        var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.Adopt(context, work, kept), cancellationToken);
         return run.IsSuccess;
     }
 }

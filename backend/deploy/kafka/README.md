@@ -16,13 +16,16 @@ code cannot break a release. A service's inbox group (`Kafka:ConsumerGroupId`, e
 | User | Writes | Reads |
 |---|---|---|
 | inventory-api | inventory.warehouses.v1, audit.entries.v1, authz.permission-manifests.v1, notification.realtime.v1, notification.realtime-topics.v1 | authz.effective-permissions.v1 |
-| sales-api | audit.entries.v1, authz.permission-manifests.v1, notification.realtime.v1, notification.realtime-topics.v1, inventory.warehouses.v1.dlq | inventory.warehouses.v1, authz.effective-permissions.v1 |
+| sales-api | audit.entries.v1, authz.permission-manifests.v1, notification.realtime.v1, notification.realtime-topics.v1, inventory.warehouses.v1.dlq, integration.requests.v1, integration.results.sales.v1.dlq, integration.inbound.party-verification.v1.dlq | inventory.warehouses.v1, authz.effective-permissions.v1, integration.results.sales.v1, integration.inbound.party-verification.v1 |
 | identity-api | identity.users.v1, identity.security-events.v1, audit.entries.v1, authz.permission-manifests.v1 | authz.effective-permissions.v1 |
 | authz-api | authz.effective-permissions.v1, audit.entries.v1, authz.permission-manifests.v1, identity.users.v1.dlq, authz.permission-manifests.v1.dlq | identity.users.v1, authz.permission-manifests.v1, authz.effective-permissions.v1 |
 | audit-api | authz.permission-manifests.v1, audit.entries.v1.dlq, identity.users.v1.dlq, identity.security-events.v1.dlq | audit.entries.v1, identity.users.v1, identity.security-events.v1, authz.effective-permissions.v1 |
 | notification-api | (none) | notification.realtime.v1, notification.realtime-topics.v1, authz.effective-permissions.v1 |
 | workflow-api | workflow.cases.v1, workflow.tasks.v1, workflow.jobs.v1, workflow.definitions.v1, audit.entries.v1, authz.permission-manifests.v1, notification.realtime.v1, notification.realtime-topics.v1, workflow.commands.v1.dlq | workflow.commands.v1, authz.effective-permissions.v1 |
 | web-bff | (none) | authz.effective-permissions.v1 |
+| integration-api | audit.entries.v1, authz.permission-manifests.v1 | authz.effective-permissions.v1 |
+| integration-worker | audit.entries.v1, integration.requests.v1.dlq, integration.results.* (prefix: every caller's results topic), integration.inbound.* (prefix: every capability's inbound events) | integration.requests.v1 |
+| integration-gateway | audit.entries.v1 | (none) |
 
 The YAML file is the source of truth; the table is a summary.
 
@@ -54,6 +57,9 @@ breaks per-key order for records in flight. `docker-compose.kafka.yml` uses the 
 |---|---|---|
 | identity.users.v1, identity.security-events.v1, audit.entries.v1, authz.effective-permissions.v1 | 12 | user id, or record |
 | workflow.cases.v1, workflow.tasks.v1, workflow.jobs.v1, workflow.commands.v1 | 12 | root case id (commands: one key per case tree) |
+| integration.requests.v1 | 12 | the caller's ordering key |
+| integration.results.sales.v1 (one per calling service) | 6 | the request's ordering key |
+| integration.inbound.party-verification.v1 (one per capability with inbound events) | 6 | partner id and event id |
 | inventory.warehouses.v1, notification.realtime.v1 | 6 | entity id |
 | authz.permission-manifests.v1, notification.realtime-topics.v1 | 3 | service name |
 | workflow.definitions.v1 | 3 | definition key |

@@ -8,7 +8,7 @@ namespace Workflow.Domain.Definitions;
 /// One version of a definition as it is stored. A draft can be replaced; a published version never changes, because
 /// running cases are pinned to it.
 /// </summary>
-public sealed class Definition
+public sealed class Definition : IVersioned
 {
     public const string DefaultScope = "*";
 
@@ -54,6 +54,35 @@ public sealed class Definition
 
     public long RowVersion { get; internal set; }
 
+    long IVersioned.Version => RowVersion;
+
+    public Result ReplaceDraft(DefinitionDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (Status != DefinitionStatus.Draft)
+        {
+            return Result.Failure(WorkflowErrors.Definition.NotDraft);
+        }
+
+        if (document.Key != Key || document.Owner != Owner)
+        {
+            return Result.Failure(WorkflowErrors.Definition.OwnerMismatch);
+        }
+
+        var hash = DefinitionHash.Of(document);
+        if (hash != DocumentHash)
+        {
+            NameEn = document.Name.En;
+            NameAr = document.Name.Ar;
+            Document = DefinitionSerializer.Serialize(document);
+            DocumentHash = hash;
+            UsesStarter = new CompiledDefinition(document).UsesStarter;
+            RowVersion++;
+        }
+
+        return Result.Success();
+    }
+
     public static Definition Draft(DefinitionDocument document, string scope, int version, Guid? createdBy, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -67,8 +96,7 @@ public sealed class Definition
             Status = DefinitionStatus.Draft,
             NameEn = document.Name.En,
             NameAr = document.Name.Ar,
-            // Not the compiled graph: a draft may still break a rule (no start step, say), and the validator says so.
-            UsesStarter = CompiledDefinition.ReadsStarter(document),
+            UsesStarter = new CompiledDefinition(document).UsesStarter,
             Document = DefinitionSerializer.Serialize(document),
             DocumentHash = DefinitionHash.Of(document),
             CreatedBy = createdBy,

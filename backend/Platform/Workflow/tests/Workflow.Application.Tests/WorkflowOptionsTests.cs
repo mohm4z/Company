@@ -17,8 +17,6 @@ public class WorkflowOptionsTests
         ["Engine:CommandRetries"] = "3",
         ["Engine:RootLockWaitSeconds"] = "10",
         ["Engine:MaxDataBytes"] = "262144",
-        ["Engine:MaxEventDataBytes"] = "786432",
-        ["Engine:MaxDefinitionBytes"] = "1048576",
         ["Workers:Enabled"] = "true",
         ["Workers:TimerPollSeconds"] = "5",
         ["Workers:TimerBatch"] = "50",

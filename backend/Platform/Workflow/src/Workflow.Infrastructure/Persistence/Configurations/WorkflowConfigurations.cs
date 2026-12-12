@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Platform.Audit.Client.Configuration;
-using Workflow.Domain;
 using Workflow.Domain.Administration;
 using Workflow.Domain.Cases;
 using Workflow.Domain.Definitions;
@@ -14,10 +13,10 @@ namespace Workflow.Infrastructure.Persistence.Configurations;
 /// <summary>The platform's storage conventions, applied to every column of a table at once.</summary>
 internal static class Columns
 {
-    public const int Code = TextLimits.Code;
-    public const int Key = TextLimits.Key;
+    public const int Code = 100;
+    public const int Key = 200;
     public const int Slot = 450;
-    public const int Text = TextLimits.Text;
+    public const int Text = 2000;
 
     /// <summary>The column type of a text that has no length of its own.</summary>
     public const string LongText = "NCLOB";
@@ -158,6 +157,7 @@ internal sealed class WorkflowCaseConfiguration : IEntityTypeConfiguration<Workf
     public void Configure(EntityTypeBuilder<WorkflowCase> builder)
     {
         builder.ToTable("CASES");
+        builder.Property(c => c.TraceParent).HasMaxLength(128);
         builder.HasKey(c => c.Id).HasName("PK_CASES");
         builder.Property(c => c.Id).ValueGeneratedNever();
         builder.Property(c => c.DefinitionKey).HasMaxLength(Columns.Key).IsRequired();
@@ -182,9 +182,6 @@ internal sealed class WorkflowCaseConfiguration : IEntityTypeConfiguration<Workf
         builder.HasIndex(c => c.OpenSlot).IsUnique().HasDatabaseName("UX_CASES_OPEN_SLOT");
         builder.HasIndex(c => new { c.Status, c.DefinitionKey, c.Step }).HasDatabaseName("IX_CASES_STATUS_STEP");
         builder.HasIndex(c => new { c.StartedBy, c.Status }).HasDatabaseName("IX_CASES_STARTED_BY");
-
-        // The retention round asks for the trees that closed longest ago.
-        builder.HasIndex(c => c.ClosedAt).HasDatabaseName("IX_CASES_CLOSED");
         Columns.Conventions(builder,
             (nameof(WorkflowCase.DefinitionKey), "DEF_KEY"),
             (nameof(WorkflowCase.DefinitionVersion), "DEF_VERSION"),
@@ -219,10 +216,10 @@ internal sealed class WorkTaskConfiguration : IEntityTypeConfiguration<WorkTask>
             candidate.WithOwner().HasForeignKey("TaskId").HasConstraintName("FK_TASK_CANDIDATES_TASK");
             candidate.Property<Guid>("TaskId").HasColumnName("TASK_ID");
             candidate.Property(c => c.Kind).HasColumnName("KIND").HasConversion<string>().HasMaxLength(20);
+            candidate.Property(c => c.ScopeResolved).HasColumnName("SCOPE_RESOLVED");
             candidate.Property(c => c.Value).HasColumnName("VALUE").HasMaxLength(Columns.Key);
-            candidate.Property(c => c.Scope).HasColumnName("SCOPE").HasMaxLength(Columns.Code).IsRequired();
-            candidate.HasKey("TaskId", nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value), nameof(TaskCandidate.Scope)).HasName("PK_TASK_CANDIDATES");
-            candidate.HasIndex(nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value), nameof(TaskCandidate.Scope), "TaskId").HasDatabaseName("IX_TASK_CANDIDATES_VALUE");
+            candidate.HasKey("TaskId", nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value)).HasName("PK_TASK_CANDIDATES");
+            candidate.HasIndex(nameof(TaskCandidate.Kind), nameof(TaskCandidate.Value), "TaskId").HasDatabaseName("IX_TASK_CANDIDATES_VALUE");
         });
     }
 }
@@ -254,6 +251,7 @@ internal sealed class HistoryEntryConfiguration : IEntityTypeConfiguration<Histo
     public void Configure(EntityTypeBuilder<HistoryEntry> builder)
     {
         builder.ToTable("HISTORY");
+        builder.Property(h => h.TraceParent).HasMaxLength(128);
         builder.HasKey(h => h.Id).HasName("PK_HISTORY");
         builder.Property(h => h.Id).ValueGeneratedNever();
         builder.Property(h => h.Transition).HasMaxLength(Columns.Code);
@@ -316,6 +314,8 @@ internal sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
         builder.HasKey(i => i.Id).HasName("PK_INCIDENTS");
         builder.Property(i => i.Id).ValueGeneratedNever();
         builder.Property(i => i.Cause).HasMaxLength(Columns.Code);
+        builder.Property(i => i.TriggerKind).HasMaxLength(Columns.Code);
+        builder.Property(i => i.ParkedFactJson).HasColumnType(Columns.LongText);
         builder.Property(i => i.Step).HasMaxLength(Columns.Code).IsRequired();
         builder.Property(i => i.Details).HasMaxLength(Columns.Text);
         builder.Property(i => i.Resolution).HasMaxLength(Columns.Code);
@@ -323,7 +323,6 @@ internal sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
         builder.HasOne<WorkflowCase>().WithMany().HasForeignKey(i => i.CaseId).HasConstraintName("FK_INCIDENTS_CASE").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(i => new { i.CaseId, i.Status }).HasDatabaseName("IX_INCIDENTS_CASE");
         builder.HasIndex(i => new { i.Status, i.LastSeenAt }).HasDatabaseName("IX_INCIDENTS_OPEN");
-        builder.HasIndex(i => i.ResolvedAt).HasDatabaseName("IX_INCIDENTS_RESOLVED");
         Columns.Conventions(builder, (nameof(Incident.Version), "ROW_VERSION"));
     }
 }
@@ -373,9 +372,7 @@ internal sealed class AppliedRequestConfiguration : IEntityTypeConfiguration<App
         builder.ToTable("APPLIED_REQUESTS");
         builder.HasKey(r => r.RequestKey).HasName("PK_APPLIED_REQUESTS");
         builder.Property(r => r.RequestKey).HasMaxLength(Columns.Key);
-
-        // The retention round deletes the oldest receipts first.
-        builder.HasIndex(r => r.AppliedAt).HasDatabaseName("IX_APPLIED_REQUESTS_APPLIED");
+        builder.Property(r => r.Fingerprint).HasMaxLength(64);
         Columns.Conventions(builder);
     }
 }

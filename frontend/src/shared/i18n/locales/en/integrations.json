@@ -1,0 +1,356 @@
+{
+  "nav": {
+    "section": "Integrations",
+    "overview": "Integrations",
+    "capabilities": "Capabilities",
+    "activity": "Calls log",
+    "requests": "Async requests",
+    "inbound": "Inbound messages",
+    "partners": "Partners"
+  },
+  "common": {
+    "all": "All",
+    "none": "None",
+    "details": "Details",
+    "detailsColumn": "Details",
+    "actionsColumn": "Actions",
+    "loadMore": "Load more",
+    "clearFilters": "Clear filters",
+    "durationMs": "{{value}} ms",
+    "copyErrorId": "Copy error id",
+    "copyTraceId": "Copy trace id",
+    "payloadsHidden": "Bodies are shown only to users with the payloads permission.",
+    "payloadNotKept": "Not kept (the connection's log level does not keep bodies).",
+    "staleTitle": "Changed by someone else",
+    "staleBody": "Someone changed this record after you opened it, so your change was not saved. Reload to see the latest values, then try again."
+  },
+  "validation": {
+    "required": "Required.",
+    "tooShort": "At least {{min}} characters.",
+    "tooLong": "At most {{max}} characters.",
+    "notNumber": "Enter a whole number.",
+    "tooSmall": "At least {{min}}.",
+    "tooLarge": "At most {{max}}.",
+    "range": "A whole number from {{min}} to {{max}}.",
+    "pattern": "Not in the expected format.",
+    "notJson": "Not valid JSON.",
+    "notUrl": "Enter a full address, e.g. https://example.com."
+  },
+  "health": {
+    "Healthy": "Healthy",
+    "Degraded": "Degraded",
+    "Failing": "Failing",
+    "Unknown": "No calls yet",
+    "Disabled": "Disabled"
+  },
+  "badges": {
+    "disabled": "Disabled",
+    "circuitOpen": "Circuit open",
+    "notBound": "Not bound"
+  },
+  "outcome": {
+    "Success": "Success",
+    "Rejected": "Rejected",
+    "Invalid": "Invalid",
+    "Disabled": "Disabled",
+    "NotConfigured": "Not configured",
+    "Unavailable": "Unavailable",
+    "Timeout": "Timed out",
+    "Forbidden": "Forbidden"
+  },
+  "direction": {
+    "Sync": "Outbound",
+    "AsyncAttempt": "Async attempt",
+    "InboundEvent": "Inbound webhook",
+    "InboundQuery": "Inbound query",
+    "Test": "Test"
+  },
+  "requestState": {
+    "Pending": "Pending",
+    "WaitingRetry": "Waiting to retry",
+    "Paused": "Paused",
+    "Succeeded": "Succeeded",
+    "Failed": "Failed",
+    "Cancelled": "Cancelled"
+  },
+  "inboundState": {
+    "Received": "Received",
+    "Processed": "Processed",
+    "Failed": "Failed"
+  },
+  "mode": {
+    "Sync": "Sync",
+    "Async": "Async"
+  },
+  "logLevel": {
+    "None": "None (no calls logged)",
+    "Metadata": "Metadata only",
+    "Masked": "Metadata and masked bodies"
+  },
+  "overview": {
+    "title": "Integrations",
+    "subtitle": "Connections to third parties: their health over the last 24 hours, queues and failures. Refreshes every 10 seconds.",
+    "totalsLabel": "Queue totals",
+    "totals": {
+      "asyncPending": "Async waiting",
+      "asyncPaused": "Async paused",
+      "asyncFailed": "Async failed",
+      "inboundReceived": "Inbound waiting",
+      "inboundFailed": "Inbound failed"
+    },
+    "badgesLabel": "Warnings",
+    "calls24h": "Calls (24 h)",
+    "failures24h": "Failures (24 h)",
+    "asyncWaiting": "Async waiting",
+    "asyncFailed": "Async failed",
+    "inboundFailed": "Inbound failed",
+    "lastCall": "Last call",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "empty": "No connections yet.",
+    "loadFailed": "Could not load the integrations overview",
+    "toggleFailed": "Could not change the connection"
+  },
+  "connection": {
+    "back": "Back to integrations",
+    "loadFailed": "Could not load the connection",
+    "tabsLabel": "Connection sections",
+    "tabs": {
+      "settings": "Settings",
+      "secrets": "Secrets",
+      "policies": "Policies",
+      "bindings": "Bindings",
+      "activity": "Activity"
+    },
+    "fields": {
+      "name": "Display name",
+      "logLevel": "Calls log level"
+    },
+    "logLevelHint": "Bodies are masked before they are kept, and shown only to users with the payloads permission.",
+    "readOnly": "You can view these settings but not change them.",
+    "saved": "Settings saved.",
+    "saveFailed": "Could not save the settings",
+    "settingsRefused": "The settings were not accepted",
+    "enable": "Enable",
+    "disable": "Disable",
+    "disableTitle": "Disable {{name}}?",
+    "disableBody": "Calls through this connection stop at once: synchronous callers get \"unavailable\" and async requests wait until it is enabled again.",
+    "test": "Test connection",
+    "testResult": "Test result:",
+    "testFailed": "Could not run the test",
+    "openActivity": "Open in the calls log"
+  },
+  "secrets": {
+    "hint": "Secret values are never shown. You can set a secret or replace it with a new value.",
+    "fields": {
+      "name": "Secret",
+      "state": "State"
+    },
+    "set": "Set",
+    "setOn": "on {{at}}",
+    "notSet": "Not set",
+    "setAction": "Set",
+    "replace": "Replace",
+    "dialogTitle": "Set the secret {{name}}",
+    "value": "New value",
+    "valueHint": "The value is encrypted on save and cannot be read back.",
+    "saveFailed": "Could not save the secret"
+  },
+  "policies": {
+    "default": "Default",
+    "breaker": "Circuit breaker (ratio / min calls / break)",
+    "limits": "Concurrency / rate per second",
+    "edit": "Edit",
+    "dialogTitle": "Policy of {{operation}}",
+    "saveFailed": "Could not save the policy",
+    "fields": {
+      "operation": "Operation",
+      "mode": "Mode",
+      "timeoutMs": "Timeout (ms)",
+      "maxAttempts": "Max attempts",
+      "retryInitialDelayMs": "First retry delay (ms)",
+      "retryMaxDelayMs": "Longest retry delay (ms)",
+      "breakerFailureRatioPercent": "Breaker failure ratio (%)",
+      "breakerMinimumThroughput": "Breaker minimum calls",
+      "breakerBreakSeconds": "Break duration (s)",
+      "concurrencyLimit": "Concurrent calls",
+      "rateLimitPerSecond": "Calls per second (0: no limit)",
+      "ordered": "Keep requests with the same ordering key in order"
+    }
+  },
+  "bindings": {
+    "boundHere": "Uses this connection",
+    "boundHereDisabled": "Uses this connection (binding off)",
+    "boundTo": "Uses {{connection}}",
+    "change": "Change bindings on the Capabilities screen"
+  },
+  "capabilities": {
+    "title": "Capabilities",
+    "subtitle": "Each capability the system offers and the connection that serves it.",
+    "empty": "No capabilities.",
+    "loadFailed": "Could not load the capabilities",
+    "change": "Change",
+    "dialogTitle": "Binding of {{capability}}",
+    "choose": "Choose a connection",
+    "noConnection": "No connection's connector serves this capability yet.",
+    "saveFailed": "Could not save the binding",
+    "fields": {
+      "capability": "Capability",
+      "connection": "Connection",
+      "operations": "Operations",
+      "enabled": "Binding on"
+    }
+  },
+  "callers": {
+    "title": "Callers",
+    "subtitle": "Services allowed to call Integration and the capabilities each may use. Set in configuration (read-only).",
+    "empty": "No callers configured.",
+    "loadFailed": "Could not load the callers",
+    "unknown": "{{capability}} (unknown)",
+    "fields": {
+      "client": "Client",
+      "capabilities": "Capabilities",
+      "resultsTopic": "Results topic"
+    }
+  },
+  "calls": {
+    "title": "Calls log",
+    "subtitle": "Every call to and from a third party, newest first. Refreshes every 10 seconds.",
+    "filtersLabel": "Filter the calls",
+    "empty": "No calls match.",
+    "loadFailed": "Could not load the calls",
+    "detailsTitle": "Call details",
+    "detailsLoadFailed": "Could not load the call",
+    "request": "Request (masked)",
+    "response": "Response (masked)",
+    "fields": {
+      "at": "Time",
+      "direction": "Direction",
+      "operation": "Operation",
+      "connection": "Connection",
+      "caller": "Caller",
+      "outcome": "Outcome",
+      "duration": "Duration",
+      "attempt": "Attempt",
+      "vendorStatus": "Vendor status",
+      "errorId": "Error id",
+      "traceId": "Trace id",
+      "correlationId": "Correlation id",
+      "requestId": "Request id"
+    }
+  },
+  "requests": {
+    "title": "Async requests",
+    "subtitle": "Requests sent in the background, with their retries. Refreshes every 10 seconds.",
+    "filtersLabel": "Filter the requests",
+    "empty": "No requests match.",
+    "loadFailed": "Could not load the requests",
+    "detailsTitle": "Async request",
+    "detailsLoadFailed": "Could not load the request",
+    "actionFailed": "Could not change the request",
+    "replay": "Replay",
+    "cancel": "Cancel request",
+    "copyRequestId": "Copy request id",
+    "attemptsTitle": "Attempts",
+    "noAttempts": "No attempts yet.",
+    "payload": "Payload (masked)",
+    "result": "Result (masked)",
+    "fields": {
+      "state": "State",
+      "operation": "Operation",
+      "caller": "Caller",
+      "connection": "Connection",
+      "attempts": "Attempts",
+      "nextAttempt": "Next attempt",
+      "created": "Created",
+      "completed": "Completed",
+      "lastOutcome": "Last outcome",
+      "rejectionCode": "Rejection code",
+      "requestId": "Request id"
+    }
+  },
+  "inbound": {
+    "title": "Inbound messages",
+    "subtitle": "Webhooks received from partners and how they were processed. Refreshes every 10 seconds.",
+    "filtersLabel": "Filter the messages",
+    "empty": "No messages match.",
+    "loadFailed": "Could not load the messages",
+    "detailsTitle": "Inbound message",
+    "detailsLoadFailed": "Could not load the message",
+    "replay": "Replay",
+    "replayFailed": "Could not replay the message",
+    "copyReceiptId": "Copy receipt id",
+    "body": "Body (masked)",
+    "fields": {
+      "state": "State",
+      "partner": "Partner",
+      "eventType": "Event",
+      "eventId": "Event id",
+      "capability": "Capability",
+      "attempts": "Attempts",
+      "received": "Received",
+      "processed": "Processed",
+      "receiptId": "Receipt id"
+    }
+  },
+  "partners": {
+    "title": "Partners",
+    "subtitle": "Third parties that call us: webhooks and queries, each with its own keys.",
+    "empty": "No partners yet.",
+    "loadFailed": "Could not load the partners",
+    "detailsLoadFailed": "Could not load the partner",
+    "back": "Back to partners",
+    "create": "New partner",
+    "createTitle": "New partner",
+    "edit": "Edit",
+    "editTitle": "Edit {{name}}",
+    "saveFailed": "Could not save the partner",
+    "saveRefused": "The partner was not accepted",
+    "toggleFailed": "Could not change the partner",
+    "idRule": "Lower-case letters, digits, dots and dashes; starts with a letter. Cannot be changed later.",
+    "ipHint": "One address or CIDR range per line. Empty: any address.",
+    "anyAddress": "Any address",
+    "noEvents": "This connector receives no webhooks.",
+    "noQueries": "This connector answers no queries.",
+    "fields": {
+      "id": "Partner id",
+      "name": "Name",
+      "connector": "Connector",
+      "state": "State",
+      "activeKeys": "Active keys",
+      "allowedEvents": "Allowed webhook events",
+      "allowedQueries": "Allowed queries",
+      "ipAllowList": "Allowed addresses",
+      "rateLimit": "Requests per minute",
+      "changed": "Last changed"
+    }
+  },
+  "keys": {
+    "title": "Keys",
+    "empty": "No keys. Create one so the partner can sign its calls.",
+    "create": "Create key",
+    "createTitle": "Create a key",
+    "createFailed": "Could not create the key",
+    "expiresHint": "Optional. Leave empty for a key that does not expire.",
+    "createdTitle": "Key created",
+    "onceTitle": "Copy the secret now",
+    "onceBody": "This is the only time the secret is shown. Give it to the partner over a safe channel; if it is lost, create a new key and revoke this one.",
+    "stored": "I have stored it",
+    "copyKeyId": "Copy key id",
+    "copySecret": "Copy secret",
+    "active": "Active",
+    "expired": "Expired",
+    "never": "Never",
+    "revokedOn": "Revoked {{at}}",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke this key?",
+    "revokeBody": "Calls signed with key {{keyId}} are refused from now on. This cannot be undone.",
+    "revokeFailed": "Could not revoke the key",
+    "fields": {
+      "keyId": "Key id",
+      "secret": "Secret",
+      "created": "Created",
+      "expires": "Expires"
+    }
+  }
+}

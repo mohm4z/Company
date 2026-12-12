@@ -3,9 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { CustomerDto } from '@shared/api/generated/sales/model';
 import { Can } from '@shared/auth/permissions';
-import { Badge, Button, DataTable, type Column } from '@shared/ui';
+import { Badge, Button, DataTable, type BadgeTone, type Column } from '@shared/ui';
 import { salesPermissions } from '../../../permissions';
 import styles from './CustomersTable.module.scss';
+
+/** Tax number status (backend TaxNumberStatus) → chip tone. */
+const statusTones: Readonly<Record<string, BadgeTone>> = { Verified: 'success', Unverified: 'neutral', Revoked: 'warning' };
 
 export interface CustomersTableProps {
   customers: readonly CustomerDto[] | undefined;
@@ -23,6 +26,35 @@ export function CustomersTable({ customers, isLoading, empty, onEdit, onDelete }
     { key: 'name', header: t('customers.fields.name'), cell: (c) => c.name },
     { key: 'email', header: t('customers.fields.email'), cell: (c) => c.email },
     { key: 'phone', header: t('customers.fields.phone'), cell: (c) => <bdi dir="ltr">{c.phone}</bdi> },
+    {
+      key: 'taxNumber',
+      header: t('customers.fields.taxNumber'),
+      cell: (c) =>
+        c.taxNumber ? (
+          <span className={styles.warehouse} title={c.verifiedLegalName ?? undefined}>
+            <bdi dir="ltr">{c.taxNumber}</bdi>
+            {c.taxNumberStatus && (
+              <Badge tone={statusTones[c.taxNumberStatus] ?? 'neutral'}>{t(`customers.taxNumberStatus.${c.taxNumberStatus}`, c.taxNumberStatus)}</Badge>
+            )}
+          </span>
+        ) : (
+          <span className={styles.none}>—</span>
+        ),
+    },
+    {
+      key: 'crmId',
+      header: t('customers.fields.crmId'),
+      cell: (c) =>
+        c.crmCustomerId ? (
+          <bdi dir="ltr" className={styles.code}>
+            {c.crmCustomerId}
+          </bdi>
+        ) : (
+          <span className={styles.none} title={t('customers.crmIdPending')}>
+            —
+          </span>
+        ),
+    },
     {
       key: 'defaultWarehouse',
       header: t('customers.fields.defaultWarehouse'),

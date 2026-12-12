@@ -8,7 +8,17 @@ kafka:
   user: sales-api
 migrations:
   enabled: true
-# Secret keys: ConnectionStrings__SalesDb, Redis__Configuration, Redis__Password, plus the observability settings.
+# Secret keys: ConnectionStrings__SalesDb, Redis__Configuration, Redis__Password, ServiceClient__ClientSecret (the
+# sales-api machine client), plus the observability settings.
 envFromSecrets: [sales-api-settings]
 env:
   Database__MaxPoolSize: "20"
+  # Integration (docs/INTEGRATION-PLAN.md phase I3): tax numbers are verified through integration.v1.PartyVerification,
+  # round-robin over every Integration.Api pod (headless Service, same namespace; appsettings.json has the same default).
+  ServiceClient__ClientId: sales-api
+  Grpc__Clients__integration__Address: dns:///integration-api-grpc:8081
+  Sales__Customers__TaxNumberVerification: Required
+# Internal gRPC API (sales.internal.v1) on 8081: headless Service sales-api-grpc, preStop drain, NetworkPolicy
+# (docs/INTEGRATION-PLAN.md §5, §17). Callers: dns:///sales-api-grpc.<namespace>.svc.cluster.local:8081.
+grpc:
+  enabled: true

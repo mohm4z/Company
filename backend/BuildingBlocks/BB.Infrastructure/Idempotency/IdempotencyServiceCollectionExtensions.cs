@@ -17,6 +17,7 @@ public static class IdempotencyServiceCollectionExtensions
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<IdempotencyOptions>().Bind(configuration.GetSection(IdempotencyOptions.SectionName));
+        services.AddScoped<IAtomicIdempotency, EfAtomicIdempotency<TDbContext>>();
         services.AddSingleton<IIdempotencyStore, EfIdempotencyStore<TDbContext>>();
         return services;
     }

@@ -22,4 +22,4 @@ public sealed record FailJob(
     int Attempt,
     string ErrorCode,
     string? Message,
-    bool Retry);
+    bool Retry) : IWorkflowCommand;

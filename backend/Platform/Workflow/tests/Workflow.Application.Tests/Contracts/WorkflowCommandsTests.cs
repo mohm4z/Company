@@ -68,6 +68,7 @@ public class WorkflowCommandsTests
         ["UpdateCaseVariables by id"] = (
             id => WorkflowCommands.UpdateCaseVariables(Client, KeyFromAnEvent, CaseId, Variables, commandId: id), KeyFromAnEvent),
         ["UpsertPerson"] = (id => WorkflowCommands.UpsertPerson(Client, Reviewer, null, [], [], id), ReviewerKey),
+        ["SetAvailability"] = (id => WorkflowCommands.SetAvailability("people", Manager, commandId: id), ManagerKey),
     };
 
     public static TheoryData<string> FactoryNames => [.. Factories.Keys];
@@ -220,6 +221,25 @@ public class WorkflowCommandsTests
         var command = WorkflowCommands.UpsertPerson(Client, Reviewer, "First finance reviewer", groups, managers, CommandId);
 
         Assert.Equal(new UpsertPerson(CommandId, Client, ReviewerKey, Reviewer, "First finance reviewer", groups, managers), command);
+    }
+
+    [Fact]
+    public void SetAvailability_is_keyed_by_its_subject_and_carries_the_absence_and_the_deputy()
+    {
+        var from = new DateTimeOffset(2026, 12, 19, 21, 0, 0, TimeSpan.Zero);
+        var until = new DateTimeOffset(2026, 12, 26, 21, 0, 0, TimeSpan.Zero);
+
+        var command = WorkflowCommands.SetAvailability("people", Manager, true, from, until, Deputy, CommandId);
+
+        Assert.Equal(new SetAvailability(CommandId, "people", ManagerKey, Manager, true, from, until, Deputy), command);
+    }
+
+    [Fact]
+    public void SetAvailability_says_nothing_its_caller_did_not_say()
+    {
+        var command = WorkflowCommands.SetAvailability("people", Manager, commandId: CommandId);
+
+        Assert.Equal(new SetAvailability(CommandId, "people", ManagerKey, Manager, null, null, null, null), command);
     }
 
     private static T Read<T>(object command, string property) =>

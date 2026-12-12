@@ -128,9 +128,6 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                     b.HasKey("MessageId")
                         .HasName("PK_INBOX_MESSAGES");
 
-                    b.HasIndex("HandledAtUtc")
-                        .HasDatabaseName("IX_INBOX_MESSAGES_HANDLED");
-
                     b.ToTable("INBOX_MESSAGES", "WORKFLOW");
                 });
 
@@ -468,15 +465,13 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("APPLIED_AT");
 
-                    b.Property<Guid?>("CaseId")
-                        .HasColumnType("RAW(16)")
-                        .HasColumnName("CASE_ID");
+                    b.Property<string>("Fingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)")
+                        .HasColumnName("FINGERPRINT");
 
                     b.HasKey("RequestKey")
                         .HasName("PK_APPLIED_REQUESTS");
-
-                    b.HasIndex("AppliedAt")
-                        .HasDatabaseName("IX_APPLIED_REQUESTS_APPLIED");
 
                     b.ToTable("APPLIED_REQUESTS", "WORKFLOW");
                 });
@@ -554,6 +549,11 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("NVARCHAR2(100)")
                         .HasColumnName("TO_STEP");
 
+                    b.Property<string>("TraceParent")
+                        .HasMaxLength(128)
+                        .HasColumnType("NVARCHAR2(128)")
+                        .HasColumnName("TRACE_PARENT");
+
                     b.Property<string>("Transition")
                         .HasMaxLength(100)
                         .HasColumnType("NVARCHAR2(100)")
@@ -612,6 +612,10 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("NUMBER(10)")
                         .HasColumnName("OCCURRENCES");
 
+                    b.Property<string>("ParkedFactJson")
+                        .HasColumnType("NCLOB")
+                        .HasColumnName("PARKED_FACT_JSON");
+
                     b.Property<Guid?>("RefId")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("REF_ID");
@@ -645,6 +649,11 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("NUMBER(10)")
                         .HasColumnName("STEP_VISIT");
 
+                    b.Property<string>("TriggerKind")
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)")
+                        .HasColumnName("TRIGGER_KIND");
+
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("NUMBER(19)")
@@ -652,9 +661,6 @@ namespace Workflow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_INCIDENTS");
-
-                    b.HasIndex("ResolvedAt")
-                        .HasDatabaseName("IX_INCIDENTS_RESOLVED");
 
                     b.HasIndex("CaseId", "Status")
                         .HasDatabaseName("IX_INCIDENTS_CASE");
@@ -680,13 +686,17 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("RAW(16)")
                         .HasColumnName("CASE_ID");
 
+                    b.Property<Guid?>("DeferredForCaseId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("DEFERRED_FOR_CASE_ID");
+
                     b.Property<string>("DefinitionKey")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("NVARCHAR2(200)")
                         .HasColumnName("DEFINITION_KEY");
 
-                    b.Property<DateTime?>("ExpiresAt")
+                    b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("EXPIRES_AT");
 
@@ -699,10 +709,6 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("NVARCHAR2(100)")
                         .HasColumnName("NAME");
-
-                    b.Property<Guid?>("ParkedFor")
-                        .HasColumnType("RAW(16)")
-                        .HasColumnName("PARKED_FOR");
 
                     b.Property<string>("Payload")
                         .IsRequired()
@@ -1079,6 +1085,10 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("NVARCHAR2(128)")
                         .HasColumnName("BUSINESS_KEY");
 
+                    b.Property<long>("CaseEventSeq")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("CASE_EVENT_SEQ");
+
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("CLOSED_AT");
@@ -1221,9 +1231,18 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("NUMBER(10)")
                         .HasColumnName("STEP_VISIT");
 
+                    b.Property<long>("StreamCheckpoint")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("STREAM_CHECKPOINT");
+
                     b.Property<long>("TaskEventSeq")
                         .HasColumnType("NUMBER(19)")
                         .HasColumnName("TASK_EVENT_SEQ");
+
+                    b.Property<string>("TraceParent")
+                        .HasMaxLength(128)
+                        .HasColumnType("NVARCHAR2(128)")
+                        .HasColumnName("TRACE_PARENT");
 
                     b.Property<string>("TreeKey")
                         .HasMaxLength(450)
@@ -1237,9 +1256,6 @@ namespace Workflow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_CASES");
-
-                    b.HasIndex("ClosedAt")
-                        .HasDatabaseName("IX_CASES_CLOSED");
 
                     b.HasIndex("DefinitionId");
 
@@ -1439,10 +1455,26 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                         .HasColumnType("BOOLEAN")
                         .HasColumnName("ACTIVE");
 
+                    b.Property<DateTime?>("AwayFrom")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("AWAY_FROM");
+
+                    b.Property<DateTime?>("AwayUntil")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("AWAY_UNTIL");
+
+                    b.Property<Guid?>("Deputy")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("DEPUTY");
+
                     b.Property<string>("DisplayName")
                         .HasMaxLength(200)
                         .HasColumnType("NVARCHAR2(200)")
                         .HasColumnName("DISPLAY_NAME");
+
+                    b.Property<DateTime?>("InactiveSince")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("INACTIVE_SINCE");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TIMESTAMP(7)")
@@ -1518,15 +1550,14 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                                 .HasColumnType("NVARCHAR2(200)")
                                 .HasColumnName("VALUE");
 
-                            b1.Property<string>("Scope")
-                                .HasMaxLength(100)
-                                .HasColumnType("NVARCHAR2(100)")
-                                .HasColumnName("SCOPE");
+                            b1.Property<bool>("ScopeResolved")
+                                .HasColumnType("BOOLEAN")
+                                .HasColumnName("SCOPE_RESOLVED");
 
-                            b1.HasKey("TaskId", "Kind", "Value", "Scope")
+                            b1.HasKey("TaskId", "Kind", "Value")
                                 .HasName("PK_TASK_CANDIDATES");
 
-                            b1.HasIndex("Kind", "Value", "Scope", "TaskId")
+                            b1.HasIndex("Kind", "Value", "TaskId")
                                 .HasDatabaseName("IX_TASK_CANDIDATES_VALUE");
 
                             b1.ToTable("TASK_CANDIDATES", "WORKFLOW");

@@ -25,4 +25,4 @@ public sealed record UpdateCaseVariables(
     string? BusinessKey,
     string? Scope,
     string VariablesJson,
-    Guid? ActingUserId);
+    Guid? ActingUserId) : IWorkflowCommand;

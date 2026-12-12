@@ -9,7 +9,7 @@ public readonly record struct QueueLoad(int Held, DateTime? LastAllocatedAt);
 public static class Distribution
 {
     /// <summary>The name a queue's loads are kept under: a queue belongs to its definition key.</summary>
-    public static string QueueKey(string definitionKey, string queueCode) => definitionKey + "|" + queueCode;
+    public static string QueueKey(Guid definitionId, string queueCode) => definitionId + "|" + queueCode;
 
     /// <summary>
     /// The person a strategy picks among the candidates, leaving out those who hold as many tasks as the queue

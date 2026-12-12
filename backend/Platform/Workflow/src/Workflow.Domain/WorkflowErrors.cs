@@ -21,7 +21,7 @@ public static class WorkflowErrors
     /// <summary>Every error of this class, in the sequence of the table.</summary>
     public static ValueList<Error> All { get; } =
     [
-        Action.InputsInvalid, Action.StepVisitRequired, Case.VariablesInvalid, Case.BusinessKeyRequired, Definition.Invalid, Message.PayloadInvalid,
+        Action.InputsInvalid, Case.VariablesInvalid, Case.BusinessKeyRequired, Definition.Invalid, Message.PayloadInvalid,
         Message.Unknown, Job.ResultInvalid, Migration.Invalid,
         Action.NotPermitted, Task.NotCandidate, Task.NotHolder, Case.StartNotPermitted,
         Case.NotFound, Task.NotFound, Definition.NotFound, Job.NotFound, Incident.NotFound, Migration.NotFound,
@@ -46,7 +46,6 @@ public static class WorkflowErrors
     public static class Action
     {
         public static readonly Error InputsInvalid = Error.Validation("Workflow.Action.InputsInvalid", "The inputs of the action are not valid.");
-        public static readonly Error StepVisitRequired = Error.Validation("Workflow.Action.StepVisitRequired", "A case action names the step visit it was offered at.", "stepVisit");
         public static readonly Error NotPermitted = Error.Conflict("Workflow.Action.NotPermitted", "The caller may not take this action.");
         public static readonly Error StepMoved = Error.Conflict("Workflow.Action.StepMoved", "The case has left the step the action belongs to.");
         public static readonly Error NotOffered = Error.Conflict("Workflow.Action.NotOffered", "The action is not offered at the current step.");
@@ -61,7 +60,6 @@ public static class WorkflowErrors
         public static readonly Error VariablesInvalid = Error.Validation("Workflow.Case.VariablesInvalid", "The variables are not valid.");
         public static readonly Error BusinessKeyRequired = Error.Validation("Workflow.Case.BusinessKeyRequired", "A business key is required.");
         public static readonly Error StartNotPermitted = Error.Conflict("Workflow.Case.StartNotPermitted", "The caller may not start a case of this definition.");
-        public static readonly Error AlreadyOpen = Error.Conflict("Workflow.Case.AlreadyOpen", "A case is already open for this business key.");
         public static readonly Error NotFound = Error.NotFound("Workflow.Case.NotFound", "The case was not found.");
         public static readonly Error Closed = Error.Conflict("Workflow.Case.Closed", "The case is closed.");
         public static readonly Error Suspended = Error.Conflict("Workflow.Case.Suspended", "The case is suspended.");
@@ -80,7 +78,6 @@ public static class WorkflowErrors
         public static readonly Error ClaimedByOther = Error.Conflict("Workflow.Task.ClaimedByOther", "Another person holds the task.");
         public static readonly Error CapacityReached = Error.Conflict("Workflow.Task.CapacityReached", "The person holds as many tasks of the queue as its capacity allows.");
         public static readonly Error Closed = Error.Conflict("Workflow.Task.Closed", "The task is closed.");
-        public static readonly Error OneVoteEach = Error.Conflict("Workflow.Task.OneVoteEach", "The person has a vote of their own at this step: one vote each.");
     }
 
     /// <summary>A definition and its versions.</summary>
@@ -159,17 +156,9 @@ public static class WorkflowErrors
     {
         public static readonly Error Unknown = Error.Validation("Workflow.Client.Unknown", "The client system of the command is not registered.");
         public static readonly Error NotOwner = Error.Conflict("Workflow.Client.NotOwner", "The client system does not own what the command names.");
-        public static readonly Error CommandIdRequired = Error.Validation("Workflow.Client.CommandIdRequired", "A command carries its own CommandId.");
     }
 
     /// <summary>The background rounds of the service.</summary>
-    public static class Value
-    {
-        /// <summary>A text is longer than the place it is stored in: nothing of the command is kept.</summary>
-        public static Error TooLong(string field, int length, int limit) =>
-            Error.Validation("Workflow.Value.TooLong", $"The value of '{field}' has {length} characters; at most {limit} fit.", field);
-    }
-
     public static class Round
     {
         public static readonly Error NotFound = Error.NotFound("Workflow.Round.NotFound", "No background round has this name.");

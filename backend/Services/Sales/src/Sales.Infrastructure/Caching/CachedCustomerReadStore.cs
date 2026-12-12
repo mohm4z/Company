@@ -21,13 +21,17 @@ internal sealed class CachedCustomerReadStore(IServiceScopeFactory scopes, Hybri
     public const string SourceKey = "source";
 
     /// <summary>Bump when <see cref="CustomerDto"/> changes shape (rule 3).</summary>
-    public const int Version = 1;
+    public const int Version = 3;
 
     public static string KeyFor(Guid id) => CacheKey.For("customers", Version, id);
 
     public Task<CursorPage<CustomerDto>> ListAsync(
         string? search, CustomerCursor? after, int pageSize, bool includeTotal, CancellationToken cancellationToken) =>
         source.ListAsync(search, after, pageSize, includeTotal, cancellationToken);
+
+    // Not cached: a partner asking right after a revoke must see it.
+    public Task<IReadOnlyList<Sales.Domain.Customers.TaxNumberStatus>> GetTaxNumberStatusesAsync(string normalizedTaxNumber, CancellationToken cancellationToken) =>
+        source.GetTaxNumberStatusesAsync(normalizedTaxNumber, cancellationToken);
 
     public Task<CustomerDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         cache.GetOrCreateAsync<(IServiceScopeFactory Scopes, Guid Id), CustomerDto?>(

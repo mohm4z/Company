@@ -12,6 +12,15 @@
          Dapper 2.1.79. The DevDad package itself is not usable (ORA-01745); see docs/BACKGROUND-JOBS-PLAN.md, phase J1. -->
     <PackageVersion Include="Dapper" Version="2.1.79" />
     <PackageVersion Include="Elastic.CommonSchema.Serilog" Version="9.0.0" />
+    <!-- gRPC (docs/INTEGRATION-PLAN.md §5, BB.Grpc): one version line for the grpc-dotnet packages. -->
+    <PackageVersion Include="Google.Protobuf" Version="3.37.0" />
+    <PackageVersion Include="Grpc.AspNetCore.HealthChecks" Version="2.85.0" />
+    <PackageVersion Include="Grpc.AspNetCore.Server" Version="2.85.0" />
+    <PackageVersion Include="Grpc.AspNetCore.Server.Reflection" Version="2.85.0" />
+    <PackageVersion Include="Grpc.Core.Api" Version="2.85.0" />
+    <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageVersion Include="Grpc.StatusProto" Version="2.85.0" />
+    <PackageVersion Include="Grpc.Tools" Version="2.86.0" />
     <PackageVersion Include="Elastic.Serilog.Sinks" Version="9.0.0" />
     <!-- Background jobs (docs/BACKGROUND-JOBS-PLAN.md): only BB.Jobs, BB.Jobs.OracleStorage, *.Worker and their test projects may reference Hangfire. -->
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
@@ -19,6 +28,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.11" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
@@ -43,6 +53,8 @@
     <!-- Still a beta upstream (the ASP.NET Core Prometheus exporter has never had a stable release); see docs/METRICS.md. -->
     <PackageVersion Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.21.0-beta.1" />
     <PackageVersion Include="Oracle.EntityFrameworkCore" Version="10.23.26400" />
+    <!-- BB.Grpc's client circuit breaker. -->
+    <PackageVersion Include="Polly.Core" Version="8.9.1" />
     <!-- The version Oracle.EntityFrameworkCore brings; referenced by BB.Infrastructure for the pool metrics. -->
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.400" />
     <PackageVersion Include="Serilog" Version="4.4.2" />

@@ -66,6 +66,21 @@ public sealed class ForkAndCallFlowTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task A_root_variable_update_is_stored_on_both_open_branches()
+    {
+        var root = await Start("branch-update");
+        var result = await In(services => services.GetRequiredService<CaseService>().SetVariablesAsync(
+            root.Id, """{"vendor":"new vendor"}""", Requester, null, default));
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, root.Children.Count);
+        foreach (var child in root.Children)
+        {
+            var branch = await In(services => services.GetRequiredService<CaseService>().GetAsync(child.Id, Requester, default));
+            Assert.Equal("new vendor", branch.Value.Variables.GetProperty("vendor").GetString());
+        }
+    }
+
     public async Task DisposeAsync()
     {
         await _app.DisposeAsync();

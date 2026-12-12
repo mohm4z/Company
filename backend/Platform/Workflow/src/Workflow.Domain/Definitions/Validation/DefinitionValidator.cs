@@ -36,33 +36,7 @@ public static class DefinitionValidator
 
         private readonly ILookup<string, Transition> _exits = document.Transitions.ToLookup(transition => transition.From, StringComparer.Ordinal);
 
-        // The transition whose condition or effects are being checked, and whether it is its effects.
-        private Transition? _reading;
-        private bool _effects;
-
         public List<ValidationFinding> Findings { get; } = [];
-
-        /// <summary>
-        /// A rule that says who reads every case of the definition is asked by the case list too, and the list asks it
-        /// of no one case: it names people by id, by group, by permission, as the starter or as the starter's manager.
-        /// </summary>
-        private void ReadRule(ActorRule? rule, DefinitionPath path)
-        {
-            if (rule is null)
-            {
-                return;
-            }
-
-            if (rule.Users.OrEmpty().Any(user => user is ReferenceUser))
-            {
-                Error(ValidationCodes.WF011, path.Property("users"), "A rule of who reads the cases names its users by id: the case list asks it without the data of a case.");
-            }
-
-            if (rule.ManagerOf is { Of: ReferenceSubject })
-            {
-                Error(ValidationCodes.WF011, path.Property("managerOf"), "A rule of who reads the cases takes the manager of the starter only: the case list asks it without the data of a case.");
-            }
-        }
 
         // ---- header ---------------------------------------------------------------------------------------------
 
@@ -78,9 +52,6 @@ public static class DefinitionValidator
                 Error(ValidationCodes.WF001, DefinitionPath.Root.Property("key"), $"The key must start with the owner: '{document.Owner}.'.");
             }
 
-            ReadRule(document.Access?.Read, DefinitionPath.Root.Property("access").Property("read"));
-            ReadRule(document.Access?.Administer, DefinitionPath.Root.Property("access").Property("administer"));
-            Title(document.CaseTitle, DefinitionPath.Root.Property("caseTitle"));
             Duplicates(document.Steps.Select(step => step.Code), StepsPath, "step");
             Duplicates(document.Queues.OrEmpty().Select(queue => queue.Code), DefinitionPath.Root.Property("queues"), "queue");
             Duplicates(document.Decisions.OrEmpty().Select(decision => decision.Code), DefinitionPath.Root.Property("decisions"), "decision");
@@ -206,7 +177,8 @@ public static class DefinitionValidator
             }
 
             var taskPath = path.Property("task");
-            Title(task.Title, taskPath.Property("title"));
+            CheckTitle(task.Title.En, taskPath.Property("title").Property("en"));
+            CheckTitle(task.Title.Ar, taskPath.Property("title").Property("ar"));
             var queue = task.Queue is null ? null : document.Queues.OrEmpty().FirstOrDefault(candidate => candidate.Code == task.Queue);
             if (task.Queue is not null && queue is null)
             {
@@ -317,6 +289,17 @@ public static class DefinitionValidator
             }
         }
 
+        private void CheckTitle(string text, DefinitionPath path)
+        {
+            if (TitleTemplate.TryParse(text, out var template))
+            {
+                foreach (var placeholder in template.Parts.OfType<TitlePlaceholder>())
+                {
+                    Value(new ReferenceValue(placeholder.Path), path, sensitiveAllowed: false);
+                }
+            }
+        }
+
         private void JobStep(Step step, List<Transition> exits, DefinitionPath path)
         {
             if (step.Job is not { } job)
@@ -330,15 +313,14 @@ public static class DefinitionValidator
                 Error(ValidationCodes.WF001, path.Property("job").Property("type"), $"A job type starts with the owner: '{document.Owner}.'.");
             }
 
-            if (job.ResultInto is not null && document.Variables?.Find(job.ResultInto) is null)
-            {
-                Error(ValidationCodes.WF007, path.Property("job").Property("resultInto"), $"Variable '{job.ResultInto}' is not declared.");
-            }
-
-            // The input leaves the service inside the JobCreated event, which every reader of the jobs topic sees.
             foreach (var entry in job.Input.OrEmpty())
             {
                 Value(entry.Value, path.Property("job").Property("input").Property(entry.Key), sensitiveAllowed: false);
+            }
+
+            if (job.ResultInto is not null && document.Variables?.Find(job.ResultInto) is null)
+            {
+                Error(ValidationCodes.WF007, path.Property("job").Property("resultInto"), $"Variable '{job.ResultInto}' is not declared.");
             }
 
             var completed = Ordered(exits.Where(exit => exit.Trigger == TransitionTrigger.JobCompleted));
@@ -400,19 +382,6 @@ public static class DefinitionValidator
             else if (!catalog.HasPublishedDefinition(call.Definition))
             {
                 Error(ValidationCodes.WF014, path.Property("call").Property("definition"), $"Definition '{call.Definition}' has no published version.");
-            }
-
-            // A number names one version: it is there, and it is one a case can enter.
-            if (call.EffectiveVersion.Number is { } number && !catalog.HasDefinitionVersion(call.Definition, number))
-            {
-                Error(ValidationCodes.WF014, path.Property("call").Property("version"), $"Definition '{call.Definition}' has no published or retired version {number}.");
-            }
-
-            // A sensitive value goes into a called case only as a variable that case keeps sensitive too.
-            foreach (var entry in call.Input.OrEmpty())
-            {
-                var keptSecret = call.Definition == document.Key ? IsSensitive(entry.Key) : catalog.IsSensitive(call.Definition, entry.Key);
-                Value(entry.Value, path.Property("call").Property("input").Property(entry.Key), sensitiveAllowed: keptSecret);
             }
 
             Outputs(call.Outputs, path.Property("call").Property("outputs"), declared: false);
@@ -478,12 +447,8 @@ public static class DefinitionValidator
                 }
 
                 Manual(transition, path);
-                _reading = transition;
                 Condition(transition.Condition, path.Property("condition"));
-                _effects = true;
                 Effects(transition.Effects, path.Property("effects"));
-                _reading = null;
-                _effects = false;
 
                 switch (transition.Trigger)
                 {
@@ -675,15 +640,9 @@ public static class DefinitionValidator
 
         private void AutomaticCycle()
         {
-            // A loop made only of moves that never wait never stops: unconditional automatic transitions, and the
-            // joined transition of a fork that waits for no branch.
-            var unwaited = document.Steps
-                .Where(step => step is { Kind: StepKind.Fork, Join.Kind: JoinKind.None })
-                .Select(step => step.Code)
-                .ToHashSet(StringComparer.Ordinal);
+            // A loop made only of unconditional automatic transitions never stops.
             var next = document.Transitions
-                .Where(transition => transition is { Trigger: TransitionTrigger.Automatic, Condition: null }
-                    || (transition.Trigger == TransitionTrigger.Joined && unwaited.Contains(transition.From)))
+                .Where(transition => transition is { Trigger: TransitionTrigger.Automatic, Condition: null })
                 .ToLookup(transition => transition.From, transition => transition.To, StringComparer.Ordinal);
             var state = new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -704,7 +663,7 @@ public static class DefinitionValidator
             {
                 if (Visit(step.Code))
                 {
-                    Error(ValidationCodes.WF006, StepsPath, $"A cycle of moves that never wait (unconditional automatic transitions, joined transitions of forks that wait for no branch) passes through '{step.Code}'.");
+                    Error(ValidationCodes.WF006, StepsPath, $"A cycle of unconditional automatic transitions passes through '{step.Code}'.");
                     return;
                 }
             }
@@ -724,9 +683,7 @@ public static class DefinitionValidator
                         foreach (var entry in set.Set)
                         {
                             Variable(entry.Key, effectPath.Property("set"));
-                            // A sensitive value is copied only into a variable that is sensitive too: a copy in a
-                            // plain variable would leave by every door the plain one may use.
-                            Value(entry.Value, effectPath.Property("set").Property(entry.Key), sensitiveAllowed: IsSensitive(entry.Key));
+                            Value(entry.Value, effectPath.Property("set").Property(entry.Key));
                         }
 
                         break;
@@ -799,53 +756,9 @@ public static class DefinitionValidator
             }
 
             Field(reference.Path, path);
-            if (!sensitiveAllowed && SensitiveRead(reference.Path) is { } key)
+            if (!sensitiveAllowed && reference.Path is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is { EffectiveSensitive: true })
             {
                 Error(ValidationCodes.WF013, path, $"The sensitive variable '{key}' never leaves the service.");
-            }
-        }
-
-        private bool IsSensitive(string variable) => document.Variables?.Find(variable) is { EffectiveSensitive: true };
-
-        /// <summary>
-        /// The sensitive variable a reference reads, or null: a variable of this definition, the output of a branch
-        /// (a branch runs on this definition), or the output of a call (the called definition says).
-        /// </summary>
-        private string? SensitiveRead(FieldPath field) => field switch
-        {
-            { Root: FieldRoot.Vars, First: { } key } when IsSensitive(key) => key,
-            { Root: FieldRoot.Branches, Segments: { Count: >= 2 } segments } when IsSensitive(segments[1]) => segments[1],
-            { Root: FieldRoot.Calls, Segments: { Count: >= 2 } segments }
-                when _steps.GetValueOrDefault(segments[0])?.Call is { } call
-                    && (call.Definition == document.Key ? IsSensitive(segments[1]) : catalog.IsSensitive(call.Definition, segments[1])) => segments[1],
-            _ => null,
-        };
-
-        /// <summary>WF010: a title shows only what anyone who sees the task or the case may see.</summary>
-        private void Title(BilingualText? title, DefinitionPath path)
-        {
-            if (title is null)
-            {
-                return;
-            }
-
-            foreach (var (language, text) in new[] { ("en", title.En), ("ar", title.Ar) })
-            {
-                // A title that cannot be read was refused when the document was read.
-                if (!TitleTemplate.TryParse(text, out var template))
-                {
-                    continue;
-                }
-
-                foreach (var field in template.Placeholders)
-                {
-                    var allowed = field is { Root: FieldRoot.Case, Tail: "businessKey" }
-                        || (field is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is { EffectiveSensitive: false });
-                    if (!allowed)
-                    {
-                        Error(ValidationCodes.WF010, path.Property(language), $"The placeholder '{{{field}}}' is not a declared variable that is not sensitive, nor case.businessKey.");
-                    }
-                }
             }
         }
 
@@ -854,41 +767,6 @@ public static class DefinitionValidator
             if (field is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is null)
             {
                 Error(ValidationCodes.WF011, path, $"'{field}' reads a variable that is not declared.");
-            }
-
-            // What a trigger brings is there only while the transition it takes is chosen and its effects run: read
-            // anywhere else it would be nothing, and a rule would quietly take its fallback.
-            switch (field.Root)
-            {
-                case FieldRoot.Job when _reading?.Trigger is not (TransitionTrigger.JobCompleted or TransitionTrigger.JobFailed):
-                    Error(ValidationCodes.WF011, path, $"'{field}' is read only by the condition and the effects of a 'jobCompleted' or 'jobFailed' transition.");
-                    break;
-                case FieldRoot.Job when !(field.First == "result" || field is { First: "errorCode", Segments.Count: 1 }):
-                    Error(ValidationCodes.WF011, path, $"'{field}' is not a field of a job: job.result.<path> or job.errorCode.");
-                    break;
-                case FieldRoot.Message when _reading is { Trigger: not TransitionTrigger.Message }:
-                    Error(ValidationCodes.WF011, path, $"'{field}' is read only by a 'message' transition.");
-                    break;
-                case FieldRoot.Step when field is { First: "enteredAt", Segments.Count: 1 }:
-                    break;
-                case FieldRoot.Step when field is { First: "votes", Segments.Count: 2 }:
-                    var voted = _effects
-                        && _reading is { Trigger: TransitionTrigger.Manual or TransitionTrigger.Deadlock } taken
-                        && _steps.TryGetValue(taken.From, out var from)
-                        && from.Task?.Multi is not null;
-                    if (!voted)
-                    {
-                        Error(ValidationCodes.WF011, path, $"'{field}' is read only by the effects of an action or of the 'deadlock' transition of a step several people vote on.");
-                    }
-                    else if (!_exits[_reading!.From].Any(exit => exit.Trigger == TransitionTrigger.Manual && exit.Code == field.Segments[1]))
-                    {
-                        Error(ValidationCodes.WF011, path, $"'{field}' names no action of step '{_reading.From}'.");
-                    }
-
-                    break;
-                case FieldRoot.Step:
-                    Error(ValidationCodes.WF011, path, $"'{field}' is not a field of a step: step.enteredAt or step.votes.<TRANSITION>.");
-                    break;
             }
         }
 

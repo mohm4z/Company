@@ -25,6 +25,9 @@ public sealed class KafkaOptions
     /// <summary>Most outbox messages sent per round.</summary>
     public int OutboxBatchSize { get; set; } = 50;
 
+    /// <summary>Optional encoded key, header and value byte budget. Oversized records park their topic/key until redrive.</summary>
+    public int? OutboxMaxEnvelopeBytes { get; set; }
+
     /// <summary>Wait before a consumer retries a message whose handler failed.</summary>
     public TimeSpan ConsumerRetryDelay { get; set; } = TimeSpan.FromSeconds(5);
 

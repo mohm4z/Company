@@ -1,0 +1,27 @@
+// Test-only service of BB.Grpc.Tests.
+syntax = "proto3";
+
+package test.v1;
+
+option csharp_namespace = "BB.Grpc.Tests.V1";
+
+service Echo {
+  rpc Who(WhoRequest) returns (WhoResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc Write(WhoRequest) returns (WhoResponse);
+  rpc Fail(WhoRequest) returns (WhoResponse);
+  rpc Slow(WhoRequest) returns (WhoResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message WhoRequest {
+  string note = 1;
+  int32 delay_ms = 2;
+}
+
+message WhoResponse {
+  string server = 1;
+  string caller = 2;
+}

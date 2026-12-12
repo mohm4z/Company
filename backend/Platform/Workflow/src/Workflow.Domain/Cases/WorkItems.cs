@@ -19,7 +19,7 @@ public enum CandidateKind
 }
 
 /// <summary>A piece of human work created by a task step.</summary>
-public sealed class WorkTask
+public sealed class WorkTask : BB.Domain.IVersioned
 {
     internal WorkTask()
     {
@@ -86,22 +86,36 @@ public sealed class WorkTask
 /// <summary>Who may claim a task: a person, a group (`source:CODE`) or a permission code.</summary>
 public sealed class TaskCandidate
 {
+    private string? _originalCaseScope;
+
+    public bool ScopeResolved { get; private set; } = true;
+
+    // A pre-scope candidate contains just source:group. Resolve its original rule before matching or notifying.
+    public void ApplyLegacyScope(string scope) => _originalCaseScope = scope;
+
+    public IEnumerable<string> GroupKeys()
+    {
+        if (_originalCaseScope is null)
+        {
+            yield return Value;
+        }
+        else
+        {
+            yield return Value + "@*";
+            if (_originalCaseScope != "*")
+            {
+                yield return Value + "@" + _originalCaseScope;
+            }
+        }
+    }
+
     internal TaskCandidate()
     {
     }
 
-    /// <summary>The scope of a candidate any membership of the group matches: outside the grammar of a scope.</summary>
-    public const string AnyScope = "~";
-
     public CandidateKind Kind { get; internal set; }
 
     public string Value { get; internal set; } = string.Empty;
-
-    /// <summary>
-    /// For a group of a rule that is `scoped`: the scope of the case, and a membership matches at that scope or at
-    /// `*` only. <see cref="AnyScope"/> otherwise: every membership matches.
-    /// </summary>
-    public string Scope { get; internal set; } = AnyScope;
 }
 
 public enum WorkJobStatus
@@ -214,6 +228,8 @@ public enum HistoryKind
 /// <summary>One line of the case's record. Append-only; ordered by <see cref="Seq"/>, never by time.</summary>
 public sealed class HistoryEntry
 {
+    public string? TraceParent { get; private set; }
+
     internal HistoryEntry()
     {
     }
@@ -275,12 +291,6 @@ public enum TimerKind
 
     /// <summary>The wait before the next attempt of a job is over; the reference is the job and the attempt.</summary>
     JobRetry,
-
-    /// <summary>
-    /// The case goes on after its tree was resumed: what waited for it meanwhile is applied, in a command of its own.
-    /// It belongs to the case, not to a visit of a step, and a case has at most one that is pending or held.
-    /// </summary>
-    Continue,
 }
 
 public enum TimerStatus
@@ -342,36 +352,21 @@ public sealed class WorkTimer
 
     public bool IsHeld => Status == TimerStatus.Held;
 
-    /// <summary>
-    /// True while the worker round of this claim holds the timer: the claim is the one written on the row, and its
-    /// lease has not run out. A round that lost its claim, to time or to another round, changes nothing.
-    /// </summary>
-    public bool IsHeldBy(string claim, DateTime now) => LeaseOwner == claim && LeaseUntil >= now;
-
-    /// <summary>True when one more failed attempt is the last one allowed.</summary>
-    public bool IsLastAttempt(int maxAttempts) => Attempts + 1 >= maxAttempts;
-
-    /// <summary>After a failed attempt that is not the last allowed one: try again later, each time after a longer wait.</summary>
-    public void Postpone(DateTime now, TimeSpan backoff, TimeSpan maxBackoff, string error)
+    /// <summary>After a failed attempt: try again later, or give up after the last allowed attempt.</summary>
+    public void Postpone(DateTime now, TimeSpan backoff, TimeSpan maxBackoff, int maxAttempts, string error)
     {
         Attempts++;
         LastError = error is { Length: > 2000 } ? error[..2000] : error;
-        var wait = backoff * Math.Pow(2, Math.Min(Attempts - 1, 20));
-        DueAt = now + (wait < maxBackoff ? wait : maxBackoff);
-        LeaseOwner = null;
-        LeaseUntil = null;
-        Version++;
-    }
+        if (Attempts >= maxAttempts)
+        {
+            Status = TimerStatus.Failed;
+        }
+        else
+        {
+            var wait = backoff * Math.Pow(2, Math.Min(Attempts - 1, 20));
+            DueAt = now + (wait < maxBackoff ? wait : maxBackoff);
+        }
 
-    /// <summary>
-    /// The last allowed attempt failed: the timer is tried no more. Only the engine calls this, in the command that
-    /// also opens the incident, so a failed timer always has the incident an operator resolves.
-    /// </summary>
-    internal void GiveUp(string? error)
-    {
-        Attempts++;
-        LastError = error is { Length: > 2000 } ? error[..2000] : error;
-        Status = TimerStatus.Failed;
         LeaseOwner = null;
         LeaseUntil = null;
         Version++;
@@ -406,16 +401,9 @@ public sealed class KeptMessage
 
     public DateTime ReceivedAt { get; internal set; }
 
-    /// <summary>When a kept message is dropped. Null for a parked one: it waits for its case as long as it takes.</summary>
-    public DateTime? ExpiresAt { get; internal set; }
+    public DateTime ExpiresAt { get; internal set; }
 
-    /// <summary>
-    /// The case a parked message waits for: it was accepted while that case was suspended at a step that waits for
-    /// it, and only that case takes it, when it goes on. Null for a kept message, which any case of the tree may take.
-    /// </summary>
-    public Guid? ParkedFor { get; internal set; }
-
-    public bool IsParked => ParkedFor is not null;
+    public Guid? DeferredForCaseId { get; internal set; }
 
     /// <summary>A message kept for a business key that has no open case yet.</summary>
     public static KeptMessage ForKey(Guid messageId, string name, string definitionKey, string scope, string businessKey, string payload, DateTime now, TimeSpan keepFor) => new()
@@ -432,18 +420,14 @@ public sealed class KeptMessage
     };
 }
 
-/// <summary>
-/// A request that was applied once (`msg:&lt;message id&gt;`, `cmd:&lt;client&gt;:&lt;command id&gt;`,
-/// `http:&lt;hash&gt;`): a second delivery of it changes nothing.
-/// </summary>
+/// <summary>A request that was applied once (`msg:&lt;message id&gt;`): a second delivery of it changes nothing.</summary>
 public sealed class AppliedRequest(string requestKey, DateTime appliedAt)
 {
     public string RequestKey { get; private set; } = requestKey;
 
-    public DateTime AppliedAt { get; private set; } = appliedAt;
+    public string? Fingerprint { get; init; }
 
-    /// <summary>The case the request was applied to, when a repeat is answered with that case as it stands.</summary>
-    public Guid? CaseId { get; init; }
+    public DateTime AppliedAt { get; private set; } = appliedAt;
 }
 
 public enum IncidentKind
@@ -491,6 +475,10 @@ public sealed class Incident
     public Guid? RefId { get; internal set; }
 
     public string? Details { get; internal set; }
+
+    public string? TriggerKind { get; internal set; }
+
+    public string? ParkedFactJson { get; internal set; }
 
     /// <summary>How many times the same thing happened while the incident was open.</summary>
     public int Occurrences { get; internal set; }

@@ -141,12 +141,37 @@ spec:
         operations: [Write, Describe]
       - resource:
           type: topic
+          name: integration.requests.v1
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: integration.results.sales.v1.dlq
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: integration.inbound.party-verification.v1.dlq
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
           name: authz.effective-permissions.v1
           patternType: literal
         operations: [Read, Describe]
       - resource:
           type: topic
           name: inventory.warehouses.v1
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: integration.results.sales.v1
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: integration.inbound.party-verification.v1
           patternType: literal
         operations: [Read, Describe]
       - resource:
@@ -507,5 +532,129 @@ spec:
       - resource:
           type: group
           name: web-bff-
+          patternType: prefix
+        operations: [Read, Describe]
+---
+# Integration: the management API (docs/INTEGRATION-PLAN.md §5.4). Results and inbound topics come with phases I3 and I5.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: integration-api
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: audit.entries.v1
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: authz.permission-manifests.v1
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: authz.effective-permissions.v1
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: integration-service
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: integration-api-
+          patternType: prefix
+        operations: [Read, Describe]
+---
+# Integration: the worker consumes async requests and publishes their results to each caller's results topic (phase I4)
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: integration-worker
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: audit.entries.v1
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: integration.requests.v1.dlq
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: integration.results.
+          patternType: prefix
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: integration.inbound.
+          patternType: prefix
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: integration.requests.v1
+          patternType: literal
+        operations: [Read, Describe]
+      # Phase I9: the job management API enforces Integration.Jobs.* from the permission snapshot (own consumer group,
+      # integration-worker-<pod>, as every worker).
+      - resource:
+          type: topic
+          name: authz.effective-permissions.v1
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: integration-service
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: integration-worker-
+          patternType: prefix
+        operations: [Read, Describe]
+---
+# Integration: the partner gateway (webhooks and inbound queries, phases I5 and I6)
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: integration-gateway
+  labels:
+    strimzi.io/cluster: company-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: audit.entries.v1
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: group
+          name: integration-service
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: integration-gateway-
           patternType: prefix
         operations: [Read, Describe]

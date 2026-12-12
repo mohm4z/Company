@@ -8,16 +8,19 @@ public enum CaseStatus
 
     /// <summary>Stopped for a while by an operator: nothing moves until it is resumed.</summary>
     Suspended,
+    Faulted,
 }
 
 /// <summary>One run of a definition version. Only the engine changes it.</summary>
-public sealed class WorkflowCase
+public sealed class WorkflowCase : BB.Domain.IVersioned
 {
     internal WorkflowCase()
     {
     }
 
     public Guid Id { get; internal set; }
+
+    public string? TraceParent { get; private set; }
 
     /// <summary>The definition version the case is pinned to for its whole life.</summary>
     public Guid DefinitionId { get; internal set; }
@@ -67,20 +70,23 @@ public sealed class WorkflowCase
     /// <summary>The sequence of the last history line.</summary>
     public long LastSeq { get; internal set; }
 
-    /// <summary>The number of the last event of this case on the cases topic. Each topic counts on its own.</summary>
+    /// <summary>The sequence of the last published event.</summary>
     public long EventSeq { get; internal set; }
 
-    /// <summary>The number of the last event of this case on the tasks topic.</summary>
+    // The last global sequence observed by a writer that supports independent streams.
+    public long StreamCheckpoint { get; internal set; }
+
+    public long CaseEventSeq { get; internal set; }
+
     public long TaskEventSeq { get; internal set; }
 
-    /// <summary>The number of the last event of this case on the jobs topic.</summary>
     public long JobEventSeq { get; internal set; }
 
     /// <summary>The row's concurrency token: grows on every engine write.</summary>
     public long Version { get; internal set; }
 
     /// <summary>Not closed: running, or suspended for a while.</summary>
-    public bool IsOpen => Status is CaseStatus.Running or CaseStatus.Suspended;
+    public bool IsOpen => Status is CaseStatus.Running or CaseStatus.Suspended or CaseStatus.Faulted;
 
     /// <summary>The Kafka key of everything about this case: one partition, so one order.</summary>
     /// <summary>The first case of the tree; a root names itself.</summary>

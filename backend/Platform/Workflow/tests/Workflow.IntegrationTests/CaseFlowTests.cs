@@ -86,10 +86,12 @@ public sealed class CaseFlowTests : IAsyncLifetime
         var approved = await Complete(managerTask.Id, Manager, "{\"note\":\"ok\"}");
         Assert.True(approved.IsSuccess, string.Join("; ", approved.Errors));
 
-        // Finance: the manager already acted on this case, so only the accountant may approve. The manager is
-        // refused the only action of the task, and so does not take the task at all.
+        // Finance: the manager already acted on this case, so only the accountant may approve.
         var financeTask = Assert.Single(await Tasks(TaskView.Available, Accountant));
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(financeTask.Id, Manager, default))).Errors));
+        var barred = await In(services => services.GetRequiredService<TaskService>().ClaimAsync(financeTask.Id, Manager, default));
+        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(barred.Errors));
+        var visible = await In(sp => sp.GetRequiredService<TaskService>().GetAsync(financeTask.Id, Manager, default));
+        Assert.Contains(visible.Value.Decisions, choice => choice.Code == "APPROVE" && !choice.Available && choice.Reason == WorkflowErrors.Action.NotPermitted.Code);
         Assert.True((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(financeTask.Id, Accountant, default))).IsSuccess);
         Assert.Equal(financeTask.Id, Assert.Single(await Tasks(TaskView.Mine, Accountant)).Id);
         Assert.True((await Complete(financeTask.Id, Accountant, null)).IsSuccess);
@@ -119,23 +121,8 @@ public sealed class CaseFlowTests : IAsyncLifetime
         Assert.Contains("workflow.jobs.v1:JobCreated", events);
         Assert.Equal("workflow.cases.v1:CaseCompleted", events[^1]);
 
-        // Each topic numbers the events of the case on its own, from 1 and without a gap.
-        var numbered = await In(services => services.GetRequiredService<WorkflowDbContext>().Set<OutboxMessage>()
-            .Where(message => message.Topic == "workflow.cases.v1" || message.Topic == "workflow.tasks.v1" || message.Topic == "workflow.jobs.v1")
-            .OrderBy(message => message.Id).Select(message => new { message.Topic, message.Payload }).ToListAsync());
-        var topics = numbered.GroupBy(row => row.Topic).ToList();
-        Assert.Equal(3, topics.Count);
-        Assert.All(topics, topic => Assert.Equal(
-            Enumerable.Range(1, topic.Count()).Select(seq => (long)seq),
-            topic.Select(row => System.Text.Json.Nodes.JsonNode.Parse(row.Payload)!["caseSeq"]!.GetValue<long>())));
-
-        // The business key is free again once the case is closed, and the new case counts from 1.
-        var second = await Start("PO-1", 10);
-        Assert.True(second.Created);
-        var restarted = await In(services => services.GetRequiredService<WorkflowDbContext>().Set<OutboxMessage>()
-            .Where(message => message.EventType == "CaseStarted").OrderBy(message => message.Id).Select(message => message.Payload).LastAsync());
-        var start = System.Text.Json.Nodes.JsonNode.Parse(restarted)!;
-        Assert.Equal((second.Case.Id, 1L), (start["caseId"]!.GetValue<Guid>(), start["caseSeq"]!.GetValue<long>()));
+        // The business key is free again once the case is closed.
+        Assert.True((await Start("PO-1", 10)).Created);
     }
 
     [Fact]

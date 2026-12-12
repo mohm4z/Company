@@ -20,7 +20,7 @@ public class AsyncApiFileTests
 
     private static readonly Dictionary<string, string> About = new()
     {
-        [WorkflowTopics.Cases] = "What happened to a case: started, moved, suspended, closed, and the commands the service refused. Key: the root case id; a refused command (CommandRejected) is answered under the key of that command, not of a case.",
+        [WorkflowTopics.Cases] = "What happened to a case: started, moved, suspended, closed, and the commands the service refused. Key: the root case id.",
         [WorkflowTopics.Tasks] = "What happened to a task of a person: created, assigned, released, completed, overdue, escalated. Key: the root case id.",
         [WorkflowTopics.Jobs] = "Work the service asks a client system to do, and its withdrawal. Key: the root case id.",
         [WorkflowTopics.Definitions] = "A definition version was published or retired. Key: the definition key.",
@@ -103,7 +103,7 @@ public class AsyncApiFileTests
             {
                 ["title"] = "Workflow service: messages",
                 ["version"] = "1.0.0",
-                ["description"] = "The Kafka topics of the Workflow service. Values are JSON (camelCase). Delivery is at least once: a reader drops what it has seen (message-id, or CaseSeq with CaseSeqGuard). CaseSeq counts the events of one case on one topic, from 1 and without a gap; each topic counts on its own. A reader skips an event-type it does not know.",
+                ["description"] = "The Kafka topics of the Workflow service. Values are JSON (camelCase). Delivery is at least once: a reader drops what it has seen (message-id, or CaseSeq with CaseSeqGuard). A reader skips an event-type it does not know.",
             },
             ["defaultContentType"] = "application/json",
             ["channels"] = channels,

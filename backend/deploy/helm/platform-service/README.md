@@ -66,6 +66,22 @@ Each pod opens at most `Database__MaxPoolSize` connections (default 20). Oracle 
 with a schema, so 720 sessions at full scale. Check `PROCESSES` / `SESSIONS` on the database, or lower the pool size
 or `maxReplicas`.
 
+## gRPC (internal APIs)
+
+`grpc.enabled: true` (Sales today; Integration from phase I2) adds what BB.Grpc needs to spread calls over every pod
+(docs/INTEGRATION-PLAN.md §5.3):
+
+- a second container port `grpc` (`grpc.port`, 8081, cleartext HTTP/2) and `Grpc__Port`;
+- a **headless** Service `<release>-grpc` (`clusterIP: None`, `publishNotReadyAddresses: false`): its DNS name returns
+  every ready pod, and callers use `dns:///<release>-grpc.<namespace>.svc.cluster.local:8081`. The normal Service is
+  not used for gRPC: it balances connections, and one HTTP/2 connection would pin a caller to one pod;
+- a `preStop` sleep of `grpc.drainDelaySeconds` (10 s; the grace period grows by as much), so a terminating pod
+  leaves DNS before Kestrel sends GOAWAY;
+- a NetworkPolicy: the gRPC port only from pods of the namespace (plus `grpc.networkPolicy.allowFromNamespaces`); the
+  HTTP port stays open as before. No ingress ever routes to the gRPC port.
+
+Rendered and linted with `helm 3.17` (`alpine/helm` image) for `sales-api` in phase I1.
+
 ## Not checked here
 
 The templates have not been rendered on this machine (no Helm installed). Run `helm lint` and `helm template` with

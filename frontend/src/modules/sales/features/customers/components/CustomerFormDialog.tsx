@@ -80,6 +80,14 @@ export function CustomerFormDialog({
           <FormField<CustomerFormValues> name="name" label={t('customers.fields.name')} required autoComplete="name" translateError={translateError} />
           <FormField<CustomerFormValues> name="email" label={t('customers.fields.email')} required type="email" dir="ltr" autoComplete="email" translateError={translateError} />
           <FormField<CustomerFormValues> name="phone" label={t('customers.fields.phone')} required type="tel" dir="ltr" autoComplete="tel" translateError={translateError} />
+          <FormField<CustomerFormValues>
+            name="taxNumber"
+            label={t('customers.fields.taxNumber')}
+            dir="ltr"
+            autoComplete="off"
+            hint={t('customers.taxNumberHint')}
+            translateError={translateError}
+          />
           {/* Mounted once the options exist, so the select can show the customer's current warehouse. */}
           {warehouseOptions ? (
             <FormSelect<CustomerFormValues>

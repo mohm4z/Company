@@ -90,6 +90,13 @@ internal sealed class CustomerReadStore(SalesDbContext db) : ICustomerReadStore
         return customer is null ? null : (await ToDtosAsync([customer], cancellationToken))[0];
     }
 
+    // IX_CUSTOMERS_TAX_NUMBER serves the filter; only the status column is read.
+    public async Task<IReadOnlyList<TaxNumberStatus>> GetTaxNumberStatusesAsync(string normalizedTaxNumber, CancellationToken cancellationToken) =>
+        await db.Customers.AsNoTracking()
+            .Where(c => c.TaxNumber == normalizedTaxNumber && c.TaxNumberStatus != null)
+            .Select(c => c.TaxNumberStatus!.Value)
+            .ToListAsync(cancellationToken);
+
     // One extra query for the page's warehouses (a handful of rows), instead of a join on nullable typed ids.
     private async Task<IReadOnlyList<CustomerDto>> ToDtosAsync(IReadOnlyList<Customer> customers, CancellationToken cancellationToken)
     {

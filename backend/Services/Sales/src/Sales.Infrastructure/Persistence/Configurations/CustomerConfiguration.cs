@@ -34,6 +34,16 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasOne<Warehouse>().WithMany().HasForeignKey(c => c.DefaultWarehouseId)
             .HasConstraintName("FK_CUSTOMERS_DEFAULT_WAREHOUSE").OnDelete(DeleteBehavior.Restrict);
 
+        // Tax number and the registry's answer (docs/INTEGRATION-PLAN.md §16 flow 1). Indexed: I5 revokes and I6 answers
+        // partner queries by tax number.
+        builder.Property(c => c.TaxNumber).HasColumnName("TAX_NUMBER").HasMaxLength(CustomerErrors.TaxNumberMaxLength);
+        builder.Property(c => c.TaxNumberStatus).HasColumnName("TAX_NUMBER_STATUS").HasConversion<string>().HasMaxLength(20);
+        builder.Property(c => c.VerifiedLegalName).HasColumnName("VERIFIED_LEGAL_NAME").HasMaxLength(CustomerErrors.LegalNameMaxLength);
+        builder.Property(c => c.TaxNumberVerifiedAtUtc).HasColumnName("TAX_NUMBER_VERIFIED_AT_UTC")
+            .HasConversion(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+        builder.HasIndex(c => c.TaxNumber).HasDatabaseName("IX_CUSTOMERS_TAX_NUMBER");
+        builder.Property(c => c.CrmCustomerId).HasColumnName("CRM_CUSTOMER_ID").HasMaxLength(CustomerErrors.CrmCustomerIdMaxLength);
+
         // Oracle TIMESTAMP has no time zone: values are stored as UTC and marked as UTC when read back.
         builder.Property(c => c.CreatedAtUtc).HasColumnName("CREATED_AT_UTC")
             .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));

@@ -19,4 +19,4 @@ public sealed record UpsertPerson(
     Guid Subject,
     string? DisplayName,
     IReadOnlyList<PersonGroup> Groups,
-    IReadOnlyList<PersonManager> Managers);
+    IReadOnlyList<PersonManager> Managers) : IWorkflowCommand;

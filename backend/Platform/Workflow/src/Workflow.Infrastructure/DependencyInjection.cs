@@ -65,11 +65,13 @@ public static class DependencyInjection
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>(), sp.GetRequiredService<OutboxSaveChangesInterceptor>());
         });
 
+        services.AddHostedService<WorkflowMetricsCollector>();
         services.AddIdempotencyStore<WorkflowDbContext>(configuration);
 
         // Events: written to OUTBOX_MESSAGES by the use cases, sent to the workflow.*.v1 topics in the background.
         services.AddKafkaMessaging(configuration);
         services.AddKafkaOutbox<WorkflowDbContext>();
+        services.AddMessagePurge<WorkflowDbContext>();
 
         // Who changed an audited entity and when goes to audit.entries.v1, through the same outbox.
         services.AddPlatformAudit(configuration, serviceName: "Workflow");
@@ -81,10 +83,6 @@ public static class DependencyInjection
         services.AddSingleton<WorkerRounds>();
         services.AddSingleton<IBackgroundRounds>(provider => provider.GetRequiredService<WorkerRounds>());
         services.AddHostedService<WorkflowWorker>();
-
-        // What waits in the database, read by every pod for the measures of the service (Company.Workflow).
-        services.AddSingleton<BacklogSampler>();
-        services.AddHostedService(provider => provider.GetRequiredService<BacklogSampler>());
 
         // Time is TimeProvider everywhere (a fake clock in tests). The registrations above already add
         // TimeProvider.System when none is registered, so it is not added again here.

@@ -189,6 +189,9 @@ public sealed class PeopleWorkFlowTests : IAsyncLifetime
         var tasks = new Func<IServiceProvider, TaskService>(services => services.GetRequiredService<TaskService>());
         Assert.True((await In(services => tasks(services).ClaimAsync(task.Id, Clerk, default))).IsSuccess);
 
+        var unknown = await In(services => tasks(services).DelegateAsync(task.Id, Clerk, Guid.NewGuid(), null, default));
+        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(unknown.Errors));
+        await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(new PersonRecord("buying", Requester, null, [], []), default));
         var delegated = await In(services => tasks(services).DelegateAsync(task.Id, Clerk, Requester, "on leave", default));
         Assert.True(delegated.IsSuccess, string.Join("; ", delegated.Errors));
         Assert.Equal((Requester, Clerk), (delegated.Value.Assignee, delegated.Value.DelegatedBy));
@@ -215,46 +218,18 @@ public sealed class PeopleWorkFlowTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_task_is_not_handed_to_a_person_the_step_has_no_action_for()
-    {
-        // Only a clerk signs this one.
-        var document = SampleDocuments.SignOff
-            .Replace("\"buying.sign-off\"", "\"buying.clerk-sign-off\"", StringComparison.Ordinal)
-            .Replace("\"from\": \"SIGN\", \"to\": \"SIGNED\", \"trigger\": \"manual\", \"order\": 1,",
-                "\"from\": \"SIGN\", \"to\": \"SIGNED\", \"trigger\": \"manual\", \"order\": 1, \"rights\": { \"allow\": { \"groups\": [\"CLERKS\"] } },", StringComparison.Ordinal);
-        var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
-        Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
-        Assert.True((await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default))).IsSuccess);
-
-        await Start("buying.clerk-sign-off", "CS-1");
-        var task = Assert.Single(await Tasks(TaskView.Available, Clerk));
-        var tasks = new Func<IServiceProvider, TaskService>(services => services.GetRequiredService<TaskService>());
-        Assert.True((await In(services => tasks(services).ClaimAsync(task.Id, Clerk, default))).IsSuccess);
-
-        // The supervisor is in the directory, and not as a clerk: neither the holder nor an administrator hands them the task.
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single((await In(services => tasks(services).DelegateAsync(task.Id, Clerk, Supervisor, "on leave", default))).Errors));
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single((await In(services => tasks(services).ReassignAsync(task.Id, Supervisor, Supervisor, "cover", default))).Errors));
-        Assert.Equal(task.Id, Assert.Single(await Tasks(TaskView.Mine, Clerk)).Id);
-
-        // Another clerk takes it and signs.
-        var delegated = await In(services => tasks(services).DelegateAsync(task.Id, Clerk, Colleague, "on leave", default));
-        Assert.True(delegated.IsSuccess, string.Join("; ", delegated.Errors));
-        Assert.True((await In(services => tasks(services).CompleteAsync(task.Id, Colleague, new ActionInput("DONE", null, null, null), default))).IsSuccess);
-    }
-
-    [Fact]
     public async Task A_scheduler_outside_the_service_can_start_the_background_rounds()
     {
         await Start("buying.sign-off", "SO-3");
         var operations = new Func<IServiceProvider, OperationsService>(services => services.GetRequiredService<OperationsService>());
 
         // The rounds are named, so another service can plan them; the pods need not start them themselves.
-        Assert.Equal(["timers", "messages", "distribution", "migrations", "retention"], (await In(services => Task.FromResult(operations(services).Rounds()))).Select(round => round.Name));
+        Assert.Equal(["timers", "messages", "distribution", "absence", "migrations", "retention"], (await In(services => Task.FromResult(operations(services).Rounds()))).Select(round => round.Name));
         Assert.Same(_app.Services.GetRequiredService<IBackgroundRounds>(), Rounds());
 
         Assert.Equal(0, (await In(services => operations(services).RunRoundAsync("timers", default))).Value.Handled);
         _clock.Advance(TimeSpan.FromHours(20));
-        Assert.Equal(new RoundRunDto("timers", 1, "Completed", 0), (await In(services => operations(services).RunRoundAsync("timers", default))).Value);
+        Assert.Equal(1, (await In(services => operations(services).RunRoundAsync("timers", default))).Value.Handled);
         Assert.Equal(0, (await In(services => operations(services).RunRoundAsync("messages", default))).Value.Handled);
         Assert.Equal(WorkflowErrors.Round.NotFound, Assert.Single((await In(services => operations(services).RunRoundAsync("nothing", default))).Errors));
 

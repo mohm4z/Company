@@ -13,4 +13,10 @@ public interface ICustomerReadStore
     Task<CursorPage<CustomerDto>> ListAsync(string? search, CustomerCursor? after, int pageSize, bool includeTotal, CancellationToken cancellationToken);
 
     Task<CustomerDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The tax-number status of every customer whose (normalised) tax number is <paramref name="normalizedTaxNumber"/>;
+    /// empty when none has it. Always read from the source (not cached).
+    /// </summary>
+    Task<IReadOnlyList<Domain.Customers.TaxNumberStatus>> GetTaxNumberStatusesAsync(string normalizedTaxNumber, CancellationToken cancellationToken);
 }

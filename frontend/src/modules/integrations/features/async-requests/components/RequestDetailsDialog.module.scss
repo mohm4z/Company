@@ -1,0 +1,24 @@
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.detail {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.h3 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.attempts {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-5);
+  margin: 0;
+  font-size: var(--text-sm);
+}

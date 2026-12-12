@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BB.Application.Messaging;
 using BB.Domain;
+using BB.Application.Paging;
 using Workflow.Application.Cases;
 using Workflow.Application.Configuration;
 using Workflow.Application.Models;
@@ -19,8 +20,44 @@ namespace Workflow.Application.Features;
 /// <summary>Import, read, validate and publish definitions.</summary>
 public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, IOutbox outbox, WorkflowOptions options)
 {
+    public async Task<Result<IReadOnlyList<DefinitionFieldChange>>> DiffAsync(Guid id, Guid otherId, CancellationToken cancellationToken)
+    {
+        var from = await store.FindDefinitionAsync(id, cancellationToken);
+        var to = await store.FindDefinitionAsync(otherId, cancellationToken);
+        if (from is null || to is null)
+        {
+            return WorkflowErrors.Definition.NotFound;
+        }
+
+        using var left = JsonDocument.Parse(from.Document);
+        using var right = JsonDocument.Parse(to.Document);
+        var fields = left.RootElement.EnumerateObject().Select(field => field.Name)
+            .Union(right.RootElement.EnumerateObject().Select(field => field.Name), StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
+        var changes = new List<DefinitionFieldChange>();
+        foreach (var field in fields)
+        {
+            var had = left.RootElement.TryGetProperty(field, out var before);
+            var has = right.RootElement.TryGetProperty(field, out var after);
+            if (!had || !has || !JsonElement.DeepEquals(before, after))
+            {
+                changes.Add(new DefinitionFieldChange(field, had ? before.Clone() : null, has ? after.Clone() : null));
+            }
+        }
+
+        return Result.Success<IReadOnlyList<DefinitionFieldChange>>(changes);
+    }
+
     public async Task<IReadOnlyList<DefinitionDto>> ListAsync(CancellationToken cancellationToken) =>
         [.. (await store.ListDefinitionsAsync(cancellationToken)).Select(DefinitionDto.Of)];
+
+    public async Task<Result<CursorPage<DefinitionDto>>> PageAsync(string? cursor, int size, CancellationToken cancellationToken)
+    {
+        const string view = "definitions";
+        if (!CatalogCursor.TryRead(cursor, view, size, out var after)) return WorkCursor.Invalid;
+        var rows = await store.ListDefinitionsAsync(cancellationToken, after, size + 1);
+        return CatalogCursor.Page(rows.Select(DefinitionDto.Of).ToList(), size, d => new(view, d.Key, d.Scope, Version: d.Version));
+    }
 
     public async Task<Result<DefinitionDetailDto>> GetAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -28,18 +65,12 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
         return definition is null ? WorkflowErrors.Definition.NotFound : await DetailAsync(definition, cancellationToken);
     }
 
-    /// <summary>
-    /// Stores a document as a new draft version of its key. A document that breaks a rule of the validator is kept
-    /// too, with its findings: it is the publication that refuses it. An unchanged document creates no version.
-    /// </summary>
-    public async Task<Result<DefinitionDetailDto>> ImportAsync(string documentJson, string? scope, Guid? by, CancellationToken cancellationToken)
-    {
-        // Before the text is read: a document has a size the service agrees to parse, keep and compile.
-        if (documentJson is not null && System.Text.Encoding.UTF8.GetByteCount(documentJson) > options.Engine.MaxDefinitionBytes)
-        {
-            return WorkflowErrors.Definition.Invalid with { Message = $"The document is larger than {options.Engine.MaxDefinitionBytes} bytes." };
-        }
+    /// <summary>Stores a document as a new draft version of its key.</summary>
+    public Task<Result<DefinitionDetailDto>> ImportAsync(string documentJson, string? scope, Guid? by, CancellationToken cancellationToken) =>
+        ImportAsync(documentJson, scope, by, retry: true, cancellationToken);
 
+    private async Task<Result<DefinitionDetailDto>> ImportAsync(string documentJson, string? scope, Guid? by, bool retry, CancellationToken cancellationToken)
+    {
         var parsed = DefinitionParser.Parse(documentJson);
         if (!parsed.IsSuccess)
         {
@@ -59,23 +90,14 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
             return WorkflowErrors.Definition.OwnerMismatch;
         }
 
-        // A key belongs to its owner: a document that names another's is refused here, before it becomes a version.
-        if (!document.Key.StartsWith(document.Owner + ".", StringComparison.Ordinal))
-        {
-            return Invalid([ValidationFinding.Error(
-                ValidationCodes.WF001, DefinitionPath.Root.Property("key"), $"The key must start with the owner: '{document.Owner}.'.")]);
-        }
-
-        // An unchanged document creates no version: the pipeline of a system imports on every run. The live version
-        // is answered when the document is the live one, and so is a draft that waits with this very document.
+        var newest = await store.FindNewestDefinitionAsync(document.Key, scope, cancellationToken);
         var hash = DefinitionHash.Of(document);
         var live = await store.FindLiveDefinitionAsync(document.Key, scope, cancellationToken);
-        if (live is not null && live.DocumentHash == hash)
+        if (live?.DocumentHash == hash)
         {
             return await DetailAsync(live, cancellationToken);
         }
 
-        var newest = await store.FindNewestDefinitionAsync(document.Key, scope, cancellationToken);
         if (newest is { Status: DefinitionStatus.Draft } && newest.DocumentHash == hash)
         {
             return await DetailAsync(newest, cancellationToken);
@@ -83,15 +105,126 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
 
         var definition = Definition.Draft(document, scope, (newest?.Version ?? 0) + 1, by, runner.Now);
         store.Add(definition);
-        await runner.SaveAsync(cancellationToken);
+        try
+        {
+            await runner.SaveAsync(cancellationToken);
+        }
+        catch (DefinitionConflictException)
+        {
+            store.Discard();
+            if (retry) return await ImportAsync(documentJson, scope, by, retry: false, cancellationToken);
+            return WorkflowErrors.Definition.PublishConflict;
+        }
         return await DetailAsync(definition, cancellationToken);
     }
 
-    /// <summary>
-    /// Publishes a draft that passes every rule; the version that was live for the key is retired. With
-    /// <paramref name="expectedVersion"/> (the <c>rowVersion</c> the caller read) a draft that changed since is refused.
-    /// </summary>
-    public async Task<Result<DefinitionDto>> PublishAsync(Guid id, Guid? by, CancellationToken cancellationToken, long? expectedVersion = null)
+    public async Task<Result<DefinitionDetailDto>> SaveDraftAsync(Guid id, string json, long? version, CancellationToken ct)
+    {
+        var loaded = await LoadVersionAsync(id, version, ct);
+        if (loaded.IsFailure)
+        {
+            return Result.Failure<DefinitionDetailDto>([.. loaded.Errors]);
+        }
+
+        var parsed = DefinitionParser.Parse(json);
+        if (!parsed.IsSuccess)
+        {
+            return Invalid(parsed.Findings);
+        }
+
+        var updated = loaded.Value.ReplaceDraft(parsed.Document);
+        if (updated.IsFailure)
+        {
+            return Result.Failure<DefinitionDetailDto>([.. updated.Errors]);
+        }
+
+        await runner.SaveAsync(ct);
+        return await DetailAsync(loaded.Value, ct);
+    }
+
+    public async Task<Result<DefinitionDetailDto>> NewVersionAsync(Guid id, long? version, Guid? by, CancellationToken ct)
+    {
+        var loaded = await LoadVersionAsync(id, version, ct);
+        if (loaded.IsFailure)
+        {
+            return Result.Failure<DefinitionDetailDto>([.. loaded.Errors]);
+        }
+
+        var source = loaded.Value;
+        var newest = await store.FindNewestDefinitionAsync(source.Key, source.Scope, ct);
+        var parsed = DefinitionParser.Parse(source.Document);
+        if (!parsed.IsSuccess)
+        {
+            return Invalid(parsed.Findings);
+        }
+
+        var draft = Definition.Draft(parsed.Document, source.Scope, (newest?.Version ?? source.Version) + 1, by, runner.Now);
+        store.Add(draft);
+        try
+        {
+            await runner.SaveAsync(ct);
+        }
+        catch (DefinitionConflictException)
+        {
+            store.Discard();
+            return WorkflowErrors.Definition.PublishConflict;
+        }
+        return await DetailAsync(draft, ct);
+    }
+
+    public async Task<Result> RemoveDraftAsync(Guid id, long? version, CancellationToken ct)
+    {
+        var loaded = await LoadVersionAsync(id, version, ct);
+        if (loaded.IsFailure)
+        {
+            return loaded;
+        }
+
+        if (loaded.Value.Status != DefinitionStatus.Draft)
+        {
+            return Result.Failure(WorkflowErrors.Definition.NotDraft);
+        }
+
+        store.Remove(loaded.Value);
+        await runner.SaveAsync(ct);
+        return Result.Success();
+    }
+
+    public async Task<Result<DefinitionDto>> RetireAsync(Guid id, long? version, CancellationToken ct)
+    {
+        var loaded = await LoadVersionAsync(id, version, ct);
+        if (loaded.IsFailure)
+        {
+            return Result.Failure<DefinitionDto>([.. loaded.Errors]);
+        }
+
+        var definition = loaded.Value;
+        var now = runner.Now;
+        var retired = definition.Retire(now);
+        if (retired.IsFailure)
+        {
+            return Result.Failure<DefinitionDto>([.. retired.Errors]);
+        }
+
+        outbox.Enqueue(WorkflowTopics.Definitions, definition.Key, new DefinitionRetired(id, definition.Key, definition.Scope, definition.Version, now));
+        await runner.SaveAsync(ct);
+        return DefinitionDto.Of(definition);
+    }
+
+    private async Task<Result<Definition>> LoadVersionAsync(Guid id, long? version, CancellationToken ct)
+    {
+        var definition = await store.FindDefinitionAsync(id, ct);
+        if (definition is null)
+        {
+            return WorkflowErrors.Definition.NotFound;
+        }
+
+        var check = Concurrency.Check(definition, version);
+        return check.IsSuccess ? definition : Result.Failure<Definition>([.. check.Errors]);
+    }
+
+    /// <summary>Publishes a draft that passes every rule; the version that was live for the key is retired.</summary>
+    public async Task<Result<DefinitionDto>> PublishAsync(Guid id, Guid? by, CancellationToken cancellationToken, ExpectedWorkflowVersion? expected = null)
     {
         var definition = await store.FindDefinitionAsync(id, cancellationToken);
         if (definition is null)
@@ -99,14 +232,14 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
             return WorkflowErrors.Definition.NotFound;
         }
 
-        if (expectedVersion is { } expected && expected != definition.RowVersion)
-        {
-            return Concurrency.Conflict;
-        }
-
         if (definition.Status != DefinitionStatus.Draft)
         {
             return WorkflowErrors.Definition.NotDraft;
+        }
+
+        if (expected is not null && Concurrency.Check(definition, expected.Version) is { IsFailure: true } conflict)
+        {
+            return Result.Failure<DefinitionDto>([.. conflict.Errors]);
         }
 
         var errors = (await FindingsAsync(definition, cancellationToken)).Where(finding => finding.IsError).ToList();
@@ -119,54 +252,20 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
         var live = await store.FindLiveDefinitionAsync(definition.Key, definition.Scope, cancellationToken);
         if (live is not null)
         {
-            // The version that gives way is retired in this transaction, and says so like any other retirement.
             live.Retire(now);
             outbox.Enqueue(WorkflowTopics.Definitions, live.Key, new DefinitionRetired(live.Id, live.Key, live.Scope, live.Version, now));
         }
-
         definition.Publish(by, now);
         outbox.Enqueue(WorkflowTopics.Definitions, definition.Key, new DefinitionPublished(definition.Id, definition.Key, definition.Scope, definition.Version, now));
         try
         {
             await runner.SaveAsync(cancellationToken);
         }
-        catch (Exception exception) when (store.IsConflict(exception) || store.IsDuplicate(exception))
+        catch (DefinitionConflictException)
         {
-            // Two publications of one key and scope: the row version of the retired version, or the one live slot,
-            // lets one of them through. The other changed nothing.
             store.Discard();
             return WorkflowErrors.Definition.PublishConflict;
         }
-
-        return DefinitionDto.Of(definition);
-    }
-
-    /// <summary>
-    /// Takes a published version out of use: no new case starts on it, and the cases that run on it keep it. Its key
-    /// has no live version at that scope until another is published.
-    /// </summary>
-    public async Task<Result<DefinitionDto>> RetireAsync(Guid id, CancellationToken cancellationToken, long? expectedVersion = null)
-    {
-        var definition = await store.FindDefinitionAsync(id, cancellationToken);
-        if (definition is null)
-        {
-            return WorkflowErrors.Definition.NotFound;
-        }
-
-        if (expectedVersion is { } expected && expected != definition.RowVersion)
-        {
-            return Concurrency.Conflict;
-        }
-
-        if (definition.Status != DefinitionStatus.Published)
-        {
-            return WorkflowErrors.Definition.NotPublished;
-        }
-
-        var now = runner.Now;
-        definition.Retire(now);
-        outbox.Enqueue(WorkflowTopics.Definitions, definition.Key, new DefinitionRetired(definition.Id, definition.Key, definition.Scope, definition.Version, now));
-        await runner.SaveAsync(cancellationToken);
         return DefinitionDto.Of(definition);
     }
 
@@ -188,50 +287,39 @@ public sealed class DefinitionService(IWorkflowStore store, CaseRunner runner, I
             return parsed.Findings;
         }
 
-        // What the definitions this one calls keep sensitive: a value keeps its secrecy across a call.
-        var sensitive = new List<CatalogSensitive>();
-        foreach (var call in parsed.Document.Steps.Select(step => step.Call).OfType<CallBlock>().DistinctBy(call => (call.Definition, call.EffectiveVersion.Number)))
-        {
-            var called = call.EffectiveVersion.Number is { } number
-                ? await store.FindDefinitionVersionAsync(call.Definition, definition.Scope, number, cancellationToken)
-                    ?? await store.FindDefinitionVersionAsync(call.Definition, Definition.DefaultScope, number, cancellationToken)
-                : await store.FindLiveDefinitionAsync(call.Definition, definition.Scope, cancellationToken)
-                    ?? await store.FindLiveDefinitionAsync(call.Definition, Definition.DefaultScope, cancellationToken);
-            if (called is not null && DefinitionParser.Parse(called.Document) is { IsSuccess: true, Document: { } other })
-            {
-                sensitive.AddRange(other.Variables.OrEmpty()
-                    .Where(variable => variable.Value.EffectiveSensitive)
-                    .Select(variable => new CatalogSensitive(call.Definition, variable.Key)));
-            }
-        }
-
-        // A call that names a version by number names one a case can enter: published or retired. This version itself
-        // counts, for a definition that calls its own key.
-        var versions = new List<CatalogVersion> { new(definition.Key, definition.Version) };
-        foreach (var (key, number) in parsed.Document.Steps
-            .Select(step => step.Call).OfType<CallBlock>()
-            .Where(call => call.EffectiveVersion.Number is not null)
-            .Select(call => (call.Definition, call.EffectiveVersion.Number!.Value))
-            .Distinct())
-        {
-            if (await store.HasUsableVersionAsync(key, number, cancellationToken))
-            {
-                versions.Add(new CatalogVersion(key, number));
-            }
-        }
-
         var catalog = new ValidationCatalog
         {
-            SensitiveVariables = sensitive.Distinct().ToValueList(),
-            DefinitionVersions = versions.Distinct().ToValueList(),
             Calendars = (await store.ListCalendarsAsync(cancellationToken)).Select(calendar => new CatalogCalendar(calendar.Owner, calendar.Code)).ToValueList(),
             Settings = (await store.ListSettingsAsync(cancellationToken))
                 .Select(setting => new CatalogSetting(setting.Owner, setting.Key, setting.Scope, DataValue.Parse(setting.Value)))
                 .ToValueList(),
             PublishedDefinitionKeys = (await store.PublishedKeysAsync(cancellationToken)).ToValueList(),
             MaxAutomaticSteps = options.Engine.MaxAutomaticSteps,
+            ChainAnalysisBudget = options.Definitions.ChainAnalysisBudget,
+            ChainWarningSteps = options.Definitions.ChainWarningSteps,
         };
-        return [.. DefinitionValidator.Validate(parsed.Document, catalog).Findings, .. EngineSupport.Check(parsed.Document)];
+        var findings = DefinitionValidator.Validate(parsed.Document, catalog).Findings.ToList();
+        for (var index = 0; index < parsed.Document.Steps.Count; index++)
+        {
+            if (parsed.Document.Steps[index].Call is not { EffectiveVersion.Number: { } version } call)
+            {
+                continue;
+            }
+
+            var target = await store.FindDefinitionVersionAsync(call.Definition, definition.Scope, version, cancellationToken);
+            if ((target is null || target.Status == DefinitionStatus.Draft) && definition.Scope != Definition.DefaultScope)
+            {
+                target = await store.FindDefinitionVersionAsync(call.Definition, Definition.DefaultScope, version, cancellationToken);
+            }
+
+            if (target is null || target.Status == DefinitionStatus.Draft)
+            {
+                findings.Add(ValidationFinding.Error(ValidationCodes.WF014, DefinitionPath.Root.Property("steps").Index(index).Property("call").Property("version"),
+                    $"Version {version} of '{call.Definition}' has never been published at this scope."));
+            }
+        }
+
+        return [.. findings, .. EngineSupport.Check(parsed.Document)];
     }
 
     private static Result<DefinitionDetailDto> Invalid(IEnumerable<ValidationFinding> findings) => Result.Failure<DefinitionDetailDto>(

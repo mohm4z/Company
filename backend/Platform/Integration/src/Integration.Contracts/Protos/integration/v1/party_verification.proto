@@ -1,0 +1,52 @@
+// Capability "party-verification" (docs/INTEGRATION-PLAN.md §6, §16): checks a party's tax number with a registry.
+// Served by Integration.Api on its gRPC port (8081) to service tokens with the scope "integration.invoke"; callers use
+// it through Platform.Integration.Client, never directly.
+syntax = "proto3";
+
+package integration.v1;
+
+import "google/protobuf/timestamp.proto";
+import "integration/v1/common.proto";
+
+option csharp_namespace = "Integration.Contracts.V1";
+
+service PartyVerification {
+  // Operation "party-verification.verify" (sync). A read: the client may retry it on another pod after UNAVAILABLE.
+  rpc Verify(VerifyRequest) returns (VerifyResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message VerifyRequest {
+  // The tax number as the user entered it (letters, digits, '-'; 3-30 characters).
+  string tax_number = 1;
+  // ISO 3166-1 alpha-2 country of the registry, e.g. "SA". Unset: the connection's default.
+  optional string country_code = 2;
+}
+
+message VerifyPartyResult {
+  // The registry knows the number and it is active.
+  bool is_valid = 1;
+  // The registered legal name, when the registry gives one.
+  optional string legal_name = 2;
+  // The registry's own status word ("active", "not-found", ...), for display only.
+  optional string status = 3;
+}
+
+message VerifyResponse {
+  CallInfo info = 1;
+  // Set only when info.outcome is SUCCESS.
+  VerifyPartyResult result = 2;
+}
+
+// Inbound event of the capability (docs/INTEGRATION-PLAN.md §9, §16 flow 3): a registry partner reports that a tax number
+// is no longer valid. Mapped by the partner's connector from its webhook and published by Integration.Worker on
+// integration.inbound.party-verification.v1 (protobuf JSON inside IntegrationInboundEvent).
+message PartyVerificationRevoked {
+  // The revoked tax number, normalised by the connector (upper case, no spaces).
+  string tax_number = 1;
+  // The partner's reason, free text for people (e.g. "deregistered").
+  string reason = 2;
+  // When the partner revoked it.
+  google.protobuf.Timestamp occurred_at = 3;
+}

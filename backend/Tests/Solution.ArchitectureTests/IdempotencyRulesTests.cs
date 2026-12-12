@@ -9,6 +9,12 @@ public sealed partial class IdempotencyRulesTests
     [GeneratedRegex(@"\.MapPost\(\s*""[^""]*""\s*,\s*(\w+)\)(?<chain>[^;]*);", RegexOptions.Singleline)]
     private static partial Regex MapPost();
 
+    /// <summary>
+    /// Create endpoints that must not keep their response: BB.Web's idempotency filter stores the first response for 24 h,
+    /// and these return a secret that is shown once (docs/INTEGRATION-PLAN.md §9). Each is documented as not idempotent.
+    /// </summary>
+    private static readonly string[] Exempt = ["PartnerEndpoints.cs: CreateKey"];
+
     [Fact]
     public void Every_create_endpoint_takes_an_idempotency_key()
     {
@@ -27,8 +33,9 @@ public sealed partial class IdempotencyRulesTests
         Assert.True(creates.Count >= 5, $"Expected the create endpoints of Sales, Inventory, Identity and AuthZ; found {creates.Count}.");
 
         var missing = creates
-            .Where(m => !m.match.Groups["chain"].Value.Contains(".WithIdempotency()", StringComparison.Ordinal))
+            .Where(m => !m.match.Groups["chain"].Value.Contains(".WithIdempotency(", StringComparison.Ordinal))
             .Select(m => $"{Path.GetFileName(m.path)}: {m.match.Groups[1].Value}")
+            .Except(Exempt, StringComparer.Ordinal)
             .ToList();
         Assert.True(missing.Count == 0, "Create endpoints without .WithIdempotency(): " + string.Join(", ", missing));
     }

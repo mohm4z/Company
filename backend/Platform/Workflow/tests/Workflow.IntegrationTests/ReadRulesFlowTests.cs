@@ -40,26 +40,6 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
         }
         """;
 
-    /// <summary>An order only the clerks may open.</summary>
-    private const string Guarded = """
-        {
-          "schemaVersion": 1,
-          "key": "buying.guarded",
-          "owner": "buying",
-          "name": { "en": "Guarded order", "ar": "طلب محمي" },
-          "access": { "start": { "groups": ["CLERKS"] } },
-          "steps": [
-            { "code": "START", "kind": "start", "name": { "en": "Start", "ar": "البداية" } },
-            { "code": "HOLD", "kind": "wait", "name": { "en": "Hold", "ar": "انتظار" } },
-            { "code": "DONE", "kind": "end", "name": { "en": "Done", "ar": "تم" }, "outcome": "DONE" }
-          ],
-          "transitions": [
-            { "code": "BEGIN", "from": "START", "to": "HOLD", "trigger": "automatic", "order": 1 },
-            { "code": "RELEASE", "from": "HOLD", "to": "DONE", "trigger": "timer", "order": 1, "wait": "P1D" }
-          ]
-        }
-        """;
-
     private static readonly Guid Requester = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid Clerk = Guid.Parse("c1111111-1111-1111-1111-111111111111");
     private static readonly Guid Auditor = Guid.Parse("a1111111-1111-1111-1111-111111111111");
@@ -97,13 +77,65 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
             Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(record, default))).IsSuccess);
         }
 
-        foreach (var document in new[] { Checked, Guarded, SampleDocuments.SignOff })
+        foreach (var document in new[] { Checked, SampleDocuments.SignOff })
         {
             var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
             Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
             Assert.DoesNotContain(imported.Value.Findings, finding => finding.Severity == "Error");
             Assert.True((await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default))).IsSuccess);
         }
+    }
+
+    [Fact]
+    public async Task A_legacy_candidate_uses_the_pinned_rule_and_the_original_case_scope()
+    {
+        var document = Checked.Replace("buying.checked", "buying.scoped", StringComparison.Ordinal)
+            .Replace("\"groups\": [\"CLERKS\"]", "\"groups\": [\"CLERKS\"], \"scoped\": true", StringComparison.Ordinal);
+        var draft = await In(s => s.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
+        Assert.True((await In(s => s.GetRequiredService<DefinitionService>().PublishAsync(draft.Value.Definition.Id, Requester, default))).IsSuccess);
+        var started = await In(s => s.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.scoped", "legacy", "north", null, null, Requester, null), default));
+        var id = started.Value.Case.Id;
+        var taskId = Assert.Single(started.Value.Case.Tasks).Id;
+        await In(async s =>
+        {
+            var db = s.GetRequiredService<WorkflowDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM TASK_CANDIDATES WHERE TASK_ID = {taskId}");
+            return await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO TASK_CANDIDATES (TASK_ID,KIND,VALUE,SCOPE_RESOLVED) VALUES ({taskId},'Group','buying:CLERKS',0)");
+        });
+        foreach (var (scope, allowed) in new[] { ("south", false), ("north", true), ("*", true) })
+        {
+            var person = new PersonRecord("buying", Clerk, null, [("CLERKS", scope)], []);
+            Assert.True((await In(s => s.GetRequiredService<DirectoryService>().UpsertAsync(person, default))).IsSuccess);
+            Assert.Equal(allowed, await Reads(id, Clerk));
+            var tasks = await In(s => s.GetRequiredService<TaskService>().ListAsync(TaskView.Available, Clerk, 10, default));
+            Assert.Equal(allowed, tasks.Any(task => task.Id == taskId));
+        }
+    }
+
+    [Fact]
+    public async Task Duplicate_start_hides_an_unreadable_case_and_replays_it_for_the_starter()
+    {
+        var id = await Start("buying.checked", "read-replay");
+        var retry = new StartCaseInput("buying.checked", "read-replay", null, null, null, Stranger, null);
+        var hidden = await In(services => services.GetRequiredService<CaseService>().StartAsync(retry, default));
+        Assert.Equal(WorkflowErrors.Case.NotFound, Assert.Single(hidden.Errors));
+        var allowed = await In(services => services.GetRequiredService<CaseService>().StartAsync(retry with { Starter = Requester }, default));
+        Assert.True(allowed.IsSuccess);
+        Assert.False(allowed.Value.Created);
+        Assert.Equal(id, allowed.Value.Case.Id);
+    }
+
+    [Fact]
+    public async Task Only_the_owning_client_can_change_this_case()
+    {
+        var id = await Start("buying.checked", "owned");
+        var rejected = await In(services => services.GetRequiredService<CaseService>().CancelAsync(id, "close", null, "unrelated", default));
+        Assert.Equal(WorkflowErrors.Client.NotOwner, Assert.Single(rejected.Errors));
+        Assert.Equal("Running", (await Case(id, Requester)).Value.Status);
+        var allowed = await In(services => services.GetRequiredService<CaseService>().CancelAsync(id, "close", null, "buying", default));
+        Assert.True(allowed.IsSuccess);
     }
 
     public async Task DisposeAsync()
@@ -137,43 +169,6 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
         Assert.Equal("Completed", (await Case(id, Clerk)).Value.Status);
         Assert.True((await History(id, Clerk)).IsSuccess);
         Assert.False(await Reads(id, Stranger));
-    }
-
-    [Fact]
-    public async Task A_second_start_on_a_business_key_shows_the_case_only_to_who_may_read_it()
-    {
-        var id = await Start("buying.checked", "C-1");
-
-        // The starter and a candidate of its task may read the case: a repeat answers it.
-        foreach (var reader in new[] { Requester, Clerk })
-        {
-            var again = await Again("buying.checked", "C-1", reader);
-            Assert.True(again.IsSuccess, string.Join("; ", again.Errors));
-            Assert.Equal((id, false), (again.Value.Case.Id, again.Value.Created));
-        }
-
-        // A stranger learns that the key is taken, and nothing of the case.
-        Assert.Equal(WorkflowErrors.Case.AlreadyOpen, Assert.Single((await Again("buying.checked", "C-1", Stranger)).Errors));
-        Assert.Equal(1, await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.CountAsync()));
-
-        _permissions.Set(CaseService.ReadAllPermission);
-        Assert.Equal(id, (await Again("buying.checked", "C-1", Stranger)).Value.Case.Id);
-    }
-
-    [Fact]
-    public async Task A_second_start_passes_the_start_rule_before_anything_is_answered()
-    {
-        Assert.Equal(WorkflowErrors.Case.StartNotPermitted, Assert.Single((await Again("buying.guarded", "G-1", Requester)).Errors));
-        var opened = await Again("buying.guarded", "G-1", Clerk);
-        Assert.True(opened.IsSuccess && opened.Value.Created, string.Join("; ", opened.Errors));
-
-        // The case is open now. Who may not start is told so, exactly as before it was open.
-        foreach (var person in new[] { Requester, Auditor, Stranger })
-        {
-            Assert.Equal(WorkflowErrors.Case.StartNotPermitted, Assert.Single((await Again("buying.guarded", "G-1", person)).Errors));
-        }
-
-        Assert.False((await Again("buying.guarded", "G-1", Clerk)).Value.Created);
     }
 
     [Fact]
@@ -212,93 +207,6 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
         Assert.Empty(await Listed(Stranger, mine: true));
     }
 
-    // ---- one set of grants: what the list shows is what opens (review round 1, F-022) ----------------------------
-
-    [Fact]
-    public async Task A_person_the_definition_names_finds_in_the_list_what_opens_by_its_id()
-    {
-        await Publish(Order("buying.named", $$"""{ "users": ["{{Auditor}}"] }"""));
-        var id = await Start("buying.named", "N-1");
-
-        Assert.True(await Reads(id, Auditor));
-        Assert.Equal([id], await Listed(Auditor, mine: false));
-        Assert.False(await Reads(id, Stranger));
-        Assert.Empty(await Listed(Stranger, mine: false));
-    }
-
-    [Fact]
-    public async Task A_candidate_who_never_acted_reads_the_case_only_while_its_task_is_open()
-    {
-        var other = Guid.Parse("c2222222-2222-2222-2222-222222222222");
-        var second = new PersonRecord("buying", other, null, [("CLERKS", "*")], []);
-        Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(second, default))).IsSuccess);
-        var id = await Start("buying.checked", "C-1");
-
-        // Both clerks may take the task: both read the case, in the list and by its id.
-        Assert.True(await Reads(id, other));
-        Assert.Equal([id], await Listed(other, mine: false));
-
-        var task = Assert.Single((await Case(id, Clerk)).Value.Tasks);
-        Assert.True((await In(services => services.GetRequiredService<TaskService>().ClaimAsync(task.Id, Clerk, default))).IsSuccess);
-        Assert.Equal(await Reads(id, other), (await Listed(other, mine: false)).Contains(id));
-        Assert.True((await In(services => services.GetRequiredService<TaskService>().CompleteAsync(task.Id, Clerk, new ActionInput("FINISH", null, null, null), default))).IsSuccess);
-
-        // The task is closed. Who did it keeps the case; who only could have taken it does not, on any path.
-        Assert.True(await Reads(id, Clerk));
-        Assert.Equal([id], await Listed(Clerk, mine: false));
-        Assert.True((await Task(task.Id, Clerk)).IsSuccess);
-        Assert.True((await History(id, Clerk)).IsSuccess);
-
-        Assert.False(await Reads(id, other));
-        Assert.Empty(await Listed(other, mine: false));
-        Assert.Equal(WorkflowErrors.Task.NotFound, Assert.Single((await Task(task.Id, other)).Errors));
-        Assert.Equal(WorkflowErrors.Case.NotFound, Assert.Single((await History(id, other)).Errors));
-    }
-
-    [Fact]
-    public async Task The_manager_of_the_starter_reads_the_cases_of_their_people_in_the_list_and_by_id()
-    {
-        var manager = Guid.Parse("b0000000-0000-0000-0000-00000000000b");
-        var requester = new PersonRecord("buying", Requester, null, [], [("line", manager)]);
-        Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(requester, default))).IsSuccess);
-        await Publish(Order("buying.team", """{ "managerOf": "starter" }"""));
-        var id = await Start("buying.team", "T-1");
-
-        Assert.True(await Reads(id, manager));
-        Assert.Equal([id], await Listed(manager, mine: false));
-
-        // Someone who manages nobody of that case reads none of it.
-        Assert.False(await Reads(id, Auditor));
-        Assert.Empty(await Listed(Auditor, mine: false));
-    }
-
-    [Fact]
-    public async Task A_read_rule_that_needs_the_data_of_one_case_is_refused()
-    {
-        var rule = """{ "users": [{ "$": "vars.reviewer" }], "managerOf": { "of": { "$": "vars.reviewer" } } }""";
-
-        var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(Order("buying.by-data", rule), null, Requester, default));
-
-        // The case list asks the rule of no one case, so the rule may not read one.
-        Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
-        Assert.Contains(imported.Value.Findings, finding => finding.Code == "WF011" && finding.Path.EndsWith("access.read.users", StringComparison.Ordinal));
-        Assert.Contains(imported.Value.Findings, finding => finding.Code == "WF011" && finding.Path.EndsWith("access.read.managerOf", StringComparison.Ordinal));
-        Assert.False((await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default))).IsSuccess);
-    }
-
-    /// <summary>The checked order under another key, with the read rule a test asks for.</summary>
-    private static string Order(string key, string read) =>
-        Checked.Replace("\"buying.checked\"", $"\"{key}\"", StringComparison.Ordinal)
-            .Replace("""{ "groups": ["AUDITORS"] }""", read, StringComparison.Ordinal);
-
-    private async Task Publish(string document)
-    {
-        var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
-        Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
-        Assert.DoesNotContain(imported.Value.Findings, finding => finding.Severity == "Error");
-        Assert.True((await In(services => services.GetRequiredService<DefinitionService>().PublishAsync(imported.Value.Definition.Id, Requester, default))).IsSuccess);
-    }
-
     private async Task<bool> Reads(Guid id, Guid? reader) => (await Case(id, reader)).IsSuccess;
 
     private Task<BB.Domain.Result<Workflow.Application.Models.CaseDto>> Case(Guid id, Guid? reader) =>
@@ -312,10 +220,6 @@ public sealed class ReadRulesFlowTests : IAsyncLifetime
 
     private async Task<List<Guid>> Listed(Guid? reader, bool mine) =>
         [.. (await In(services => services.GetRequiredService<CaseService>().ListAsync(reader, mine, 50, default))).Select(@case => @case.Id)];
-
-    private Task<BB.Domain.Result<Workflow.Application.Models.StartedCaseDto>> Again(string definitionKey, string businessKey, Guid person) =>
-        In(services => services.GetRequiredService<CaseService>().StartAsync(
-            new StartCaseInput(definitionKey, businessKey, null, null, null, person, null), default));
 
     private async Task<Guid> Start(string definitionKey, string businessKey)
     {

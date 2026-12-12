@@ -14,6 +14,12 @@ public sealed class PlatformAuthenticationOptions
     /// <summary>Audience every access token must carry (<c>aud</c>).</summary>
     public string Audience { get; set; } = "company-api";
 
+    /// <summary>
+    /// The audience of <b>service tokens</b> this service accepts on its internal gRPC services: its own short name, e.g.
+    /// <c>sales</c> (docs/INTEGRATION-PLAN.md §5.1). Empty: the service accepts no service token.
+    /// </summary>
+    public string ServiceAudience { get; set; } = string.Empty;
+
     /// <summary>Refuse a plain-HTTP authority. Off only for local development.</summary>
     public bool RequireHttpsMetadata { get; set; } = true;
 

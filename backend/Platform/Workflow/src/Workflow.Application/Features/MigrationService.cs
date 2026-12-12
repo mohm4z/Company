@@ -1,5 +1,7 @@
 using System.Text.Json;
 using BB.Domain;
+using BB.Application.Paging;
+using Workflow.Application.Models;
 using Workflow.Application.Cases;
 using Workflow.Application.Ports;
 using Workflow.Domain;
@@ -165,6 +167,14 @@ public sealed class MigrationService(IWorkflowStore store, CaseRunner runner, De
 
     public async Task<IReadOnlyList<MigrationDto>> ListAsync(int take, CancellationToken cancellationToken) =>
         [.. (await store.ListMigrationsAsync(Math.Clamp(take, 1, 200), cancellationToken)).Select(plan => Dto(plan, []))];
+
+    public async Task<Result<CursorPage<MigrationDto>>> PageAsync(string? cursor, int size, CancellationToken cancellationToken)
+    {
+        const string view = "migrations";
+        if (!WorkCursor.TryRead(cursor, view, size, out var after)) return WorkCursor.Invalid;
+        var rows = await store.ListMigrationsAsync(size + 1, cancellationToken, after);
+        return WorkCursor.Page(rows.Select(p => Dto(p, [])).ToList(), size, view, p => new WorkCursor(p.CreatedAtUtc, p.Id));
+    }
 
     /// <summary>The round moves one tree of a running plan, or writes down why it cannot move.</summary>
     public async Task<MoveOutcome> MoveTreeAsync(Guid planId, Guid rootCaseId, CancellationToken cancellationToken)
