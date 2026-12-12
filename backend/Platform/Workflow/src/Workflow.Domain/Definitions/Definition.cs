@@ -76,7 +76,7 @@ public sealed class Definition : IVersioned
             NameAr = document.Name.Ar;
             Document = DefinitionSerializer.Serialize(document);
             DocumentHash = hash;
-            UsesStarter = new CompiledDefinition(document).UsesStarter;
+            UsesStarter = CompiledDefinition.ReadsStarter(document);
             RowVersion++;
         }
 
@@ -96,7 +96,7 @@ public sealed class Definition : IVersioned
             Status = DefinitionStatus.Draft,
             NameEn = document.Name.En,
             NameAr = document.Name.Ar,
-            UsesStarter = new CompiledDefinition(document).UsesStarter,
+            UsesStarter = CompiledDefinition.ReadsStarter(document),
             Document = DefinitionSerializer.Serialize(document),
             DocumentHash = DefinitionHash.Of(document),
             CreatedBy = createdBy,
