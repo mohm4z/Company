@@ -12,6 +12,9 @@ Constitution Article 11.
 dotnet build Company.sln          # TreatWarningsAsErrors, nullable, CA2254
 dotnet test Company.sln           # unit, integration (non-Oracle), architecture, deploy-rule, contract tests
 
+# repository root, after changing an error catalog (ErrorCatalogTests run the same check)
+dotnet run --project backend/Tools/ErrorCatalog -- check
+
 # frontend/
 npm run typecheck
 npm run lint                      # ESLint (boundaries) + stylelint

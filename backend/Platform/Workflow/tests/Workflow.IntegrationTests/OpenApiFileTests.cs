@@ -83,6 +83,12 @@ public sealed class OpenApiFileTests
 
     private static string FilePath()
     {
+        // A build with --artifacts-path puts the test binaries outside the source tree; this variable then names it.
+        if (Environment.GetEnvironmentVariable("COMPANY_BACKEND_ROOT") is { Length: > 0 } root)
+        {
+            return Path.Combine(root, "Platform", "Workflow", "docs", "api", "openapi.json");
+        }
+
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
             if (File.Exists(Path.Combine(directory.FullName, "Company.sln")))

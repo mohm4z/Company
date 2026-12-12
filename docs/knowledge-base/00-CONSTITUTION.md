@@ -168,8 +168,8 @@ confused with the category.
 | `WFL` | Workflow | `backend/Platform/Workflow/src/Workflow.Domain/Errors/error-catalog.json` |
 | `ITG` | Integration (management API, gateway, invocation) | `backend/Platform/Integration/src/Integration.Domain/Errors/error-catalog.json` |
 
-A catalog path is final once the owner's catalog exists (`PLT` today); the others are where the owner's catalog is
-created in its migration phase.
+Every owner but `NTF` has its catalog at this path; `NTF`'s is created there when Notification first reports a code of
+its own. A new owner follows [Recipe M](12-RECIPES.md#recipe-m-a-new-error-code).
 
 5.4 The owner's **catalog** (`error-catalog.json`: code, name, kind, default field, English and Arabic message,
 placeholder names, state) is the only source of codes, and the **tool** is the only way to give a number:
@@ -215,7 +215,8 @@ status is used for a failure (no `502` / `504`: a dependency's timeout is `Unava
 | `Unavailable` | 503 | use cases (`INT`); the pipeline (`SYS`); `errorId` when one was logged |
 
 When a result holds several errors, the status is the most severe: `Unexpected` > `Unavailable` > `Forbidden` >
-`NotFound` > `Conflict` > `Unprocessable` > `Validation`.
+`NotFound` > `Conflict` > `Unprocessable` > `Validation` (the pipeline-only kinds sit where their check runs; the full
+order is `ErrorProblems`', plan E2 As built).
 
 5.6 Every non-2xx answer of every host is RFC 9457 Problem Details with `type`, `title`, `status`, `detail`, `codes`
 (every code of the answer), `details` (per error: `code`, `field`, `params`), `traceId`, plus `errors` (field → English

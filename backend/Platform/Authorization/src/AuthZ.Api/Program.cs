@@ -29,7 +29,7 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.N
 builder.Services.AddServiceApiDocs(ApiTitle,
     "Authorization service: the permission catalog (from the services' manifests), roles, and users' roles. Every change "
     + "publishes the affected users' effective permissions to Kafka, so services apply it within about a second. "
-    + "Errors are RFC 7807 problem details.");
+    + "Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`).");
 builder.Services.AddAuthZApplication(
     builder.Configuration.GetSection("AuthZ:Seed").Get<AuthorizationSeed>() ?? new AuthorizationSeed(),
     builder.Configuration.GetSection("AuthZ:Catalog").Get<CatalogSettings>());

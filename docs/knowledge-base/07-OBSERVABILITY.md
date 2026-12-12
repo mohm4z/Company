@@ -57,9 +57,11 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
 ## 3. Error id and the user's reference
 
 - Every unexpected failure gets an error id `XXXX-XXXX` (Crockford base32), logged and returned in the `500` Problem
-  Details with the `traceId`. Consumers, the outbox publisher and jobs create one for their failures too.
-- The frontend shows it as the "reference number"; support finds it in Kibana with **Error by id**, then the whole
-  request with **Request story** (same `trace.id`).
+  Details (and a `503` whose cause was logged) with the `traceId` and its code (`SYS-PLT-0001` for a `500`).
+  Consumers, the outbox publisher, gRPC calls, hosted loops and jobs create one for their failures too.
+- The frontend's `ErrorAlert` shows the error code and, for a `500` / `503`, the error id as the "reference number";
+  support finds it in Kibana with **Error by id**, then the whole request with **Request story** (same `trace.id`).
+  [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md) says what a code means and what the user was told.
 - Error answers never carry exception details, in any environment.
 - Runbook: `backend/README.md` "Runbook: find an error by its reference".
 

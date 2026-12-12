@@ -22,16 +22,34 @@ dotnet build Company.sln
 dotnet test Company.sln
 ```
 
+## Error codes
+
+Every failure is a numbered code `<CAT>-<SVC>-<NNNN>` (`BUS-SAL-0001`) from its owner's catalog
+(`<Owner>/Errors/error-catalog.json`, listed in `backend/error-catalogs.json`), with English and Arabic messages. The
+tool allocates numbers and regenerates the C# definitions, the frontend's constants and messages, and
+`docs/reference/ERROR-CATALOG.md`; never type a code (Constitution Article 5, `ErrorRulesTests`):
+
+```bash
+# from the repository root
+dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category VAL --name Customer.Note.TooLong \
+  --kind Validation --field Note --en "Note can be at most {max} characters." --ar "يمكن أن تكون الملاحظة {max} حرفًا على الأكثر."
+dotnet run --project backend/Tools/ErrorCatalog -- check     # also: generate, retire --code …, init (a new owner)
+```
+
+Step by step: [Recipe M](../docs/knowledge-base/12-RECIPES.md#recipe-m-a-new-error-code). Every non-2xx answer of every
+host is RFC 9457 Problem Details with `codes`, `details`, `traceId` (and `errors` for fields, `errorId` for a `500` /
+logged `503`); the kind decides the status (Constitution 5.5).
+
 ## Reference example: Sales → Customers (full CRUD down to Oracle)
 
 `React (Vite :5173) → /api/sales/* → Web.Bff (YARP :5016) → Sales.Api (:5087) → EF Core → Oracle (SALES schema)`
 
 | Layer | Where |
 |---|---|
-| Domain | `Sales.Domain/Customers` (aggregate, id, errors, repository port), `Shared/ValueObjects/Email.cs` |
+| Domain | `Sales.Domain/Customers` (aggregate, id, errors, repository port), `Shared/ValueObjects/Email.cs`; error catalog `Sales.Domain/Errors/error-catalog.json` and its generated `SalesErrorCodes.g.cs` |
 | Application | `Sales.Application/Features/Customers` (one folder per command/query + handler) |
 | Infrastructure | `Sales.Infrastructure/Persistence` (`Configurations/`, `Repositories/`, `ReadModels/`, `Migrations/`, DbContext) |
-| API | `Sales.Api/Endpoints/Customers/CustomerEndpoints.cs`, body in `Sales.Api/Requests/CustomerRequest.cs`; errors → ProblemDetails via `BB.Web/ResultHttpExtensions.cs` |
+| API | `Sales.Api/Endpoints/Customers/CustomerEndpoints.cs`, body in `Sales.Api/Requests/CustomerRequest.cs`; errors → RFC 9457 Problem Details with their codes via `result.ToProblem()` (`BB.Web/ResultHttpExtensions.cs` over `BB.Observability/Errors/ErrorProblems.cs`) |
 | Gateway | `BFF/Web.Bff/appsettings*.json` → `ReverseProxy` |
 | Frontend | `frontend/src/modules/sales/features/customers` |
 
@@ -366,8 +384,10 @@ app.MapPlatformGrpcService<SalesInternalGrpcService>().RequireServiceCaller("sal
 - Service tokens only: `Authentication:ServiceAudience` (`sales`) and the scope; a user token is refused
   (`UNAUTHENTICATED` / `PERMISSION_DENIED`). `VerifyEveryEndpointRequiresAPermission()` accepts `RequireServiceCaller`.
 - Interceptors: per-pod metrics `grpc_server_calls_total{service,method,status,pod}` and log labels
-  `labels.grpc_service` / `labels.grpc_method`; an unexpected exception → `INTERNAL` with an `error-id` trailer and
-  one error log; `IGrpcRequestValidator<T>` → `INVALID_ARGUMENT` with field errors.
+  `labels.grpc_service` / `labels.grpc_method`; an unexpected exception → `INTERNAL` with an `error-id` trailer,
+  `ErrorInfo(SYS-PLT-0001)` and one error log; `IGrpcRequestValidator<T>` → `INVALID_ARGUMENT` with one `SYS-PLT-0009`
+  per field; a failed `Result` → `throw result.ToRpcException()` (a `google.rpc.Status` with one `ErrorInfo` per code),
+  read back on the client with `exception.ToResult()` (docs/knowledge-base/05 §7).
 - Development only: reflection and `grpc.health.v1` for `grpcurl` (HOW-TO-RUN §2.5).
 
 **Calling gRPC** (`AddPlatformGrpcClient`, the only way; an architecture test forbids `GrpcChannel` and

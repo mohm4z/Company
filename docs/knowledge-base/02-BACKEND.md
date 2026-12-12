@@ -209,7 +209,8 @@ Rules:
 Binding rules: [Constitution Article 5](00-CONSTITUTION.md#article-5-errors-are-values); design:
 [ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md); every code: [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md).
 
-A code is `<CAT>-<SVC>-<NNNN>` and comes only from the owner's catalog, through the tool:
+A code is `<CAT>-<SVC>-<NNNN>` and comes only from the owner's catalog, through the tool (step by step, retiring a code
+and a new owner: [Recipe M](12-RECIPES.md#recipe-m-a-new-error-code)):
 
 ```bash
 # from the repository root: allocates BUS-SAL-<next>, writes the catalog, regenerates SalesErrorCodes.g.cs,

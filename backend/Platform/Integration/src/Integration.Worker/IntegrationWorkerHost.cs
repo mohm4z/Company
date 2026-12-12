@@ -43,7 +43,7 @@ public static class IntegrationWorkerHost
         // The job management API's document (/openapi/v1.json; Swagger UI in Development). Routes are /jobs/{service}/...,
         // the same in every worker, so the frontend uses one client for all of them (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §10).
         builder.Services.AddServiceApiDocs(ApiTitle, "Integration's background jobs: definitions, runs, run now / at, pause and resume, "
-            + "retry and cancel. Every route is under /jobs/{service} (here `integration`). Errors are RFC 7807 problem details.");
+            + "retry and cancel. Every route is under /jobs/{service} (here `integration`). Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`).");
 
         builder.Services.AddConnector<MockPartnerConnector>();
         builder.Services.AddIntegrationApplication(enforceAllowedHosts: !builder.Environment.IsDevelopment());

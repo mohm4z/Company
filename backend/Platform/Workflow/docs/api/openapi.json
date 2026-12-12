@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Workflow",
-    "description": "Workflow service: definitions, cases, tasks and jobs. Errors are RFC 7807 problem details.",
+    "description": "Workflow service: definitions, cases, tasks and jobs. Errors are RFC 9457 problem details with catalog error codes (`codes`, `details`).",
     "version": "v1"
   },
   "paths": {
