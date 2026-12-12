@@ -242,7 +242,7 @@ public static class CaseEngine
     /// An administrator gives a task to a person, or back to its candidates when no person is named. A reason is
     /// required; whether the caller is an administrator is decided before the engine is called.
     /// </summary>
-    public static Result Reassign(EngineContext context, CaseWork work, Guid taskId, Actor administrator, Guid? to, string? reason) =>
+    public static Result Reassign(EngineContext context, CaseWork work, Guid taskId, Actor administrator, Guid? to, string? reason, Actor? recipient = null) =>
         new Run(context, work, administrator).Working(run =>
         {
             var task = run.TaskOf(taskId);
@@ -264,6 +264,13 @@ public static class CaseEngine
             if (to is { } person)
             {
                 if (context.AbsentSince.ContainsKey(person) || run.Barred(person))
+                {
+                    return WorkflowErrors.Task.NotCandidate;
+                }
+
+                // An administrator hands the task only to a person the step has an action for, as a holder does when
+                // delegating: a task in the hands of someone who cannot act on it stops there.
+                if (Offered(context, work, recipient ?? Actor.Of(person), onTask: true).Count == 0)
                 {
                     return WorkflowErrors.Task.NotCandidate;
                 }
@@ -1071,6 +1078,27 @@ public static class CaseEngine
         });
 
     /// <summary>
+    /// Offers the messages a tree keeps to its open cases again. Entering a step offers them; this is for a condition
+    /// that reads the time or a setting and holds now, though nothing moved the case since the message came.
+    /// </summary>
+    public static Result OfferKept(EngineContext context, CaseWork work) =>
+        new Run(context, work, null).Guarded(run =>
+        {
+            foreach (var member in work.Root.Tree().Where(member => member.Case.Status == CaseStatus.Running).ToList())
+            {
+                var kept = work.Root.Messages.Count;
+                var target = run.For(member);
+                target.OfferKept();
+                if (work.Root.Messages.Count != kept)
+                {
+                    target.Advance();
+                }
+            }
+
+            return Result.Success();
+        });
+
+    /// <summary>
     /// A message whose declaration has `starts` opens a case: the variables of the case are read from its payload.
     /// </summary>
     public static Result<CaseWork> StartByMessage(EngineContext context, IncomingMessage message, StartRequest request)
@@ -1323,7 +1351,7 @@ public static class CaseEngine
             Vars = _vars,
             Now = _context.Now,
             Job = job,
-            Step = DataValue.MapOf(("votes", DataValue.Parse(Case.Participants).Find("votes") ?? DataValue.MapOf())),
+            Step = DataValue.MapOf(("votes", Tally())),
             Message = _message,
             Branches = _arrivals.Find("branches"),
             Calls = _arrivals.Find("calls"),
@@ -1342,6 +1370,24 @@ public static class CaseEngine
                     ("kind", "user"),
                     ("groups", DataValue.ListOf(_actor.Groups.Where(group => !group.Contains('@')).Order(StringComparer.Ordinal).Select(DataValue.Of)))),
         };
+
+        /// <summary>
+        /// The votes of this visit per action. At a multi-person step an action nobody chose counts zero: a rule that
+        /// compares it would otherwise read nothing and never hold.
+        /// </summary>
+        private DataValue Tally()
+        {
+            var votes = DataValue.Parse(Case.Participants).Find("votes")?.AsMap() ?? OrderedMap<DataValue>.Empty;
+            if (_definition.FindStep(Case.Step)?.Task?.Multi is not null)
+            {
+                foreach (var action in _definition.ExitsOf(Case.Step).Where(exit => exit.IsTaskAction && votes.Find(exit.Code) is null))
+                {
+                    votes = votes.Set(action.Code, DataValue.Of(0m));
+                }
+            }
+
+            return new DataMap(votes);
+        }
 
         public WorkTask? TaskOf(Guid id) => _work.Tasks.FirstOrDefault(task => task.Id == id);
 

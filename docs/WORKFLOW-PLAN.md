@@ -317,7 +317,7 @@ or `valueOf` (another field). The exact context (CD-02) — any other use is a p
 | `actor` | `id`, `kind`, `onBehalfOf`, `groups` — the caller's group codes as an actor rule writes them (a bare code for the source of the definition's owner, `<source>:<CODE>` for any other source), from the memberships at the case's scope and at `*` | condition and effects of a `manual` transition only |
 | `message` | the declared payload | condition and effects of that `message` transition; a `starts` mapping |
 | `job` | `result.*`, `errorCode` | condition and effects of `jobCompleted` / `jobFailed` transitions |
-| `step.votes.<TRANSITION>` | number | effects of the deciding manual transition and of the `deadlock` transition |
+| `step.votes.<TRANSITION>` | number (0 for an action nobody chose) | the transitions that leave a `multi` step: the deciding manual transition and the `deadlock` transition; read anywhere else, or for an action the step does not have, it is refused (WF011), as is `job.*` on a transition no job takes |
 
 Inside a branch, `branches.*` and `calls.*` are the parent's values as copied at the fork, then the branch's
 own. Rules of evaluation. (1) An absent or null field: `exists` → false, `empty` → true, `ne` and `nin` → true,
@@ -398,7 +398,7 @@ values per scope, published definition keys, group codes with members) is loaded
 | WF010 | Each form valid: keys are declared variables, types compatible, not reserved; a title placeholder names a declared non-sensitive variable or `case.businessKey` |
 | WF011 | Each condition, value and duration parses against the exact context of its place (3.3) |
 | WF012 | No step strands a case (CD-04): `start` and `route` have at least one `automatic` transition and the last by (`order`, `code`) has no condition; an unconditional `automatic` only from `start` and `route`; a `task` step has `actors` or a `queue`, and a `fallback` when its rule has only run-time parts (`managerOf`, `starter`, `$` references) |
-| WF013 | Effects known and well-typed; a `notify` effect has a `template` and an enumerable `to`; `holder` and `managerOf: holder` only in an escalation entry and in a `notify` effect of a task action; no `sensitive` variable in a job input, a signal payload or a title |
+| WF013 | Effects known and well-typed; a `notify` effect has a `template` and an enumerable `to`; `holder` and `managerOf: holder` only in an escalation entry and in a `notify` effect of a task action; no `sensitive` variable in a job input, a signal payload, a title or the input of a called case, read directly or as a branch hands it back; a `sensitive` value is copied only into a variable that is `sensitive` too |
 | WF014 | Fork: ≥ 2 branches, regions disjoint, a `count` between 1 and the number of branches, exactly one `joined` transition, `endEarlyOn` only with `all` or a count; a branch output is a declared variable. Call: exactly one `joined` transition; the called key is the document's own key or has a published version at any scope; a call output is a well-formed variable key. No output is named `outcome` |
 | WF015 | `multi`: `completion` lists every manual task transition of the step and nothing else; a count ≥ 1; exactly one `deadlock` transition when two or more rules are not `any` or a rule is a count, none otherwise and none without `multi`; actors enumerable; no groups with `sequential`; no `assignment`, `queue` or `holderOnly` beside `multi` |
 | WF016 | `assignment: distribute` needs a queue whose distribution is not `pull`, and `assignment: offer` a step with no queue or a `pull` queue (every `Ready` task of a push queue is distributed); the `actors` of a `distribute` task and the audience of a push queue are enumerable; a push queue has a capacity > 0; `retainFrom` names a `task` step |
@@ -988,7 +988,7 @@ create (enter)   ATTEMPT = 1, OFFERED_ATTEMPT = 1, Ready, RETRIES_LEFT = retries
                  JobCreated(attempt 1, deadline); timer JobTimeout REF <jobId>:1 at now + timeout
 complete(jobId, attempt?, leaseToken?, result)   under the tree's guard:
                  Completed already → NoChange (idempotent); Cancelled or Failed (its step was left) → accepted,
-                 nothing applied; an unknown job → Job.NotFound; a result that is not a JSON object → Job.ResultInvalid;
+                 nothing applied; an unknown job → Job.NotFound; a result that is not a JSON object, or is larger than Engine:MaxDataBytes → Job.ResultInvalid;
                  a token, when given, must equal the live lease (else Job.LeaseLost);
                  accepted from any attempt while the job is Ready, Waiting, Leased or Incident (work done is work done)
                  → Completed, result under vars.<resultInto>, timers cancelled, an open JobRetriesExhausted incident
@@ -1039,6 +1039,7 @@ deliver(messageId, name, target = caseId | (definitionKey, businessKey, scope = 
         declarations); no open case's definition declares it → Message.Unknown
         the payload is validated against a case's declaration before that case receives it; refused by every
         declaring case → Message.PayloadInvalid
+        a payload larger than Engine:MaxDataBytes → Message.PayloadInvalid (it may be kept for a case to come)
         receivers = the declaring cases that stand at a step with a message transition of this name
             a Running receiver takes its first eligible transition (history MessageApplied), root first, then
             children in creation order; one with no eligible transition is no receiver

@@ -178,7 +178,7 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
         }
 
         var action = new ManualAction(input.Transition, inputs, input.Comment, input.Reason);
-        return RunAsync(taskId, subject, (context, work, actor) => CaseEngine.Complete(context, work, taskId, actor, action), cancellationToken, expected);
+        return RunAsync(taskId, subject, (context, work, actor) => CaseEngine.Complete(context, work, taskId, actor, action), cancellationToken, expected, inputs.Values);
     }
 
     /// <summary>The holder hands the task to another person, who holds it from then on.</summary>
@@ -195,10 +195,17 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
     }
 
     /// <summary>An administrator gives the task to a person, or back to its candidates when no person is named.</summary>
-    public Task<Result<TaskDto>> ReassignAsync(Guid taskId, Guid administrator, Guid? to, string? reason, CancellationToken cancellationToken, ExpectedWorkflowVersion? expected = null) =>
-        RunAsync(taskId, administrator, (context, work, actor) => CaseEngine.Reassign(context, work, taskId, actor, to, reason), cancellationToken, expected);
+    public async Task<Result<TaskDto>> ReassignAsync(Guid taskId, Guid administrator, Guid? to, string? reason, CancellationToken cancellationToken, ExpectedWorkflowVersion? expected = null)
+    {
+        // The person who gets the task is read with their groups: the engine asks whether the step has an action for them.
+        var recipient = to is { } person ? await runner.RecipientAsync(person, cancellationToken) : null;
+        return await RunAsync(taskId, administrator, (context, work, actor) =>
+            CaseEngine.Reassign(context, work, taskId, actor, to, reason, recipient), cancellationToken, expected);
+    }
 
-    private async Task<Result<TaskDto>> RunAsync(Guid taskId, Guid subject, Func<EngineContext, CaseWork, Actor, Result> command, CancellationToken cancellationToken, ExpectedWorkflowVersion? expected = null)
+    private async Task<Result<TaskDto>> RunAsync(
+        Guid taskId, Guid subject, Func<EngineContext, CaseWork, Actor, Result> command, CancellationToken cancellationToken,
+        ExpectedWorkflowVersion? expected = null, IEnumerable<DataValue>? named = null)
     {
         if (await store.CaseIdOfTaskAsync(taskId, cancellationToken) is not { } caseId)
         {
@@ -206,7 +213,8 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
         }
 
         var actor = await runner.ActorAsync(subject, cancellationToken);
-        var result = await runner.RunAsync(caseId, null, actor, (context, work) => command(context, work, actor), cancellationToken, expected: expected, taskId: taskId);
+        var result = await runner.RunAsync(
+            caseId, null, actor, (context, work) => command(context, work, actor), cancellationToken, expected: expected, taskId: taskId, named: named);
         if (result.IsFailure)
         {
             return Result.Failure<TaskDto>([.. result.Errors]);
@@ -230,14 +238,17 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
     /// <summary>The result of a job, from whichever attempt. With a lease token, only the worker that holds the lease is heard.</summary>
     public async Task<Result> CompleteAsync(Guid jobId, string? resultJson, Guid? leaseToken, string? client, CancellationToken cancellationToken)
     {
+        // What a job answers is kept with the job, parked with an incident and carried in its events: it is held to
+        // the limit of the case data at the door, whether or not a transition reads it into the case.
         DataValue? result = DataValue.Null;
-        if (!string.IsNullOrWhiteSpace(resultJson) && !DataValue.TryParse(resultJson, out result))
+        if (!string.IsNullOrWhiteSpace(resultJson)
+            && (System.Text.Encoding.UTF8.GetByteCount(resultJson) > options.Engine.MaxDataBytes || !DataValue.TryParse(resultJson, out result)))
         {
             return Result.Failure(WorkflowErrors.Job.ResultInvalid);
         }
 
         return await RunAsync(jobId, client, (context, work) => CaseEngine.CompleteJob(context, work, jobId, result, leaseToken), cancellationToken,
-            new ParkedFact(ParkedFact.CompletedJob, jobId, result.ToJson()));
+            new ParkedFact(ParkedFact.CompletedJob, jobId, result.ToJson()), [result]);
     }
 
     public Task<Result> FailAsync(Guid jobId, string errorCode, string? message, string? client, CancellationToken cancellationToken) =>
@@ -293,9 +304,11 @@ public sealed class JobService(IWorkflowStore store, CaseRunner runner, Workflow
         return await store.ExtendJobAsync(jobId, leaseToken, runner.Now, until, cancellationToken) ? Result.Success() : Result.Failure(WorkflowErrors.Job.LeaseLost);
     }
 
-    private async Task<Result> RunAsync(Guid jobId, string? client, Func<EngineContext, CaseWork, Result> command, CancellationToken cancellationToken, ParkedFact fact) =>
+    private async Task<Result> RunAsync(
+        Guid jobId, string? client, Func<EngineContext, CaseWork, Result> command, CancellationToken cancellationToken, ParkedFact fact,
+        IEnumerable<DataValue>? named = null) =>
         await store.CaseIdOfJobAsync(jobId, cancellationToken) is { } caseId
-            ? await runner.RunAsync(caseId, client, null, command, cancellationToken, useJobDefinition: true, fact: fact)
+            ? await runner.RunAsync(caseId, client, null, command, cancellationToken, useJobDefinition: true, fact: fact, named: named)
             : Result.Failure(WorkflowErrors.Job.NotFound);
 }
 

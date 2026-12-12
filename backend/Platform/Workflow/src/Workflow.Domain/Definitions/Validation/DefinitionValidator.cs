@@ -453,8 +453,10 @@ public static class DefinitionValidator
                 }
 
                 Manual(transition, path);
+                _taken = (transition, from);
                 Condition(transition.Condition, path.Property("condition"));
                 Effects(transition.Effects, path.Property("effects"));
+                _taken = null;
 
                 switch (transition.Trigger)
                 {
@@ -781,11 +783,36 @@ public static class DefinitionValidator
             _ => null,
         };
 
+        /// <summary>The transition whose condition and effects are being read, with the step it leaves.</summary>
+        private (Transition Transition, Step From)? _taken;
+
         private void Field(FieldPath field, DefinitionPath path)
         {
             if (field is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is null)
             {
                 Error(ValidationCodes.WF011, path, $"'{field}' reads a variable that is not declared.");
+            }
+
+            // What a trigger does not bring reads as nothing, and a rule on it never holds: the publication says so.
+            if (_taken is not var (taken, from))
+            {
+                return;
+            }
+
+            if (field.Root == FieldRoot.Job && taken.Trigger is not (TransitionTrigger.JobCompleted or TransitionTrigger.JobFailed))
+            {
+                Error(ValidationCodes.WF011, path, $"'{field}' reads the answer of a job, and transition '{taken.Code}' is not taken by one.");
+            }
+            else if (field is { Root: FieldRoot.Step, Segments: ["votes", var action, ..] })
+            {
+                if (from.Task?.Multi is null)
+                {
+                    Error(ValidationCodes.WF011, path, $"'{field}' reads the votes of step '{from.Code}', where nobody votes.");
+                }
+                else if (!document.Transitions.Any(exit => exit.From == from.Code && exit.Code == action && exit.Trigger == TransitionTrigger.Manual))
+                {
+                    Error(ValidationCodes.WF011, path, $"'{field}' names no action of step '{from.Code}'.");
+                }
             }
         }
 

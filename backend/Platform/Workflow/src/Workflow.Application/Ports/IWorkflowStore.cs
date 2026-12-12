@@ -110,6 +110,9 @@ public interface IWorkflowStore
     /// <summary>The business keys that have kept messages and no case yet.</summary>
     Task<IReadOnlyList<KeptMessage>> DeferredMessagesAsync(int take, CancellationToken cancellationToken);
 
+    /// <summary>The running roots that keep a message for one of their cases to take, the one that waits longest first, a page at a time.</summary>
+    Task<IReadOnlyList<Guid>> RootsWithKeptMessagesAsync(DateTime now, int skip, int take, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<(string DefinitionKey, string Scope, string BusinessKey)>> KeysWithKeptMessagesAsync(int take, CancellationToken cancellationToken);
 
     Task<int> DeleteExpiredMessagesAsync(DateTime now, CancellationToken cancellationToken);

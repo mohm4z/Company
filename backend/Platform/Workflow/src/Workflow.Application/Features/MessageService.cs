@@ -40,7 +40,10 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
             return new DeliveryDto(DeliveryDto.Duplicate, null);
         }
 
-        if (input.MessageId == Guid.Empty || !CaseRunner.TryReadMap(input.PayloadJson, out var payload))
+        // A payload may be kept for a case that is not there yet: it is held to the limit of the case data at the door.
+        if (input.MessageId == Guid.Empty
+            || (input.PayloadJson is { } text && System.Text.Encoding.UTF8.GetByteCount(text) > options.Engine.MaxDataBytes)
+            || !CaseRunner.TryReadMap(input.PayloadJson, out var payload))
         {
             return WorkflowErrors.Message.PayloadInvalid;
         }
@@ -79,7 +82,8 @@ public sealed class MessageService(IWorkflowStore store, CaseRunner runner, Work
                     outcome = delivered.Value;
                     return Result.Success();
                 },
-                cancellationToken, fact: new ParkedFact(ParkedFact.Delivery, message.MessageId, message.Payload.ToJson(), message.Name));
+                cancellationToken, fact: new ParkedFact(ParkedFact.Delivery, message.MessageId, message.Payload.ToJson(), message.Name),
+                named: payload.Values);
             if (run.IsFailure)
             {
                 // A refusal writes nothing, so a refused message can be sent again with the same id.
@@ -196,5 +200,22 @@ public sealed class TimerService(IWorkflowStore store, CaseRunner runner)
 
         var run = await runner.RunAsync(caseId, null, null, (context, work) => CaseEngine.Adopt(context, work, kept), cancellationToken);
         return run.IsSuccess;
+    }
+
+    /// <summary>Offers the messages a tree keeps to its open cases again; true when one of them was taken.</summary>
+    public async Task<bool> OfferKeptAsync(Guid rootCaseId, CancellationToken cancellationToken)
+    {
+        var taken = false;
+        var run = await runner.RunAsync(rootCaseId, null, null, (context, work) =>
+        {
+            var waiting = work.Root.Messages.Count(message => message.ExpiresAt > context.Now);
+            var offered = CaseEngine.OfferKept(context, work);
+            taken = offered.IsSuccess && work.Root.Messages.Count(message => message.ExpiresAt > context.Now) < waiting;
+
+            // Nothing taken is answered as a refusal, so that the runner writes nothing: a pass that changes nothing
+            // must not raise the version of a case under the people who work on it.
+            return offered.IsSuccess && !taken ? Result.Failure(WorkflowErrors.Message.NotAwaited) : offered;
+        }, cancellationToken);
+        return run.IsSuccess && taken;
     }
 }
