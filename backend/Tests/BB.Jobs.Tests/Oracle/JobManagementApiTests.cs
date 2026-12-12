@@ -77,7 +77,7 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         {
             var response = await SendAsync(host, HttpMethod.Post, Base + path, Operator, new { });
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            Assert.Contains("Idempotency-Key is required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+            Assert.Contains(PlatformErrorCodes.Idempotency.KeyRequired.Code, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         }
 
         Assert.Empty(await host.WithDbAsync(db => db.Set<JobRun>().ToListAsync()));
