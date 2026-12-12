@@ -8,7 +8,9 @@ wrote it.
 - The rules are taken from the code as it is on `main`, from its reference slices, its architecture tests and its
   design plans. Each rule names the file that shows it and, where one exists, the test that enforces it.
 - Written in English (like all code and documentation of the repository). Talk to the developer in their own language.
-- [`AGENTS.md`](../../AGENTS.md) and [`CLAUDE.md`](../../CLAUDE.md) at the root point every AI tool here.
+- [`AGENTS.md`](../../AGENTS.md) and [`CLAUDE.md`](../../CLAUDE.md) at the root point every AI tool here;
+  [`backend/CLAUDE.md`](../../backend/CLAUDE.md) and [`frontend/CLAUDE.md`](../../frontend/CLAUDE.md) summarize the
+  rules of their side and point back to this folder.
 
 ---
 
