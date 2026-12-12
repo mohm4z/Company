@@ -2166,8 +2166,13 @@ public static class CaseEngine
             }
         }
 
-        private bool IsSensitive(FieldPath path) =>
-            path is { Root: FieldRoot.Vars, First: { } key } && _definition.Document.Variables?.Find(key) is { EffectiveSensitive: true };
+        /// <summary>A variable of the case that is sensitive, read directly or as one of its branches hands it back.</summary>
+        private bool IsSensitive(FieldPath path) => path switch
+        {
+            { Root: FieldRoot.Vars, First: { } key } => _definition.FindVariable(key) is { EffectiveSensitive: true },
+            { Root: FieldRoot.Branches, Segments: { Count: >= 2 } segments } => _definition.FindVariable(segments[1]) is { EffectiveSensitive: true },
+            _ => false,
+        };
 
         private string Render(string text)
         {
@@ -2230,6 +2235,12 @@ public static class CaseEngine
                     case SetVariablesEffect set:
                         foreach (var entry in set.Set)
                         {
+                            // The publication refuses this copy (WF013); for a version published before that rule this is the last door.
+                            if (entry.Value is ReferenceValue copied && IsSensitive(copied.Path) && _definition.FindVariable(entry.Key) is not { EffectiveSensitive: true })
+                            {
+                                throw new EngineDataException($"A sensitive value is not copied into the variable '{entry.Key}'.", "SensitiveProjection");
+                            }
+
                             Set(entry.Key, RuleEvaluator.Resolve(entry.Value, scope));
                         }
 

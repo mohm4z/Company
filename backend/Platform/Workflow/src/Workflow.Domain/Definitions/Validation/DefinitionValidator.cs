@@ -384,6 +384,12 @@ public static class DefinitionValidator
                 Error(ValidationCodes.WF014, path.Property("call").Property("definition"), $"Definition '{call.Definition}' has no published version.");
             }
 
+            // The engine refuses a sensitive value in the input of a called case; the publication says so first.
+            foreach (var entry in call.Input.OrEmpty())
+            {
+                Value(entry.Value, path.Property("call").Property("input").Property(entry.Key), sensitiveAllowed: false);
+            }
+
             Outputs(call.Outputs, path.Property("call").Property("outputs"), declared: false);
             OneJoined(exits, path);
         }
@@ -683,7 +689,10 @@ public static class DefinitionValidator
                         foreach (var entry in set.Set)
                         {
                             Variable(entry.Key, effectPath.Property("set"));
-                            Value(entry.Value, effectPath.Property("set").Property(entry.Key));
+
+                            // A sensitive value is copied only into a variable that is sensitive too: a copy in a plain
+                            // one would leave the service with the next job input, signal or title.
+                            Value(entry.Value, effectPath.Property("set").Property(entry.Key), sensitiveAllowed: IsSensitive(entry.Key));
                         }
 
                         break;
@@ -756,11 +765,21 @@ public static class DefinitionValidator
             }
 
             Field(reference.Path, path);
-            if (!sensitiveAllowed && reference.Path is { Root: FieldRoot.Vars, First: { } key } && document.Variables?.Find(key) is { EffectiveSensitive: true })
+            if (!sensitiveAllowed && SensitiveRead(reference.Path) is { } key)
             {
                 Error(ValidationCodes.WF013, path, $"The sensitive variable '{key}' never leaves the service.");
             }
         }
+
+        private bool IsSensitive(string variable) => document.Variables?.Find(variable) is { EffectiveSensitive: true };
+
+        /// <summary>The sensitive variable a reference reads, or null: a variable of the case, or the same variable as one of its branches hands it back.</summary>
+        private string? SensitiveRead(FieldPath field) => field switch
+        {
+            { Root: FieldRoot.Vars, First: { } key } when IsSensitive(key) => key,
+            { Root: FieldRoot.Branches, Segments: { Count: >= 2 } segments } when IsSensitive(segments[1]) => segments[1],
+            _ => null,
+        };
 
         private void Field(FieldPath field, DefinitionPath path)
         {
