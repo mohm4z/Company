@@ -7,7 +7,7 @@ Every document in `docs/` lives in the folder of its kind. Nothing but this inde
 | Folder | What goes there | Contents today |
 |---|---|---|
 | [`docs/knowledge-base/`](knowledge-base/README.md) | The binding engineering rules: the constitution, one file per layer, recipes | `00-CONSTITUTION.md` … `12-RECIPES.md` |
-| [`docs/plans/`](plans/) | Design plans of a service, building block or infrastructure: decisions, phases, "as built" notes. One file per plan, named `<NAME>-PLAN.md` | Auth, Audit, Logging, Caching + realtime, Background jobs, Integration, Workflow |
+| [`docs/plans/`](plans/) | Design plans of a service, building block or infrastructure: decisions, phases, "as built" notes. One file per plan, named `<NAME>-PLAN.md` | Auth, Audit, Logging, Caching + realtime, Background jobs, Integration, Workflow, Error handling |
 | [`docs/status/`](status/) | Living status trackers: what is built, proven or open, point by point | [`WORKFLOW-STATUS.md`](status/WORKFLOW-STATUS.md) |
 | [`docs/reference/`](reference/) | Standing operational references that are not a layer rule | [`METRICS.md`](reference/METRICS.md), [`EVENT-COMPATIBILITY.md`](reference/EVENT-COMPATIBILITY.md) |
 | [`docs/architecture/`](architecture/) | Architecture diagrams (SVG); what each one covers is in [01-ARCHITECTURE.md](knowledge-base/01-ARCHITECTURE.md#1-the-system-in-one-picture) | `architecture-full.svg`, `architecture.svg` (historical), `auth-architecture.svg` |

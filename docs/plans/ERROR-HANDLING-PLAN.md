@@ -1,0 +1,473 @@
+# Error Handling and Error Codes Plan
+
+| | |
+|---|---|
+| Status | **E0 done** (this plan). E1–E7 to do. |
+| Date | 2026-12-12 |
+| Branch | `feature/error-handling` (from `main` @ `b3a4355`) |
+| Scope | One standard for every failure the platform reports: **error codes** (format, categories, service prefixes, numbering, one catalog per owner, a tool that allocates and generates), **HTTP status codes** (one closed table), **the Problem Details answer** (one shape for every non-2xx), **exception handling at every boundary** (HTTP, gRPC, Kafka consumers, background jobs, outbound integration calls), the **frontend** (generated codes and Arabic/English messages, one generic mapping) and the **rules** (Constitution Article 5, layer files, architecture tests) |
+| Target | Every service, building block, worker, Web.Bff and the React app |
+| Related | Constitution Article 5, [02-BACKEND.md §4](../knowledge-base/02-BACKEND.md), [05-MESSAGING-AND-INTEGRATION.md](../knowledge-base/05-MESSAGING-AND-INTEGRATION.md), [06-FRONTEND.md](../knowledge-base/06-FRONTEND.md), [07-OBSERVABILITY.md](../knowledge-base/07-OBSERVABILITY.md), [LOGGING-PLAN.md](LOGGING-PLAN.md) (error id), [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md) |
+
+The plan in one paragraph: today an error code is a free string that each developer types (`Customer.Email.Taken`,
+`role.name_required`, `jobs.run.not-retryable`), so the codes have three styles, no owner prefix, no list anywhere and
+no check. From now on an error code is a short, readable, numbered identifier **`<CAT>-<SVC>-<NNNN>`** (for example
+`BUS-SAL-0003`: a **bus**iness rule of **Sal**es, number 3). The category says what kind of failure it is, the
+service code says who owns it, the number is **allocated by a tool**, never typed by a person. Every owner keeps its
+codes in one **catalog file** (code, readable name, kind, field, English and Arabic message). The tool generates from
+the catalogs the C# definitions the code must use, the TypeScript constants and the i18n messages the frontend uses,
+and the reference page `docs/reference/ERROR-CATALOG.md`. A test fails when anything is out of step. The HTTP status
+of an error follows from its **kind** through one closed table, and every non-2xx answer of every host has the same
+RFC 9457 Problem Details shape with its codes. Unexpected exceptions are handled once per boundary by a building block,
+never by a service.
+
+---
+
+## Contents
+
+1. [Decisions](#1-decisions)
+2. [Where we start from](#2-where-we-start-from)
+3. [The error code](#3-the-error-code)
+4. [The catalog and the tool](#4-the-catalog-and-the-tool)
+5. [Error kinds and HTTP status codes](#5-error-kinds-and-http-status-codes)
+6. [The Problem Details answer](#6-the-problem-details-answer)
+7. [Exception handling at every boundary](#7-exception-handling-at-every-boundary)
+8. [Integration and third-party codes](#8-integration-and-third-party-codes)
+9. [Frontend](#9-frontend)
+10. [Observability](#10-observability)
+11. [Rules and enforcement](#11-rules-and-enforcement)
+12. [Migration of the existing codes](#12-migration-of-the-existing-codes)
+13. [Phases and deliverables](#13-phases-and-deliverables)
+14. [Still open](#14-still-open)
+15. [Out of scope](#15-out-of-scope)
+
+---
+
+## 1. Decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| D1 | An error code is `<CAT>-<SVC>-<NNNN>`: a 3-letter category, a 3-letter owner code, a 4-digit number (`BUS-SAL-0003`, `VAL-IDN-0007`, `INT-ITG-0002`, `SYS-PLT-0001`). Regex `^(VAL\|BUS\|SEC\|INT\|SYS)-[A-Z]{3}-[0-9]{4}$`. | Asked by the product owner: a code a person can read on the phone ("BUS-SAL-0003"), that says at once what kind of failure it is and who owns it. Fixed length, upper case, no punctuation but `-`: safe in logs, URLs, tickets and both languages. |
+| D2 | Five categories, closed: `VAL` validation, `BUS` business rule, `SEC` security, `INT` integration and dependencies, `SYS` system and protocol (§3.2). A category allows only some kinds (§5). | Few enough to remember; each maps to a different reaction (fix the input, follow the rule, sign in / ask for access, try later, call support). |
+| D3 | Every owner has one registered 3-letter code (§3.3). A new owner is added to the registry in the Constitution in the same PR as its first catalog. | No two services can produce the same code; a code tells support which team owns it. |
+| D4 | The number is allocated by the tool (`error-catalog add`), per owner and category, from 0001 upwards. A number is **never reused**: a code that is no longer produced stays in the catalog as `retired`. | Nobody invents numbers; a code means the same thing forever, also in old logs, tickets and screenshots. |
+| D5 | Every code also has a **readable name** `<Aggregate>.[<Field>.]<Reason>` in PascalCase (`Customer.Email.Taken`), unique within its owner. The name is what code reads (`SalesErrors.Customer.Email.Taken`); the numbered code is what goes on the wire, in logs and to the user. | Numbers for people and machines, names for developers: the C# and TypeScript never contain a magic number or string. |
+| D6 | One catalog file per owner (`error-catalog.json`) is the single source of truth: code, name, kind, default field, English and Arabic message, state. Everything else is **generated** and checked in: the C# definitions, the TypeScript constants and message bundles, `docs/reference/ERROR-CATALOG.md`. | Same model as the orval clients: generated, checked in, reviewable in the diff, never edited by hand. A drift test fails when a generated file is stale. |
+| D7 | The tool is a console project `backend/Tools/ErrorCatalog` (`add`, `retire`, `generate`, `check`), System.Text.Json only, no new package. | `Tools/` already holds non-deployed projects (MockPartner); JSON needs no new library (Constitution 1.2). |
+| D8 | `Error` instances are made only from a generated `ErrorCode` definition. The string-taking factories `Error.Validation("...")` etc. are removed once every code is migrated. | A code that is not in a catalog cannot be produced: the compiler enforces the catalog. |
+| D9 | The HTTP status follows from the error's **kind** through one closed table (§5). Kinds a use case may return: `Validation`, `NotFound`, `Conflict`, `Forbidden`, `Unprocessable`, `Unavailable`. Kinds only the pipeline produces: `Unauthenticated`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests`, `Unexpected`. | One place decides every status; `Forbidden` closes the gap where Workflow returns `Conflict` and then turns it into 403 by hand. |
+| D10 | Every non-2xx answer of every host is RFC 9457 Problem Details with `status`, `title`, `detail`, `codes`, `details`, `traceId`, plus `errors` for field errors and `errorId` for `500` / `503` (§6). It is built only by `BB.Web` (`ToProblem()`, `PlatformProblems`) or `BB.Observability` (exception handler, status-code pages). | The frontend, support and partners read one shape; no endpoint builds a problem by hand. |
+| D11 | The `detail` and `errors` texts stay English (developer and log language). The user sees the message the frontend takes from the generated bundle for the **code**, in Arabic or English. | The backend does not localize; Constitution 8.4 (every visible text through i18n) holds with no per-feature maps. |
+| D12 | Messages may have named placeholders (`{max}`); the values travel in `details[].params`. Personal data and secrets never go in `params` or in `detail`. | Arabic and English need the same values; Constitution 9.2. |
+| D13 | Exceptions are for the unexpected only. Each boundary (HTTP, gRPC server and client, Kafka consumer, job run, outbound integration call) has **one** handler in a building block that logs once with an error id and turns the failure into that boundary's standard failure with a `SYS` / `INT` code. A service never writes its own catch-all. | Constitution 5.1 / 5.4 applied to every boundary, not only HTTP. |
+| D14 | Business failures cross gRPC as `google.rpc.Status` with an `ErrorInfo` (`reason` = code, `domain` = owner code, `metadata` = params) and `BadRequest` for fields; `BB.Grpc` converts both ways, so a gRPC client gets back the same `Error`. | The standard gRPC rich error model; no service-specific error messages in protos. |
+| D15 | A third party's own code is never our code. It travels as `vendorCode` in `details[].params` (and in `IntegrationResultMessage.RejectionCode` as today); a business service that reacts to a vendor reason maps it to a code of its own catalog. | Our catalog stays ours and stable when a vendor changes its codes. |
+| D16 | Codes are bounded (a few hundred), so the request log line carries `error.code` and a metric counts failed answers by code and status. | Support finds a user's failure by code; operations see the top codes. |
+| D17 | Migration is done in one branch before production: every existing code gets a new numbered code, the frontend follows in the same PR. No alias period. | No production client depends on the old strings yet (only our own SPA); a compatibility layer would keep two systems alive. |
+| D18 | Workflow's process-level `errorCode` (a definition routes a failed job on it, `FailJob.ErrorCode`, pattern `^[A-Z][A-Z0-9_]*$`) is **not** an API error code and is out of this plan. | It is process data written by definition authors, not a failure the platform reports. |
+
+## 2. Where we start from
+
+Verified in the code on 2026-12-12 (`main` @ `b3a4355`):
+
+- `BB.Domain/Error.cs`: `Error(Code, Message, Type, Field)` with `ErrorId`, `ErrorType` = `Validation`, `NotFound`,
+  `Conflict`, `Unprocessable`, `Unavailable`; factories take any string as code.
+- `BB.Web/ResultHttpExtensions.ToProblem()`: 503 / 404 / 409 / 422 / 400, `codes` and field `errors`. Good base.
+- `BB.Observability/Errors/PlatformExceptionHandler`: `500` with `errorId` + `traceId` and no code; EF concurrency →
+  `409 Concurrency.Conflict`; unique index → `409 Conflict.Duplicate`. `UseStatusCodePages()` plus
+  `CustomizeProblemDetails` already give a body to empty 401/403/404 answers, but with no code.
+- `BB.Grpc`: `ServerExceptionInterceptor` (Internal + `error-id` trailer), `ValidationInterceptor`
+  (`INVALID_ARGUMENT` + `google.rpc.BadRequest`). No `ErrorInfo`, no business-error convention.
+- About **119** distinct codes in 15 `*Errors.cs` files plus constants, in three styles: `Customer.Email.Taken`
+  (Sales, Inventory, Identity, Workflow, Integration), `role.name_required` (AuthZ), `jobs.run.not-retryable` /
+  `idempotency.in-progress` (BB.Jobs, BB.Web). Some have no aggregate (`Email.Required` in Sales' `Email` value
+  object); some names exist in more than one service with no owner prefix (`*.NotFound`, `Policy.OutOfRange`).
+- Problems built by hand without a code: `BB.Web` idempotency 400s, Integration `Preconditions` (400/412/428), Web.Bff
+  `AuthEndpoints` (400/401/503), Identity `AccountEndpoints` (401), `BB.Jobs` management endpoints, Workflow's 403,
+  Integration's partner query and webhook endpoints (400/401/403/413/414/422/429/503), Web.Bff jobs overview and
+  client-errors endpoints.
+- Frontend: `shared/api/problemDetails.ts` (`ApiError`, `fieldErrorsFor(error, known: ErrorCodeMap)`), and
+  hand-written code → field → i18n key maps per feature (`roles/schema.ts`, `users/schema.ts`, `CustomersPage.tsx`),
+  plus `CONCURRENCY_CONFLICT_CODE` / `IDEMPOTENCY_IN_PROGRESS_CODE` constants. A typo there fails silently.
+- Integration: `CallOutcome` (Success, Rejected, Invalid, Disabled, NotConfigured, Unavailable, Timeout, Forbidden) and
+  the vendor's `RejectionCode` passed through as is.
+
+## 3. The error code
+
+### 3.1 Shape
+
+```
+BUS-SAL-0003
+│   │   └── number: allocated by the tool, per owner and category, never reused
+│   └────── owner: the registered 3-letter code of the service or building block (§3.3)
+└────────── category: VAL | BUS | SEC | INT | SYS (§3.2)
+```
+
+Each code has a readable **name** in its owner's catalog (`Customer.Email.Taken`), unique within the owner. Code and
+name are bound forever: renaming the name is allowed (it is only a developer label), changing what a code means is not;
+a new meaning gets a new code and the old one is retired.
+
+### 3.2 Categories
+
+| Category | Meaning | What the user can do | Allowed kinds (§5) |
+|---|---|---|---|
+| `VAL` | The input is wrong: missing, too long, bad format, out of range. Usually tied to a field. | Correct the input | `Validation` |
+| `BUS` | The input is well formed but a business rule refuses it: not found, already used, wrong state, not allowed for this record, refused on its merits. | Follow the rule, pick another record | `NotFound`, `Conflict`, `Forbidden`, `Unprocessable` |
+| `SEC` | Authentication and authorization: not signed in, session ended, no permission, locked account, too many attempts. | Sign in, ask for access, wait | `Unauthenticated`, `Forbidden`, `TooManyRequests` |
+| `INT` | A dependency or third party: unavailable, timed out, circuit open, refused by the partner, partner not configured. | Try later; or the partner refused (message says why) | `Unavailable`, `Unprocessable`, `Conflict` |
+| `SYS` | System and protocol: unexpected failure, stale version, idempotency key reuse or in progress, missing/invalid precondition header, payload or URI too large, malformed request, rate limit. | Reload / retry; for `Unexpected`, give the error id to support | `Validation`, `Conflict`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests`, `Unexpected`, `NotFound` |
+
+`SYS` + `Validation` is only for protocol input (a malformed JSON body, a bad `Idempotency-Key` or `If-Match` header),
+never for a business field. `SYS` + `NotFound` is only for "no such route".
+
+### 3.3 Owner registry
+
+| Code | Owner | Catalog file |
+|---|---|---|
+| `PLT` | Platform building blocks (`BB.Domain`, `BB.Web`, `BB.Observability`, `BB.Grpc`, `BB.Messaging`, `BB.Security`) | `backend/BuildingBlocks/BB.Domain/Errors/error-catalog.json` |
+| `JOB` | `BB.Jobs` (job management API in every worker) | `backend/BuildingBlocks/BB.Jobs/Errors/error-catalog.json` |
+| `BFF` | `Web.Bff` | `backend/BFF/Web.Bff/Errors/error-catalog.json` |
+| `SAL` | Sales | `backend/Services/Sales/src/Sales.Domain/Errors/error-catalog.json` |
+| `INV` | Inventory | `backend/Services/Inventory/src/Inventory.Domain/Errors/error-catalog.json` |
+| `IDN` | Identity | `backend/Platform/Identity/src/Identity.Domain/Errors/error-catalog.json` |
+| `AZN` | Authorization | `backend/Platform/Authorization/src/AuthZ.Domain/Errors/error-catalog.json` |
+| `AUD` | Audit | the project that holds `AuditErrors` today (Domain if it exists, else Application) `/Errors/error-catalog.json` |
+| `NTF` | Notification | `backend/Platform/Notification/src/Notification.Api/Errors/error-catalog.json` (only if it has codes) |
+| `WFL` | Workflow | `backend/Platform/Workflow/src/Workflow.Domain/Errors/error-catalog.json` |
+| `ITG` | Integration (management API, gateway, invocation) | `backend/Platform/Integration/src/Integration.Domain/Errors/error-catalog.json` |
+
+`ITG`, not `INT`, so the owner is never confused with the `INT` category. The exact folders are fixed in E1 / E2
+(the project that already holds the owner's `*Errors` classes); the registry table moves to the Constitution in E1.
+
+### 3.4 Examples (final numbers are allocated by the tool in E2 / E3)
+
+| Today | New code | Name | Kind |
+|---|---|---|---|
+| `Customer.Name.Required` | `VAL-SAL-0001` | `Customer.Name.Required` | Validation |
+| `Customer.Email.Taken` | `BUS-SAL-0001` | `Customer.Email.Taken` | Conflict |
+| `Customer.TaxNumber.Rejected` | `INT-SAL-0001` | `Customer.TaxNumber.Rejected` | Unprocessable |
+| `Customer.TaxNumber.VerificationUnavailable` | `INT-SAL-0002` | `Customer.TaxNumber.VerificationUnavailable` | Unavailable |
+| `role.name_already_used` | `BUS-AZN-0001` | `Role.Name.Taken` | Conflict |
+| `Workflow.Action.NotPermitted` | `BUS-WFL-00nn` | `Action.NotPermitted` | **Forbidden** |
+| `Concurrency.Conflict` | `SYS-PLT-0002` | `Concurrency.Conflict` | Conflict |
+| `idempotency.in-progress` | `SYS-PLT-0004` | `Idempotency.InProgress` | Conflict |
+| (500, no code) | `SYS-PLT-0001` | `Unexpected` | Unexpected |
+| (401, no code) | `SEC-PLT-0001` | `Authentication.Required` | Unauthenticated |
+| (403, no code) | `SEC-PLT-0002` | `Permission.Denied` | Forbidden |
+
+## 4. The catalog and the tool
+
+### 4.1 Catalog file
+
+```json
+{
+  "owner": "SAL",
+  "ownerName": "Sales",
+  "namespace": "Sales.Domain.Errors",
+  "className": "SalesErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-SAL-0001",
+      "name": "Customer.Email.Taken",
+      "kind": "Conflict",
+      "field": "Email",
+      "message": {
+        "en": "Another customer already uses this email.",
+        "ar": "يوجد عميل آخر يستخدم هذا البريد الإلكتروني."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-SAL-0002",
+      "name": "Customer.Name.TooLong",
+      "kind": "Validation",
+      "field": "Name",
+      "message": { "en": "Name can be at most {max} characters.", "ar": "يمكن أن يكون الاسم {max} حرفًا على الأكثر." },
+      "params": [ "max" ],
+      "state": "active"
+    }
+  ]
+}
+```
+
+- `state`: `active` or `retired` (a retired code keeps its entry, its number is never given again).
+- `field`: the default request property (PascalCase, as today); a definition may be used with another field.
+- `params`: the placeholder names its messages use; both messages use exactly these.
+- Messages are for the end user: short, polite, say what to do; never a stack trace, a type name, a SQL text or
+  personal data.
+
+### 4.2 Generated files (never edited by hand)
+
+| File | Contents |
+|---|---|
+| `<catalog folder>/<ClassName>.g.cs` | `public static partial class SalesErrorCodes` with nested static classes by name segments: `SalesErrorCodes.Customer.Email.Taken` is an `ErrorCode` (code, name, kind, default field, English message template, param names) |
+| `frontend/src/shared/api/generated/errors/errorCodes.ts` | `export const ErrorCodes = { Sales: { Customer: { Email: { Taken: 'BUS-SAL-0001' } } }, ... } as const` and the `ErrorCode` union type |
+| `frontend/src/shared/api/generated/errors/messages.en.json`, `messages.ar.json` | code → message template, loaded as the i18n namespace `errors` |
+| `docs/reference/ERROR-CATALOG.md` | every code of every owner: code, name, kind, HTTP status, field, English and Arabic message, state |
+
+### 4.3 Tool commands
+
+```bash
+# allocate the next number and add an entry, then regenerate everything
+dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category BUS --name Customer.Email.Taken \
+  --kind Conflict --field Email --en "Another customer already uses this email." --ar "يوجد عميل آخر يستخدم هذا البريد الإلكتروني."
+dotnet run --project backend/Tools/ErrorCatalog -- retire --code BUS-SAL-0001
+dotnet run --project backend/Tools/ErrorCatalog -- generate      # all catalogs → all generated files
+dotnet run --project backend/Tools/ErrorCatalog -- check         # what the tests check, for CI and pre-commit
+```
+
+The tool finds catalogs by the registry (a list of catalog paths in one file, `backend/error-catalogs.json`), never by
+scanning the disk, so a misplaced catalog is an error, not a silent skip.
+
+### 4.4 `ErrorCode` and `Error` in `BB.Domain`
+
+```csharp
+// Generated: one per catalog entry.
+public static readonly ErrorCode Taken = new("BUS-SAL-0001", "Customer.Email.Taken", ErrorKind.Conflict, "Email",
+    "Another customer already uses this email.");
+
+// Hand-written domain errors keep their place and their API, now built from definitions:
+public static class CustomerErrors
+{
+    public static readonly Error EmailTaken = SalesErrorCodes.Customer.Email.Taken.ToError();
+    public static Error NameTooLong(int max) => SalesErrorCodes.Customer.Name.TooLong.ToError(("max", max));
+    public static Error NotFound(CustomerId id) => SalesErrorCodes.Customer.NotFound.ToError();  // no id in the text
+}
+```
+
+- `ErrorCode.ToError(field?: ..., params...)` fills the English message from the template; `Error` carries `Code`,
+  `Name`, `Kind`, `Field`, `Message`, `Params`, `ErrorId`.
+- `ErrorType` is renamed `ErrorKind` (or kept and extended; decided in E1 by the smaller diff) and gains the kinds of D9.
+- The string factories stay during E1–E3 so the build is green at every commit, then are removed in E3.
+
+## 5. Error kinds and HTTP status codes
+
+The one table (moves to Constitution Article 5 and 02-BACKEND §4 in E1):
+
+| Kind | HTTP | Produced by | Notes |
+|---|---|---|---|
+| `Validation` | 400 | use cases (`VAL`), pipeline (`SYS`: malformed body, bad header) | field errors in `errors` |
+| `Unauthenticated` | 401 | pipeline only (JWT, session, sign-in) | `WWW-Authenticate` as today |
+| `Forbidden` | 403 | pipeline (`SEC`), use cases (`BUS`: "not allowed for this record") | |
+| `NotFound` | 404 | use cases (`BUS`), pipeline (`SYS`: no route) | |
+| `Conflict` | 409 | use cases (`BUS`), pipeline (`SYS`: concurrency, duplicate key, idempotency) | |
+| `PreconditionFailed` | 412 | pipeline only (Integration's `If-Match`) | |
+| `PayloadTooLarge` | 413 | pipeline only | |
+| `UriTooLong` | 414 | pipeline only (partner gateway) | |
+| `Unprocessable` | 422 | use cases (`BUS`, `INT`: refused on its merits, often by a third party) | |
+| `PreconditionRequired` | 428 | pipeline only | |
+| `TooManyRequests` | 429 | pipeline only (rate limiters) | `Retry-After` |
+| `Unexpected` | 500 | exception handlers only | `errorId` |
+| `Unavailable` | 503 | use cases (`INT`), pipeline (`SYS`: e.g. permissions still loading) | `errorId` when one was logged; `Retry-After` when known |
+
+When a result holds several errors, the status is the most severe in this order: `Unexpected` > `Unavailable` >
+`Forbidden` > `NotFound` > `Conflict` > `Unprocessable` > `Validation` (today's order, with `Forbidden` added). No
+other status is used for a failure; `502`/`504` are not used (a timeout of a dependency is `Unavailable`).
+
+## 6. The Problem Details answer
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Another customer already uses this email.",
+  "codes": [ "BUS-SAL-0001" ],
+  "details": [ { "code": "BUS-SAL-0001", "field": "Email" } ],
+  "errors": { "Email": [ "Another customer already uses this email." ] },
+  "traceId": "00-…",
+  "errorId": "K7Q2-9MZX"
+}
+```
+
+| Member | Always | Meaning |
+|---|---|---|
+| `type`, `title`, `status` | yes | the status's standard `type` link and title (one fixed title per status, in `BB.Web`) |
+| `detail` | yes | English, safe text: the first error's message; for `500` the fixed "An unexpected error occurred." |
+| `codes` | yes | every code of the answer, at least one (kept for compatibility with the current client) |
+| `details` | yes | one entry per error: `code`, `field` (when tied to an input), `params` (placeholder values; `vendorCode` for a partner refusal) |
+| `errors` | for field errors | ASP.NET `ValidationProblemDetails` shape (field → English messages), as today |
+| `traceId` | yes | as today (`BB.Observability`) |
+| `errorId` | `500`, and `503` when logged | the support reference (07 §3) |
+
+Partner-facing answers on `Integration.Gateway` keep Constitution 6.1: the same shape, one generic `SEC-ITG` / `VAL-ITG`
+code per status, no internal reason in `detail`.
+
+## 7. Exception handling at every boundary
+
+| Boundary | One handler (building block) | Unexpected exception → | Rules |
+|---|---|---|---|
+| HTTP (every API, worker, Web.Bff, gateway) | `BB.Observability` `PlatformExceptionHandler` + status-code pages | `500` `SYS-PLT-0001` + `errorId`; EF concurrency → `409 SYS-PLT` concurrency code; unique index → `409 SYS-PLT` duplicate code; malformed JSON / binding → `400 SYS-PLT`; request too large → `413 SYS-PLT` | client cancel → 499, not an error (as today) |
+| gRPC server | `BB.Grpc` `ServerExceptionInterceptor` | `INTERNAL` + `error-id` trailer + `ErrorInfo(reason = SYS-PLT-0001)` | a handler's failed `Result` → `ToRpcStatus()`: `ErrorInfo` per code, `BadRequest` for fields, gRPC code from the kind (`INVALID_ARGUMENT`, `NOT_FOUND`, `ALREADY_EXISTS`/`ABORTED`, `PERMISSION_DENIED`, `FAILED_PRECONDITION`, `UNAVAILABLE`) |
+| gRPC client | `BB.Grpc` client interceptors | `RpcException` → `Error` with the server's code (from `ErrorInfo`), or `INT-PLT` "dependency unavailable" (with the logged `errorId`) for `UNAVAILABLE` / `DEADLINE_EXCEEDED` / circuit open | the caller handles a `Result`, never an `RpcException` |
+| Kafka consumer | `BB.Messaging` `KafkaInboxConsumer` | retried as today, then to `.dlq` with headers `error.code`, `error.id`, `error.kind` (`transient` / `permanent`) | a handler returns a failed `Result` for a permanent business refusal: logged with its code, sent to `.dlq` without retries |
+| Background job run | `BB.Jobs` dispatcher | run `Failed` with `errorId` and `SYS-PLT-0001`, safe message as today | a job returning a failed `Result` records the code on the run |
+| Outbound integration call | Integration `SyncInvoker` / `AsyncInvoker` | outcome `Unavailable` + `errorId` | every `CallOutcome` maps to one `INT-ITG` code (§8) |
+
+General rules (Constitution Article 5 in E1):
+
+- Never throw for an expected outcome; return a `Result` (5.1, unchanged).
+- Never catch `Exception` (or a base type) in a service to hide it. A `catch` in a service is allowed only for a
+  **specific** exception that the code turns into a defined `Error` (for example a driver's timeout into
+  `INT-…` `Unavailable`), and it logs it once with an error id. Catch-all handlers exist only in the building blocks
+  above.
+- No service defines its own exception types for business outcomes.
+- An exception message never reaches a client, a partner, a Kafka header or a job's visible message.
+- Every unexpected failure is logged **once**, where it is turned into a standard failure, with its error id (07).
+
+## 8. Integration and third-party codes
+
+| `CallOutcome` | Code (name) | Kind |
+|---|---|---|
+| `Rejected` | `INT-ITG-…` `Call.Rejected` (`params.vendorCode`, vendor message only as English `detail` if the connector marks it safe) | Unprocessable |
+| `Invalid` | `VAL-ITG-…` `Call.Invalid` | Validation |
+| `Disabled` | `INT-ITG-…` `Call.Disabled` | Unavailable |
+| `NotConfigured` | `INT-ITG-…` `Call.NotConfigured` | Unavailable |
+| `Unavailable` | `INT-ITG-…` `Call.Unavailable` (+ `errorId`) | Unavailable |
+| `Timeout` | `INT-ITG-…` `Call.Timeout` (+ `errorId`) | Unavailable |
+| `Forbidden` | `SEC-ITG-…` `Call.Forbidden` | Forbidden |
+
+A business service that calls a capability turns these into **its own** codes where its user needs a specific message
+(today Sales: `Customer.TaxNumber.Rejected` / `VerificationUnavailable` / `VerificationTimedOut`), and otherwise passes
+the `INT-ITG` error on. `vendorCode` is kept for support and logs, never shown as the message.
+
+## 9. Frontend
+
+- Generated `ErrorCodes` constants and `errors` i18n namespace (§4.2), registered once in `shared/i18n`.
+- `shared/api/problemDetails.ts` reads `details`: `fieldErrorsFor(error)` needs no map any more; each `details` entry
+  with a `field` gives the camelCase form field the translated message `t('errors:<code>', params)`; entries without
+  a field are the form's general error. Unknown code (newer backend) → the English `detail`.
+- One shared presenter for non-form failures (toast / alert): message by code, else by status; shows the code, and the
+  `errorId` for `500` / `503` ("give this reference to support").
+- `isConcurrencyConflict` / idempotency helpers use `ErrorCodes.Platform…` constants instead of strings.
+- Per-feature `ErrorCodeMap` maps are removed (roles, users, customers); the messages they pointed at move to the
+  catalogs' Arabic and English texts.
+- Tests: the shared mapping, one test per migrated screen that a server code shows the Arabic and English message
+  under the right field.
+
+## 10. Observability
+
+- The request log line of a failed answer carries `error.code` (the first code) and `error.codes` when there are more
+  (07 §2 fields). 4xx are still not `Error` logs (07 §2 rule unchanged).
+- Metric `company.http.server.failures` (counter; tags `error.code`, `http.response.status_code`, `service`) on the
+  `Company.Web` meter, or the existing request metric gets an `error.code` tag, whichever 07 §5 allows with less
+  cardinality risk (decided in E5). Documented in `docs/reference/METRICS.md`.
+- `ERROR-CATALOG.md` is the support page: code → owner, meaning, what the user was told.
+
+## 11. Rules and enforcement
+
+Constitution Article 5 is rewritten in E1 to say D1–D13 briefly, with the owner registry and the kind/status table.
+New or extended tests (in `Solution.ArchitectureTests` unless said otherwise):
+
+| Test | Fails when |
+|---|---|
+| `ErrorCatalogTests.Catalogs_are_valid` | bad code format, unknown category or owner, category/kind not allowed (§3.2), duplicate code or name, number reused, missing English or Arabic message, placeholders differ between languages or from `params` |
+| `ErrorCatalogTests.Generated_files_are_current` | any generated C#, TS, JSON or `ERROR-CATALOG.md` differs from what the tool would write now |
+| `ErrorCatalogTests.Every_catalog_is_registered` | a `error-catalog.json` exists that `backend/error-catalogs.json` does not list, or the reverse |
+| `ErrorRulesTests.Errors_come_only_from_catalog_definitions` | `new Error(` or an `Error.*("…")` string factory outside `BB.Domain` (after E3: the factories no longer exist) |
+| `ErrorRulesTests.No_hand_made_problem_answers` | `Results.Problem`, `TypedResults.Problem`, `new ProblemDetails`, `StatusCodes.Status4xx/5xx` in a non-2xx answer outside `BB.Web` / `BB.Observability` (small allowlist with reasons, e.g. MockPartner) |
+| `ErrorRulesTests.No_catch_all_in_services` | `catch (Exception` / `catch {` in a service project outside an allowlist with a reason per entry |
+| `ObservabilityRulesTests` (existing) | a host sets up its own problem details or exception handler (unchanged) |
+| Integration tests in `BB.Web.Tests` / `BB.Observability.Tests` | a status without a code, a 500 without `errorId`, the shape of §6 not met |
+| Frontend `problemDetails.test.ts` | the generic mapping, unknown codes, params |
+
+## 12. Migration of the existing codes
+
+- Every current code gets a catalog entry through the tool (category from its meaning, kind from today's `ErrorType`
+  except the `Forbidden` corrections), and its call sites use the generated definition.
+- Tests that assert a code string switch to the generated constant (`SalesErrorCodes.Customer.Email.Taken.Code`),
+  never to a new literal.
+- OpenAPI descriptions that name codes (for example `CustomerEndpoints` "code Customer.TaxNumber.Rejected") name the
+  new code and the name.
+- The frontend's maps and literals switch in the phase that changes their backend codes, so every commit is green.
+- No code is persisted in our databases today except vendor `RejectionCode` (unchanged) and Workflow's process error
+  codes (out of scope, D18); E2 confirms this before renaming.
+
+## 13. Phases and deliverables
+
+One phase = one or more green commits and an **As built** note here. Each phase runs in its own session, in order.
+Every phase ends with `dotnet build Company.sln`, `dotnet test Company.sln` and (when the frontend changed)
+`npm run typecheck && npm run lint && npm test && npm run build`, results reported in its As built note.
+
+### Phase E0: This plan
+
+Deliverables: this document. Done when committed on `feature/error-handling`.
+
+### Phase E1: Rules, `BB.Domain` model, the catalog tool, the platform catalog
+
+- Constitution Article 5 rewritten (§11), owner registry, kind/status table; 02-BACKEND §4 errors section updated;
+  `docs/README.md` / `docs/reference/` entry for `ERROR-CATALOG.md`.
+- `BB.Domain`: `ErrorKind` (or extended `ErrorType`), `ErrorCode`, `Error` with `Name`, `Params`; string factories kept
+  for now.
+- `backend/Tools/ErrorCatalog` (add, retire, generate, check), `backend/error-catalogs.json`, the C# / TS / JSON / MD
+  generators, its own tests.
+- `PLT` catalog with the platform codes (unexpected, concurrency conflict, version required, duplicate, idempotency
+  key required/invalid/reused/in progress, authentication required, permission denied, malformed request, no route,
+  payload too large, too many requests, dependency unavailable, precondition required/failed/invalid).
+- `ErrorCatalogTests` (valid, current, registered).
+- Done when: the tool generates every file, tests pass, no behaviour changed yet.
+
+### Phase E2: HTTP answer standard in `BB.Web` / `BB.Observability`
+
+- `ToProblem()` builds §6 (`details`, `params`, status order with `Forbidden`), one title per status.
+- `PlatformProblems` factory in `BB.Web` for pipeline answers (idempotency, preconditions, rate limits, auth) using
+  `PLT` codes; `PlatformExceptionHandler` and status-code pages add the `PLT` code to 500/401/403/404/413/429 and
+  malformed-body 400s.
+- Building-block call sites switched: idempotency filter, concurrency (`BB.Domain.Concurrency`), duplicate key.
+- Frontend `problemDetails.ts` reads `details` and keeps reading the old members (so the SPA works during E3–E5);
+  constants for the platform codes from the generated file; tests.
+- Done when: every answer produced by a building block has a code and the §6 shape; BB tests and frontend tests pass.
+
+### Phase E3: Business service catalogs (Sales, Inventory, Identity, Authorization, Audit, BB.Jobs, Web.Bff)
+
+- Catalogs through the tool, `*Errors` classes built from definitions, tests and OpenAPI texts updated, frontend
+  maps/literals of these services switched to generated constants.
+- Hand-made problems of these owners moved to `PlatformProblems` / `ToProblem()` (Web.Bff `AuthEndpoints`, Identity
+  `AccountEndpoints`, `BB.Jobs` management endpoints, Web.Bff jobs overview / client errors).
+- Done when: no string-literal code is left in these owners; their tests and the frontend gates pass.
+
+### Phase E4: Workflow and Integration catalogs
+
+- Workflow (`WFL`, about 60 codes): catalog, `Forbidden` for the four not-permitted codes and removal of the hand-made
+  403 in `WorkflowEndpoints`.
+- Integration (`ITG`): catalog, `CallOutcome` → code table (§8), `vendorCode` in `params`, `Preconditions` (412/428/400)
+  and the partner gateway answers on `PlatformProblems` with generic codes (Constitution 6.1 kept).
+- String factories `Error.Validation(string…)` etc. removed; `ErrorRulesTests` (only definitions, no hand-made
+  problems) switched on.
+- Done when: every code in the backend comes from a catalog; the rules tests pass.
+
+### Phase E5: Exception handling at the other boundaries and observability
+
+- gRPC: `ToRpcStatus()` / `ErrorInfo` on the server, `RpcException` → `Error` on the client in `BB.Grpc`; Sales and
+  Integration gRPC services and their clients use it.
+- Kafka: `.dlq` headers `error.code`, `error.id`, `error.kind`; permanent business refusals not retried.
+- Jobs: failed run records its code; Integration invokers map outcomes to codes.
+- `No_catch_all_in_services` test with its allowlist; any service catch-all found is fixed or justified.
+- Request log field `error.code`, failure metric, 07 and `METRICS.md` updated.
+- Done when: each boundary has a test proving the code and error id travel; gates pass.
+
+### Phase E6: Frontend
+
+- `errors` i18n namespace from the generated bundles; generic `fieldErrorsFor(error)`; shared failure presenter with
+  code and error id; per-feature `ErrorCodeMap`s removed; old problem members no longer read.
+- Tests for the shared mapping and each migrated screen; 06-FRONTEND updated.
+- Done when: the four frontend gates pass, screens checked in the browser in Arabic and English (a field error, a
+  conflict, a 500 with its error id).
+
+### Phase E7: Knowledge base, recipes, full verification, pull request
+
+- 02, 05, 06, 07, 10 and 12 (a recipe "Add an error code") updated; README §5 gaps updated; `ERROR-CATALOG.md` final;
+  root and backend READMEs where they describe errors.
+- Full gates on the whole solution and frontend; live calls through Web.Bff for one code of each category.
+- Plan status **Done**, push the branch, open the pull request to `main`.
+
+## 14. Still open
+
+- (filled during the phases)
+
+## 15. Out of scope
+
+- Workflow's process-level `errorCode` for routing failed jobs (D18).
+- Localizing the backend's `detail` text by `Accept-Language` (D11).
+- Publishing a partner-facing error catalog outside this repository.
+- Changing Kafka event contracts: `IntegrationResultMessage.RejectionCode` keeps the vendor code (D15).
