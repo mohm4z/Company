@@ -1,6 +1,7 @@
 using BB.Application.Messaging;
 using Integration.Application.Abstractions;
 using Integration.Application.Features.Maintenance;
+using Integration.Domain.Errors;
 
 namespace Integration.Application.Tests;
 
@@ -73,8 +74,9 @@ public sealed class RetentionTests
         var history = await new PurgeHistoryCommandHandler(_store, new Clock()).Handle(new PurgeHistoryCommand(days, batch), Report, default);
 
         Assert.True(calls.IsFailure);
-        Assert.StartsWith("PurgeCalls.", calls.Errors[0].Code, StringComparison.Ordinal);
+        Assert.Contains(calls.Errors[0].Code, new[] { IntegrationErrorCodes.PurgeCalls.OlderThanDays.OutOfRange.Code, IntegrationErrorCodes.PurgeCalls.BatchSize.OutOfRange.Code });
         Assert.True(history.IsFailure);
+        Assert.Contains(history.Errors[0].Code, new[] { IntegrationErrorCodes.PurgeHistory.OlderThanDays.OutOfRange.Code, IntegrationErrorCodes.PurgeHistory.BatchSize.OutOfRange.Code });
         Assert.Empty(_store.Batches);
     }
 

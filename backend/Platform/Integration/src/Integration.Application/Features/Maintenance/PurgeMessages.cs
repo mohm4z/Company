@@ -1,6 +1,7 @@
 using BB.Application.Messaging;
 using BB.Domain;
 using Integration.Application.Abstractions;
+using Integration.Domain.Errors;
 
 namespace Integration.Application.Features.Maintenance;
 
@@ -25,7 +26,8 @@ public sealed class PurgeMessagesCommandHandler(IMessagePurge purge, IClock cloc
         PurgeMessagesCommand command, Func<RetentionProgress, CancellationToken, Task>? onProgress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var valid = RetentionLimits.Validate("PurgeMessages", command.OlderThanDays, command.BatchSize);
+        var valid = RetentionLimits.Validate(
+            IntegrationErrorCodes.PurgeMessages.OlderThanDays.OutOfRange, IntegrationErrorCodes.PurgeMessages.BatchSize.OutOfRange, command.OlderThanDays, command.BatchSize);
         if (valid.IsFailure)
         {
             return Result.Failure<RetentionResult>([.. valid.Errors]);

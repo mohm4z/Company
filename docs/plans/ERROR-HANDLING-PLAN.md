@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **E0, E1, E2, E3 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6; catalogs of Sales, Inventory, Identity, Authorization, Audit, BB.Jobs and Web.Bff). E4–E7 to do. |
+| Status | **E0–E4 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6; catalogs of Sales, Inventory, Identity, Authorization, Audit, BB.Jobs, Web.Bff, Workflow and Integration; string factories removed, `ErrorRulesTests` on). E5–E7 to do. |
 | Date | 2026-12-12 |
 | Branch | `feature/error-handling` (from `main` @ `b3a4355`) |
 | Scope | One standard for every failure the platform reports: **error codes** (format, categories, service prefixes, numbering, one catalog per owner, a tool that allocates and generates), **HTTP status codes** (one closed table), **the Problem Details answer** (one shape for every non-2xx), **exception handling at every boundary** (HTTP, gRPC, Kafka consumers, background jobs, outbound integration calls), the **frontend** (generated codes and Arabic/English messages, one generic mapping) and the **rules** (Constitution Article 5, layer files, architecture tests) |
@@ -659,6 +659,107 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
   problems) switched on.
 - Done when: every code in the backend comes from a catalog; the rules tests pass.
 
+#### As built (phase E4, 2026-12-12)
+
+- **Catalogs** (through `ErrorCatalog init` / `add` only; list in `docs/reference/ERROR-CATALOG.md`):
+
+  | Owner | Catalog | Class | Codes |
+  |---|---|---|---|
+  | WFL | `Workflow.Domain/Errors` | `WorkflowErrorCodes` | 58 (15 VAL, 41 BUS, 2 SYS) |
+  | ITG | `Integration.Domain/Errors` | `IntegrationErrorCodes` | 60 (34 VAL, 13 BUS, 4 SEC, 7 INT, 2 SYS) |
+  | PLT | `BB.Domain/Errors` | `PlatformErrorCodes` | +1: `INT-PLT-0002` `Dependency.Rejected` (Unprocessable), now 19 |
+
+- **Workflow.** `WorkflowErrors` keeps its place and API and is built from the definitions; so are the cursor and
+  history page errors (`List.Page.Invalid`, `History.Page.Invalid`, with `{min}` / `{max}`), the Kafka command answers
+  (`SYS-WFL` `Command.TooLarge`, `Command.KeyReused`: protocol, not business) and the person check (`Person.Groups.Invalid`
+  instead of `Person.NotFound` turned into a validation error). The four not-permitted errors (`Action.NotPermitted`,
+  `Task.NotCandidate`, `Task.NotHolder`, `Case.StartNotPermitted`) are `BUS-WFL-0001`–`0004` of kind **`Forbidden`**;
+  `WorkflowErrors.Forbidden` / `IsForbidden` and the hand-made 403 of `WorkflowEndpoints` are gone, `ToProblem()` answers
+  403. Sites that refine the English text or the field keep doing so with `with { Message, Field }` (definition
+  findings, migration problems, variable keys); `AdministrationService.Refuse` takes the setting's or the calendar's
+  error instead of rewriting a code. Kept on purpose: the process-level `errorCode` of `FailJob` and definitions (D18),
+  the engine's data causes (`DeadlineUnresolved`) and definition finding codes inside the English detail, and the text
+  of `RAISE_APPLICATION_ERROR(-20041, …)` in an applied migration (matched by number, never shown; migrations are
+  history). `Platform.Workflow.Client` names no API code (only D18's), so it did not change. The Kafka
+  `CommandRejected` sample and `asyncapi.json` carry the numbered code; `openapi.json` did not change (the 403 was
+  already documented); README and `INTEGRATION-GUIDE.md` name codes by name.
+- **§14 step-visit check, decided:** its own code `VAL-WFL-0002` `Action.StepVisit.Required` (field `StepVisit`) instead
+  of `SYS-PLT-0003` with another message: the platform code's Arabic and English text speak of a record's version, which
+  would be the wrong message for the user, and the step visit is the case's own token in the action's body.
+- **Integration.** `ConnectionErrors`, `PartnerErrors`, `BindingErrors`, `CallErrors` (the calls log: `CallLog.*`),
+  `InboundMessageErrors`, `AsyncRequestErrors`, `PolicyValues`, the purge validators (one pair of codes per purge, as in
+  Sales), `SetConnectionSecret`, `SetBinding` and `ConnectionSecret.ValidateName` (now the same
+  `Connection.Secret.Unknown` as the connection's check) are on definitions; the string constants `TooManyActiveKeysCode`
+  / `WrongStateCode` are gone. Messages name no ids; a connector's own reason for a bad setting stays the English detail
+  on `settings.<field>`. Catalog fields are PascalCase as in E3 (`Name`, `RateLimitPerMinute`; the SPA lower-cases the
+  first letter); fields chosen at the site (`settings.x`, the policy fields) are unchanged. The purge job's input
+  failure names field, message and code (as Sales / Inventory).
+- **`CallOutcome` → code (§8):** `Integration.Domain.Calls.CallOutcomeErrors.Of(outcome, vendorCode, errorId)`, one `ITG`
+  code per failed outcome (`Call.Rejected` `INT` / Unprocessable, `Call.Invalid` `VAL`, `Call.Disabled`,
+  `Call.NotConfigured`, `Call.Unavailable`, `Call.Timeout` `INT` / Unavailable, `Call.Forbidden` `SEC` / Forbidden), the
+  vendor's code only as `params.vendorCode` (never the message), the error id on the error. The invokers do not call it
+  yet: they return `CallOutcome`s over gRPC, and making the outcome travel as a code is E5's (§7).
+- **`Platform.Integration.Client` `ToProblem()`** (a caller passing a failure on) cannot name `ITG` codes (it references
+  only `Integration.Contracts`, like the AuthZ client in E3), so it answers with platform codes over `ErrorProblems`:
+  Rejected → `422 INT-PLT-0002` (new, `params.vendorCode`), Disabled / NotConfigured / Unavailable / **Timeout** →
+  `503 INT-PLT-0001` (was 504; §5 has no 504), Invalid / Forbidden → `500 SYS-PLT-0001`; `outcome`, `callId` and the
+  call's `errorId` as before. Before, it put the vendor's code (or `Integration.<Outcome>`) in `codes`, against D15.
+- **`Preconditions`** (§14): stale `If-Match` → `PlatformProblems.PreconditionFailed()` (`412 SYS-PLT-0014`), missing →
+  `PreconditionRequired()` (`428 SYS-PLT-0013`), malformed → `PreconditionInvalid()` (`400 SYS-PLT-0015`), missing
+  `Idempotency-Key` → `IdempotencyKeyRequired()` (`400 SYS-PLT-0005`). The SPA's `isStale` keys on the status 412 and now
+  also on `SYS-PLT-0014`; the integrations mock answers with the real codes.
+- **Partner gateway** (Constitution 6.1 kept): `Integration.Infrastructure.Inbound.GatewayProblems` (the gateway has no
+  `BB.Web`) over `ErrorProblems.Create`, one generic code per status: 401 `SEC-ITG-0002` `Gateway.Authentication.Failed`
+  (every authentication refusal, the reason only logged), 403 `SEC-ITG-0003`, 429 `SEC-ITG-0004` (+ `Retry-After`), 413
+  `SYS-ITG-0001` (`{max}` bytes), 414 `SYS-ITG-0002`, 400 `VAL-ITG-0034` `Gateway.Request.Invalid` (the English detail
+  says what to send: event id, UTF-8, a repeated parameter, or the connector's reason), 422 `INT-ITG-0006`
+  `Gateway.Query.Refused` (the connector's code as `params.vendorCode`, its message as detail, and the `errorId`
+  extension the partner could quote before), 503 `INT-ITG-0007` with the error id.
+- **`Error` closed (D8):** the string factories are removed; `Error` is no longer a positional record: its constructor
+  is internal to `BB.Domain`, and `Code`, `Type` and `Name` have `internal init`, so `with { Code = … }` does not compile
+  outside `BB.Domain`. `Message`, `Field`, `ErrorId` and `Params` stay settable with `with` (a more precise English text,
+  another field, the logged error id, `vendorCode`). Tests use generated definitions or a test-only `ErrorCode` that
+  borrows a platform code's `.Code` (`BB.Web.Tests`; the `PLT` catalog has no `UriTooLong` code), never a typed code.
+- **Rules switched on** (`Solution.ArchitectureTests/ErrorRulesTests`, named in Constitution 5.7 and 10):
+  `Errors_come_only_from_catalog_definitions` (reflection: `Error` closed; source: no typed `<CAT>-<SVC>-<NNNN>` literal
+  outside `*.g.cs` and the tool + its tests, no string factory, no `new ErrorCode(` outside the generated files,
+  `BB.Domain` and test projects) and `No_hand_made_problem_answers` (no `Results.Problem` / `TypedResults.Problem` /
+  `ValidationProblem` / bare `NotFound()`… / `new ProblemDetails` / `new ProblemDetailsContext` / `StatusCode = 4xx|5xx`
+  outside `BB.Web`, `BB.Observability`, test projects and an allowlist with a reason per entry: Web.Bff `BffProblems` and
+  `ProxyErrorMiddleware`, AuthZ client `MePermissionsEndpoint`, Integration `GatewayProblems`, the Integration client's
+  `IntegrationResultHttpExtensions` (these five must call `ErrorProblems.Create`), `BB.Grpc` `GrpcPortGuard` and Identity's
+  `SessionCookie` (bare 401 / 403 / 404 that the status-code pages complete with their platform code), Identity's OpenID
+  Connect `ConnectEndpoints` (protocol answers) and `Tools/MockPartner` (imitates a third party)), plus
+  `Every_allowed_hand_made_answer_still_exists_and_keeps_its_reason` and `The_rules_see_the_whole_backend`. Checked by
+  planting a typed code, a `Results.Problem` and a `new ErrorCode` in a scratch file: all three were reported.
+- **Tests added:** `Workflow.IntegrationTests/ErrorAnswerTests` (the four errors are 403 with their `BUS` code, every
+  Workflow error is a distinct `WFL` code, only the four are 403), `Integration.Domain.Tests/CallOutcomeErrorsTests`
+  (§8 table, `vendorCode` only as a param), `Integration.IntegrationTests/ErrorAnswerTests` (412 / 428 / 400 codes, the
+  gateway's code, title and `Retry-After` per status, no reason in a 401, `vendorCode` and error id on a 422),
+  `ErrorCodeTests` (no constructor or factory, code / kind / name not settable, `with` keeps the definition), the
+  frontend's `requests.test.ts` (`isStale`). Changed: `ResultHttpExtensionsTests` and `ProblemDetailsShapeTests` on
+  definitions, `SyncInvocationTests.ToProblem_maps_each_outcome_with_its_ids` (the codes, `vendorCode` in params and not
+  in the detail, 503 for a timeout), `RetentionTests` (asserts the exact codes of both purges), the Workflow tests that
+  named codes, the integrations screen tests (problem bodies with real codes).
+- **Frontend.** No workflow screen reads a code; the integrations module and its mock use `ErrorCodes` from
+  `@shared/api/problemDetails`. No orval client changed: Workflow's `openapi.json` is unchanged (its test passes) and no
+  Integration endpoint description names a code.
+- **Docs:** Constitution 5.4 / 5.6 / 5.7, 02 §4 and §8, 05 §7 / §8, 10, `INTEGRATION-PLAN.md` §7, Workflow README and
+  `INTEGRATION-GUIDE.md`.
+- **Gates** (2026-12-12, same environment as E1–E3: `--artifacts-path` outside the tree,
+  `COMPANY_BACKEND_ROOT=backend`): `dotnet build Company.sln` 0 warnings, 0 errors. `dotnet test Company.sln`: 51 test
+  projects, 2,384 passed, 175 skipped (environment-gated, as before; 83 of them `BB.Jobs.OracleStorage.Tests`, whose
+  summary line was lost in the interleaved output and which was rerun alone). Two failures in the full run, both green
+  alone and outside E4's code paths: `Web.Bff.Tests` `JobsOverviewTests.A_worker_that_answers_401_or_403_is_forbidden_without_a_warning`
+  (the fake workers answered too late while 51 projects ran, so `unavailable` instead of `forbidden`; 15/15 alone) and
+  `Workflow.IntegrationTests.OpenApiFileTests` (§14; passed with artifacts under `backend/bin/`, so Workflow's
+  `openapi.json` is current). `Solution.ArchitectureTests` 202 (the 4 new `ErrorRulesTests` included), `ErrorCatalog
+  check`: catalogs valid, generated files current. A search for `<CAT>-<SVC>-<NNNN>` literals in `backend/**/*.cs` finds
+  them only in `*.g.cs`, the catalog tool and its tests (the rule above); outside C# only in Workflow's
+  service-generated `openapi.json` / `asyncapi.json` and the `CommandRejected` contract sample they are built from.
+  Frontend: `npm run typecheck`, `npm run lint`, `npm test` (42 files, 307 tests) and `npm run build` pass. Not checked
+  in a browser (no screen changed what it shows; E6 checks the screens).
+
 ### Phase E5: Exception handling at the other boundaries and observability
 
 - gRPC: `ToRpcStatus()` / `ErrorInfo` on the server, `RpcException` → `Error` on the client in `BB.Grpc`; Sales and
@@ -693,15 +794,19 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
 - ~~E3: `BB.Jobs`' stored `RESULT_CODE`~~ Done in E3: new rows store `JOB` codes; old `jobs.*` rows replay as
   `BUS-JOB-0008` (see its As built note).
 - ~~E3: Web.Bff's proxy `502` / `504`~~ Done in E3: always `503` with `INT-BFF-0004` / `INT-BFF-0005`.
-- **E4:** hand-made problems of Workflow and Integration keep their own `title`s until they move to
-  `PlatformProblems` / `ToProblem()`. `ErrorRulesTests.No_hand_made_problem_answers` needs an allowlist entry for the
-  three places that write `ErrorProblems.Create(...)` without `BB.Web`: Web.Bff's `BffProblems` and
-  `ProxyErrorMiddleware`, and `Platform.Authorization.Client`'s `MePermissionsEndpoint`.
-- **E4:** `BB.Web.Tests` `ResultHttpExtensionsTests` / `ProblemDetailsShapeTests` still build errors with the string
-  factories; they move to definitions when E4 removes the factories.
-- **E4:** Integration's `Preconditions` answers a stale `If-Match` with `412` and `SYS-PLT-0002`; switch to
-  `PlatformProblems.PreconditionFailed()` (`SYS-PLT-0014`), `PreconditionRequired()`, `PreconditionInvalid()` and check
-  the SPA's `isStale` (it keys on the status). Workflow's step-visit check uses `SYS-PLT-0003` with its own message.
+- ~~E4: hand-made problems of Workflow and Integration; the allowlist of `No_hand_made_problem_answers`~~ Done in E4
+  (every entry with its reason in the test; see its As built note).
+- ~~E4: `BB.Web.Tests` on the string factories~~ Done in E4 (definitions; test-only `ErrorCode`s borrow a platform code).
+- ~~E4: Integration's `Preconditions`; Workflow's step-visit check~~ Done in E4: `PlatformProblems` (412 / 428 / 400), the
+  SPA's `isStale` checked; the step visit has its own code `VAL-WFL-0002`.
+- **E5:** Integration's failed outcomes travel over gRPC as `CallInfo.Outcome` (and `PERMISSION_DENIED` for
+  Forbidden), not as codes. When E5 carries codes across gRPC (`ErrorInfo`, or a code in `CallInfo`), the invokers use
+  `CallOutcomeErrors.Of` and `Platform.Integration.Client`'s `ToProblem()` can pass the `ITG` code on instead of
+  `INT-PLT-0001` / `0002`. Making an `Error` from a code received over the wire then needs a sanctioned path in
+  `BB.Domain` (the constructor is internal since E4), for example one that `BB.Grpc` alone may use and that checks the
+  code's format.
+- **E5:** Workflow's Kafka `CommandRejected` and Integration's job input failures now carry numbered codes; the
+  `.dlq` headers and job runs of §7 are still E5's.
 - **E6:** register the generated `messages.*.json` as the i18n namespace `errors` (they use i18next `{{name}}`).
 - `Workflow.IntegrationTests.OpenApiFileTests` locates `Company.sln` only by walking up from its binaries and does not
   read `COMPANY_BACKEND_ROOT` like `Solution.ArchitectureTests` does, so it fails under `--artifacts-path` outside the

@@ -1,3 +1,5 @@
+using BB.Domain.Errors;
+using BB.Observability.Errors;
 using BB.Security.ServiceTokens;
 using Grpc.Core;
 using Integration.Contracts.Operations;
@@ -168,7 +170,7 @@ public sealed class SyncInvocationTests
 
     [Theory]
     [InlineData(IntegrationOutcome.Rejected, StatusCodes.Status422UnprocessableEntity)]
-    [InlineData(IntegrationOutcome.Timeout, StatusCodes.Status504GatewayTimeout)]
+    [InlineData(IntegrationOutcome.Timeout, StatusCodes.Status503ServiceUnavailable)]
     [InlineData(IntegrationOutcome.Disabled, StatusCodes.Status503ServiceUnavailable)]
     [InlineData(IntegrationOutcome.NotConfigured, StatusCodes.Status503ServiceUnavailable)]
     [InlineData(IntegrationOutcome.Unavailable, StatusCodes.Status503ServiceUnavailable)]
@@ -187,8 +189,22 @@ public sealed class SyncInvocationTests
         Assert.Equal(status, problem.StatusCode);
         Assert.Equal("AB12-CD34", problem.ProblemDetails.Extensions["errorId"]);
         Assert.Equal("c-1", problem.ProblemDetails.Extensions["callId"]);
-        Assert.Equal(outcome == IntegrationOutcome.Rejected ? "REG-404" : "Integration." + outcome,
-            Assert.Single((string[])problem.ProblemDetails.Extensions["codes"]!));
+        Assert.Equal(outcome.ToString(), problem.ProblemDetails.Extensions["outcome"]);
+        var expected = outcome switch
+        {
+            IntegrationOutcome.Rejected => PlatformErrorCodes.Dependency.Rejected,
+            IntegrationOutcome.Invalid or IntegrationOutcome.Forbidden => PlatformErrorCodes.Unexpected,
+            _ => PlatformErrorCodes.Dependency.Unavailable,
+        };
+        Assert.Equal(expected.Code, Assert.Single((IEnumerable<string>)problem.ProblemDetails.Extensions["codes"]!));
+        var detail = Assert.Single((IEnumerable<ErrorDetail>)problem.ProblemDetails.Extensions["details"]!);
+        Assert.Equal(expected.Code, detail.Code);
+        if (outcome == IntegrationOutcome.Rejected)
+        {
+            // The vendor's code is support data in params, never our code or the message (plan D15).
+            Assert.Equal("REG-404", detail.Params!["vendorCode"]);
+            Assert.DoesNotContain("REG-404", problem.ProblemDetails.Detail, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

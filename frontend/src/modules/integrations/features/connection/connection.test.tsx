@@ -1,3 +1,4 @@
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
@@ -58,7 +59,7 @@ describe('integration connection', () => {
 
   it('says the connection was changed by someone else on 412 and reloads it', async () => {
     const mock = setup();
-    server.use(http.put(`${integrationBase}/connections/:id/settings`, () => Response.json({ status: 412, title: 'Stale' }, { status: 412 })));
+    server.use(http.put(`${integrationBase}/connections/:id/settings`, () => Response.json({ status: 412, title: 'Precondition Failed', codes: [ErrorCodes.Platform.Precondition.Failed] }, { status: 412 })));
     const { user } = mock;
 
     await screen.findByRole('textbox', { name: /baseUrl/ });

@@ -1,4 +1,4 @@
-import { isApiError, isConcurrencyConflict } from '@shared/api/problemDetails';
+import { ErrorCodes, isApiError, isConcurrencyConflict } from '@shared/api/problemDetails';
 
 /**
  * Request rules of the Integration API (docs/plans/INTEGRATION-PLAN.md §11, §13): `If-Match` carries the version the screen
@@ -11,8 +11,13 @@ export const IF_MATCH_HEADER = 'If-Match';
 export const ifMatch = (version: number | null | undefined): Record<string, string> =>
   version == null ? {} : { [IF_MATCH_HEADER]: `"${version}"` };
 
-/** The record changed since it was loaded: 412 (stale `If-Match`) or 409 `SYS-PLT-0002` (`Concurrency.Conflict`). */
-export const isStale = (error: unknown): boolean => (isApiError(error) && error.status === 412) || isConcurrencyConflict(error);
+/**
+ * The record changed since it was loaded: 412 (stale `If-Match`, `SYS-PLT-0014` `Precondition.Failed`) or 409
+ * `SYS-PLT-0002` (`Concurrency.Conflict`). The status decides, so an answer without its code is still stale.
+ */
+export const isStale = (error: unknown): boolean =>
+  (isApiError(error) && (error.status === 412 || error.codes.includes(ErrorCodes.Platform.Precondition.Failed))) ||
+  isConcurrencyConflict(error);
 
 /** Lists and the overview refresh every 10 s while the tab is visible (React Query pauses in the background). */
 export const LIST_POLL_MS = 10_000;

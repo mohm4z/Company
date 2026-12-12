@@ -15,6 +15,16 @@
       "state": "active"
     },
     {
+      "code": "INT-PLT-0002",
+      "name": "Dependency.Rejected",
+      "kind": "Unprocessable",
+      "message": {
+        "en": "The external system refused the request.",
+        "ar": "رفض النظام الخارجي الطلب."
+      },
+      "state": "active"
+    },
+    {
       "code": "SEC-PLT-0001",
       "name": "Authentication.Required",
       "kind": "Unauthenticated",

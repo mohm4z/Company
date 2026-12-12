@@ -4,6 +4,7 @@ using Integration.Domain.AsyncRequests;
 using Integration.Domain.AsyncRequests.Enums;
 using Integration.Domain.Connections;
 using Integration.Infrastructure.Async;
+using Integration.Domain.Errors;
 
 namespace Integration.Application.Tests;
 
@@ -72,7 +73,7 @@ public sealed class AsyncRequestTests
         var replayed = request.Replay(Now);
 
         Assert.True(replayed.IsFailure);
-        Assert.Equal(AsyncRequestErrors.WrongStateCode, replayed.Errors[0].Code);
+        Assert.Equal(IntegrationErrorCodes.AsyncRequest.State.Wrong.Code, replayed.Errors[0].Code);
         Assert.Equal(state, request.State);
     }
 

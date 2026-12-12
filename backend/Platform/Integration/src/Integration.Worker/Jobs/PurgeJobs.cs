@@ -51,7 +51,7 @@ internal static partial class RetentionJob
         if (result.IsFailure)
         {
             // The dispatcher validated the same ranges already; a failure here is a bad input, never worth a retry.
-            throw new JobInputException(string.Join(" ", result.Errors.Select(error => error.Message)));
+            throw new JobInputException(string.Join(" ", result.Errors.Select(error => $"{error.Field}: {error.Message} ({error.Code})")));
         }
 
         var purged = result.Value;

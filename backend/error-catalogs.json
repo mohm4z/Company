@@ -46,11 +46,13 @@
     },
     {
       "code": "WFL",
-      "description": "Workflow"
+      "description": "Workflow",
+      "catalog": "Platform/Workflow/src/Workflow.Domain/Errors/error-catalog.json"
     },
     {
       "code": "ITG",
-      "description": "Integration"
+      "description": "Integration",
+      "catalog": "Platform/Integration/src/Integration.Domain/Errors/error-catalog.json"
     }
   ]
 }

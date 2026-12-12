@@ -186,8 +186,10 @@ dotnet run --project backend/Tools/ErrorCatalog -- generate    # also: init (a n
   `src/shared/api/generated/errors/errorCodes.ts`, `messages.en.json`, `messages.ar.json`, and
   `docs/reference/ERROR-CATALOG.md`. Generated files are never edited.
 - An `Error` is made from a generated `ErrorCode`: `PlatformErrorCodes.Concurrency.Conflict.ToError()`,
-  `SalesErrorCodes.Customer.Name.TooLong.ToError(("max", 200))`. The string factories (`Error.Validation("…", …)`) remain
-  only until Workflow's and Integration's codes are in a catalog (plan phase E4); new code MUST NOT add a string code.
+  `SalesErrorCodes.Customer.Name.TooLong.ToError(("max", 200))`. `Error` has no public constructor and no string
+  factory, and its code, kind and name cannot be changed outside `BB.Domain` (a site may give a more precise English
+  message, another field, the error id it logged or a `vendorCode` param with `with { … }`). Only the generated files
+  create an `ErrorCode`; a test may make a test-only one, never with a typed code.
 - Messages are for the end user, in English **and** Arabic: short, polite, say what to do. Never personal data, a
   secret, a type name, a stack trace or SQL. Values go in `{camelCase}` placeholders, carried in `Error.Params`.
 - `detail` and `errors` of an answer stay English; the user sees the catalog message of the **code** in their
@@ -222,9 +224,8 @@ messages) for field errors and `errorId` for `500` and a logged `503`. It is bui
 a `Program.cs` MUST NOT set up its own problem details or exception handler. The table, the titles and the shape live in
 `BB.Observability`'s `ErrorProblems` (`ToProblem()` and `PlatformProblems` build on it); an answer that reaches the host's
 problem details without a code (the pipeline's empty `401` / `403` / `404` / `405` / `413` / `429`, a `5xx`) gets the
-platform code of its status. *Rolling out:* hand-made answers of Workflow and Integration still carry their old codes
-or only that status code until phase E4 of the plan (its §13); E4 switches on the test that refuses hand-made
-problems.
+platform code of its status. A host without `BB.Web` (Web.Bff, Integration.Gateway, a `Platform.*.Client` package)
+builds its answers with `ErrorProblems.Create(...)` in one small class listed, with its reason, in `ErrorRulesTests`.
 
 5.7 Exceptions are for the unexpected only, and each boundary handles them **once**, in a building block: HTTP
 (`BB.Observability`: `500` + `SYS-PLT-0001` + error id), gRPC server and client (`BB.Grpc`), Kafka consumers
@@ -244,7 +245,10 @@ duplicate code or name, number gaps, both messages and their placeholders; `Gene
 `BB.Observability.Tests/ProblemDetailsAnswerTests` (every kind's status, the 5.6 shape, a platform code on every answer
 of the pipeline, `errorId` on a `500`), the tool's own `ErrorCatalog.Tests`, the compiler (a code that is not in a catalog
 has no definition), and `ObservabilityRulesTests` (`No_host_program_sets_up_problem_details_or_exception_handling_itself`).
-`ErrorRulesTests` (only catalog definitions, no hand-made problems, no catch-all in services) arrive with phases E4–E5.
+`ErrorRulesTests` (`Errors_come_only_from_catalog_definitions`: no typed code, no string factory, no `new ErrorCode(`
+outside the generated files and tests, `Error` closed by the compiler; `No_hand_made_problem_answers`: no
+`Results.Problem`, `new ProblemDetails`, bare error status and the like outside `BB.Web` / `BB.Observability` and an
+allowlist with a reason per entry). `No_catch_all_in_services` arrives with phase E5.
 
 ## Article 6. Security by default
 

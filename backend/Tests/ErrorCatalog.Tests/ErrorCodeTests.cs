@@ -59,12 +59,34 @@ public sealed class ErrorCodeTests
     }
 
     [Fact]
-    public void The_string_factories_still_work_until_every_code_is_in_a_catalog()
+    public void An_error_can_be_made_only_from_a_definition()
     {
-        var error = Error.Conflict("Customer.Email.Taken", "Taken.", "Email");
+        // Plan D8 (phase E4): no public constructor and no string factory, so outside BB.Domain the only way to an Error is
+        // a generated ErrorCode's ToError(...).
+        Assert.Empty(typeof(Error).GetConstructors());
+        Assert.DoesNotContain(
+            typeof(Error).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static),
+            method => method.ReturnType == typeof(Error));
+    }
 
-        Assert.Null(error.Name);
-        Assert.Empty(error.Params);
-        Assert.Equal(new Error("Customer.Email.Taken", "Taken.", ErrorType.Conflict, "Email"), error);
+    [Theory]
+    [InlineData(nameof(Error.Code))]
+    [InlineData(nameof(Error.Type))]
+    [InlineData(nameof(Error.Name))]
+    public void Code_kind_and_name_cannot_be_changed_outside_the_building_block(string property)
+    {
+        var setter = typeof(Error).GetProperty(property)!.SetMethod;
+
+        Assert.NotNull(setter);
+        Assert.False(setter.IsPublic, $"{property} has a public setter: `with {{ {property} = ... }}` would make a code that is not in a catalog.");
+    }
+
+    [Fact]
+    public void A_site_may_change_message_field_error_id_and_params_but_keeps_the_definition()
+    {
+        var error = TooLong.ToError(("max", 200), ("length", 3)) with { Message = "More precise.", Field = "LegalName", ErrorId = "AB12-CD34" };
+
+        Assert.Equal((TooLong.Code, TooLong.Name, TooLong.Kind), (error.Code, error.Name, error.Type));
+        Assert.Equal(("More precise.", "LegalName", "AB12-CD34"), (error.Message, error.Field, error.ErrorId));
     }
 }

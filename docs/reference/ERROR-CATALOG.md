@@ -44,6 +44,7 @@ Catalog `backend/BuildingBlocks/BB.Domain/Errors/error-catalog.json`, C# `BB.Dom
 | Code | Name | Kind | HTTP | Field | English | Arabic | State |
 |---|---|---|---|---|---|---|---|
 | `INT-PLT-0001` | `Dependency.Unavailable` | Unavailable | 503 |  | A service we depend on is not available right now. Please try again later. | إحدى الخدمات المطلوبة غير متاحة حاليًا. يُرجى المحاولة لاحقًا. | active |
+| `INT-PLT-0002` | `Dependency.Rejected` | Unprocessable | 422 |  | The external system refused the request. | رفض النظام الخارجي الطلب. | active |
 | `SEC-PLT-0001` | `Authentication.Required` | Unauthenticated | 401 |  | Please sign in to continue. | يُرجى تسجيل الدخول للمتابعة. | active |
 | `SEC-PLT-0002` | `Permission.Denied` | Forbidden | 403 |  | You do not have permission to do this. Please ask your administrator for access. | ليست لديك صلاحية للقيام بهذا الإجراء. يُرجى طلب الصلاحية من مسؤول النظام. | active |
 | `SYS-PLT-0001` | `Unexpected` | Unexpected | 500 |  | Something went wrong on our side. Please try again later; if it happens again, give the error reference to support. | حدث خطأ من جهتنا. يُرجى المحاولة لاحقًا، وإذا تكرر الخطأ فيُرجى تزويد الدعم الفني برقم المرجع. | active |
@@ -220,8 +221,132 @@ No catalog yet.
 
 ## WFL: Workflow
 
-No catalog yet.
+Catalog `backend/Platform/Workflow/src/Workflow.Domain/Errors/error-catalog.json`, C# `Workflow.Domain.Errors.WorkflowErrorCodes`, TypeScript `ErrorCodes.Workflow`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-WFL-0001` | `Action.NotPermitted` | Forbidden | 403 |  | You may not take this action. | لا يحق لك اتخاذ هذا الإجراء. | active |
+| `BUS-WFL-0002` | `Task.NotCandidate` | Forbidden | 403 |  | This task is not offered to you. | هذه المهمة غير معروضة عليك. | active |
+| `BUS-WFL-0003` | `Task.NotHolder` | Forbidden | 403 |  | You do not hold this task. Claim it first. | هذه المهمة ليست في عهدتك. استلمها أولًا. | active |
+| `BUS-WFL-0004` | `Case.StartNotPermitted` | Forbidden | 403 |  | You may not start a case of this workflow. | لا يحق لك بدء حالة من سير العمل هذا. | active |
+| `BUS-WFL-0005` | `Case.NotFound` | NotFound | 404 |  | The case was not found. | لم يُعثر على الحالة. | active |
+| `BUS-WFL-0006` | `Task.NotFound` | NotFound | 404 |  | The task was not found. It may have been completed. | لم يُعثر على المهمة. ربما تم إنجازها. | active |
+| `BUS-WFL-0007` | `Definition.NotFound` | NotFound | 404 |  | The workflow definition was not found. | لم يُعثر على تعريف سير العمل. | active |
+| `BUS-WFL-0008` | `Job.NotFound` | NotFound | 404 |  | The job was not found. | لم يُعثر على المهمة الآلية. | active |
+| `BUS-WFL-0009` | `Incident.NotFound` | NotFound | 404 |  | The incident was not found. | لم يُعثر على العطل. | active |
+| `BUS-WFL-0010` | `Migration.NotFound` | NotFound | 404 |  | The migration plan was not found. | لم يُعثر على خطة النقل. | active |
+| `BUS-WFL-0011` | `Person.NotFound` | NotFound | 404 |  | The person was not found. | لم يُعثر على الشخص. | active |
+| `BUS-WFL-0012` | `Calendar.NotFound` | NotFound | 404 |  | The calendar was not found. | لم يُعثر على التقويم. | active |
+| `BUS-WFL-0013` | `Setting.NotFound` | NotFound | 404 |  | The setting was not found. | لم يُعثر على الإعداد. | active |
+| `BUS-WFL-0014` | `Queue.NotFound` | NotFound | 404 |  | The queue was not found. | لم يُعثر على قائمة الانتظار. | active |
+| `BUS-WFL-0015` | `Round.NotFound` | NotFound | 404 |  | No background round has this name. | لا توجد جولة خلفية بهذا الاسم. | active |
+| `BUS-WFL-0016` | `Action.StepMoved` | Conflict | 409 |  | The case has moved on from this step. Please reload it. | انتقلت الحالة من هذه الخطوة. يُرجى إعادة تحميلها. | active |
+| `BUS-WFL-0017` | `Action.NotOffered` | Conflict | 409 |  | This action is not offered at the current step. | هذا الإجراء غير متاح في الخطوة الحالية. | active |
+| `BUS-WFL-0018` | `Action.ConditionFalse` | Conflict | 409 |  | The condition of this action is not met. | شرط هذا الإجراء غير متحقق. | active |
+| `BUS-WFL-0019` | `Action.DataError` | Conflict | 409 |  | The action met a data error; an incident is open on the case. | واجه الإجراء خطأ في البيانات، وتم فتح عطل على الحالة. | active |
+| `BUS-WFL-0020` | `Action.TaskRequired` | Conflict | 409 |  | This action is taken by completing its task. | يُتخذ هذا الإجراء بإنجاز المهمة الخاصة به. | active |
+| `BUS-WFL-0021` | `Case.Closed` | Conflict | 409 |  | The case is closed. | الحالة مغلقة. | active |
+| `BUS-WFL-0022` | `Case.Suspended` | Conflict | 409 |  | The case is suspended. Resume it first. | الحالة معلقة. استأنفها أولًا. | active |
+| `BUS-WFL-0023` | `Case.NotSuspended` | Conflict | 409 |  | The case is not suspended. | الحالة غير معلقة. | active |
+| `BUS-WFL-0024` | `Case.Faulted` | Conflict | 409 |  | The case has an open incident. Resolve it first. | على الحالة عطل مفتوح. عالجه أولًا. | active |
+| `BUS-WFL-0025` | `Case.NotRoot` | Conflict | 409 |  | This applies to a main case only. | ينطبق هذا على الحالة الرئيسية فقط. | active |
+| `BUS-WFL-0026` | `Case.StarterRequired` | Conflict | 409 |  | This workflow needs a person to start the case. | يحتاج سير العمل هذا إلى شخص لبدء الحالة. | active |
+| `BUS-WFL-0027` | `Task.ClaimedByOther` | Conflict | 409 |  | Another person holds this task. | شخص آخر يستلم هذه المهمة. | active |
+| `BUS-WFL-0028` | `Task.CapacityReached` | Conflict | 409 |  | The person already holds as many tasks of this queue as allowed. | يستلم الشخص بالفعل الحد الأقصى المسموح به من مهام قائمة الانتظار هذه. | active |
+| `BUS-WFL-0029` | `Task.Closed` | Conflict | 409 |  | The task is closed. | المهمة مغلقة. | active |
+| `BUS-WFL-0030` | `Definition.NotDraft` | Conflict | 409 |  | This version of the definition is not a draft. | هذا الإصدار من التعريف ليس مسودة. | active |
+| `BUS-WFL-0031` | `Definition.NotPublished` | Conflict | 409 |  | This version of the definition is not published. | هذا الإصدار من التعريف غير منشور. | active |
+| `BUS-WFL-0032` | `Definition.PublishConflict` | Conflict | 409 |  | Another version of the definition was published at the same time. Please reload and try again. | نُشر إصدار آخر من التعريف في الوقت نفسه. يُرجى إعادة التحميل والمحاولة مرة أخرى. | active |
+| `BUS-WFL-0033` | `Definition.OwnerMismatch` | Conflict | 409 |  | A definition with this key belongs to another system. | يوجد تعريف بهذا المفتاح يتبع نظامًا آخر. | active |
+| `BUS-WFL-0034` | `Job.LeaseLost` | Conflict | 409 |  | The lease of the job has expired. | انتهت مدة حجز المهمة الآلية. | active |
+| `BUS-WFL-0035` | `Job.StaleAttempt` | Conflict | 409 |  | The result belongs to an earlier attempt of the job. | النتيجة تخص محاولة سابقة للمهمة الآلية. | active |
+| `BUS-WFL-0036` | `Message.NotAwaited` | Conflict | 409 |  | No step is waiting for this message. | لا توجد خطوة تنتظر هذه الرسالة. | active |
+| `BUS-WFL-0037` | `Incident.StillFailing` | Conflict | 409 |  | The cause of the incident is still there. | سبب العطل ما زال قائمًا. | active |
+| `BUS-WFL-0038` | `Migration.AlreadyRunning` | Conflict | 409 |  | The migration plan is already running. | خطة النقل قيد التنفيذ بالفعل. | active |
+| `BUS-WFL-0039` | `Migration.Closed` | Conflict | 409 |  | The migration plan is finished. | انتهت خطة النقل. | active |
+| `BUS-WFL-0040` | `Migration.NotMovable` | Conflict | 409 |  | The case cannot move to the other version as it stands. | لا يمكن نقل الحالة إلى الإصدار الآخر بوضعها الحالي. | active |
+| `BUS-WFL-0041` | `Client.NotOwner` | Conflict | 409 |  | The system that sent the command does not own what it names. | النظام الذي أرسل الأمر لا يملك ما يشير إليه. | active |
+| `SYS-WFL-0001` | `Command.TooLarge` | Validation | 400 |  | The command is larger than allowed. | الأمر أكبر من الحجم المسموح به. | active |
+| `SYS-WFL-0002` | `Command.KeyReused` | Conflict | 409 |  | The command id was already used for another request. Use a new id. | معرّف الأمر مستخدم بالفعل لطلب آخر. استخدم معرّفًا جديدًا. | active |
+| `VAL-WFL-0001` | `Action.InputsInvalid` | Validation | 400 |  | The inputs of the action are not valid. Check them and try again. | مدخلات الإجراء غير صالحة. تحقق منها وحاول مرة أخرى. | active |
+| `VAL-WFL-0002` | `Action.StepVisit.Required` | Validation | 400 | `StepVisit` | The step of the case is missing from the request. Please reload the case and try again. | خطوة الحالة غير موجودة في الطلب. يُرجى إعادة تحميل الحالة والمحاولة مرة أخرى. | active |
+| `VAL-WFL-0003` | `Case.VariablesInvalid` | Validation | 400 |  | The variables of the case are not valid. Check them and try again. | متغيرات الحالة غير صالحة. تحقق منها وحاول مرة أخرى. | active |
+| `VAL-WFL-0004` | `Case.BusinessKeyRequired` | Validation | 400 |  | A business key is required. | مفتاح العمل مطلوب. | active |
+| `VAL-WFL-0005` | `Definition.Invalid` | Validation | 400 |  | The definition is not valid. Correct it and try again. | التعريف غير صالح. صححه وحاول مرة أخرى. | active |
+| `VAL-WFL-0006` | `Message.PayloadInvalid` | Validation | 400 |  | The content of the message is not valid. | محتوى الرسالة غير صالح. | active |
+| `VAL-WFL-0007` | `Message.Unknown` | Validation | 400 |  | No workflow expects a message with this name. | لا يوجد سير عمل ينتظر رسالة بهذا الاسم. | active |
+| `VAL-WFL-0008` | `Job.ResultInvalid` | Validation | 400 |  | The result of the job is not valid. | نتيجة المهمة الآلية غير صالحة. | active |
+| `VAL-WFL-0009` | `Migration.Invalid` | Validation | 400 |  | The migration plan is not valid. Correct it and try again. | خطة النقل غير صالحة. صححها وحاول مرة أخرى. | active |
+| `VAL-WFL-0010` | `Calendar.Invalid` | Validation | 400 |  | The calendar is not valid. Correct it and try again. | التقويم غير صالح. صححه وحاول مرة أخرى. | active |
+| `VAL-WFL-0011` | `Setting.Invalid` | Validation | 400 |  | The setting is not valid. Correct it and try again. | الإعداد غير صالح. صححه وحاول مرة أخرى. | active |
+| `VAL-WFL-0012` | `Person.Groups.Invalid` | Validation | 400 |  | A group or a relation of the person is not valid. | إحدى مجموعات الشخص أو علاقاته غير صالحة. | active |
+| `VAL-WFL-0013` | `Client.Unknown` | Validation | 400 |  | The system that sent the command is not registered. | النظام الذي أرسل الأمر غير مسجّل. | active |
+| `VAL-WFL-0014` | `History.Page.Invalid` | Validation | 400 |  | The page of the history is not valid. Use a non-negative position and a page size between {min} and {max}. | صفحة السجل غير صالحة. استخدم موضعًا غير سالب وحجم صفحة بين {min} و{max}. | active |
+| `VAL-WFL-0015` | `List.Page.Invalid` | Validation | 400 |  | The page of the list is not valid. Start again from the first page with a page size between {min} and {max}. | صفحة القائمة غير صالحة. ابدأ من الصفحة الأولى بحجم صفحة بين {min} و{max}. | active |
 
 ## ITG: Integration
 
-No catalog yet.
+Catalog `backend/Platform/Integration/src/Integration.Domain/Errors/error-catalog.json`, C# `Integration.Domain.Errors.IntegrationErrorCodes`, TypeScript `ErrorCodes.Integration`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-ITG-0001` | `Connection.NotFound` | NotFound | 404 |  | The connection was not found. | لم يُعثر على الاتصال. | active |
+| `BUS-ITG-0002` | `Connection.Connector.Unknown` | Conflict | 409 |  | The connector of this connection is not available in this version. | موصل هذا الاتصال غير متاح في هذا الإصدار. | active |
+| `BUS-ITG-0003` | `Connection.Secret.Unknown` | NotFound | 404 |  | The connector of this connection has no secret with this name. | لا يوجد لدى موصل هذا الاتصال سر بهذا الاسم. | active |
+| `BUS-ITG-0004` | `Partner.NotFound` | NotFound | 404 |  | The partner was not found. | لم يُعثر على الشريك. | active |
+| `BUS-ITG-0005` | `PartnerKey.NotFound` | NotFound | 404 |  | The key of this partner was not found. | لم يُعثر على مفتاح هذا الشريك. | active |
+| `BUS-ITG-0006` | `PartnerKey.TooManyActive` | Conflict | 409 |  | The partner already has {max} active keys. Revoke one first. | لدى الشريك بالفعل {max} مفاتيح نشطة. ألغِ أحدها أولًا. | active |
+| `BUS-ITG-0007` | `PartnerKey.Revoked` | Conflict | 409 |  | The key is already revoked. | المفتاح ملغى بالفعل. | active |
+| `BUS-ITG-0008` | `Binding.Capability.Unknown` | NotFound | 404 |  | The capability was not found. | لم يُعثر على الإمكانية. | active |
+| `BUS-ITG-0009` | `CallLog.NotFound` | NotFound | 404 |  | The call was not found. Calls are kept for 30 days. | لم يُعثر على الاستدعاء. تُحفظ الاستدعاءات لمدة 30 يومًا. | active |
+| `BUS-ITG-0010` | `InboundMessage.NotFound` | NotFound | 404 |  | The inbound message was not found. | لم يُعثر على الرسالة الواردة. | active |
+| `BUS-ITG-0011` | `InboundMessage.State.Wrong` | Conflict | 409 |  | Only failed messages can be replayed. | لا يمكن إعادة معالجة إلا الرسائل الفاشلة. | active |
+| `BUS-ITG-0012` | `AsyncRequest.NotFound` | NotFound | 404 |  | The request was not found. | لم يُعثر على الطلب. | active |
+| `BUS-ITG-0013` | `AsyncRequest.State.Wrong` | Conflict | 409 |  | The request is not in a state that allows this action. Please reload it. | حالة الطلب لا تسمح بهذا الإجراء. يُرجى إعادة تحميله. | active |
+| `INT-ITG-0001` | `Call.Rejected` | Unprocessable | 422 |  | The external system refused the request. | رفض النظام الخارجي الطلب. | active |
+| `INT-ITG-0002` | `Call.Disabled` | Unavailable | 503 |  | The connection to the external system is turned off. Try again later. | الاتصال بالنظام الخارجي متوقف. حاول مرة أخرى لاحقًا. | active |
+| `INT-ITG-0003` | `Call.NotConfigured` | Unavailable | 503 |  | No connection is set up for this capability yet. | لم يُضبط أي اتصال لهذه الإمكانية بعد. | active |
+| `INT-ITG-0004` | `Call.Unavailable` | Unavailable | 503 |  | The external system is not available now. Try again later. | النظام الخارجي غير متاح الآن. حاول مرة أخرى لاحقًا. | active |
+| `INT-ITG-0005` | `Call.Timeout` | Unavailable | 503 |  | The external system did not answer in time. Try again later. | لم يُجب النظام الخارجي في الوقت المحدد. حاول مرة أخرى لاحقًا. | active |
+| `INT-ITG-0006` | `Gateway.Query.Refused` | Unprocessable | 422 |  | The query was refused. | رُفض الاستعلام. | active |
+| `INT-ITG-0007` | `Gateway.Answer.Unavailable` | Unavailable | 503 |  | The answer is not available now. Try again later. | الإجابة غير متاحة الآن. حاول مرة أخرى لاحقًا. | active |
+| `SEC-ITG-0001` | `Call.Forbidden` | Forbidden | 403 |  | This system may not use the capability. | لا يحق لهذا النظام استخدام هذه الإمكانية. | active |
+| `SEC-ITG-0002` | `Gateway.Authentication.Failed` | Unauthenticated | 401 |  | The request could not be authenticated. | تعذّر التحقق من هوية مُرسل الطلب. | active |
+| `SEC-ITG-0003` | `Gateway.Query.NotAllowed` | Forbidden | 403 |  | This query is not allowed for you. | هذا الاستعلام غير مسموح لك. | active |
+| `SEC-ITG-0004` | `Gateway.RateLimit.Exceeded` | TooManyRequests | 429 |  | Too many requests. Wait a moment and try again. | طلبات كثيرة جدًا. انتظر قليلًا وحاول مرة أخرى. | active |
+| `SYS-ITG-0001` | `Gateway.Body.TooLarge` | PayloadTooLarge | 413 |  | The body can be at most {max} bytes. | يمكن أن يكون محتوى الطلب {max} بايت على الأكثر. | active |
+| `SYS-ITG-0002` | `Gateway.Query.TooLong` | UriTooLong | 414 |  | The query can be at most {max} characters. | يمكن أن يكون الاستعلام {max} حرفًا على الأكثر. | active |
+| `VAL-ITG-0001` | `Connection.Id.Invalid` | Validation | 400 | `Id` | Use lower case letters, digits, dots and hyphens, starting with a letter, at most {max} characters. | استخدم أحرفًا إنجليزية صغيرة وأرقامًا ونقاطًا وشرطات، تبدأ بحرف، وبحد أقصى {max} حرفًا. | active |
+| `VAL-ITG-0002` | `Connection.Name.Required` | Validation | 400 | `Name` | The name is required. | الاسم مطلوب. | active |
+| `VAL-ITG-0003` | `Connection.Name.TooLong` | Validation | 400 | `Name` | The name can be at most {max} characters. | يمكن أن يكون الاسم {max} حرفًا على الأكثر. | active |
+| `VAL-ITG-0004` | `Connection.Settings.Required` | Validation | 400 | `Settings` | The settings are required. | الإعدادات مطلوبة. | active |
+| `VAL-ITG-0005` | `Connection.Settings.Invalid` | Validation | 400 | `Settings` | A setting of the connection is not valid. Correct it and try again. | أحد إعدادات الاتصال غير صالح. صححه وحاول مرة أخرى. | active |
+| `VAL-ITG-0006` | `Connection.Operation.NotImplemented` | Validation | 400 | `OperationId` | The connector of this connection does not offer this operation. | موصل هذا الاتصال لا يوفر هذه العملية. | active |
+| `VAL-ITG-0007` | `Partner.Id.Invalid` | Validation | 400 | `Id` | Use lower case letters, digits, hyphens and dots, starting with a letter, at most {max} characters. | استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات ونقاطًا، تبدأ بحرف، وبحد أقصى {max} حرفًا. | active |
+| `VAL-ITG-0008` | `Partner.Name.Required` | Validation | 400 | `Name` | The name is required. | الاسم مطلوب. | active |
+| `VAL-ITG-0009` | `Partner.Name.TooLong` | Validation | 400 | `Name` | The name can be at most {max} characters. | يمكن أن يكون الاسم {max} حرفًا على الأكثر. | active |
+| `VAL-ITG-0010` | `Partner.RateLimit.Invalid` | Validation | 400 | `RateLimitPerMinute` | The rate limit must be between 1 and {max} requests per minute. | يجب أن يكون حد الطلبات بين 1 و{max} طلبًا في الدقيقة. | active |
+| `VAL-ITG-0011` | `Partner.IpAllowList.TooLong` | Validation | 400 | `IpAllowList` | The list can have at most {max} addresses or ranges. | يمكن أن تحتوي القائمة على {max} عنوانًا أو نطاقًا على الأكثر. | active |
+| `VAL-ITG-0012` | `Partner.IpAllowList.Invalid` | Validation | 400 | `IpAllowList` | An entry is not an IP address or a CIDR range (for example 203.0.113.0/24). | أحد الإدخالات ليس عنوان IP أو نطاق CIDR (مثل 203.0.113.0/24). | active |
+| `VAL-ITG-0013` | `Partner.Connector.Unknown` | Validation | 400 | `ConnectorId` | This connector is not available in this version. | هذا الموصل غير متاح في هذا الإصدار. | active |
+| `VAL-ITG-0014` | `Partner.Connector.Fixed` | Validation | 400 | `ConnectorId` | The connector of a partner cannot change. Create another partner instead. | لا يمكن تغيير موصل الشريك. أنشئ شريكًا آخر بدلًا من ذلك. | active |
+| `VAL-ITG-0015` | `Partner.AllowedEvents.Unknown` | Validation | 400 | `AllowedEvents` | The connector accepts no event with one of these names. | لا يقبل الموصل حدثًا بأحد هذه الأسماء. | active |
+| `VAL-ITG-0016` | `Partner.AllowedQueries.Unknown` | Validation | 400 | `AllowedQueries` | The connector answers no query with one of these names. | لا يجيب الموصل عن استعلام بأحد هذه الأسماء. | active |
+| `VAL-ITG-0017` | `PartnerKey.ExpiresAt.Past` | Validation | 400 | `ExpiresAtUtc` | The expiry date must be in the future. | يجب أن يكون تاريخ الانتهاء في المستقبل. | active |
+| `VAL-ITG-0018` | `Binding.Connection.Required` | Validation | 400 | `ConnectionId` | Choose the connection that serves the capability. | اختر الاتصال الذي يقدم هذه الإمكانية. | active |
+| `VAL-ITG-0019` | `Binding.Connection.Unknown` | Validation | 400 | `ConnectionId` | The connection was not found. | لم يُعثر على الاتصال. | active |
+| `VAL-ITG-0020` | `Binding.Connection.WrongCapability` | Validation | 400 | `ConnectionId` | The connection does not offer this capability. | الاتصال لا يقدم هذه الإمكانية. | active |
+| `VAL-ITG-0021` | `Secret.Value.Required` | Validation | 400 | `Value` | The secret value is required. | قيمة السر مطلوبة. | active |
+| `VAL-ITG-0022` | `Secret.Value.TooLong` | Validation | 400 | `Value` | The secret value can be at most {max} characters. | يمكن أن تكون قيمة السر {max} حرفًا على الأكثر. | active |
+| `VAL-ITG-0023` | `Policy.OutOfRange` | Validation | 400 |  | The value must be between {min} and {max}. | يجب أن تكون القيمة بين {min} و{max}. | active |
+| `VAL-ITG-0024` | `Policy.RetryMaxDelayMs.TooSmall` | Validation | 400 | `RetryMaxDelayMs` | The longest retry delay cannot be shorter than the first one. | لا يمكن أن تكون أطول مهلة لإعادة المحاولة أقصر من المهلة الأولى. | active |
+| `VAL-ITG-0025` | `CallLog.Cursor.Invalid` | Validation | 400 | `Cursor` | The cursor is not valid. Start again from the first page. | مؤشر الصفحة غير صالح. ابدأ من الصفحة الأولى. | active |
+| `VAL-ITG-0026` | `CallLog.Range.Invalid` | Validation | 400 | `From` | The start of the period must be before its end. | يجب أن تكون بداية الفترة قبل نهايتها. | active |
+| `VAL-ITG-0027` | `PurgeCalls.OlderThanDays.OutOfRange` | Validation | 400 | `OlderThanDays` | The age in days must be between {min} and {max}. | يجب أن يكون عدد الأيام بين {min} و{max}. | active |
+| `VAL-ITG-0028` | `PurgeCalls.BatchSize.OutOfRange` | Validation | 400 | `BatchSize` | The batch size must be between {min} and {max}. | يجب أن يكون حجم الدفعة بين {min} و{max}. | active |
+| `VAL-ITG-0029` | `PurgeHistory.OlderThanDays.OutOfRange` | Validation | 400 | `OlderThanDays` | The age in days must be between {min} and {max}. | يجب أن يكون عدد الأيام بين {min} و{max}. | active |
+| `VAL-ITG-0030` | `PurgeHistory.BatchSize.OutOfRange` | Validation | 400 | `BatchSize` | The batch size must be between {min} and {max}. | يجب أن يكون حجم الدفعة بين {min} و{max}. | active |
+| `VAL-ITG-0031` | `PurgeMessages.OlderThanDays.OutOfRange` | Validation | 400 | `OlderThanDays` | The age in days must be between {min} and {max}. | يجب أن يكون عدد الأيام بين {min} و{max}. | active |
+| `VAL-ITG-0032` | `PurgeMessages.BatchSize.OutOfRange` | Validation | 400 | `BatchSize` | The batch size must be between {min} and {max}. | يجب أن يكون حجم الدفعة بين {min} و{max}. | active |
+| `VAL-ITG-0033` | `Call.Invalid` | Validation | 400 |  | The request to the external system is not valid. | الطلب المرسل إلى النظام الخارجي غير صالح. | active |
+| `VAL-ITG-0034` | `Gateway.Request.Invalid` | Validation | 400 |  | The request is not valid. | الطلب غير صالح. | active |

@@ -32,6 +32,11 @@ public static partial class PlatformErrorCodes
 
     public static class Dependency
     {
+        /// <summary>INT-PLT-0002 (Unprocessable): The external system refused the request.</summary>
+        public static readonly global::BB.Domain.ErrorCode Rejected = new(
+            "INT-PLT-0002", "Dependency.Rejected", global::BB.Domain.ErrorType.Unprocessable, null,
+            "The external system refused the request.");
+
         /// <summary>INT-PLT-0001 (Unavailable): A service we depend on is not available right now. Please try again later.</summary>
         public static readonly global::BB.Domain.ErrorCode Unavailable = new(
             "INT-PLT-0001", "Dependency.Unavailable", global::BB.Domain.ErrorType.Unavailable, null,

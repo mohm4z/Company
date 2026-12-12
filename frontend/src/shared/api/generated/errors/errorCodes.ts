@@ -12,6 +12,7 @@ export const ErrorCodes = {
       VersionRequired: 'SYS-PLT-0003',
     },
     Dependency: {
+      Rejected: 'INT-PLT-0002',
       Unavailable: 'INT-PLT-0001',
     },
     Idempotency: {
@@ -300,6 +301,266 @@ export const ErrorCodes = {
       },
     },
   },
+  Workflow: {
+    Action: {
+      ConditionFalse: 'BUS-WFL-0018',
+      DataError: 'BUS-WFL-0019',
+      InputsInvalid: 'VAL-WFL-0001',
+      NotOffered: 'BUS-WFL-0017',
+      NotPermitted: 'BUS-WFL-0001',
+      StepMoved: 'BUS-WFL-0016',
+      StepVisit: {
+        Required: 'VAL-WFL-0002',
+      },
+      TaskRequired: 'BUS-WFL-0020',
+    },
+    Calendar: {
+      Invalid: 'VAL-WFL-0010',
+      NotFound: 'BUS-WFL-0012',
+    },
+    Case: {
+      BusinessKeyRequired: 'VAL-WFL-0004',
+      Closed: 'BUS-WFL-0021',
+      Faulted: 'BUS-WFL-0024',
+      NotFound: 'BUS-WFL-0005',
+      NotRoot: 'BUS-WFL-0025',
+      NotSuspended: 'BUS-WFL-0023',
+      StartNotPermitted: 'BUS-WFL-0004',
+      StarterRequired: 'BUS-WFL-0026',
+      Suspended: 'BUS-WFL-0022',
+      VariablesInvalid: 'VAL-WFL-0003',
+    },
+    Client: {
+      NotOwner: 'BUS-WFL-0041',
+      Unknown: 'VAL-WFL-0013',
+    },
+    Command: {
+      KeyReused: 'SYS-WFL-0002',
+      TooLarge: 'SYS-WFL-0001',
+    },
+    Definition: {
+      Invalid: 'VAL-WFL-0005',
+      NotDraft: 'BUS-WFL-0030',
+      NotFound: 'BUS-WFL-0007',
+      NotPublished: 'BUS-WFL-0031',
+      OwnerMismatch: 'BUS-WFL-0033',
+      PublishConflict: 'BUS-WFL-0032',
+    },
+    History: {
+      Page: {
+        Invalid: 'VAL-WFL-0014',
+      },
+    },
+    Incident: {
+      NotFound: 'BUS-WFL-0009',
+      StillFailing: 'BUS-WFL-0037',
+    },
+    Job: {
+      LeaseLost: 'BUS-WFL-0034',
+      NotFound: 'BUS-WFL-0008',
+      ResultInvalid: 'VAL-WFL-0008',
+      StaleAttempt: 'BUS-WFL-0035',
+    },
+    List: {
+      Page: {
+        Invalid: 'VAL-WFL-0015',
+      },
+    },
+    Message: {
+      NotAwaited: 'BUS-WFL-0036',
+      PayloadInvalid: 'VAL-WFL-0006',
+      Unknown: 'VAL-WFL-0007',
+    },
+    Migration: {
+      AlreadyRunning: 'BUS-WFL-0038',
+      Closed: 'BUS-WFL-0039',
+      Invalid: 'VAL-WFL-0009',
+      NotFound: 'BUS-WFL-0010',
+      NotMovable: 'BUS-WFL-0040',
+    },
+    Person: {
+      Groups: {
+        Invalid: 'VAL-WFL-0012',
+      },
+      NotFound: 'BUS-WFL-0011',
+    },
+    Queue: {
+      NotFound: 'BUS-WFL-0014',
+    },
+    Round: {
+      NotFound: 'BUS-WFL-0015',
+    },
+    Setting: {
+      Invalid: 'VAL-WFL-0011',
+      NotFound: 'BUS-WFL-0013',
+    },
+    Task: {
+      CapacityReached: 'BUS-WFL-0028',
+      ClaimedByOther: 'BUS-WFL-0027',
+      Closed: 'BUS-WFL-0029',
+      NotCandidate: 'BUS-WFL-0002',
+      NotFound: 'BUS-WFL-0006',
+      NotHolder: 'BUS-WFL-0003',
+    },
+  },
+  Integration: {
+    AsyncRequest: {
+      NotFound: 'BUS-ITG-0012',
+      State: {
+        Wrong: 'BUS-ITG-0013',
+      },
+    },
+    Binding: {
+      Capability: {
+        Unknown: 'BUS-ITG-0008',
+      },
+      Connection: {
+        Required: 'VAL-ITG-0018',
+        Unknown: 'VAL-ITG-0019',
+        WrongCapability: 'VAL-ITG-0020',
+      },
+    },
+    Call: {
+      Disabled: 'INT-ITG-0002',
+      Forbidden: 'SEC-ITG-0001',
+      Invalid: 'VAL-ITG-0033',
+      NotConfigured: 'INT-ITG-0003',
+      Rejected: 'INT-ITG-0001',
+      Timeout: 'INT-ITG-0005',
+      Unavailable: 'INT-ITG-0004',
+    },
+    CallLog: {
+      Cursor: {
+        Invalid: 'VAL-ITG-0025',
+      },
+      NotFound: 'BUS-ITG-0009',
+      Range: {
+        Invalid: 'VAL-ITG-0026',
+      },
+    },
+    Connection: {
+      Connector: {
+        Unknown: 'BUS-ITG-0002',
+      },
+      Id: {
+        Invalid: 'VAL-ITG-0001',
+      },
+      Name: {
+        Required: 'VAL-ITG-0002',
+        TooLong: 'VAL-ITG-0003',
+      },
+      NotFound: 'BUS-ITG-0001',
+      Operation: {
+        NotImplemented: 'VAL-ITG-0006',
+      },
+      Secret: {
+        Unknown: 'BUS-ITG-0003',
+      },
+      Settings: {
+        Invalid: 'VAL-ITG-0005',
+        Required: 'VAL-ITG-0004',
+      },
+    },
+    Gateway: {
+      Answer: {
+        Unavailable: 'INT-ITG-0007',
+      },
+      Authentication: {
+        Failed: 'SEC-ITG-0002',
+      },
+      Body: {
+        TooLarge: 'SYS-ITG-0001',
+      },
+      Query: {
+        NotAllowed: 'SEC-ITG-0003',
+        Refused: 'INT-ITG-0006',
+        TooLong: 'SYS-ITG-0002',
+      },
+      RateLimit: {
+        Exceeded: 'SEC-ITG-0004',
+      },
+      Request: {
+        Invalid: 'VAL-ITG-0034',
+      },
+    },
+    InboundMessage: {
+      NotFound: 'BUS-ITG-0010',
+      State: {
+        Wrong: 'BUS-ITG-0011',
+      },
+    },
+    Partner: {
+      AllowedEvents: {
+        Unknown: 'VAL-ITG-0015',
+      },
+      AllowedQueries: {
+        Unknown: 'VAL-ITG-0016',
+      },
+      Connector: {
+        Fixed: 'VAL-ITG-0014',
+        Unknown: 'VAL-ITG-0013',
+      },
+      Id: {
+        Invalid: 'VAL-ITG-0007',
+      },
+      IpAllowList: {
+        Invalid: 'VAL-ITG-0012',
+        TooLong: 'VAL-ITG-0011',
+      },
+      Name: {
+        Required: 'VAL-ITG-0008',
+        TooLong: 'VAL-ITG-0009',
+      },
+      NotFound: 'BUS-ITG-0004',
+      RateLimit: {
+        Invalid: 'VAL-ITG-0010',
+      },
+    },
+    PartnerKey: {
+      ExpiresAt: {
+        Past: 'VAL-ITG-0017',
+      },
+      NotFound: 'BUS-ITG-0005',
+      Revoked: 'BUS-ITG-0007',
+      TooManyActive: 'BUS-ITG-0006',
+    },
+    Policy: {
+      OutOfRange: 'VAL-ITG-0023',
+      RetryMaxDelayMs: {
+        TooSmall: 'VAL-ITG-0024',
+      },
+    },
+    PurgeCalls: {
+      BatchSize: {
+        OutOfRange: 'VAL-ITG-0028',
+      },
+      OlderThanDays: {
+        OutOfRange: 'VAL-ITG-0027',
+      },
+    },
+    PurgeHistory: {
+      BatchSize: {
+        OutOfRange: 'VAL-ITG-0030',
+      },
+      OlderThanDays: {
+        OutOfRange: 'VAL-ITG-0029',
+      },
+    },
+    PurgeMessages: {
+      BatchSize: {
+        OutOfRange: 'VAL-ITG-0032',
+      },
+      OlderThanDays: {
+        OutOfRange: 'VAL-ITG-0031',
+      },
+    },
+    Secret: {
+      Value: {
+        Required: 'VAL-ITG-0021',
+        TooLong: 'VAL-ITG-0022',
+      },
+    },
+  },
 } as const;
 
 /** Every code the backend may answer with today (retired codes are only in the message bundles). */
@@ -317,6 +578,19 @@ export type ErrorCode =
   | 'BUS-IDN-0005'
   | 'BUS-INV-0001'
   | 'BUS-INV-0002'
+  | 'BUS-ITG-0001'
+  | 'BUS-ITG-0002'
+  | 'BUS-ITG-0003'
+  | 'BUS-ITG-0004'
+  | 'BUS-ITG-0005'
+  | 'BUS-ITG-0006'
+  | 'BUS-ITG-0007'
+  | 'BUS-ITG-0008'
+  | 'BUS-ITG-0009'
+  | 'BUS-ITG-0010'
+  | 'BUS-ITG-0011'
+  | 'BUS-ITG-0012'
+  | 'BUS-ITG-0013'
   | 'BUS-JOB-0001'
   | 'BUS-JOB-0002'
   | 'BUS-JOB-0003'
@@ -327,21 +601,76 @@ export type ErrorCode =
   | 'BUS-JOB-0008'
   | 'BUS-SAL-0001'
   | 'BUS-SAL-0002'
+  | 'BUS-WFL-0001'
+  | 'BUS-WFL-0002'
+  | 'BUS-WFL-0003'
+  | 'BUS-WFL-0004'
+  | 'BUS-WFL-0005'
+  | 'BUS-WFL-0006'
+  | 'BUS-WFL-0007'
+  | 'BUS-WFL-0008'
+  | 'BUS-WFL-0009'
+  | 'BUS-WFL-0010'
+  | 'BUS-WFL-0011'
+  | 'BUS-WFL-0012'
+  | 'BUS-WFL-0013'
+  | 'BUS-WFL-0014'
+  | 'BUS-WFL-0015'
+  | 'BUS-WFL-0016'
+  | 'BUS-WFL-0017'
+  | 'BUS-WFL-0018'
+  | 'BUS-WFL-0019'
+  | 'BUS-WFL-0020'
+  | 'BUS-WFL-0021'
+  | 'BUS-WFL-0022'
+  | 'BUS-WFL-0023'
+  | 'BUS-WFL-0024'
+  | 'BUS-WFL-0025'
+  | 'BUS-WFL-0026'
+  | 'BUS-WFL-0027'
+  | 'BUS-WFL-0028'
+  | 'BUS-WFL-0029'
+  | 'BUS-WFL-0030'
+  | 'BUS-WFL-0031'
+  | 'BUS-WFL-0032'
+  | 'BUS-WFL-0033'
+  | 'BUS-WFL-0034'
+  | 'BUS-WFL-0035'
+  | 'BUS-WFL-0036'
+  | 'BUS-WFL-0037'
+  | 'BUS-WFL-0038'
+  | 'BUS-WFL-0039'
+  | 'BUS-WFL-0040'
+  | 'BUS-WFL-0041'
   | 'INT-BFF-0001'
   | 'INT-BFF-0002'
   | 'INT-BFF-0003'
   | 'INT-BFF-0004'
   | 'INT-BFF-0005'
+  | 'INT-ITG-0001'
+  | 'INT-ITG-0002'
+  | 'INT-ITG-0003'
+  | 'INT-ITG-0004'
+  | 'INT-ITG-0005'
+  | 'INT-ITG-0006'
+  | 'INT-ITG-0007'
   | 'INT-PLT-0001'
+  | 'INT-PLT-0002'
   | 'INT-SAL-0001'
   | 'INT-SAL-0002'
   | 'INT-SAL-0003'
   | 'SEC-BFF-0001'
   | 'SEC-IDN-0001'
   | 'SEC-IDN-0002'
+  | 'SEC-ITG-0001'
+  | 'SEC-ITG-0002'
+  | 'SEC-ITG-0003'
+  | 'SEC-ITG-0004'
   | 'SEC-PLT-0001'
   | 'SEC-PLT-0002'
   | 'SYS-BFF-0001'
+  | 'SYS-ITG-0001'
+  | 'SYS-ITG-0002'
   | 'SYS-PLT-0001'
   | 'SYS-PLT-0002'
   | 'SYS-PLT-0003'
@@ -357,6 +686,8 @@ export type ErrorCode =
   | 'SYS-PLT-0013'
   | 'SYS-PLT-0014'
   | 'SYS-PLT-0015'
+  | 'SYS-WFL-0001'
+  | 'SYS-WFL-0002'
   | 'VAL-AUD-0001'
   | 'VAL-AUD-0002'
   | 'VAL-AUD-0003'
@@ -406,6 +737,40 @@ export type ErrorCode =
   | 'VAL-INV-0006'
   | 'VAL-INV-0007'
   | 'VAL-INV-0008'
+  | 'VAL-ITG-0001'
+  | 'VAL-ITG-0002'
+  | 'VAL-ITG-0003'
+  | 'VAL-ITG-0004'
+  | 'VAL-ITG-0005'
+  | 'VAL-ITG-0006'
+  | 'VAL-ITG-0007'
+  | 'VAL-ITG-0008'
+  | 'VAL-ITG-0009'
+  | 'VAL-ITG-0010'
+  | 'VAL-ITG-0011'
+  | 'VAL-ITG-0012'
+  | 'VAL-ITG-0013'
+  | 'VAL-ITG-0014'
+  | 'VAL-ITG-0015'
+  | 'VAL-ITG-0016'
+  | 'VAL-ITG-0017'
+  | 'VAL-ITG-0018'
+  | 'VAL-ITG-0019'
+  | 'VAL-ITG-0020'
+  | 'VAL-ITG-0021'
+  | 'VAL-ITG-0022'
+  | 'VAL-ITG-0023'
+  | 'VAL-ITG-0024'
+  | 'VAL-ITG-0025'
+  | 'VAL-ITG-0026'
+  | 'VAL-ITG-0027'
+  | 'VAL-ITG-0028'
+  | 'VAL-ITG-0029'
+  | 'VAL-ITG-0030'
+  | 'VAL-ITG-0031'
+  | 'VAL-ITG-0032'
+  | 'VAL-ITG-0033'
+  | 'VAL-ITG-0034'
   | 'VAL-JOB-0001'
   | 'VAL-JOB-0002'
   | 'VAL-JOB-0003'
@@ -424,4 +789,19 @@ export type ErrorCode =
   | 'VAL-SAL-0008'
   | 'VAL-SAL-0009'
   | 'VAL-SAL-0010'
-  | 'VAL-SAL-0011';
+  | 'VAL-SAL-0011'
+  | 'VAL-WFL-0001'
+  | 'VAL-WFL-0002'
+  | 'VAL-WFL-0003'
+  | 'VAL-WFL-0004'
+  | 'VAL-WFL-0005'
+  | 'VAL-WFL-0006'
+  | 'VAL-WFL-0007'
+  | 'VAL-WFL-0008'
+  | 'VAL-WFL-0009'
+  | 'VAL-WFL-0010'
+  | 'VAL-WFL-0011'
+  | 'VAL-WFL-0012'
+  | 'VAL-WFL-0013'
+  | 'VAL-WFL-0014'
+  | 'VAL-WFL-0015';

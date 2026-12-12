@@ -16,7 +16,9 @@ namespace Integration.Api.Http;
 /// (<c>"7"</c>). A change without <c>If-Match</c> gets 428, one with a stale version 412 ("changed by someone else,
 /// reload").</item>
 /// <item><c>Idempotency-Key</c> is required on every POST (BB.Web's filter keeps the first response for 24 h).</item>
-/// <item>Errors are RFC 7807 problem details.</item>
+/// <item>Errors are RFC 9457 problem details with platform codes (<see cref="PlatformProblems"/>): 428
+/// <c>SYS-PLT-0013</c>, 412 <c>SYS-PLT-0014</c>, a bad <c>If-Match</c> 400 <c>SYS-PLT-0015</c>, a missing
+/// <c>Idempotency-Key</c> 400 <c>SYS-PLT-0005</c> (docs/plans/ERROR-HANDLING-PLAN.md E4).</item>
 /// </list>
 /// </summary>
 public static class Preconditions
@@ -45,31 +47,22 @@ public static class Preconditions
         value = value.Trim('"');
         return long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var version) && version > 0
             ? (version, null)
-            : (null, TypedResults.Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "Invalid If-Match.",
-                detail: "Send the ETag of the record you loaded, e.g. If-Match: \"3\"."));
+            : (null, PlatformProblems.PreconditionInvalid());
     }
 
     /// <summary>428 for a change without <c>If-Match</c>.</summary>
-    public static ProblemHttpResult IfMatchRequired() => TypedResults.Problem(
-        statusCode: StatusCodes.Status428PreconditionRequired,
-        title: "If-Match is required.",
-        detail: "Send the ETag (version) of the record you loaded, so a change made by someone else in between is not overwritten.");
+    public static ProblemHttpResult IfMatchRequired() => PlatformProblems.PreconditionRequired();
 
     /// <summary>
-    /// The problem of a failed result: a stale version (<c>SYS-PLT-0002</c>, <see cref="Concurrency.Conflict"/>) is 412, a missing one 428,
-    /// everything else as in every service (BB.Web <c>ToProblem</c>).
+    /// The problem of a failed result: a stale version (<see cref="Concurrency.Conflict"/>, which <c>Concurrency.Check</c>
+    /// returns) is 412 <c>SYS-PLT-0014</c>, a missing one 428 <c>SYS-PLT-0013</c>, everything else as in every service
+    /// (BB.Web <c>ToProblem</c>).
     /// </summary>
     public static ProblemHttpResult ToHttpProblem(this Result result)
     {
         if (result.Errors.Any(e => e.Code == PlatformErrorCodes.Concurrency.Conflict.Code))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status412PreconditionFailed,
-                title: "Changed by someone else.",
-                detail: Concurrency.Conflict.Message,
-                extensions: new Dictionary<string, object?> { ["codes"] = new[] { PlatformErrorCodes.Concurrency.Conflict.Code } });
+            return PlatformProblems.PreconditionFailed();
         }
 
         return result.Errors.Any(e => e.Code == PlatformErrorCodes.Concurrency.VersionRequired.Code) ? IfMatchRequired() : result.ToProblem();
@@ -84,10 +77,7 @@ public static class Preconditions
         builder.AddEndpointFilter(async (context, next) =>
             context.HttpContext.Request.Headers.ContainsKey(IdempotencyEndpointExtensions.HeaderName)
                 ? await next(context)
-                : TypedResults.Problem(
-                    statusCode: StatusCodes.Status400BadRequest,
-                    title: "Idempotency-Key is required.",
-                    detail: "Send one new value (a UUID) per action, and the same value when you retry that action."));
+                : PlatformProblems.IdempotencyKeyRequired());
         builder.WithIdempotency();
         builder.AddOpenApiOperationTransformer((operation, _, _) =>
         {

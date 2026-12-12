@@ -242,8 +242,10 @@ public static class CustomerErrors
 - A value object or a use case makes its errors the same way (`SalesErrorCodes.Customer.Email.Required.ToError(field)`
   in `Email.Create`); a shared value object takes a name of the owner's aggregate that uses it, never a bare
   `Email.Required`.
-- Only Workflow and Integration still use the string factories (`Error.Conflict("…", "…", "Field")`) until plan phase
-  E4; do not add new string codes (Constitution 5.4).
+- There is no other way to make an `Error`: no public constructor, no string factory, and `Code` / `Type` / `Name`
+  cannot be set outside `BB.Domain`. A site may refine the English `Message`, the `Field`, the `ErrorId` or add a
+  support param with `with { … }` (Workflow's definition findings, Integration's connector reasons); a different meaning
+  is a different catalog code (Constitution 5.4, `ErrorRulesTests`).
 - An endpoint's OpenAPI text names a code from its definition (`$"code `{code.Code}` `{code.Name}`"`, as
   `CustomerEndpoints` does), never typed.
 - A test asserts a code through the definition (`SalesErrorCodes.Customer.Email.Taken.Code`), never a new literal.
@@ -459,8 +461,9 @@ holds no business code.
 
   **Integration's management API** is the recorded second contract (`Integration.Api/Http/Preconditions.cs`,
   [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
-  version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (code
-  `SYS-PLT-0002` today; `SYS-PLT-0014` once phase E4 moves `Preconditions` onto `PlatformProblems`), a missing one on a route that requires it `428 Precondition Required`, a malformed one `400`.
+  version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (`SYS-PLT-0014`),
+  a missing one on a route that requires it `428 Precondition Required` (`SYS-PLT-0013`), a malformed one `400`
+  (`SYS-PLT-0015`), all through `PlatformProblems`; the screen treats a `412` as stale (`isStale`).
   Each route declares its rule with `.WithIfMatch()`; check it before generalizing: `PUT /partners/{id}` (`PutPartner`)
   and `SetBinding` use `.WithIfMatch(required: false)` because a request without the header creates the record, while
   an existing record still needs it (`428`). Do not mix the two contracts in one service; a new business service uses

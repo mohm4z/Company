@@ -1,5 +1,6 @@
 using BB.Domain;
 using Integration.Application.Abstractions;
+using Integration.Domain.Errors;
 
 namespace Integration.Application.Features.Maintenance;
 
@@ -27,7 +28,8 @@ public sealed class PurgeHistoryCommandHandler(IIntegrationRetention retention, 
         PurgeHistoryCommand command, Func<RetentionProgress, CancellationToken, Task>? onProgress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var valid = RetentionLimits.Validate("PurgeHistory", command.OlderThanDays, command.BatchSize);
+        var valid = RetentionLimits.Validate(
+            IntegrationErrorCodes.PurgeHistory.OlderThanDays.OutOfRange, IntegrationErrorCodes.PurgeHistory.BatchSize.OutOfRange, command.OlderThanDays, command.BatchSize);
         if (valid.IsFailure)
         {
             return Result.Failure<RetentionResult>([.. valid.Errors]);

@@ -55,12 +55,36 @@ public enum ErrorType
 }
 
 /// <summary>
-/// Domain/application error. <paramref name="Code"/> is the code on the wire (<c>BUS-SAL-0001</c> for an error made
-/// from a catalog <see cref="ErrorCode"/>), <paramref name="Field"/> names the input the error belongs to, if any.
+/// Domain/application error, made only from a catalog definition: <c>XxxErrorCodes.Customer.Email.Taken.ToError()</c>
+/// (<see cref="ErrorCode.ToError(ValueTuple{string, object}[])"/>; Constitution 5.4, docs/plans/ERROR-HANDLING-PLAN.md D8).
+/// <see cref="Code"/>, <see cref="Type"/> and <see cref="Name"/> come from the definition and cannot be changed outside
+/// <c>BB.Domain</c>, so a code that is not in a catalog cannot be produced; a site may give a more precise English
+/// <see cref="Message"/>, another <see cref="Field"/>, the <see cref="ErrorId"/> it logged or extra <see cref="Params"/>
+/// (<c>vendorCode</c>) with <c>with { ... }</c>.
 /// </summary>
-public sealed record Error(string Code, string Message, ErrorType Type = ErrorType.Validation, string? Field = null)
+public sealed record Error
 {
     private static readonly IReadOnlyDictionary<string, object> NoParams = new Dictionary<string, object>();
+
+    internal Error(string code, string message, ErrorType type, string? field)
+    {
+        Code = code;
+        Message = message;
+        Type = type;
+        Field = field;
+    }
+
+    /// <summary>The code on the wire, in logs and shown to the user: <c>&lt;CAT&gt;-&lt;SVC&gt;-&lt;NNNN&gt;</c>.</summary>
+    public string Code { get; internal init; }
+
+    /// <summary>The English message (the answer's <c>detail</c> and <c>errors</c>); the user sees the catalog text of the code.</summary>
+    public string Message { get; init; }
+
+    /// <summary>The kind; the HTTP status follows from it (Constitution 5.5).</summary>
+    public ErrorType Type { get; internal init; }
+
+    /// <summary>The input the error belongs to, if any (the definition's default field unless the site gave another).</summary>
+    public string? Field { get; init; }
 
     /// <summary>
     /// The error id (docs/plans/LOGGING-PLAN.md) of an <see cref="ErrorType.Unavailable"/> failure, as logged where it
@@ -68,28 +92,15 @@ public sealed record Error(string Code, string Message, ErrorType Type = ErrorTy
     /// </summary>
     public string? ErrorId { get; init; }
 
-    /// <summary>
-    /// The readable name of the catalog definition the error was made from (<c>Customer.Email.Taken</c>); null for an
-    /// error made by one of the string factories below, which are removed once every code is in a catalog
-    /// (docs/plans/ERROR-HANDLING-PLAN.md D5, D8).
-    /// </summary>
-    public string? Name { get; init; }
+    /// <summary>The readable name of the catalog definition the error was made from (<c>Customer.Email.Taken</c>).</summary>
+    public string? Name { get; internal init; }
 
     /// <summary>
     /// The values of the message's placeholders (<c>{max}</c> → <c>200</c>), so the frontend can fill the Arabic and
-    /// English message of the code (plan D12). Never personal data or secrets.
+    /// English message of the code (plan D12), plus support values such as a partner's <c>vendorCode</c> (plan §6, D15).
+    /// Never personal data or secrets.
     /// </summary>
     public IReadOnlyDictionary<string, object> Params { get; init; } = NoParams;
-
-    public static Error Validation(string code, string message, string? field = null) => new(code, message, ErrorType.Validation, field);
-
-    public static Error NotFound(string code, string message) => new(code, message, ErrorType.NotFound);
-
-    public static Error Conflict(string code, string message, string? field = null) => new(code, message, ErrorType.Conflict, field);
-
-    public static Error Unprocessable(string code, string message, string? field = null) => new(code, message, ErrorType.Unprocessable, field);
-
-    public static Error Unavailable(string code, string message, string? errorId) => new(code, message, ErrorType.Unavailable) { ErrorId = errorId };
 
     /// <summary>Value equality that compares <see cref="Params"/> by content (a dictionary compares by reference).</summary>
     public bool Equals(Error? other) =>

@@ -15,9 +15,16 @@ namespace BB.Web.Tests;
 /// </summary>
 public sealed class ProblemDetailsShapeTests
 {
-    /// <summary>A definition with placeholders, as the catalogs generate them (the platform catalog has none with params).</summary>
-    private static readonly ErrorCode TooLong = new("VAL-SAL-0002", "Customer.Name.TooLong", ErrorType.Validation, "Name",
+    /// <summary>
+    /// A test-only definition with placeholders, as the catalogs generate them (the platform catalog has none with params);
+    /// it borrows a platform code so no code is typed here (Constitution 5.4).
+    /// </summary>
+    private static readonly ErrorCode TooLong = new(PlatformErrorCodes.Precondition.Invalid.Code, "Customer.Name.TooLong", ErrorType.Validation, "Name",
         "Name can be at most {max} characters.", ["max"]);
+
+    /// <summary>A test-only definition of any kind (the platform catalog has no <c>UriTooLong</c> code).</summary>
+    private static Error OfKind(ErrorType kind, string message = "Message of the kind.") =>
+        new ErrorCode(PlatformErrorCodes.Unexpected.Code, "Test.Kind", kind, null, message).ToError();
 
     public static TheoryData<ErrorType> Kinds => [.. Enum.GetValues<ErrorType>()];
 
@@ -25,7 +32,7 @@ public sealed class ProblemDetailsShapeTests
     [MemberData(nameof(Kinds))]
     public void Every_kind_answers_its_status_with_its_code_title_and_type(ErrorType kind)
     {
-        var error = new Error(PlatformErrorCodes.Unexpected.Code, "Message of the kind.", kind);
+        var error = OfKind(kind);
 
         var problem = Result.Failure(error).ToProblem();
 

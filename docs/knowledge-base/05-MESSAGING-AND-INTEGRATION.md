@@ -239,8 +239,8 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
 - Deadline on every call (`Grpc:Clients:<target>:Timeout`, default 5 s); inside a gRPC call the incoming deadline
   applies. Round-robin per call over every pod, retries only `UNAVAILABLE` on idempotent methods, a circuit breaker per
   target.
-- The caller wraps the client in an anti-corruption adapter in its Infrastructure and maps failures to
-  `Error.Unavailable(..., errorId)`.
+- The caller wraps the client in an anti-corruption adapter in its Infrastructure and maps failures to an
+  `Unavailable` error of its own catalog with the error id (`XxxErrorCodes.….ToError() with { ErrorId = errorId }`).
 - Only `BB.Grpc` creates channels or clients; no Web.Bff route or ingress reaches a gRPC port (`GrpcRulesTests`).
 
 ## 8. Third parties: the Integration service
@@ -262,6 +262,13 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
   `Integration.Contracts` (`IntegrationRulesTests`).
 - Partners reach us only through `Integration.Gateway` (signed webhooks and queries); never route a partner to a business
   service.
+- Error codes (plan §8, D15): a failed call outcome is one `ITG` code (`Call.Rejected`, `Call.Invalid`, `Call.Disabled`,
+  `Call.NotConfigured`, `Call.Unavailable`, `Call.Timeout`, `Call.Forbidden`; `CallOutcomeErrors.Of`), the vendor's
+  own code only as `vendorCode` in the params. A business service maps the outcomes its user must understand to codes of
+  its own catalog (Sales: `Customer.TaxNumber.*`); `ToProblem()` of the client package passes the rest on with platform
+  codes (`INT-PLT-0002` refused, `INT-PLT-0001` unavailable). The gateway answers partners one generic `ITG` code per
+  status (`Gateway.*`), never our reason (Constitution 6.1). `IntegrationResultMessage.RejectionCode` on Kafka stays the
+  vendor's code.
 - Details: [docs/plans/INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md), `backend/README.md` "Platform service: Integration".
 
 ## 9. Checklist: a new event

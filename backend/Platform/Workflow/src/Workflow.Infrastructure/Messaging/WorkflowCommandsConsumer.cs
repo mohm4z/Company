@@ -101,7 +101,7 @@ internal sealed class WorkflowCommandsConsumer(
 
         if (_maxEnvelopeBytes is { } maximum && Encoding.UTF8.GetByteCount(payload) > maximum)
         {
-            Answer(services, Result.Failure(Error.Validation("Workflow.Command.TooLarge", "The command exceeds the encoded payload limit.")),
+            Answer(services, Result.Failure(WorkflowErrors.Command.TooLarge),
                 command.CommandId, eventType, command.CommandKey, command.Client);
             return true;
         }
@@ -117,7 +117,7 @@ internal sealed class WorkflowCommandsConsumer(
         {
             if (previous.Fingerprint is { } first && first != hash)
             {
-                Answer(services, Result.Failure(Error.Conflict("Workflow.Command.KeyReused", "CommandId was already used for another request.")),
+                Answer(services, Result.Failure(WorkflowErrors.Command.KeyReused),
                     command.CommandId, eventType, command.CommandKey, command.Client);
             }
 

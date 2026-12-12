@@ -5,6 +5,7 @@ using Integration.Application.Abstractions;
 using Integration.Application.Features.Configuration;
 using Integration.Domain.Connections;
 using Integration.Domain.Secrets;
+using Integration.Domain.Errors;
 
 namespace Integration.Application.Features.Connections.Commands.SetConnectionSecret;
 
@@ -28,12 +29,12 @@ public sealed class SetConnectionSecretCommandHandler(
     {
         if (string.IsNullOrWhiteSpace(command.Value))
         {
-            return Result.Failure(Error.Validation("Secret.Value.Required", "The secret value is required.", "value"));
+            return Result.Failure(IntegrationErrorCodes.Secret.Value.Required.ToError());
         }
 
         if (command.Value.Length > MaxValueLength)
         {
-            return Result.Failure(Error.Validation("Secret.Value.TooLong", $"The secret value must be at most {MaxValueLength} characters.", "value"));
+            return Result.Failure(IntegrationErrorCodes.Secret.Value.TooLong.ToError(("max", MaxValueLength)));
         }
 
         var connection = await connections.GetAsync(command.Id, cancellationToken);

@@ -1,4 +1,5 @@
 using BB.Domain;
+using Integration.Domain.Errors;
 
 namespace Integration.Domain.Connections;
 
@@ -40,7 +41,7 @@ public sealed record PolicyValues(
         Range(errors, RetryMaxDelayMs, 1_000, 86_400_000, "retryMaxDelayMs");
         if (RetryMaxDelayMs < RetryInitialDelayMs)
         {
-            errors.Add(Error.Validation("Policy.RetryMaxDelayMs.TooSmall", "Must not be smaller than retryInitialDelayMs.", "retryMaxDelayMs"));
+            errors.Add(IntegrationErrorCodes.Policy.RetryMaxDelayMs.TooSmall.ToError("retryMaxDelayMs"));
         }
 
         Range(errors, BreakerFailureRatioPercent, 1, 100, "breakerFailureRatioPercent");
@@ -55,7 +56,7 @@ public sealed record PolicyValues(
     {
         if (value < min || value > max)
         {
-            errors.Add(Error.Validation("Policy.OutOfRange", $"Must be between {min} and {max}.", field));
+            errors.Add(IntegrationErrorCodes.Policy.OutOfRange.ToError(field, ("min", min), ("max", max)));
         }
     }
 }
