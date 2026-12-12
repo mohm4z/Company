@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using BB.Domain.Errors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -27,7 +28,9 @@ public sealed class RateLimitPartitionTests
 
         Assert.Equal(HttpStatusCode.OK, (await SignIn(gateway, "alice")).Status);
         Assert.Equal(HttpStatusCode.OK, (await SignIn(gateway, "Alice ")).Status);
-        Assert.Equal(HttpStatusCode.TooManyRequests, (await SignIn(gateway, "ALICE")).Status);
+        var limited = await SignIn(gateway, "ALICE");
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.Status);
+        Assert.Contains(PlatformErrorCodes.RateLimit.Exceeded.Code, limited.Body, StringComparison.Ordinal);
 
         // Bob, same office address, still has his attempts; and the body reaches Identity unchanged.
         var bob = await SignIn(gateway, "bob");

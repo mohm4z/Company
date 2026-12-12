@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Events;
+using Web.Bff.Errors;
 using Web.Bff.Routes;
 using Yarp.ReverseProxy.Configuration;
 using Yarp.ReverseProxy.Forwarder;
@@ -21,7 +22,8 @@ using Yarp.ReverseProxy.Forwarder;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/plans/LOGGING-PLAN.md §6: Web.Bff turns proxy failures into 502 / 503 / 504 problems with an error id, and passes a
+/// docs/plans/LOGGING-PLAN.md §6: Web.Bff turns proxy failures into 503 problems (Constitution 5.5: no 502 / 504) with a
+/// <c>BFF</c> code and an error id, and passes a
 /// service's own 5xx through unchanged. The gateway runs on a TestServer with Web.Bff's proxy pipeline
 /// (<see cref="GatewayProxyExtensions.MapGatewayProxy"/>); the services behind it are real Kestrel servers.
 /// </summary>
@@ -51,16 +53,18 @@ public sealed class ProxyErrorTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Refused_connection_is_a_502_problem_with_an_error_id_and_one_error_line_with_the_destination()
+    public async Task Refused_connection_is_a_503_problem_with_an_error_id_and_one_error_line_with_the_destination()
     {
         var response = await Send("/api/down/customers");
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var body = await response.Content.ReadAsStringAsync();
         var problem = JsonDocument.Parse(body).RootElement;
-        Assert.Equal(502, problem.GetProperty("status").GetInt32());
-        Assert.Equal("The service could not be reached.", problem.GetProperty("title").GetString());
+        Assert.Equal(503, problem.GetProperty("status").GetInt32());
+        Assert.Equal("Service Unavailable", problem.GetProperty("title").GetString());
+        Assert.Equal(BffErrorCodes.Service.Unavailable.Code, Assert.Single(problem.GetProperty("codes").EnumerateArray()).GetString());
+        Assert.Equal(BffErrorCodes.Service.Unavailable.Message, problem.GetProperty("detail").GetString());
         Assert.Equal(TraceId, problem.GetProperty("traceId").GetString());
         var errorId = problem.GetProperty("errorId").GetString();
         Assert.True(ErrorId.IsValid(errorId));
@@ -79,18 +83,19 @@ public sealed class ProxyErrorTests : IAsyncLifetime
 
         var line = Assert.Single(_sink.RequestLines);
         Assert.Equal(LogEventLevel.Warning, line.Level);
-        Assert.Equal("502", CapturingSink.Scalar(line, LogFields.HttpResponseStatusCode));
+        Assert.Equal("503", CapturingSink.Scalar(line, LogFields.HttpResponseStatusCode));
         Assert.Equal(errorId, CapturingSink.Scalar(line, LogFields.ErrorId));
     }
 
     [Fact]
-    public async Task Service_too_slow_is_a_504_problem_with_an_error_id()
+    public async Task Service_too_slow_is_a_503_problem_with_the_timeout_code_and_an_error_id()
     {
         var response = await Send("/api/slow/customers");
 
-        Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("The service did not answer in time.", problem.GetProperty("title").GetString());
+        Assert.Equal("Service Unavailable", problem.GetProperty("title").GetString());
+        Assert.Equal(BffErrorCodes.Service.TimedOut.Code, Assert.Single(problem.GetProperty("codes").EnumerateArray()).GetString());
         var errorId = problem.GetProperty("errorId").GetString();
         Assert.True(ErrorId.IsValid(errorId));
         var error = Assert.Single(_sink.Events, e => e.Level >= LogEventLevel.Error);
@@ -106,7 +111,8 @@ public sealed class ProxyErrorTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("The service is not available.", problem.GetProperty("title").GetString());
+        Assert.Equal("Service Unavailable", problem.GetProperty("title").GetString());
+        Assert.Equal(BffErrorCodes.Service.Unavailable.Code, Assert.Single(problem.GetProperty("codes").EnumerateArray()).GetString());
         Assert.True(ErrorId.IsValid(problem.GetProperty("errorId").GetString()));
         var error = Assert.Single(_sink.Events, e => e.Level >= LogEventLevel.Error);
         Assert.Equal(nameof(ForwarderError.NoAvailableDestinations), CapturingSink.Scalar(error, "ProxyError"));

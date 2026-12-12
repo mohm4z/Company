@@ -210,8 +210,9 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
      the submit button lives in the `<Dialog>` footer with `form={formId}`.
 3. The page maps the server answer: `fieldErrorsFor(error, knownFieldErrors)` turns Problem Details `errors` (PascalCase)
    into camelCase form fields and replaces known codes (from `codes` and `details`) with i18n keys
-   (`{ 'Customer.Email.Taken': ... }`; plan phase E6 replaces these maps with the generated `errors` messages). Platform
-   codes come from the generated `ErrorCodes` (`shared/api/generated/errors/errorCodes.ts`), never a typed string. If no field
+   (`{ [ErrorCodes.Sales.Customer.TaxNumber.Invalid]: ['taxNumber', '…'] }`; plan phase E6 replaces these maps with the
+   generated `errors` messages). Every code comes from the generated `ErrorCodes`, re-exported by
+   `@shared/api/problemDetails` (a feature may not import generated runtime code), never a typed string. If no field
    error applies, the dialog shows `<ErrorAlert>` as `formError`.
 4. Update forms send back the `version` they loaded. A `409 SYS-PLT-0002` (`isConcurrencyConflict`) is shown with the common conflict
    message and the data is reloaded. The Integrations module follows its API's other contract

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CustomerDto, CustomerRequest } from '@shared/api/generated/sales/model';
-import { fieldErrorsFor, isApiError, isConcurrencyConflict, type ErrorCodeMap } from '@shared/api/problemDetails';
+import { type ErrorCodeMap, ErrorCodes, fieldErrorsFor, isApiError, isConcurrencyConflict } from '@shared/api/problemDetails';
 import { Can } from '@shared/auth/permissions';
 import { useDebounce } from '@shared/hooks/useDebounce';
 import { Button, ConfirmDialog, EmptyState, ErrorAlert, Input, LoadError, Pagination, type SelectOption } from '@shared/ui';
@@ -20,15 +20,15 @@ type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; custo
 
 /** Error codes whose message the form shows in the user's language on the field they belong to. */
 const knownFieldErrors: ErrorCodeMap = {
-  'Customer.TaxNumber.Invalid': ['taxNumber', 'customers.validation.taxNumberInvalid'],
+  [ErrorCodes.Sales.Customer.TaxNumber.Invalid]: ['taxNumber', 'customers.validation.taxNumberInvalid'],
   // 422: the tax registry answered that it does not know the number. Nothing was saved.
-  'Customer.TaxNumber.Rejected': ['taxNumber', 'customers.validation.taxNumberRejected'],
+  [ErrorCodes.Sales.Customer.TaxNumber.Rejected]: ['taxNumber', 'customers.validation.taxNumberRejected'],
 };
 
 /** 503 codes of a save that could not verify the tax number → the title of the error shown above the form. */
 const verificationFailures: Readonly<Record<string, string>> = {
-  'Customer.TaxNumber.VerificationUnavailable': 'customers.taxNumberUnavailable',
-  'Customer.TaxNumber.VerificationTimedOut': 'customers.taxNumberTimedOut',
+  [ErrorCodes.Sales.Customer.TaxNumber.VerificationUnavailable]: 'customers.taxNumberUnavailable',
+  [ErrorCodes.Sales.Customer.TaxNumber.VerificationTimedOut]: 'customers.taxNumberTimedOut',
 };
 
 /**
@@ -47,7 +47,7 @@ function toFieldErrors(error: unknown): Partial<Record<keyof CustomerFormValues,
 
 /** The title of a failed save shown above the form: a tax-registry failure (503) says so, anything else is generic. */
 function saveFailedTitle(error: unknown): string {
-  const code = isApiError(error) ? (error.problem.codes ?? []).find((c) => c in verificationFailures) : undefined;
+  const code = isApiError(error) ? error.codes.find((c) => c in verificationFailures) : undefined;
   return code ? verificationFailures[code]! : 'customers.saveFailed';
 }
 

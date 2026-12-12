@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ErrorCodeMap } from '@shared/api/problemDetails';
+import { ErrorCodes, type ErrorCodeMap } from '@shared/api/problemDetails';
 
 /** Same rules as the Authorization Role aggregate. Messages are i18n keys in the `authz-admin` namespace. */
 export const roleFormSchema = z.object({
@@ -14,10 +14,10 @@ export const emptyRoleForm: RoleFormValues = { name: '', description: '', permis
 
 /** Server error codes → translated field messages. */
 export const roleErrorCodes: ErrorCodeMap = {
-  'role.name_required': ['name', 'roles.validation.nameRequired'],
-  'role.name_too_long': ['name', 'roles.validation.nameTooLong'],
-  'role.name_already_used': ['name', 'roles.validation.nameTaken'],
-  'role.description_too_long': ['description', 'roles.validation.descriptionTooLong'],
-  'role.permission_unknown': ['permissions', 'roles.validation.permissionUnknown'],
-  'role.system_read_only': ['', 'roles.validation.systemRole'],
+  [ErrorCodes.Authorization.Role.Name.Required]: ['name', 'roles.validation.nameRequired'],
+  [ErrorCodes.Authorization.Role.Name.TooLong]: ['name', 'roles.validation.nameTooLong'],
+  [ErrorCodes.Authorization.Role.Name.Taken]: ['name', 'roles.validation.nameTaken'],
+  [ErrorCodes.Authorization.Role.Description.TooLong]: ['description', 'roles.validation.descriptionTooLong'],
+  [ErrorCodes.Authorization.Role.Permission.Unknown]: ['permissions', 'roles.validation.permissionUnknown'],
+  [ErrorCodes.Authorization.Role.SystemReadOnly]: ['', 'roles.validation.systemRole'],
 };

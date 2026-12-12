@@ -812,7 +812,7 @@ Technical logs go to **Elasticsearch** and are read in **Kibana** (no logs scree
   (`backend/observability/filebeat`).
 - **One trace:** the browser starts a W3C `traceparent` on every call; the gateway, the service, the outbox, Kafka,
   the consumers and background jobs keep it. Kibana's **Request story** shows every line of one user action.
-- **Error id:** an unexpected failure (`500`, gateway `502` / `503` / `504`, consumer or job failure) gets a short id like
+- **Error id:** an unexpected failure (`500`, a gateway `503` for a service that is down or too slow, consumer or job failure) gets a short id like
   `7K3Q-9XMA`, logged once with the exception and returned as `errorId`. The SPA shows it as "رقم المرجع" with a copy
   button; support pastes it into Kibana's **Error by id**. `4xx` answers are not errors and get no id.
 - **Browser errors** of signed-in users (render crashes, uncaught errors, failed chunk loads) are sent to

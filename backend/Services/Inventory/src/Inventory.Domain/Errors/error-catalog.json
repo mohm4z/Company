@@ -1,0 +1,134 @@
+{
+  "owner": "INV",
+  "ownerName": "Inventory",
+  "namespace": "Inventory.Domain.Errors",
+  "className": "InventoryErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-INV-0001",
+      "name": "Warehouse.Code.Taken",
+      "kind": "Conflict",
+      "field": "Code",
+      "message": {
+        "en": "Another warehouse already uses this code.",
+        "ar": "يوجد مستودع آخر يستخدم هذا الرمز."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-INV-0002",
+      "name": "Warehouse.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The warehouse was not found. It may have been deleted.",
+        "ar": "لم يُعثر على المستودع. ربما تم حذفه."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0001",
+      "name": "Warehouse.Code.Required",
+      "kind": "Validation",
+      "field": "Code",
+      "message": {
+        "en": "Code is required.",
+        "ar": "الرمز مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0002",
+      "name": "Warehouse.Code.Invalid",
+      "kind": "Validation",
+      "field": "Code",
+      "message": {
+        "en": "Code must be 2-{max} characters: letters, digits and '-'.",
+        "ar": "يجب أن يتكون الرمز من 2 إلى {max} حرفًا: حروف وأرقام و'-'."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0003",
+      "name": "Warehouse.Name.Required",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "Name is required.",
+        "ar": "الاسم مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0004",
+      "name": "Warehouse.Name.TooLong",
+      "kind": "Validation",
+      "field": "Name",
+      "message": {
+        "en": "Name can be at most {max} characters.",
+        "ar": "يمكن أن يكون الاسم {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0005",
+      "name": "Warehouse.Location.Required",
+      "kind": "Validation",
+      "field": "Location",
+      "message": {
+        "en": "Location is required.",
+        "ar": "الموقع مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0006",
+      "name": "Warehouse.Location.TooLong",
+      "kind": "Validation",
+      "field": "Location",
+      "message": {
+        "en": "Location can be at most {max} characters.",
+        "ar": "يمكن أن يكون الموقع {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0007",
+      "name": "PurgeMessages.OlderThanDays.OutOfRange",
+      "kind": "Validation",
+      "field": "OlderThanDays",
+      "message": {
+        "en": "The age in days must be between {min} and {max}.",
+        "ar": "يجب أن يكون عدد الأيام بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-INV-0008",
+      "name": "PurgeMessages.BatchSize.OutOfRange",
+      "kind": "Validation",
+      "field": "BatchSize",
+      "message": {
+        "en": "The batch size must be between {min} and {max}.",
+        "ar": "يجب أن يكون حجم الدفعة بين {min} و{max}."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    }
+  ]
+}

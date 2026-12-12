@@ -7,6 +7,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using Platform.Authorization.Client.Enforcement;
+using Web.Bff.Errors;
 using Yarp.ReverseProxy;
 
 namespace Web.Bff.Jobs;
@@ -56,8 +57,7 @@ public static class JobsOverviewEndpoints
         // Without the permission copy the gateway cannot tell which services to show (the same answer as /bff/auth/me).
         if (!permissions.IsReady)
         {
-            return TypedResults.Problem(
-                title: "Permissions loading", detail: "Try again shortly.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return BffProblems.Of(BffErrorCodes.Permissions.Loading);
         }
 
         var items = await overview.GetAsync(http.User, http.Request.Headers.Authorization.ToString(), cancellationToken);

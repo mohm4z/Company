@@ -1,0 +1,254 @@
+{
+  "owner": "IDN",
+  "ownerName": "Identity",
+  "namespace": "Identity.Domain.Errors",
+  "className": "IdentityErrorCodes",
+  "codes": [
+    {
+      "code": "BUS-IDN-0001",
+      "name": "User.UserName.Taken",
+      "kind": "Conflict",
+      "field": "UserName",
+      "message": {
+        "en": "Another user already uses this user name.",
+        "ar": "يوجد مستخدم آخر يستخدم اسم المستخدم هذا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-IDN-0002",
+      "name": "User.Email.Taken",
+      "kind": "Conflict",
+      "field": "Email",
+      "message": {
+        "en": "Another user already uses this email.",
+        "ar": "يوجد مستخدم آخر يستخدم هذا البريد الإلكتروني."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-IDN-0003",
+      "name": "User.ExternalLogin.AlreadyLinked",
+      "kind": "Conflict",
+      "message": {
+        "en": "This external account is already linked to the user.",
+        "ar": "هذا الحساب الخارجي مرتبط بالمستخدم بالفعل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-IDN-0004",
+      "name": "User.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "The user was not found.",
+        "ar": "لم يُعثر على المستخدم."
+      },
+      "state": "active"
+    },
+    {
+      "code": "BUS-IDN-0005",
+      "name": "User.Session.NotFound",
+      "kind": "NotFound",
+      "message": {
+        "en": "This session was not found for the user. It may have ended already.",
+        "ar": "لم يُعثر على هذه الجلسة لهذا المستخدم. ربما انتهت بالفعل."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-IDN-0001",
+      "name": "Account.InvalidCredentials",
+      "kind": "Unauthenticated",
+      "message": {
+        "en": "Wrong user name or password.",
+        "ar": "اسم المستخدم أو كلمة المرور غير صحيحة."
+      },
+      "state": "active"
+    },
+    {
+      "code": "SEC-IDN-0002",
+      "name": "Account.LockedOut",
+      "kind": "Unauthenticated",
+      "message": {
+        "en": "Too many wrong passwords. Try again later.",
+        "ar": "محاولات كثيرة بكلمة مرور خاطئة. حاول مرة أخرى لاحقًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0001",
+      "name": "User.UserName.Required",
+      "kind": "Validation",
+      "field": "UserName",
+      "message": {
+        "en": "User name is required.",
+        "ar": "اسم المستخدم مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0002",
+      "name": "User.UserName.Invalid",
+      "kind": "Validation",
+      "field": "UserName",
+      "message": {
+        "en": "User name must be {min}-{max} characters: letters, digits, '.', '_', '-' or '@', starting with a letter or digit.",
+        "ar": "يجب أن يتكون اسم المستخدم من {min} إلى {max} حرفًا: حروف أو أرقام أو '.' أو '_' أو '-' أو '@'، ويبدأ بحرف أو رقم."
+      },
+      "params": [
+        "min",
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0003",
+      "name": "User.Email.Required",
+      "kind": "Validation",
+      "field": "Email",
+      "message": {
+        "en": "Email is required.",
+        "ar": "البريد الإلكتروني مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0004",
+      "name": "User.Email.Invalid",
+      "kind": "Validation",
+      "field": "Email",
+      "message": {
+        "en": "Email is not a valid address.",
+        "ar": "البريد الإلكتروني ليس عنوانًا صالحًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0005",
+      "name": "User.DisplayName.Required",
+      "kind": "Validation",
+      "field": "DisplayName",
+      "message": {
+        "en": "Display name is required.",
+        "ar": "الاسم المعروض مطلوب."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0006",
+      "name": "User.DisplayName.TooLong",
+      "kind": "Validation",
+      "field": "DisplayName",
+      "message": {
+        "en": "Display name can be at most {max} characters.",
+        "ar": "يمكن أن يكون الاسم المعروض {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0007",
+      "name": "User.Password.NotLocal",
+      "kind": "Validation",
+      "message": {
+        "en": "This user signs in through single sign-on and has no local password.",
+        "ar": "يسجّل هذا المستخدم الدخول عبر الدخول الموحّد وليس لديه كلمة مرور محلية."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0008",
+      "name": "User.ExternalLogin.Invalid",
+      "kind": "Validation",
+      "message": {
+        "en": "Provider (1-{providerMax} characters) and subject (1-{subjectMax} characters) are required.",
+        "ar": "المزوّد (من 1 إلى {providerMax} حرفًا) والمعرّف (من 1 إلى {subjectMax} حرفًا) مطلوبان."
+      },
+      "params": [
+        "providerMax",
+        "subjectMax"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0009",
+      "name": "User.Password.TooShort",
+      "kind": "Validation",
+      "message": {
+        "en": "Password must be at least {min} characters.",
+        "ar": "يجب أن تتكون كلمة المرور من {min} أحرف على الأقل."
+      },
+      "params": [
+        "min"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0010",
+      "name": "User.Password.TooLong",
+      "kind": "Validation",
+      "message": {
+        "en": "Password can be at most {max} characters.",
+        "ar": "يمكن أن تكون كلمة المرور {max} حرفًا على الأكثر."
+      },
+      "params": [
+        "max"
+      ],
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0011",
+      "name": "User.Password.NeedsUppercase",
+      "kind": "Validation",
+      "message": {
+        "en": "Password must contain an upper-case letter.",
+        "ar": "يجب أن تحتوي كلمة المرور على حرف كبير."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0012",
+      "name": "User.Password.NeedsLowercase",
+      "kind": "Validation",
+      "message": {
+        "en": "Password must contain a lower-case letter.",
+        "ar": "يجب أن تحتوي كلمة المرور على حرف صغير."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0013",
+      "name": "User.Password.NeedsDigit",
+      "kind": "Validation",
+      "message": {
+        "en": "Password must contain a digit.",
+        "ar": "يجب أن تحتوي كلمة المرور على رقم."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0014",
+      "name": "User.Password.NeedsSymbol",
+      "kind": "Validation",
+      "message": {
+        "en": "Password must contain a character that is not a letter or digit.",
+        "ar": "يجب أن تحتوي كلمة المرور على رمز ليس حرفًا ولا رقمًا."
+      },
+      "state": "active"
+    },
+    {
+      "code": "VAL-IDN-0015",
+      "name": "User.Password.Unchanged",
+      "kind": "Validation",
+      "field": "NewPassword",
+      "message": {
+        "en": "The new password must be different from the current one.",
+        "ar": "يجب أن تختلف كلمة المرور الجديدة عن الحالية."
+      },
+      "state": "active"
+    }
+  ]
+}

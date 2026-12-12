@@ -1,29 +1,29 @@
 using BB.Domain;
+using Inventory.Domain.Errors;
 
 namespace Inventory.Domain.Warehouses;
 
-/// <summary>Domain errors of the Warehouses aggregate.</summary>
+/// <summary>Domain errors of the Warehouses aggregate, built from the Inventory catalog (<see cref="InventoryErrorCodes"/>).</summary>
 public static class WarehouseErrors
 {
     public const int CodeMaxLength = 20;
     public const int NameMaxLength = 200;
     public const int LocationMaxLength = 200;
 
-    public static readonly Error CodeRequired = Error.Validation("Warehouse.Code.Required", "Code is required.", "Code");
+    public static readonly Error CodeRequired = InventoryErrorCodes.Warehouse.Code.Required.ToError();
 
-    public static readonly Error CodeInvalid = Error.Validation(
-        "Warehouse.Code.Invalid", $"Code must be 2-{CodeMaxLength} characters: letters, digits and '-'.", "Code");
+    public static readonly Error CodeInvalid = InventoryErrorCodes.Warehouse.Code.Invalid.ToError(("max", CodeMaxLength));
 
-    public static readonly Error NameRequired = Error.Validation("Warehouse.Name.Required", "Name is required.", "Name");
+    public static readonly Error NameRequired = InventoryErrorCodes.Warehouse.Name.Required.ToError();
 
-    public static readonly Error NameTooLong = Error.Validation("Warehouse.Name.TooLong", $"Name must be at most {NameMaxLength} characters.", "Name");
+    public static readonly Error NameTooLong = InventoryErrorCodes.Warehouse.Name.TooLong.ToError(("max", NameMaxLength));
 
-    public static readonly Error LocationRequired = Error.Validation("Warehouse.Location.Required", "Location is required.", "Location");
+    public static readonly Error LocationRequired = InventoryErrorCodes.Warehouse.Location.Required.ToError();
 
-    public static readonly Error LocationTooLong = Error.Validation(
-        "Warehouse.Location.TooLong", $"Location must be at most {LocationMaxLength} characters.", "Location");
+    public static readonly Error LocationTooLong = InventoryErrorCodes.Warehouse.Location.TooLong.ToError(("max", LocationMaxLength));
 
-    public static readonly Error CodeTaken = Error.Conflict("Warehouse.Code.Taken", "Another warehouse already uses this code.", "Code");
+    public static readonly Error CodeTaken = InventoryErrorCodes.Warehouse.Code.Taken.ToError();
 
-    public static Error NotFound(WarehouseId id) => Error.NotFound("Warehouse.NotFound", $"Warehouse '{id}' was not found.");
+    /// <summary>The warehouse does not exist (the id is not in the message: Constitution 5.4).</summary>
+    public static Error NotFound(WarehouseId id) => InventoryErrorCodes.Warehouse.NotFound.ToError();
 }

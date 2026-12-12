@@ -7,31 +7,38 @@
     },
     {
       "code": "JOB",
-      "description": "Background jobs (BB.Jobs)"
+      "description": "Background jobs (BB.Jobs)",
+      "catalog": "BuildingBlocks/BB.Jobs/Errors/error-catalog.json"
     },
     {
       "code": "BFF",
-      "description": "Web.Bff"
+      "description": "Web.Bff",
+      "catalog": "BFF/Web.Bff/Errors/error-catalog.json"
     },
     {
       "code": "SAL",
-      "description": "Sales"
+      "description": "Sales",
+      "catalog": "Services/Sales/src/Sales.Domain/Errors/error-catalog.json"
     },
     {
       "code": "INV",
-      "description": "Inventory"
+      "description": "Inventory",
+      "catalog": "Services/Inventory/src/Inventory.Domain/Errors/error-catalog.json"
     },
     {
       "code": "IDN",
-      "description": "Identity"
+      "description": "Identity",
+      "catalog": "Platform/Identity/src/Identity.Domain/Errors/error-catalog.json"
     },
     {
       "code": "AZN",
-      "description": "Authorization"
+      "description": "Authorization",
+      "catalog": "Platform/Authorization/src/AuthZ.Domain/Errors/error-catalog.json"
     },
     {
       "code": "AUD",
-      "description": "Audit"
+      "description": "Audit",
+      "catalog": "Platform/Audit/src/Audit.Domain/Errors/error-catalog.json"
     },
     {
       "code": "NTF",

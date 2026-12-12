@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **E0, E1, E2 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6). E3–E7 to do. |
+| Status | **E0, E1, E2, E3 done** (rules, `BB.Domain` model, the catalog tool, the `PLT` catalog; the building blocks' HTTP answers follow §5 / §6; catalogs of Sales, Inventory, Identity, Authorization, Audit, BB.Jobs and Web.Bff). E4–E7 to do. |
 | Date | 2026-12-12 |
 | Branch | `feature/error-handling` (from `main` @ `b3a4355`) |
 | Scope | One standard for every failure the platform reports: **error codes** (format, categories, service prefixes, numbering, one catalog per owner, a tool that allocates and generates), **HTTP status codes** (one closed table), **the Problem Details answer** (one shape for every non-2xx), **exception handling at every boundary** (HTTP, gRPC, Kafka consumers, background jobs, outbound integration calls), the **frontend** (generated codes and Arabic/English messages, one generic mapping) and the **rules** (Constitution Article 5, layer files, architecture tests) |
@@ -586,6 +586,69 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
   `AccountEndpoints`, `BB.Jobs` management endpoints, Web.Bff jobs overview / client errors).
 - Done when: no string-literal code is left in these owners; their tests and the frontend gates pass.
 
+#### As built (phase E3, 2026-12-12)
+
+- **Catalogs** (all through `ErrorCatalog init` / `add`, 103 codes; list in `docs/reference/ERROR-CATALOG.md`):
+
+  | Owner | Catalog | Class | Codes |
+  |---|---|---|---|
+  | SAL | `Sales.Domain/Errors` | `SalesErrorCodes` | 16 (11 VAL, 2 BUS, 3 INT) |
+  | INV | `Inventory.Domain/Errors` | `InventoryErrorCodes` | 10 (8 VAL, 2 BUS) |
+  | IDN | `Identity.Domain/Errors` | `IdentityErrorCodes` | 22 (15 VAL, 5 BUS, 2 SEC) |
+  | AZN | `AuthZ.Domain/Errors` | `AuthorizationErrorCodes` | 16 (11 VAL, 5 BUS) |
+  | AUD | `Audit.Domain/Errors` | `AuditErrorCodes` | 7 (6 VAL, 1 BUS) |
+  | JOB | `BB.Jobs/Errors` | `JobErrorCodes` | 16 (8 VAL, 8 BUS) |
+  | BFF | `Web.Bff/Errors` | `BffErrorCodes` | 16 (9 VAL, 1 SYS, 1 SEC, 5 INT) |
+
+- **`*Errors` classes** keep their place and API and are built from the definitions (`CustomerErrors`,
+  `WarehouseErrors`, `UserErrors`, `PermissionCatalogErrors`, `RoleErrors`, `UserAccessErrors`, `AuditErrors`); so are
+  the errors made elsewhere (`Email`, the purge validators, `ListCustomersQueryHandler`, `ChangePasswordCommandHandler`,
+  `RevokeUserSessionsCommandHandler`, `ListAuditUsersQueryHandler`, `SearchAuditTrailQueryHandler`). Changes on the
+  way: fields are the catalog's PascalCase names (Authorization used `name`, `permissions`, …; the SPA lower-cases the
+  first letter, so forms still read `name`); messages carry no ids (a `NotFound(id)` method keeps its parameter for its
+  callers, the text names no id); limits are `{min}` / `{max}` params; `AuditErrors.Category` and Identity's `SessionNotFound`
+  became fields. Kinds were kept: every old type matched its meaning (`Role.SystemReadOnly` stays `Conflict`: the roles
+  screen shows it on the form, and a `403` is not a form answer). The Sales and Inventory purge jobs now name field and
+  code in the `JobInputException` text.
+- **Hand-made problems moved:** Identity `AccountEndpoints` (`SEC-IDN-0001` / `SEC-IDN-0002` through
+  `PlatformProblems.Of`, `lockedUntilUtc` kept as an extension), `BB.Jobs` management endpoints (every answer through
+  `PlatformProblems.Of` / `ToProblem()`; StartRun's input errors are `VAL-JOB-0001` on `input` / `input.<field>` and keep
+  the schema's specific English text, which the jobs screen shows until E6), Web.Bff (`AuthEndpoints`,
+  `JobsOverviewEndpoints`, `ClientErrorEndpoints`, the auth rate limiter with `SEC-PLT-0001`) through a small internal
+  `BffProblems` over `ErrorProblems.Create` (Web.Bff has no `BB.Web`), `Platform.Authorization.Client`'s optional
+  `/me/permissions` 503 (`INT-PLT-0001`: the client cannot reference the AZN catalog).
+- **Decision (§14) proxy answers:** Web.Bff's `ProxyErrorMiddleware` now always answers **`503`** with an error id:
+  `INT-BFF-0005` (`Service.TimedOut`) when YARP reports `504`, `INT-BFF-0004` (`Service.Unavailable`) otherwise. `502` /
+  `504` are gone, so every gateway answer is in §5's table.
+- **Decision (§14) `JOB_SUBMISSIONS.RESULT_CODE`:** new rows store the numbered code (`BUS-JOB-…`) and the HTTP status
+  of its kind. A replay looks the stored code up among the JOB definitions a submission can be refused with
+  (`Definition.NotFound`, `Definition.ManualRunDisabled`, `Run.NotFound`, `Run.NotRetryable`, `Run.NotCancellable`);
+  anything else (an old `jobs.*` row) replays as `BUS-JOB-0008` `Submission.Rejected` (`409`). Old rows are not
+  rewritten: they exist only in development databases and retention deletes them after 7 days.
+- **Web.Bff "permissions loading"** is `INT-BFF-0003` (a `503` while the user's permissions are not yet loaded).
+- **OpenAPI:** Sales' create-customer and Identity's sign-in descriptions name codes from their definitions
+  (`code.Code`, `code.Name`). The checked-in orval clients `generated/sales/sales.ts` and `generated/identity/identity.ts`
+  were regenerated: the running stack served the previous build, so the live documents were saved, regenerated
+  unchanged first (identical to the checked-in clients), then only the two descriptions were replaced by the text the
+  new code emits and regenerated (4 lines changed).
+- **Frontend:** `ErrorCodes` re-exported from `@shared/api/problemDetails` (features may not import generated runtime
+  code); the customers, roles, users, user-roles, login and jobs screens and their tests use the constants; the maps
+  stay (E6 removes them). The jobs run form maps `RunAtUtc` to its `runAt` field.
+- **Docs:** 02 §4 (reference shape, value objects, OpenAPI texts), 06 §forms, Constitution 5.4 / 5.6 rolling-out notes
+  (only E4's owners left), `README.md` (gateway `503`), a note under BACKGROUND-JOBS-PLAN's J5 route table.
+- **Gates** (2026-12-12, same environment as E1/E2: `--artifacts-path` outside the tree,
+  `COMPANY_BACKEND_ROOT=backend`): `dotnet build Company.sln` 0 warnings, 0 errors. `dotnet test Company.sln`: 51 test
+  projects, 2,344 passed, 175 skipped (environment-gated, as before). The first run found 5 real failures, all fixed:
+  AuthZ tests asserting the old lowercase fields `name` / `permissions` (now the catalog's `Name` / `Permissions`, and
+  the permission test also asserts `VAL-AZN-0011`), and the Sales / Inventory worker tests expecting the purge job's
+  failure text to name `OlderThanDays` (the job now writes field, message and code). The final run had 3 failures that
+  pass alone and do not touch E3 code: `BB.Caching.Tests` `RedisDownTests.Memory_still_caches_hits` (42/42 alone) and
+  `BB.Observability.Tests` `ElasticsearchUnavailableTests` (93/93 alone), both timing limits missed while 51 projects
+  ran at once, and `Workflow.IntegrationTests.OpenApiFileTests` (§14; passed with artifacts under `backend/bin/`).
+  `ErrorCatalog check`: catalogs valid, generated files current. Frontend: `npm run typecheck`, `npm run lint`,
+  `npm test` (41 files, 304 tests) and `npm run build` pass. Not checked in a browser (the screens read the same
+  members; E6 checks them).
+
 ### Phase E4: Workflow and Integration catalogs
 
 - Workflow (`WFL`, about 60 codes): catalog, `Forbidden` for the four not-permitted codes and removal of the hand-made
@@ -627,11 +690,15 @@ Deliverables: this document. Done when committed on `feature/error-handling`.
   see its As built note for why not `BB.Web`).
 - ~~E2: `version` vs `Version`~~ Done in E2: `Version`, the catalog default; the SPA reads it as `version`.
 - ~~E2: Constitution 7.2 and 02 §8~~ Done in E2. The root `README.md` rows that say "RFC 7807" are updated in E7.
-- **E3:** `BB.Jobs`' stored `RESULT_CODE` of job submissions holds `jobs.*` codes; when `JOB` codes replace them,
-  decide whether old rows are rewritten or shown as they are (a run's answer replays its stored code).
-- **E3/E4:** hand-made problems of services keep their own `title`s (the fallback only adds a code); moving them to
-  `PlatformProblems` / `ToProblem()` gives them the fixed titles. Web.Bff's proxy answers `502` / `504` (outside §5's
-  table; they now carry `INT-PLT-0001`): E3 decides whether they become `503`.
+- ~~E3: `BB.Jobs`' stored `RESULT_CODE`~~ Done in E3: new rows store `JOB` codes; old `jobs.*` rows replay as
+  `BUS-JOB-0008` (see its As built note).
+- ~~E3: Web.Bff's proxy `502` / `504`~~ Done in E3: always `503` with `INT-BFF-0004` / `INT-BFF-0005`.
+- **E4:** hand-made problems of Workflow and Integration keep their own `title`s until they move to
+  `PlatformProblems` / `ToProblem()`. `ErrorRulesTests.No_hand_made_problem_answers` needs an allowlist entry for the
+  three places that write `ErrorProblems.Create(...)` without `BB.Web`: Web.Bff's `BffProblems` and
+  `ProxyErrorMiddleware`, and `Platform.Authorization.Client`'s `MePermissionsEndpoint`.
+- **E4:** `BB.Web.Tests` `ResultHttpExtensionsTests` / `ProblemDetailsShapeTests` still build errors with the string
+  factories; they move to definitions when E4 removes the factories.
 - **E4:** Integration's `Preconditions` answers a stale `If-Match` with `412` and `SYS-PLT-0002`; switch to
   `PlatformProblems.PreconditionFailed()` (`SYS-PLT-0014`), `PreconditionRequired()`, `PreconditionInvalid()` and check
   the SPA's `isStale` (it keys on the status). Workflow's step-visit check uses `SYS-PLT-0003` with its own message.

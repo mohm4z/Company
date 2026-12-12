@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { RoleDto, RoleRequest } from '@shared/api/generated/authz/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
 import { accessUser, catalog, platformAdministrator, role } from '@test/fixtures/authz';
@@ -28,7 +29,7 @@ function mockRolesApi(initial: RoleDto[]) {
       const body = (await request.json()) as RoleRequest;
       requests.push(body);
       if (roles.some((r) => r.name.toLowerCase() === body.name?.toLowerCase())) {
-        return HttpResponse.json({ status: 409, errors: { name: ['Another role already has this name.'] }, codes: ['role.name_already_used'] }, { status: 409 });
+        return HttpResponse.json({ status: 409, errors: { Name: ['Another role already has this name.'] }, codes: [ErrorCodes.Authorization.Role.Name.Taken] }, { status: 409 });
       }
       const created = role({ id: `r-${roles.length + 1}`, name: body.name!, description: body.description, permissions: body.permissions! });
       roles = [...roles, created];

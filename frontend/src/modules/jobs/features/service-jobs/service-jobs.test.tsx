@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { JobDefinitionDto, JobRunDto } from '@shared/api/generated/jobs/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { historyPurgeDefinition, purgeDefinition, run } from '@test/fixtures/jobs';
 import { renderWithProviders } from '@test/render';
@@ -141,7 +142,7 @@ describe('service-jobs', () => {
           api.posts.push({ path: 'runs', key: request.headers.get('Idempotency-Key'), body });
           if (attempts === 1) {
             return HttpResponse.json(
-              { status: 400, title: 'Invalid input', codes: ['jobs.input.invalid'], errors: { 'input.batchSize': ['Batch size is too large for this server.'] } },
+              { status: 400, title: 'Bad Request', codes: [ErrorCodes.Jobs.Run.Input.Invalid], errors: { 'input.batchSize': ['Batch size is too large for this server.'] } },
               { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
             );
           }

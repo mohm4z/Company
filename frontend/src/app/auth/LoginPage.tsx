@@ -5,7 +5,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
-import { isApiError } from '@shared/api/problemDetails';
+import { ErrorCodes, isApiError } from '@shared/api/problemDetails';
 import { formatDateTime } from '@shared/lib/format';
 import { Alert, Button, FormField, Spinner } from '@shared/ui';
 import { StatusPage } from '../errors/StatusPage';
@@ -84,7 +84,7 @@ function useErrorMessage() {
   return (error: unknown): string => {
     if (isApiError(error)) {
       if (error.status === 429) return t('auth.login.tooManyAttempts');
-      if (error.status === 401 && error.problem.codes?.includes('Account.LockedOut')) {
+      if (error.status === 401 && error.codes.includes(ErrorCodes.Identity.Account.LockedOut)) {
         const until = typeof error.problem.lockedUntilUtc === 'string' ? formatDateTime(error.problem.lockedUntilUtc, i18n.language) : '';
         return until ? t('auth.login.lockedOut', { until }) : t('auth.login.lockedOutNoTime');
       }

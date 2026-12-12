@@ -1,6 +1,13 @@
 import { ErrorCodes } from './generated/errors/errorCodes';
 
 /**
+ * The generated error codes of every catalog (`ErrorCodes.Sales.Customer.Email.Taken` → `BUS-SAL-0001`), re-exported so
+ * features and the app can compare codes without importing generated runtime code (06-FRONTEND §4).
+ */
+export { ErrorCodes };
+export type { ErrorCode } from './generated/errors/errorCodes';
+
+/**
  * One entry of a problem's `details` (docs/plans/ERROR-HANDLING-PLAN.md §6): the numbered code (`BUS-SAL-0001`), the
  * request property it belongs to (PascalCase, as in the request; absent when none) and its message's placeholder values.
  */

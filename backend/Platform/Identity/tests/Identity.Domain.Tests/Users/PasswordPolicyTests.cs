@@ -1,3 +1,4 @@
+using Identity.Domain.Errors;
 using Identity.Domain.Users.Policies;
 
 namespace Identity.Domain.Tests.Users;
@@ -17,18 +18,18 @@ public class PasswordPolicyTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(
-            ["User.Password.TooShort", "User.Password.Uppercase", "User.Password.Digit"],
+            [IdentityErrorCodes.User.Password.TooShort.Code, IdentityErrorCodes.User.Password.NeedsUppercase.Code, IdentityErrorCodes.User.Password.NeedsDigit.Code],
             result.Errors.Select(e => e.Code));
         Assert.All(result.Errors, e => Assert.Equal("NewPassword", e.Field));
     }
 
     [Fact]
     public void Treats_null_as_empty() =>
-        Assert.Contains(_policy.Validate(null, "Password").Errors, e => e.Code == "User.Password.TooShort");
+        Assert.Contains(_policy.Validate(null, "Password").Errors, e => e.Code == IdentityErrorCodes.User.Password.TooShort.Code);
 
     [Fact]
     public void Rejects_a_password_longer_than_the_maximum() =>
-        Assert.Contains(_policy.Validate("Aa1" + new string('x', 200), "Password").Errors, e => e.Code == "User.Password.TooLong");
+        Assert.Contains(_policy.Validate("Aa1" + new string('x', 200), "Password").Errors, e => e.Code == IdentityErrorCodes.User.Password.TooLong.Code);
 
     [Fact]
     public void Requires_a_symbol_only_when_configured()
@@ -36,6 +37,6 @@ public class PasswordPolicyTests
         Assert.True(_policy.Validate("Strong1Pass", "Password").IsSuccess);
         Assert.Contains(
             (_policy with { RequireNonAlphanumeric = true }).Validate("Strong1Pass", "Password").Errors,
-            e => e.Code == "User.Password.Symbol");
+            e => e.Code == IdentityErrorCodes.User.Password.NeedsSymbol.Code);
     }
 }

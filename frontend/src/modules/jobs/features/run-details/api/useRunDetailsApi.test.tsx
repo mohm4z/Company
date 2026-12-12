@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { env } from '@shared/config/env';
-import { IDEMPOTENCY_IN_PROGRESS_CODE, isApiError, NetworkError } from '@shared/api/problemDetails';
+import { ErrorCodes, IDEMPOTENCY_IN_PROGRESS_CODE, isApiError, NetworkError } from '@shared/api/problemDetails';
 import { server } from '@test/setup';
 import { useRunActionMutation } from './useRunDetailsApi';
 
@@ -85,7 +85,7 @@ describe('useRunActionMutation (PR 9 review finding 5)', () => {
       http.get(`${base}/runs/:runId`, () => HttpResponse.json({})),
       http.post(`${base}/runs/:runId/cancel`, ({ request }) => {
         keys.push(request.headers.get('Idempotency-Key'));
-        return problem('jobs.run.not-cancellable');
+        return problem(ErrorCodes.Jobs.Run.NotCancellable);
       }),
     );
     const { result } = renderRunAction();

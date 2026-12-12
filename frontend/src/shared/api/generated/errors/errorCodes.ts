@@ -43,13 +43,305 @@ export const ErrorCodes = {
     },
     Unexpected: 'SYS-PLT-0001',
   },
+  Jobs: {
+    Definition: {
+      ManualRunDisabled: 'BUS-JOB-0003',
+      NotFound: 'BUS-JOB-0002',
+      NotRecurring: 'BUS-JOB-0004',
+    },
+    Run: {
+      Input: {
+        Invalid: 'VAL-JOB-0001',
+      },
+      NotCancellable: 'BUS-JOB-0007',
+      NotFound: 'BUS-JOB-0005',
+      NotRetryable: 'BUS-JOB-0006',
+      RunAt: {
+        InPast: 'VAL-JOB-0002',
+        TooFarAhead: 'VAL-JOB-0003',
+      },
+    },
+    RunList: {
+      Page: {
+        Invalid: 'VAL-JOB-0004',
+      },
+      PageSize: {
+        OutOfRange: 'VAL-JOB-0005',
+      },
+      Range: {
+        Invalid: 'VAL-JOB-0008',
+      },
+      State: {
+        Unknown: 'VAL-JOB-0006',
+      },
+      Trigger: {
+        Unknown: 'VAL-JOB-0007',
+      },
+    },
+    Service: {
+      NotFound: 'BUS-JOB-0001',
+    },
+    Submission: {
+      Rejected: 'BUS-JOB-0008',
+    },
+  },
+  WebBff: {
+    ClientError: {
+      ErrorId: {
+        Invalid: 'VAL-BFF-0008',
+      },
+      Kind: {
+        Unknown: 'VAL-BFF-0009',
+      },
+      Report: {
+        Invalid: 'VAL-BFF-0007',
+        TooLarge: 'SYS-BFF-0001',
+      },
+    },
+    Permissions: {
+      Loading: 'INT-BFF-0003',
+    },
+    Service: {
+      TimedOut: 'INT-BFF-0005',
+      Unavailable: 'INT-BFF-0004',
+    },
+    Session: {
+      Ended: 'SEC-BFF-0001',
+    },
+    SignIn: {
+      Callback: {
+        Invalid: 'VAL-BFF-0004',
+        WrongIssuer: 'VAL-BFF-0005',
+      },
+      Code: {
+        Refused: 'VAL-BFF-0006',
+      },
+      NotStarted: 'VAL-BFF-0003',
+      ReturnUrl: {
+        Unknown: 'VAL-BFF-0001',
+      },
+      State: {
+        TooLong: 'VAL-BFF-0002',
+      },
+      Unavailable: 'INT-BFF-0001',
+    },
+    SignOut: {
+      Incomplete: 'INT-BFF-0002',
+    },
+  },
+  Sales: {
+    Customer: {
+      Cursor: {
+        Invalid: 'VAL-SAL-0009',
+      },
+      DefaultWarehouse: {
+        Unknown: 'VAL-SAL-0007',
+      },
+      Email: {
+        Invalid: 'VAL-SAL-0006',
+        Required: 'VAL-SAL-0005',
+        Taken: 'BUS-SAL-0001',
+      },
+      Name: {
+        Required: 'VAL-SAL-0001',
+        TooLong: 'VAL-SAL-0002',
+      },
+      NotFound: 'BUS-SAL-0002',
+      Phone: {
+        Invalid: 'VAL-SAL-0004',
+        Required: 'VAL-SAL-0003',
+      },
+      TaxNumber: {
+        Invalid: 'VAL-SAL-0008',
+        Rejected: 'INT-SAL-0001',
+        VerificationTimedOut: 'INT-SAL-0003',
+        VerificationUnavailable: 'INT-SAL-0002',
+      },
+    },
+    PurgeMessages: {
+      BatchSize: {
+        OutOfRange: 'VAL-SAL-0011',
+      },
+      OlderThanDays: {
+        OutOfRange: 'VAL-SAL-0010',
+      },
+    },
+  },
+  Inventory: {
+    PurgeMessages: {
+      BatchSize: {
+        OutOfRange: 'VAL-INV-0008',
+      },
+      OlderThanDays: {
+        OutOfRange: 'VAL-INV-0007',
+      },
+    },
+    Warehouse: {
+      Code: {
+        Invalid: 'VAL-INV-0002',
+        Required: 'VAL-INV-0001',
+        Taken: 'BUS-INV-0001',
+      },
+      Location: {
+        Required: 'VAL-INV-0005',
+        TooLong: 'VAL-INV-0006',
+      },
+      Name: {
+        Required: 'VAL-INV-0003',
+        TooLong: 'VAL-INV-0004',
+      },
+      NotFound: 'BUS-INV-0002',
+    },
+  },
+  Identity: {
+    Account: {
+      InvalidCredentials: 'SEC-IDN-0001',
+      LockedOut: 'SEC-IDN-0002',
+    },
+    User: {
+      DisplayName: {
+        Required: 'VAL-IDN-0005',
+        TooLong: 'VAL-IDN-0006',
+      },
+      Email: {
+        Invalid: 'VAL-IDN-0004',
+        Required: 'VAL-IDN-0003',
+        Taken: 'BUS-IDN-0002',
+      },
+      ExternalLogin: {
+        AlreadyLinked: 'BUS-IDN-0003',
+        Invalid: 'VAL-IDN-0008',
+      },
+      NotFound: 'BUS-IDN-0004',
+      Password: {
+        NeedsDigit: 'VAL-IDN-0013',
+        NeedsLowercase: 'VAL-IDN-0012',
+        NeedsSymbol: 'VAL-IDN-0014',
+        NeedsUppercase: 'VAL-IDN-0011',
+        NotLocal: 'VAL-IDN-0007',
+        TooLong: 'VAL-IDN-0010',
+        TooShort: 'VAL-IDN-0009',
+        Unchanged: 'VAL-IDN-0015',
+      },
+      Session: {
+        NotFound: 'BUS-IDN-0005',
+      },
+      UserName: {
+        Invalid: 'VAL-IDN-0002',
+        Required: 'VAL-IDN-0001',
+        Taken: 'BUS-IDN-0001',
+      },
+    },
+  },
+  Authorization: {
+    Catalog: {
+      Service: {
+        Invalid: 'VAL-AZN-0001',
+      },
+      Version: {
+        Invalid: 'VAL-AZN-0002',
+      },
+    },
+    Permission: {
+      Code: {
+        Duplicated: 'VAL-AZN-0005',
+        Invalid: 'VAL-AZN-0003',
+        OfOtherService: 'VAL-AZN-0004',
+      },
+      Description: {
+        TooLong: 'VAL-AZN-0007',
+      },
+      DisplayNames: {
+        Invalid: 'VAL-AZN-0006',
+      },
+    },
+    Role: {
+      Description: {
+        TooLong: 'VAL-AZN-0010',
+      },
+      Name: {
+        Required: 'VAL-AZN-0008',
+        Taken: 'BUS-AZN-0001',
+        TooLong: 'VAL-AZN-0009',
+      },
+      NotFound: 'BUS-AZN-0003',
+      Permission: {
+        Unknown: 'VAL-AZN-0011',
+      },
+      SystemReadOnly: 'BUS-AZN-0002',
+    },
+    User: {
+      LastAdministrator: 'BUS-AZN-0005',
+      NotFound: 'BUS-AZN-0004',
+    },
+  },
+  Audit: {
+    Record: {
+      Category: {
+        Unknown: 'VAL-AUD-0004',
+      },
+      Cursor: {
+        Invalid: 'VAL-AUD-0003',
+      },
+      EntityKey: {
+        Required: 'VAL-AUD-0005',
+      },
+      NotFound: 'BUS-AUD-0001',
+      PageSize: {
+        OutOfRange: 'VAL-AUD-0001',
+      },
+      Range: {
+        Invalid: 'VAL-AUD-0002',
+      },
+    },
+    User: {
+      Limit: {
+        OutOfRange: 'VAL-AUD-0006',
+      },
+    },
+  },
 } as const;
 
 /** Every code the backend may answer with today (retired codes are only in the message bundles). */
 export type ErrorCode =
+  | 'BUS-AUD-0001'
+  | 'BUS-AZN-0001'
+  | 'BUS-AZN-0002'
+  | 'BUS-AZN-0003'
+  | 'BUS-AZN-0004'
+  | 'BUS-AZN-0005'
+  | 'BUS-IDN-0001'
+  | 'BUS-IDN-0002'
+  | 'BUS-IDN-0003'
+  | 'BUS-IDN-0004'
+  | 'BUS-IDN-0005'
+  | 'BUS-INV-0001'
+  | 'BUS-INV-0002'
+  | 'BUS-JOB-0001'
+  | 'BUS-JOB-0002'
+  | 'BUS-JOB-0003'
+  | 'BUS-JOB-0004'
+  | 'BUS-JOB-0005'
+  | 'BUS-JOB-0006'
+  | 'BUS-JOB-0007'
+  | 'BUS-JOB-0008'
+  | 'BUS-SAL-0001'
+  | 'BUS-SAL-0002'
+  | 'INT-BFF-0001'
+  | 'INT-BFF-0002'
+  | 'INT-BFF-0003'
+  | 'INT-BFF-0004'
+  | 'INT-BFF-0005'
   | 'INT-PLT-0001'
+  | 'INT-SAL-0001'
+  | 'INT-SAL-0002'
+  | 'INT-SAL-0003'
+  | 'SEC-BFF-0001'
+  | 'SEC-IDN-0001'
+  | 'SEC-IDN-0002'
   | 'SEC-PLT-0001'
   | 'SEC-PLT-0002'
+  | 'SYS-BFF-0001'
   | 'SYS-PLT-0001'
   | 'SYS-PLT-0002'
   | 'SYS-PLT-0003'
@@ -64,4 +356,72 @@ export type ErrorCode =
   | 'SYS-PLT-0012'
   | 'SYS-PLT-0013'
   | 'SYS-PLT-0014'
-  | 'SYS-PLT-0015';
+  | 'SYS-PLT-0015'
+  | 'VAL-AUD-0001'
+  | 'VAL-AUD-0002'
+  | 'VAL-AUD-0003'
+  | 'VAL-AUD-0004'
+  | 'VAL-AUD-0005'
+  | 'VAL-AUD-0006'
+  | 'VAL-AZN-0001'
+  | 'VAL-AZN-0002'
+  | 'VAL-AZN-0003'
+  | 'VAL-AZN-0004'
+  | 'VAL-AZN-0005'
+  | 'VAL-AZN-0006'
+  | 'VAL-AZN-0007'
+  | 'VAL-AZN-0008'
+  | 'VAL-AZN-0009'
+  | 'VAL-AZN-0010'
+  | 'VAL-AZN-0011'
+  | 'VAL-BFF-0001'
+  | 'VAL-BFF-0002'
+  | 'VAL-BFF-0003'
+  | 'VAL-BFF-0004'
+  | 'VAL-BFF-0005'
+  | 'VAL-BFF-0006'
+  | 'VAL-BFF-0007'
+  | 'VAL-BFF-0008'
+  | 'VAL-BFF-0009'
+  | 'VAL-IDN-0001'
+  | 'VAL-IDN-0002'
+  | 'VAL-IDN-0003'
+  | 'VAL-IDN-0004'
+  | 'VAL-IDN-0005'
+  | 'VAL-IDN-0006'
+  | 'VAL-IDN-0007'
+  | 'VAL-IDN-0008'
+  | 'VAL-IDN-0009'
+  | 'VAL-IDN-0010'
+  | 'VAL-IDN-0011'
+  | 'VAL-IDN-0012'
+  | 'VAL-IDN-0013'
+  | 'VAL-IDN-0014'
+  | 'VAL-IDN-0015'
+  | 'VAL-INV-0001'
+  | 'VAL-INV-0002'
+  | 'VAL-INV-0003'
+  | 'VAL-INV-0004'
+  | 'VAL-INV-0005'
+  | 'VAL-INV-0006'
+  | 'VAL-INV-0007'
+  | 'VAL-INV-0008'
+  | 'VAL-JOB-0001'
+  | 'VAL-JOB-0002'
+  | 'VAL-JOB-0003'
+  | 'VAL-JOB-0004'
+  | 'VAL-JOB-0005'
+  | 'VAL-JOB-0006'
+  | 'VAL-JOB-0007'
+  | 'VAL-JOB-0008'
+  | 'VAL-SAL-0001'
+  | 'VAL-SAL-0002'
+  | 'VAL-SAL-0003'
+  | 'VAL-SAL-0004'
+  | 'VAL-SAL-0005'
+  | 'VAL-SAL-0006'
+  | 'VAL-SAL-0007'
+  | 'VAL-SAL-0008'
+  | 'VAL-SAL-0009'
+  | 'VAL-SAL-0010'
+  | 'VAL-SAL-0011';

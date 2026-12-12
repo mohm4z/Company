@@ -64,31 +64,155 @@ Catalog `backend/BuildingBlocks/BB.Domain/Errors/error-catalog.json`, C# `BB.Dom
 
 ## JOB: Background jobs (BB.Jobs)
 
-No catalog yet.
+Catalog `backend/BuildingBlocks/BB.Jobs/Errors/error-catalog.json`, C# `BB.Jobs.Errors.JobErrorCodes`, TypeScript `ErrorCodes.Jobs`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-JOB-0001` | `Service.NotFound` | NotFound | 404 |  | This worker does not run the jobs of this service. | هذا العامل لا يشغّل مهام هذه الخدمة. | active |
+| `BUS-JOB-0002` | `Definition.NotFound` | NotFound | 404 |  | The job was not found. | لم يُعثر على المهمة. | active |
+| `BUS-JOB-0003` | `Definition.ManualRunDisabled` | Conflict | 409 |  | This job cannot be run by hand; it runs on its schedule only. | لا يمكن تشغيل هذه المهمة يدويًا؛ فهي تعمل حسب جدولها فقط. | active |
+| `BUS-JOB-0004` | `Definition.NotRecurring` | Conflict | 409 |  | Only recurring jobs have a schedule to pause or resume. | المهام المتكررة فقط لها جدول يمكن إيقافه مؤقتًا أو استئنافه. | active |
+| `BUS-JOB-0005` | `Run.NotFound` | NotFound | 404 |  | The run was not found. | لم يُعثر على التشغيل. | active |
+| `BUS-JOB-0006` | `Run.NotRetryable` | Conflict | 409 |  | Only failed or cancelled runs can be retried. | يمكن إعادة محاولة التشغيلات الفاشلة أو الملغاة فقط. | active |
+| `BUS-JOB-0007` | `Run.NotCancellable` | Conflict | 409 |  | Only scheduled, queued or running runs can be cancelled. | يمكن إلغاء التشغيلات المجدولة أو المنتظرة أو الجارية فقط. | active |
+| `BUS-JOB-0008` | `Submission.Rejected` | Conflict | 409 |  | The action was refused. Reload and try again. | رُفض الإجراء. أعد التحميل وحاول مرة أخرى. | active |
+| `VAL-JOB-0001` | `Run.Input.Invalid` | Validation | 400 | `Input` | This value is not valid for this job. | هذه القيمة غير صالحة لهذه المهمة. | active |
+| `VAL-JOB-0002` | `Run.RunAt.InPast` | Validation | 400 | `RunAtUtc` | The time must not be in the past. | يجب ألا يكون الوقت في الماضي. | active |
+| `VAL-JOB-0003` | `Run.RunAt.TooFarAhead` | Validation | 400 | `RunAtUtc` | The time can be at most a year ahead. | يمكن أن يكون الوقت بعد سنة على الأكثر. | active |
+| `VAL-JOB-0004` | `RunList.Page.Invalid` | Validation | 400 | `Page` | The page starts at 1. | تبدأ الصفحات من 1. | active |
+| `VAL-JOB-0005` | `RunList.PageSize.OutOfRange` | Validation | 400 | `PageSize` | The page size must be between 1 and {max}. | يجب أن يكون حجم الصفحة بين 1 و{max}. | active |
+| `VAL-JOB-0006` | `RunList.State.Unknown` | Validation | 400 | `State` | Unknown run state. | حالة تشغيل غير معروفة. | active |
+| `VAL-JOB-0007` | `RunList.Trigger.Unknown` | Validation | 400 | `Trigger` | Unknown trigger. | نوع تشغيل غير معروف. | active |
+| `VAL-JOB-0008` | `RunList.Range.Invalid` | Validation | 400 | `ToUtc` | The end of the time range must be later than its start. | يجب أن تكون نهاية الفترة بعد بدايتها. | active |
 
 ## BFF: Web.Bff
 
-No catalog yet.
+Catalog `backend/BFF/Web.Bff/Errors/error-catalog.json`, C# `Web.Bff.Errors.BffErrorCodes`, TypeScript `ErrorCodes.WebBff`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `INT-BFF-0001` | `SignIn.Unavailable` | Unavailable | 503 |  | Sign-in is not available right now. Try again shortly. | تسجيل الدخول غير متاح حاليًا. حاول مرة أخرى بعد قليل. | active |
+| `INT-BFF-0002` | `SignOut.Incomplete` | Unavailable | 503 |  | Sign-out could not be completed. Try again shortly. | تعذّر إكمال تسجيل الخروج. حاول مرة أخرى بعد قليل. | active |
+| `INT-BFF-0003` | `Permissions.Loading` | Unavailable | 503 |  | Your permissions are still loading. Try again shortly. | لا تزال صلاحياتك قيد التحميل. حاول مرة أخرى بعد قليل. | active |
+| `INT-BFF-0004` | `Service.Unavailable` | Unavailable | 503 |  | The service is not available right now. Try again later. | الخدمة غير متاحة حاليًا. حاول لاحقًا. | active |
+| `INT-BFF-0005` | `Service.TimedOut` | Unavailable | 503 |  | The service did not answer in time. Try again. | لم تستجب الخدمة في الوقت المحدد. حاول مرة أخرى. | active |
+| `SEC-BFF-0001` | `Session.Ended` | Unauthenticated | 401 |  | Your session has ended. Sign in again. | انتهت جلستك. سجّل الدخول مرة أخرى. | active |
+| `SYS-BFF-0001` | `ClientError.Report.TooLarge` | PayloadTooLarge | 413 |  | An error report can be at most {max} bytes. | يمكن أن يكون تقرير الخطأ {max} بايت على الأكثر. | active |
+| `VAL-BFF-0001` | `SignIn.ReturnUrl.Unknown` | Validation | 400 | `ReturnUrl` | The return address is not one of the registered sign-in addresses. | عنوان العودة ليس من عناوين تسجيل الدخول المسجّلة. | active |
+| `VAL-BFF-0002` | `SignIn.State.TooLong` | Validation | 400 | `State` | The sign-in state can be at most {max} characters. | يمكن أن تكون حالة تسجيل الدخول {max} حرفًا على الأكثر. | active |
+| `VAL-BFF-0003` | `SignIn.NotStarted` | Validation | 400 |  | The sign-in expired or was started in another browser. Start again. | انتهت صلاحية تسجيل الدخول أو بدأ في متصفح آخر. ابدأ من جديد. | active |
+| `VAL-BFF-0004` | `SignIn.Callback.Invalid` | Validation | 400 |  | The sign-in answer does not match the sign-in that was started. Start again. | رد تسجيل الدخول لا يطابق عملية تسجيل الدخول التي بدأت. ابدأ من جديد. | active |
+| `VAL-BFF-0005` | `SignIn.Callback.WrongIssuer` | Validation | 400 |  | The sign-in answer was not issued by our identity service. Start again. | لم يصدر رد تسجيل الدخول عن خدمة الهوية لدينا. ابدأ من جديد. | active |
+| `VAL-BFF-0006` | `SignIn.Code.Refused` | Validation | 400 |  | The sign-in was refused. Start again. | رُفض تسجيل الدخول. ابدأ من جديد. | active |
+| `VAL-BFF-0007` | `ClientError.Report.Invalid` | Validation | 400 |  | The error report is not valid. | تقرير الخطأ غير صالح. | active |
+| `VAL-BFF-0008` | `ClientError.ErrorId.Invalid` | Validation | 400 | `ErrorId` | The error reference must be XXXX-XXXX in Crockford base32. | يجب أن يكون مرجع الخطأ بالصيغة XXXX-XXXX بترميز Crockford base32. | active |
+| `VAL-BFF-0009` | `ClientError.Kind.Unknown` | Validation | 400 | `Kind` | The kind must be render, uncaught, promise or chunk-load. | يجب أن يكون النوع render أو uncaught أو promise أو chunk-load. | active |
 
 ## SAL: Sales
 
-No catalog yet.
+Catalog `backend/Services/Sales/src/Sales.Domain/Errors/error-catalog.json`, C# `Sales.Domain.Errors.SalesErrorCodes`, TypeScript `ErrorCodes.Sales`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-SAL-0001` | `Customer.Email.Taken` | Conflict | 409 | `Email` | Another customer already uses this email. | يوجد عميل آخر يستخدم هذا البريد الإلكتروني. | active |
+| `BUS-SAL-0002` | `Customer.NotFound` | NotFound | 404 |  | The customer was not found. It may have been deleted. | لم يُعثر على العميل. ربما تم حذفه. | active |
+| `INT-SAL-0001` | `Customer.TaxNumber.Rejected` | Unprocessable | 422 | `TaxNumber` | The tax registry does not know this tax number. Check it and try again. | سجل الضرائب لا يعرف هذا الرقم الضريبي. تحقق منه وحاول مرة أخرى. | active |
+| `INT-SAL-0002` | `Customer.TaxNumber.VerificationUnavailable` | Unavailable | 503 |  | Tax number verification is unavailable. Nothing was saved; try again later. | التحقق من الرقم الضريبي غير متاح حاليًا. لم يُحفظ شيء؛ حاول لاحقًا. | active |
+| `INT-SAL-0003` | `Customer.TaxNumber.VerificationTimedOut` | Unavailable | 503 |  | The tax registry did not answer in time. Nothing was saved; try again later. | لم يستجب سجل الضرائب في الوقت المحدد. لم يُحفظ شيء؛ حاول لاحقًا. | active |
+| `VAL-SAL-0001` | `Customer.Name.Required` | Validation | 400 | `Name` | Name is required. | الاسم مطلوب. | active |
+| `VAL-SAL-0002` | `Customer.Name.TooLong` | Validation | 400 | `Name` | Name can be at most {max} characters. | يمكن أن يكون الاسم {max} حرفًا على الأكثر. | active |
+| `VAL-SAL-0003` | `Customer.Phone.Required` | Validation | 400 | `Phone` | Phone is required. | رقم الهاتف مطلوب. | active |
+| `VAL-SAL-0004` | `Customer.Phone.Invalid` | Validation | 400 | `Phone` | Phone may contain only digits, spaces, '+', '-' and parentheses. | يمكن أن يحتوي رقم الهاتف على الأرقام والمسافات و'+' و'-' والأقواس فقط. | active |
+| `VAL-SAL-0005` | `Customer.Email.Required` | Validation | 400 | `Email` | Email is required. | البريد الإلكتروني مطلوب. | active |
+| `VAL-SAL-0006` | `Customer.Email.Invalid` | Validation | 400 | `Email` | Email is not a valid address. | البريد الإلكتروني ليس عنوانًا صالحًا. | active |
+| `VAL-SAL-0007` | `Customer.DefaultWarehouse.Unknown` | Validation | 400 | `DefaultWarehouseId` | Pick a warehouse from the list (it may have been deleted in Inventory). | اختر مستودعًا من القائمة (ربما حُذف المستودع من المخزون). | active |
+| `VAL-SAL-0008` | `Customer.TaxNumber.Invalid` | Validation | 400 | `TaxNumber` | The tax number must be 3-30 letters, digits or '-'. | يجب أن يتكون الرقم الضريبي من 3 إلى 30 حرفًا أو رقمًا أو '-'. | active |
+| `VAL-SAL-0009` | `Customer.Cursor.Invalid` | Validation | 400 | `Cursor` | The cursor is not valid. Start again from the first page. | مؤشر الصفحة غير صالح. ابدأ من الصفحة الأولى. | active |
+| `VAL-SAL-0010` | `PurgeMessages.OlderThanDays.OutOfRange` | Validation | 400 | `OlderThanDays` | The age in days must be between {min} and {max}. | يجب أن يكون عدد الأيام بين {min} و{max}. | active |
+| `VAL-SAL-0011` | `PurgeMessages.BatchSize.OutOfRange` | Validation | 400 | `BatchSize` | The batch size must be between {min} and {max}. | يجب أن يكون حجم الدفعة بين {min} و{max}. | active |
 
 ## INV: Inventory
 
-No catalog yet.
+Catalog `backend/Services/Inventory/src/Inventory.Domain/Errors/error-catalog.json`, C# `Inventory.Domain.Errors.InventoryErrorCodes`, TypeScript `ErrorCodes.Inventory`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-INV-0001` | `Warehouse.Code.Taken` | Conflict | 409 | `Code` | Another warehouse already uses this code. | يوجد مستودع آخر يستخدم هذا الرمز. | active |
+| `BUS-INV-0002` | `Warehouse.NotFound` | NotFound | 404 |  | The warehouse was not found. It may have been deleted. | لم يُعثر على المستودع. ربما تم حذفه. | active |
+| `VAL-INV-0001` | `Warehouse.Code.Required` | Validation | 400 | `Code` | Code is required. | الرمز مطلوب. | active |
+| `VAL-INV-0002` | `Warehouse.Code.Invalid` | Validation | 400 | `Code` | Code must be 2-{max} characters: letters, digits and '-'. | يجب أن يتكون الرمز من 2 إلى {max} حرفًا: حروف وأرقام و'-'. | active |
+| `VAL-INV-0003` | `Warehouse.Name.Required` | Validation | 400 | `Name` | Name is required. | الاسم مطلوب. | active |
+| `VAL-INV-0004` | `Warehouse.Name.TooLong` | Validation | 400 | `Name` | Name can be at most {max} characters. | يمكن أن يكون الاسم {max} حرفًا على الأكثر. | active |
+| `VAL-INV-0005` | `Warehouse.Location.Required` | Validation | 400 | `Location` | Location is required. | الموقع مطلوب. | active |
+| `VAL-INV-0006` | `Warehouse.Location.TooLong` | Validation | 400 | `Location` | Location can be at most {max} characters. | يمكن أن يكون الموقع {max} حرفًا على الأكثر. | active |
+| `VAL-INV-0007` | `PurgeMessages.OlderThanDays.OutOfRange` | Validation | 400 | `OlderThanDays` | The age in days must be between {min} and {max}. | يجب أن يكون عدد الأيام بين {min} و{max}. | active |
+| `VAL-INV-0008` | `PurgeMessages.BatchSize.OutOfRange` | Validation | 400 | `BatchSize` | The batch size must be between {min} and {max}. | يجب أن يكون حجم الدفعة بين {min} و{max}. | active |
 
 ## IDN: Identity
 
-No catalog yet.
+Catalog `backend/Platform/Identity/src/Identity.Domain/Errors/error-catalog.json`, C# `Identity.Domain.Errors.IdentityErrorCodes`, TypeScript `ErrorCodes.Identity`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-IDN-0001` | `User.UserName.Taken` | Conflict | 409 | `UserName` | Another user already uses this user name. | يوجد مستخدم آخر يستخدم اسم المستخدم هذا. | active |
+| `BUS-IDN-0002` | `User.Email.Taken` | Conflict | 409 | `Email` | Another user already uses this email. | يوجد مستخدم آخر يستخدم هذا البريد الإلكتروني. | active |
+| `BUS-IDN-0003` | `User.ExternalLogin.AlreadyLinked` | Conflict | 409 |  | This external account is already linked to the user. | هذا الحساب الخارجي مرتبط بالمستخدم بالفعل. | active |
+| `BUS-IDN-0004` | `User.NotFound` | NotFound | 404 |  | The user was not found. | لم يُعثر على المستخدم. | active |
+| `BUS-IDN-0005` | `User.Session.NotFound` | NotFound | 404 |  | This session was not found for the user. It may have ended already. | لم يُعثر على هذه الجلسة لهذا المستخدم. ربما انتهت بالفعل. | active |
+| `SEC-IDN-0001` | `Account.InvalidCredentials` | Unauthenticated | 401 |  | Wrong user name or password. | اسم المستخدم أو كلمة المرور غير صحيحة. | active |
+| `SEC-IDN-0002` | `Account.LockedOut` | Unauthenticated | 401 |  | Too many wrong passwords. Try again later. | محاولات كثيرة بكلمة مرور خاطئة. حاول مرة أخرى لاحقًا. | active |
+| `VAL-IDN-0001` | `User.UserName.Required` | Validation | 400 | `UserName` | User name is required. | اسم المستخدم مطلوب. | active |
+| `VAL-IDN-0002` | `User.UserName.Invalid` | Validation | 400 | `UserName` | User name must be {min}-{max} characters: letters, digits, '.', '_', '-' or '@', starting with a letter or digit. | يجب أن يتكون اسم المستخدم من {min} إلى {max} حرفًا: حروف أو أرقام أو '.' أو '_' أو '-' أو '@'، ويبدأ بحرف أو رقم. | active |
+| `VAL-IDN-0003` | `User.Email.Required` | Validation | 400 | `Email` | Email is required. | البريد الإلكتروني مطلوب. | active |
+| `VAL-IDN-0004` | `User.Email.Invalid` | Validation | 400 | `Email` | Email is not a valid address. | البريد الإلكتروني ليس عنوانًا صالحًا. | active |
+| `VAL-IDN-0005` | `User.DisplayName.Required` | Validation | 400 | `DisplayName` | Display name is required. | الاسم المعروض مطلوب. | active |
+| `VAL-IDN-0006` | `User.DisplayName.TooLong` | Validation | 400 | `DisplayName` | Display name can be at most {max} characters. | يمكن أن يكون الاسم المعروض {max} حرفًا على الأكثر. | active |
+| `VAL-IDN-0007` | `User.Password.NotLocal` | Validation | 400 |  | This user signs in through single sign-on and has no local password. | يسجّل هذا المستخدم الدخول عبر الدخول الموحّد وليس لديه كلمة مرور محلية. | active |
+| `VAL-IDN-0008` | `User.ExternalLogin.Invalid` | Validation | 400 |  | Provider (1-{providerMax} characters) and subject (1-{subjectMax} characters) are required. | المزوّد (من 1 إلى {providerMax} حرفًا) والمعرّف (من 1 إلى {subjectMax} حرفًا) مطلوبان. | active |
+| `VAL-IDN-0009` | `User.Password.TooShort` | Validation | 400 |  | Password must be at least {min} characters. | يجب أن تتكون كلمة المرور من {min} أحرف على الأقل. | active |
+| `VAL-IDN-0010` | `User.Password.TooLong` | Validation | 400 |  | Password can be at most {max} characters. | يمكن أن تكون كلمة المرور {max} حرفًا على الأكثر. | active |
+| `VAL-IDN-0011` | `User.Password.NeedsUppercase` | Validation | 400 |  | Password must contain an upper-case letter. | يجب أن تحتوي كلمة المرور على حرف كبير. | active |
+| `VAL-IDN-0012` | `User.Password.NeedsLowercase` | Validation | 400 |  | Password must contain a lower-case letter. | يجب أن تحتوي كلمة المرور على حرف صغير. | active |
+| `VAL-IDN-0013` | `User.Password.NeedsDigit` | Validation | 400 |  | Password must contain a digit. | يجب أن تحتوي كلمة المرور على رقم. | active |
+| `VAL-IDN-0014` | `User.Password.NeedsSymbol` | Validation | 400 |  | Password must contain a character that is not a letter or digit. | يجب أن تحتوي كلمة المرور على رمز ليس حرفًا ولا رقمًا. | active |
+| `VAL-IDN-0015` | `User.Password.Unchanged` | Validation | 400 | `NewPassword` | The new password must be different from the current one. | يجب أن تختلف كلمة المرور الجديدة عن الحالية. | active |
 
 ## AZN: Authorization
 
-No catalog yet.
+Catalog `backend/Platform/Authorization/src/AuthZ.Domain/Errors/error-catalog.json`, C# `AuthZ.Domain.Errors.AuthorizationErrorCodes`, TypeScript `ErrorCodes.Authorization`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-AZN-0001` | `Role.Name.Taken` | Conflict | 409 | `Name` | Another role already has this name. | يوجد دور آخر بهذا الاسم. | active |
+| `BUS-AZN-0002` | `Role.SystemReadOnly` | Conflict | 409 |  | A system role cannot be changed or deleted. Create another role instead. | لا يمكن تعديل دور النظام أو حذفه. أنشئ دورًا آخر بدلًا منه. | active |
+| `BUS-AZN-0003` | `Role.NotFound` | NotFound | 404 |  | The role was not found. | لم يُعثر على الدور. | active |
+| `BUS-AZN-0004` | `User.NotFound` | NotFound | 404 |  | This user is not known to Authorization yet: users arrive from the Identity service. | هذا المستخدم غير معروف لخدمة الصلاحيات بعد: يصل المستخدمون من خدمة الهوية. | active |
+| `BUS-AZN-0005` | `User.LastAdministrator` | Conflict | 409 |  | At least one active user must keep the Platform Administrator role. | يجب أن يحتفظ مستخدم نشط واحد على الأقل بدور مدير المنصة. | active |
+| `VAL-AZN-0001` | `Catalog.Service.Invalid` | Validation | 400 | `Service` | The service name must be one PascalCase word of at most {max} characters. | يجب أن يكون اسم الخدمة كلمة واحدة بصيغة PascalCase من {max} حرفًا على الأكثر. | active |
+| `VAL-AZN-0002` | `Catalog.Version.Invalid` | Validation | 400 | `Version` | The manifest version is required (at most {max} characters). | إصدار البيان مطلوب ({max} حرفًا على الأكثر). | active |
+| `VAL-AZN-0003` | `Permission.Code.Invalid` | Validation | 400 | `Permissions` | '{code}' is not a permission code (Module.Resource.Action, PascalCase). | '{code}' ليس رمز صلاحية (Module.Resource.Action بصيغة PascalCase). | active |
+| `VAL-AZN-0004` | `Permission.Code.OfOtherService` | Validation | 400 | `Permissions` | '{code}' does not belong to service '{service}' (it must start with '{service}.'). | '{code}' لا يتبع الخدمة '{service}' (يجب أن يبدأ بـ '{service}.'). | active |
+| `VAL-AZN-0005` | `Permission.Code.Duplicated` | Validation | 400 | `Permissions` | '{code}' is declared more than once. | '{code}' مُعرَّف أكثر من مرة. | active |
+| `VAL-AZN-0006` | `Permission.DisplayNames.Invalid` | Validation | 400 | `Permissions` | '{code}' needs an English and an Arabic display name of at most {max} characters. | يحتاج '{code}' إلى اسم عرض بالإنجليزية وآخر بالعربية، كلٌّ منهما {max} حرفًا على الأكثر. | active |
+| `VAL-AZN-0007` | `Permission.Description.TooLong` | Validation | 400 | `Permissions` | The descriptions of '{code}' can be at most {max} characters. | يمكن أن يكون وصف '{code}' {max} حرفًا على الأكثر. | active |
+| `VAL-AZN-0008` | `Role.Name.Required` | Validation | 400 | `Name` | The role name is required. | اسم الدور مطلوب. | active |
+| `VAL-AZN-0009` | `Role.Name.TooLong` | Validation | 400 | `Name` | The role name can be at most {max} characters. | يمكن أن يكون اسم الدور {max} حرفًا على الأكثر. | active |
+| `VAL-AZN-0010` | `Role.Description.TooLong` | Validation | 400 | `Description` | The description can be at most {max} characters. | يمكن أن يكون الوصف {max} حرفًا على الأكثر. | active |
+| `VAL-AZN-0011` | `Role.Permission.Unknown` | Validation | 400 | `Permissions` | '{code}' is not in the permission catalog, or it is deprecated. | '{code}' غير موجود في كتالوج الصلاحيات، أو أنه متوقف. | active |
 
 ## AUD: Audit
 
-No catalog yet.
+Catalog `backend/Platform/Audit/src/Audit.Domain/Errors/error-catalog.json`, C# `Audit.Domain.Errors.AuditErrorCodes`, TypeScript `ErrorCodes.Audit`.
+
+| Code | Name | Kind | HTTP | Field | English | Arabic | State |
+|---|---|---|---|---|---|---|---|
+| `BUS-AUD-0001` | `Record.NotFound` | NotFound | 404 |  | The audit record was not found. | لم يُعثر على سجل التدقيق. | active |
+| `VAL-AUD-0001` | `Record.PageSize.OutOfRange` | Validation | 400 | `PageSize` | The page size must be between 1 and {max}. | يجب أن يكون حجم الصفحة بين 1 و{max}. | active |
+| `VAL-AUD-0002` | `Record.Range.Invalid` | Validation | 400 | `From` | The start of the range must be before its end. | يجب أن تكون بداية الفترة قبل نهايتها. | active |
+| `VAL-AUD-0003` | `Record.Cursor.Invalid` | Validation | 400 | `Cursor` | The cursor is not valid. Start again from the first page. | مؤشر الصفحة غير صالح. ابدأ من الصفحة الأولى. | active |
+| `VAL-AUD-0004` | `Record.Category.Unknown` | Validation | 400 | `Category` | Unknown category. Use DataChange or Security. | فئة غير معروفة. استخدم DataChange أو Security. | active |
+| `VAL-AUD-0005` | `Record.EntityKey.Required` | Validation | 400 | `EntityId` | Service, entity type and entity id are required. | الخدمة ونوع الكيان ومعرّف الكيان مطلوبة. | active |
+| `VAL-AUD-0006` | `User.Limit.OutOfRange` | Validation | 400 | `Limit` | The limit must be between 1 and {max}. | يجب أن يكون الحد بين 1 و{max}. | active |
 
 ## NTF: Notification
 

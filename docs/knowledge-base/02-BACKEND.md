@@ -218,16 +218,18 @@ dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category BU
   --kind Conflict --field Email --en "Another customer already uses this email." --ar "يوجد عميل آخر يستخدم هذا البريد الإلكتروني."
 ```
 
-**Target shape** (what every `*Errors` class looks like once its owner's catalog exists; Sales moves in plan phase E3,
-the `PLT` catalog exists today as `BB.Domain.Errors.PlatformErrorCodes`):
+Reference: `Sales.Domain/Customers/CustomerErrors.cs` (the catalog `Sales.Domain/Errors/error-catalog.json`, generated
+`SalesErrorCodes.g.cs` next to it):
 
 ```csharp
 public static class CustomerErrors
 {
     public const int NameMaxLength = 200;
     public static readonly Error NameRequired = SalesErrorCodes.Customer.Name.Required.ToError();
+    public static readonly Error NameTooLong  = SalesErrorCodes.Customer.Name.TooLong.ToError(("max", NameMaxLength));
     public static readonly Error EmailTaken   = SalesErrorCodes.Customer.Email.Taken.ToError();
-    public static Error NameTooLong()          => SalesErrorCodes.Customer.Name.TooLong.ToError(("max", NameMaxLength));
+    public static Error TaxNumberVerificationUnavailable(string? errorId) =>
+        SalesErrorCodes.Customer.TaxNumber.VerificationUnavailable.ToError() with { ErrorId = errorId };
     public static Error NotFound(CustomerId id) => SalesErrorCodes.Customer.NotFound.ToError();   // no id in the text
 }
 ```
@@ -237,8 +239,13 @@ public static class CustomerErrors
   for another field than the catalog's default.
 - `Error` carries `Code` (`BUS-SAL-0001`), `Name` (`Customer.Email.Taken`), `Type` (the kind), `Field`, `Message` (the
   English text, placeholders filled), `Params` and, for `Unavailable`, `ErrorId` (`with { ErrorId = … }`).
-- Until an owner is migrated its classes still use the string factories
-  (`Error.Conflict("Customer.Email.Taken", "…", "Email")`); do not add new string codes (Constitution 5.4).
+- A value object or a use case makes its errors the same way (`SalesErrorCodes.Customer.Email.Required.ToError(field)`
+  in `Email.Create`); a shared value object takes a name of the owner's aggregate that uses it, never a bare
+  `Email.Required`.
+- Only Workflow and Integration still use the string factories (`Error.Conflict("…", "…", "Field")`) until plan phase
+  E4; do not add new string codes (Constitution 5.4).
+- An endpoint's OpenAPI text names a code from its definition (`$"code `{code.Code}` `{code.Name}`"`, as
+  `CustomerEndpoints` does), never typed.
 - A test asserts a code through the definition (`SalesErrorCodes.Customer.Email.Taken.Code`), never a new literal.
 
 The kind (`ErrorType`) decides the HTTP status ([Constitution 5.5](00-CONSTITUTION.md#article-5-errors-are-values)).

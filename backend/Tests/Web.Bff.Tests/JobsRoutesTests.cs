@@ -5,6 +5,7 @@ using BB.Observability.Tests.Support;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Serilog.Events;
+using Web.Bff.Errors;
 using Web.Bff.Tests.Support;
 
 namespace Web.Bff.Tests;
@@ -207,7 +208,7 @@ public sealed class JobsRoutesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_stopped_worker_is_a_502_problem_with_an_error_id_from_the_gateway()
+    public async Task A_stopped_worker_is_a_503_problem_with_an_error_id_from_the_gateway()
     {
         await using var gateway = await StartAsync(FakeWorker.ClosedAddress());
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/jobs/sales/summary");
@@ -215,9 +216,10 @@ public sealed class JobsRoutesTests : IAsyncLifetime
 
         using var response = await gateway.GetTestClient().SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(problem.TryGetProperty("errorId", out _));
+        Assert.Equal(BffErrorCodes.Service.Unavailable.Code, Assert.Single(problem.GetProperty("codes").EnumerateArray()).GetString());
         var error = Assert.Single(_sink.Events, e => e.Level >= LogEventLevel.Error);
         Assert.Equal("sales-worker", CapturingSink.Scalar(error, "Cluster"));
     }

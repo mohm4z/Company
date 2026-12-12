@@ -96,6 +96,13 @@ describe('run input', () => {
     });
   });
 
+  it('reads the PascalCase field of the catalog errors (RunAtUtc) like its camelCase form', () => {
+    expect(serverFieldErrors({ RunAtUtc: ['The time must not be in the past.'], Input: ['The input must be a JSON object.'] })).toEqual({
+      runAt: 'The time must not be in the past.',
+      '': 'The input must be a JSON object.',
+    });
+  });
+
   it('turns a field name into a label', () => {
     expect(humanizeFieldName('olderThanDays')).toBe('Older than days');
     expect(humanizeFieldName('batch_size')).toBe('Batch size');

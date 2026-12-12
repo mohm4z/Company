@@ -1,3 +1,4 @@
+import { ErrorCodes } from './generated/errors/errorCodes';
 import { createIdempotencyKeys, endsIdempotentAction, IDEMPOTENCY_HEADER } from './idempotency';
 import { ApiError, IDEMPOTENCY_IN_PROGRESS_CODE, NetworkError, parseRetryAfter } from './problemDetails';
 
@@ -38,7 +39,7 @@ describe('endsIdempotentAction and Retry-After', () => {
     expect(endsIdempotentAction(new NetworkError(new Error('offline')))).toBe(false);
     expect(endsIdempotentAction(new ApiError(503, { status: 503 }, null))).toBe(false);
     expect(endsIdempotentAction(inProgress)).toBe(false);
-    expect(endsIdempotentAction(new ApiError(409, { status: 409, codes: ['jobs.run.not-retryable'] }, null))).toBe(true);
+    expect(endsIdempotentAction(new ApiError(409, { status: 409, codes: [ErrorCodes.Jobs.Run.NotRetryable] }, null))).toBe(true);
     expect(endsIdempotentAction(new ApiError(400, { status: 400 }, null))).toBe(true);
   });
 

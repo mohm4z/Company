@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { CustomerDto, CustomerRequest, WarehouseDto } from '@shared/api/generated/sales/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
 import { renderWithProviders } from '@test/render';
@@ -366,7 +367,7 @@ describe('customers', () => {
             title: 'The request was refused.',
             status: 422,
             errors: { TaxNumber: ['The tax registry does not know this tax number. Check it and try again.'] },
-            codes: ['Customer.TaxNumber.Rejected'],
+            codes: [ErrorCodes.Sales.Customer.TaxNumber.Rejected],
           },
           { status: 422 },
         ),
@@ -388,8 +389,8 @@ describe('customers', () => {
   });
 
   it.each([
-    ['Customer.TaxNumber.VerificationUnavailable', 'Tax number verification is unavailable right now. Nothing was saved; try again later.'],
-    ['Customer.TaxNumber.VerificationTimedOut', 'The tax registry did not answer in time. Nothing was saved; try again later.'],
+    [ErrorCodes.Sales.Customer.TaxNumber.VerificationUnavailable, 'Tax number verification is unavailable right now. Nothing was saved; try again later.'],
+    [ErrorCodes.Sales.Customer.TaxNumber.VerificationTimedOut, 'The tax registry did not answer in time. Nothing was saved; try again later.'],
   ])('explains a 503 %s with its error reference', async (code, message) => {
     mockCustomersApi();
     server.use(

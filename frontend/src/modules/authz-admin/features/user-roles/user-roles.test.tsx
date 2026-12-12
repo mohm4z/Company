@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { UserAccessDto } from '@shared/api/generated/authz/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
 import { accessUser, platformAdministrator, role, userAccess } from '@test/fixtures/authz';
@@ -46,7 +47,7 @@ function mockAccessApi() {
     }),
     http.delete(`${base}/users/:id/roles/:roleId`, ({ params }) => {
       if (params.roleId === platformAdministrator.id) {
-        return HttpResponse.json({ status: 409, codes: ['user.last_administrator'], errors: { '': ['At least one active user must keep it.'] } }, { status: 409 });
+        return HttpResponse.json({ status: 409, codes: [ErrorCodes.Authorization.User.LastAdministrator], errors: { '': ['At least one active user must keep it.'] } }, { status: 409 });
       }
       const user = users[String(params.id)]!;
       user.roles = user.roles.filter((r) => r.id !== params.roleId);

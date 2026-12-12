@@ -89,7 +89,7 @@ export const getLoginUrl = () => {
 }
 
 /**
- * 200 `Succeeded`: the sign-in cookie is set; send the browser to `returnUrl`. 200 `PasswordChangeRequired`: no sign-in yet; call /account/change-password. 401: wrong user name or password, disabled user (one answer for all), or locked out (code `Account.LockedOut`, `lockedUntilUtc`).
+ * 200 `Succeeded`: the sign-in cookie is set; send the browser to `returnUrl`. 200 `PasswordChangeRequired`: no sign-in yet; call /account/change-password. 401: wrong user name or password, disabled user (one answer for all: `SEC-IDN-0001` `Account.InvalidCredentials`), or locked out (`SEC-IDN-0002` `Account.LockedOut`, with `lockedUntilUtc`).
  * @summary Sign in with a user name and password
  */
 export const login = async (loginRequest: LoginRequest, options?: Parameters<typeof httpRequest>[1]): Promise<LoginResponse> => {
@@ -142,7 +142,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginMutationVariables = {data: LoginRequest}
 
     /**
- * 200 `Succeeded`: the sign-in cookie is set; send the browser to `returnUrl`. 200 `PasswordChangeRequired`: no sign-in yet; call /account/change-password. 401: wrong user name or password, disabled user (one answer for all), or locked out (code `Account.LockedOut`, `lockedUntilUtc`).
+ * 200 `Succeeded`: the sign-in cookie is set; send the browser to `returnUrl`. 200 `PasswordChangeRequired`: no sign-in yet; call /account/change-password. 401: wrong user name or password, disabled user (one answer for all: `SEC-IDN-0001` `Account.InvalidCredentials`), or locked out (`SEC-IDN-0002` `Account.LockedOut`, with `lockedUntilUtc`).
  * @summary Sign in with a user name and password
  */
 export const useLogin = <TError = ProblemDetails,

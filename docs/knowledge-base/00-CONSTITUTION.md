@@ -187,7 +187,7 @@ dotnet run --project backend/Tools/ErrorCatalog -- generate    # also: init (a n
   `docs/reference/ERROR-CATALOG.md`. Generated files are never edited.
 - An `Error` is made from a generated `ErrorCode`: `PlatformErrorCodes.Concurrency.Conflict.ToError()`,
   `SalesErrorCodes.Customer.Name.TooLong.ToError(("max", 200))`. The string factories (`Error.Validation("…", …)`) remain
-  only until every owner's codes are in a catalog (plan phases E3–E4); new code MUST NOT add a string code.
+  only until Workflow's and Integration's codes are in a catalog (plan phase E4); new code MUST NOT add a string code.
 - Messages are for the end user, in English **and** Arabic: short, polite, say what to do. Never personal data, a
   secret, a type name, a stack trace or SQL. Values go in `{camelCase}` placeholders, carried in `Error.Params`.
 - `detail` and `errors` of an answer stay English; the user sees the catalog message of the **code** in their
@@ -222,9 +222,9 @@ messages) for field errors and `errorId` for `500` and a logged `503`. It is bui
 a `Program.cs` MUST NOT set up its own problem details or exception handler. The table, the titles and the shape live in
 `BB.Observability`'s `ErrorProblems` (`ToProblem()` and `PlatformProblems` build on it); an answer that reaches the host's
 problem details without a code (the pipeline's empty `401` / `403` / `404` / `405` / `413` / `429`, a `5xx`) gets the
-platform code of its status. *Rolling out:* hand-made answers of services and of `BB.Jobs` / Web.Bff still carry their
-old codes or only that status code until phases E3–E4 of the plan (its §13); E4 switches on the test that refuses
-hand-made problems.
+platform code of its status. *Rolling out:* hand-made answers of Workflow and Integration still carry their old codes
+or only that status code until phase E4 of the plan (its §13); E4 switches on the test that refuses hand-made
+problems.
 
 5.7 Exceptions are for the unexpected only, and each boundary handles them **once**, in a building block: HTTP
 (`BB.Observability`: `500` + `SYS-PLT-0001` + error id), gRPC server and client (`BB.Grpc`), Kafka consumers

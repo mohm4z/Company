@@ -35,7 +35,7 @@ describe('problem details', () => {
       'BUS-SAL-0001',
       'VAL-SAL-0002',
     ]);
-    expect(problemCodes({ codes: ['Customer.Email.Taken'] })).toEqual(['Customer.Email.Taken']);
+    expect(problemCodes({ codes: [ErrorCodes.Sales.Customer.Email.Taken] })).toEqual([ErrorCodes.Sales.Customer.Email.Taken]);
     expect(problemCodes({ status: 500 })).toEqual([]);
   });
 

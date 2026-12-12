@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { CreateUserRequest, UserDto } from '@shared/api/generated/identity/model';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { i18n } from '@shared/i18n/config';
 import { renderWithProviders } from '@test/render';
@@ -48,13 +49,13 @@ function mockUsersApi(initial: UserDto[]) {
       created.push(body);
       if (users.some((u) => u.userName === body.userName)) {
         return HttpResponse.json(
-          { title: 'Conflict', status: 409, errors: { UserName: ['Another user already uses this user name.'] }, codes: ['User.UserName.Taken'] },
+          { title: 'Conflict', status: 409, errors: { UserName: ['Another user already uses this user name.'] }, codes: [ErrorCodes.Identity.User.UserName.Taken] },
           { status: 409 },
         );
       }
       if (body.initialPassword === 'short') {
         return HttpResponse.json(
-          { status: 400, errors: { InitialPassword: ['Password must be at least 10 characters.'] }, codes: ['User.Password.TooShort'] },
+          { status: 400, errors: { InitialPassword: ['Password must be at least 10 characters.'] }, codes: [ErrorCodes.Identity.User.Password.TooShort] },
           { status: 400 },
         );
       }

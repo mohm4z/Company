@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { ReactElement } from 'react';
+import { ErrorCodes } from '@shared/api/problemDetails';
 import { env } from '@shared/config/env';
 import { renderWithProviders } from '@test/render';
 import { server } from '@test/setup';
@@ -57,7 +58,7 @@ describe('LoginPage', () => {
   it('shows one message for a wrong user name or password', async () => {
     server.use(
       http.post(`${env.identityBaseUrl}/account/login`, () =>
-        HttpResponse.json({ status: 401, title: 'Sign-in failed', codes: ['Account.InvalidCredentials'] }, { status: 401 }),
+        HttpResponse.json({ status: 401, title: 'Unauthorized', codes: [ErrorCodes.Identity.Account.InvalidCredentials] }, { status: 401 }),
       ),
     );
     const { ui } = withAuth(<LoginPage />);
@@ -72,7 +73,7 @@ describe('LoginPage', () => {
     server.use(
       http.post(`${env.identityBaseUrl}/account/login`, () =>
         HttpResponse.json(
-          { status: 401, title: 'Account locked', codes: ['Account.LockedOut'], lockedUntilUtc: '2026-12-08T10:15:00Z' },
+          { status: 401, title: 'Unauthorized', codes: [ErrorCodes.Identity.Account.LockedOut], lockedUntilUtc: '2026-12-08T10:15:00Z' },
           { status: 401 },
         ),
       ),

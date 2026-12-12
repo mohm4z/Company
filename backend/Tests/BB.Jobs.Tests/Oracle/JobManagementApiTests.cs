@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using BB.Application.Paging;
 using BB.Jobs.Definitions;
+using BB.Jobs.Errors;
 using BB.Jobs.History;
 using BB.Jobs.Management;
 using BB.Jobs.Scheduling;
@@ -62,13 +63,13 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         var other = await SendAsync(host, HttpMethod.Get, "/jobs/sales/summary", Operator);
         Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
         Assert.Equal("application/problem+json", other.Content.Headers.ContentType?.MediaType);
-        Assert.Contains("jobs.service.not-found", await other.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Contains(JobErrorCodes.Service.NotFound.Code, await other.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(host, HttpMethod.Post, $"/jobs/sales/definitions/{Work}/runs", Operator, new { }, Key())).StatusCode);
 
         // Unknown definition and run: 404 problem details.
-        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/definitions/test.api.nope", Viewer), HttpStatusCode.NotFound, "jobs.definition.not-found");
-        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs/999999", Viewer), HttpStatusCode.NotFound, "jobs.run.not-found");
-        await AssertProblemAsync(await SendAsync(host, HttpMethod.Post, $"{Base}/runs/999999/retry", Operator, new { }, Key()), HttpStatusCode.NotFound, "jobs.run.not-found");
+        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/definitions/test.api.nope", Viewer), HttpStatusCode.NotFound, JobErrorCodes.Definition.NotFound.Code);
+        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs/999999", Viewer), HttpStatusCode.NotFound, JobErrorCodes.Run.NotFound.Code);
+        await AssertProblemAsync(await SendAsync(host, HttpMethod.Post, $"{Base}/runs/999999/retry", Operator, new { }, Key()), HttpStatusCode.NotFound, JobErrorCodes.Run.NotFound.Code);
 
         // Every POST needs an Idempotency-Key.
         foreach (var path in new[] { $"/definitions/{Work}/runs", $"/definitions/{Recurring}/pause", $"/definitions/{Recurring}/resume", "/runs/1/retry", "/runs/1/cancel" })
@@ -187,12 +188,12 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         await AssertFieldErrorAsync(host, new { input = new { itemz = 5 } }, "input.itemz", "not a field");
         await AssertFieldErrorAsync(host, new { input = new { items = (int?)null } }, "input.items", "cannot be null");
         await AssertFieldErrorAsync(host, new { input = new[] { 1, 2 } }, "input", "JSON object");
-        await AssertFieldErrorAsync(host, new { runAtUtc = DateTimeOffset.UtcNow.AddHours(-1) }, "runAtUtc", "past");
-        await AssertFieldErrorAsync(host, new { runAtUtc = DateTimeOffset.UtcNow.AddYears(2) }, "runAtUtc", "a year ahead");
+        await AssertFieldErrorAsync(host, new { runAtUtc = DateTimeOffset.UtcNow.AddHours(-1) }, "RunAtUtc", "past");
+        await AssertFieldErrorAsync(host, new { runAtUtc = DateTimeOffset.UtcNow.AddYears(2) }, "RunAtUtc", "a year ahead");
 
         // A definition that only runs on its schedule.
         var scheduleOnly = await SendAsync(host, HttpMethod.Post, $"{Base}/definitions/{ScheduleOnly}/runs", Operator, new { }, Key());
-        await AssertProblemAsync(scheduleOnly, HttpStatusCode.Conflict, "jobs.definition.manual-run-disabled");
+        await AssertProblemAsync(scheduleOnly, HttpStatusCode.Conflict, JobErrorCodes.Definition.ManualRunDisabled.Code);
 
         Assert.Empty(await host.WithDbAsync(db => db.Set<JobRun>().ToListAsync()));
 
@@ -216,14 +217,14 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         Assert.Equal(new JobRunActionsDto(false, true), scheduled.Actions);
 
         // Retry needs Failed or Cancelled.
-        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/retry"), HttpStatusCode.Conflict, "jobs.run.not-retryable");
+        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/retry"), HttpStatusCode.Conflict, JobErrorCodes.Run.NotRetryable.Code);
 
         // Cancel a scheduled run; a second cancel is a conflict.
         var cancel = await PostAsync(host, $"{Base}/runs/{accepted.RunId}/cancel");
         Assert.Equal(HttpStatusCode.Accepted, cancel.StatusCode);
         Assert.Equal(accepted.RunId, (await cancel.Content.ReadFromJsonAsync<JobRunAcceptedDto>(Json))!.RunId);
         var cancelled = await host.WaitForRunAsync(accepted.RunId, JobRunState.Cancelled, Slow);
-        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/cancel"), HttpStatusCode.Conflict, "jobs.run.not-cancellable");
+        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/cancel"), HttpStatusCode.Conflict, JobErrorCodes.Run.NotCancellable.Code);
         Assert.Equal(new JobRunActionsDto(true, false), (await GetAsync<JobRunDetailsDto>(host, accepted.StatusUrl, Operator)).Actions);
         Assert.Equal(new JobRunActionsDto(false, false), (await GetAsync<JobRunDetailsDto>(host, accepted.StatusUrl, Viewer)).Actions);
 
@@ -234,8 +235,8 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         Assert.Contains(host.Recorder.Finished, s => s.RunId == accepted.RunId && s.OperationId == cancelled.OperationId);
 
         // Succeeded: neither retry nor cancel.
-        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/retry"), HttpStatusCode.Conflict, "jobs.run.not-retryable");
-        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/cancel"), HttpStatusCode.Conflict, "jobs.run.not-cancellable");
+        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/retry"), HttpStatusCode.Conflict, JobErrorCodes.Run.NotRetryable.Code);
+        await AssertProblemAsync(await PostAsync(host, $"{Base}/runs/{accepted.RunId}/cancel"), HttpStatusCode.Conflict, JobErrorCodes.Run.NotCancellable.Code);
 
         var events = (await GetAsync<JobRunDetailsDto>(host, accepted.StatusUrl, Viewer)).Events;
         Assert.Equal([JobRunState.Scheduled, JobRunState.Cancelled, JobRunState.Queued, JobRunState.Running, JobRunState.Succeeded], events.Select(e => e.State));
@@ -340,8 +341,8 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         Assert.False((await host.WithDbAsync(db => db.Set<JobSchedule>().SingleAsync(s => s.DefinitionId == Recurring))).Paused);
 
         // On-demand definitions have no schedule.
-        await AssertProblemAsync(await PostAsync(host, $"{Base}/definitions/{Work}/pause"), HttpStatusCode.Conflict, "jobs.definition.not-recurring");
-        await AssertProblemAsync(await PostAsync(host, $"{Base}/definitions/{Work}/resume"), HttpStatusCode.Conflict, "jobs.definition.not-recurring");
+        await AssertProblemAsync(await PostAsync(host, $"{Base}/definitions/{Work}/pause"), HttpStatusCode.Conflict, JobErrorCodes.Definition.NotRecurring.Code);
+        await AssertProblemAsync(await PostAsync(host, $"{Base}/definitions/{Work}/resume"), HttpStatusCode.Conflict, JobErrorCodes.Definition.NotRecurring.Code);
 
         var audits = await AuditAsync(host);
         Assert.Equal(
@@ -414,9 +415,9 @@ public sealed partial class JobManagementApiTests(ITestOutputHelper output)
         Assert.Equal(JobRunState.Queued, (await GetAsync<JobRunDetailsDto>(host, $"{Base}/runs/due-1", Viewer)).State);
 
         // Bad queries: 400 problem details.
-        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs?pageSize=101", Viewer), HttpStatusCode.BadRequest, "jobs.runs.invalid-query");
-        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs?page=0", Viewer), HttpStatusCode.BadRequest, "jobs.runs.invalid-query");
-        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs?fromUtc=2026-12-10T00:00:00Z&toUtc=2026-12-09T00:00:00Z", Viewer), HttpStatusCode.BadRequest, "jobs.runs.invalid-query");
+        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs?pageSize=101", Viewer), HttpStatusCode.BadRequest, JobErrorCodes.RunList.PageSize.OutOfRange.Code);
+        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs?page=0", Viewer), HttpStatusCode.BadRequest, JobErrorCodes.RunList.Page.Invalid.Code);
+        await AssertProblemAsync(await SendAsync(host, HttpMethod.Get, $"{Base}/runs?fromUtc=2026-12-10T00:00:00Z&toUtc=2026-12-09T00:00:00Z", Viewer), HttpStatusCode.BadRequest, JobErrorCodes.RunList.Range.Invalid.Code);
         var badState = await SendAsync(host, HttpMethod.Get, $"{Base}/runs?state=Sleeping", Viewer);
         Assert.Equal(HttpStatusCode.BadRequest, badState.StatusCode);
         Assert.Equal("application/problem+json", badState.Content.Headers.ContentType?.MediaType);
