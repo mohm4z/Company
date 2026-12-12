@@ -211,6 +211,12 @@ public interface IWorkflowStore
 
     Task SaveAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Raises <see cref="ValueTooLongException"/> when a text waiting to be saved is longer than its column. A command
+    /// asks before it publishes or saves, also when the save itself is left to its caller.
+    /// </summary>
+    void EnsureFits();
+
     /// <summary>Forgets every unsaved change: a refused command leaves nothing behind.</summary>
     void Discard();
 }

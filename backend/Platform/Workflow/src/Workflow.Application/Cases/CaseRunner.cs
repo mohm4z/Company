@@ -382,6 +382,11 @@ public sealed class CaseRunner(
             store.Discard();
             return WorkflowErrors.Task.CapacityReached;
         }
+        catch (ValueTooLongException tooLong)
+        {
+            store.Discard();
+            return WorkflowErrors.Action.InputsInvalid with { Field = tooLong.Field };
+        }
         return found;
     }
 
@@ -414,6 +419,7 @@ public sealed class CaseRunner(
     public async Task CommitAsync(CaseWork work, bool isNew, CancellationToken cancellationToken)
     {
         store.Track(work, isNew);
+        store.EnsureFits();
         FactPublisher.Publish(outbox, work);
         await NotifyTasksAsync(work, cancellationToken);
         await SaveAsync(cancellationToken);

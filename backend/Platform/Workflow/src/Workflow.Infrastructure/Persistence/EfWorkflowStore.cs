@@ -773,5 +773,7 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db, IMessagePurge messag
         }
     }
 
+    public void EnsureFits() => db.EnsureFits();
+
     public void Discard() => db.ChangeTracker.Clear();
 }

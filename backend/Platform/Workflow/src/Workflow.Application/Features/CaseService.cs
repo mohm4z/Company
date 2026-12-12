@@ -115,6 +115,11 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, ICaller
             }
             return WorkflowErrors.Task.CapacityReached;
         }
+        catch (ValueTooLongException tooLong)
+        {
+            store.Discard();
+            return WorkflowErrors.Action.InputsInvalid with { Field = tooLong.Field };
+        }
         return new StartedCaseDto(Describe(context, started.Value, starter), Created: true);
     }
 
