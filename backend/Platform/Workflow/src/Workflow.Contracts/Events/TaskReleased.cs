@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A task lost its holder and waits for one again (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>.
+/// A task lost its holder and waits for one again (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>.
 /// The first ten fields are those of every case, task and job event (<see cref="CaseStarted"/>).
 /// </summary>
 /// <param name="TaskId">The task.</param>

@@ -1,6 +1,6 @@
 # Identity - Context Map
 
-Relationships between the Identity bounded context and the other contexts. Full design: [docs/AUTH-PLAN.md](../../../../docs/AUTH-PLAN.md).
+Relationships between the Identity bounded context and the other contexts. Full design: [docs/plans/AUTH-PLAN.md](../../../../docs/plans/AUTH-PLAN.md).
 
 Identity answers **who the user is**. It never decides what the user may do: that is the Authorization context.
 

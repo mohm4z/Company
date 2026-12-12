@@ -7,7 +7,7 @@ using Yarp.ReverseProxy.Model;
 namespace Web.Bff.Routes;
 
 /// <summary>
-/// A service that cannot be reached through the gateway (docs/LOGGING-PLAN.md §6): down, refused, timed out, or no
+/// A service that cannot be reached through the gateway (docs/plans/LOGGING-PLAN.md §6): down, refused, timed out, or no
 /// destination at all. YARP answers 502 / 504 / 503 with an empty body; this turns that into a problem with an
 /// <c>errorId</c> and <c>traceId</c>, and logs one <c>Error</c> with the proxy error, the exception and the destination.
 /// <list type="bullet">

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Integration.Application.Tests;
 
-/// <summary>docs/INTEGRATION-PLAN.md D16: AES-256-GCM with key ids, rotation, tamper detection, and the key options' rules.</summary>
+/// <summary>docs/plans/INTEGRATION-PLAN.md D16: AES-256-GCM with key ids, rotation, tamper detection, and the key options' rules.</summary>
 public sealed class SecretProtectorTests
 {
     private static readonly string KeyA = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));

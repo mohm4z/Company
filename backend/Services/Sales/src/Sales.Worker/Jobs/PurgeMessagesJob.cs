@@ -8,7 +8,7 @@ namespace Sales.Worker.Jobs;
 
 /// <summary>
 /// Input of <c>sales.messaging.purge</c>, stored as JSON with every queued run: only add optional members once released
-/// (docs/EVENT-COMPATIBILITY.md). Validated by the dispatcher before the job runs.
+/// (docs/reference/EVENT-COMPATIBILITY.md). Validated by the dispatcher before the job runs.
 /// </summary>
 /// <param name="OlderThanDays">Published outbox rows and handled inbox rows older than this many days are deleted.</param>
 /// <param name="BatchSize">Rows per DELETE and commit.</param>
@@ -19,7 +19,7 @@ public sealed record PurgeMessagesInput(
     int BatchSize = PurgeMessagesCommand.DefaultBatchSize);
 
 /// <summary>
-/// <c>sales.messaging.purge</c> (docs/BACKGROUND-JOBS-PLAN.md D17): maps its input to <see cref="PurgeMessagesCommand"/>
+/// <c>sales.messaging.purge</c> (docs/plans/BACKGROUND-JOBS-PLAN.md D17): maps its input to <see cref="PurgeMessagesCommand"/>
 /// and runs the use case; every batch's count becomes the run's progress (step <c>outbox</c>, then <c>inbox</c>; written
 /// at least at the end of each step). Batches commit one by one, so a retried or resumed run only does what is left.
 /// </summary>

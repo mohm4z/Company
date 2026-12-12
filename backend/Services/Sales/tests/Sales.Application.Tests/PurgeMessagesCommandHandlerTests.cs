@@ -6,7 +6,7 @@ using Sales.Application.Features.Maintenance.Commands.PurgeMessages;
 namespace Sales.Application.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md D17: the messaging purge deletes published outbox rows and old inbox rows in batches,
+/// docs/plans/BACKGROUND-JOBS-PLAN.md D17: the messaging purge deletes published outbox rows and old inbox rows in batches,
 /// outbox first, until a batch comes back short, reports progress after every batch, and validates its input.
 /// </summary>
 public sealed class PurgeMessagesCommandHandlerTests

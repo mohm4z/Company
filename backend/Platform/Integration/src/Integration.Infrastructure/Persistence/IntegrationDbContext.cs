@@ -15,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Integration.Infrastructure.Persistence;
 
-/// <summary>EF Core DbContext of the Integration service (docs/INTEGRATION-PLAN.md §10). Every table lives in the INTEGRATION schema.</summary>
+/// <summary>EF Core DbContext of the Integration service (docs/plans/INTEGRATION-PLAN.md §10). Every table lives in the INTEGRATION schema.</summary>
 public sealed class IntegrationDbContext(DbContextOptions<IntegrationDbContext> options) : DbContext(options)
 {
     public const string Schema = "INTEGRATION";
@@ -48,7 +48,7 @@ public sealed class IntegrationDbContext(DbContextOptions<IntegrationDbContext> 
         modelBuilder.ApplyConfiguration(new OutboxLockConfiguration());
         modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration());
 
-        // Background jobs of Integration.Worker (docs/BACKGROUND-JOBS-PLAN.md D9-D11, docs/INTEGRATION-PLAN.md I9): run
+        // Background jobs of Integration.Worker (docs/plans/BACKGROUND-JOBS-PLAN.md D9-D11, docs/plans/INTEGRATION-PLAN.md I9): run
         // history (JOB_RUNS, JOB_RUN_EVENTS), paused schedules (JOB_SCHEDULES), operator submissions (JOB_SUBMISSIONS) and
         // one JOB_LOCK row per non-concurrent job. Part of the normal Integration migrations.
         modelBuilder.ApplyJobHistory();

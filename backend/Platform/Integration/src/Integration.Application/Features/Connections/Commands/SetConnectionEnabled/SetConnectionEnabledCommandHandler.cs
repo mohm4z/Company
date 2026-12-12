@@ -9,7 +9,7 @@ namespace Integration.Application.Features.Connections.Commands.SetConnectionEna
 
 /// <summary>
 /// Enables or disables a connection. After the commit every pod drops its cached copy through the Redis backplane, so
-/// calls on any pod see the change within about a second (docs/INTEGRATION-PLAN.md §10, §15).
+/// calls on any pod see the change within about a second (docs/plans/INTEGRATION-PLAN.md §10, §15).
 /// </summary>
 public sealed class SetConnectionEnabledCommandHandler(
     IConnectionRepository connections, IUnitOfWork unitOfWork, IClock clock, ICurrentUser user, ICacheInvalidator cache)

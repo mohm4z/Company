@@ -8,7 +8,7 @@ using Sales.Domain.Customers;
 namespace Sales.Infrastructure.AntiCorruptionLayer.Integration;
 
 /// <summary>
-/// Results of <c>crm.upsert-customer</c> (docs/INTEGRATION-PLAN.md §16 flow 2): a success stores the CRM id on the
+/// Results of <c>crm.upsert-customer</c> (docs/plans/INTEGRATION-PLAN.md §16 flow 2): a success stores the CRM id on the
 /// customer (saved by the results consumer with its inbox row); anything else is logged with Integration's error id, and
 /// an operator replays the request from Integration's dashboard.
 /// </summary>

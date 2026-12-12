@@ -1,7 +1,7 @@
 # 04. Security, authentication and permissions
 
 How users and services prove who they are, how permissions are declared and enforced, and how secrets are handled.
-Binding article: Constitution Article 6. Design and history: [docs/AUTH-PLAN.md](../AUTH-PLAN.md).
+Binding article: Constitution Article 6. Design and history: [docs/plans/AUTH-PLAN.md](../plans/AUTH-PLAN.md).
 
 ---
 

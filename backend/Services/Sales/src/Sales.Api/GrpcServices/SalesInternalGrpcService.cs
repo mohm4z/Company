@@ -8,7 +8,7 @@ using DomainStatus = Sales.Domain.Customers.TaxNumberStatus;
 namespace Sales.Api.GrpcServices;
 
 /// <summary>
-/// <c>sales.internal.v1.SalesInternal</c> (docs/INTEGRATION-PLAN.md §5, §16): Sales' internal gRPC API for other
+/// <c>sales.internal.v1.SalesInternal</c> (docs/plans/INTEGRATION-PLAN.md §5, §16): Sales' internal gRPC API for other
 /// services. Mapped on the gRPC port only, for service tokens with the <c>sales.internal</c> scope (Program.cs).
 /// </summary>
 public sealed class SalesInternalGrpcService(TimeProvider time, GetTaxNumberStatusQueryHandler taxNumberStatus) : SalesInternal.SalesInternalBase

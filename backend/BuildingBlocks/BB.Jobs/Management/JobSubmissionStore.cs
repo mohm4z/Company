@@ -9,7 +9,7 @@ using Platform.Audit.Client.Recording;
 
 namespace BB.Jobs.Management;
 
-/// <summary>JOB_SUBMISSIONS in the service's own schema (docs/BACKGROUND-JOBS-PLAN.md §8).</summary>
+/// <summary>JOB_SUBMISSIONS in the service's own schema (docs/plans/BACKGROUND-JOBS-PLAN.md §8).</summary>
 internal interface IJobSubmissionStore
 {
     /// <summary>

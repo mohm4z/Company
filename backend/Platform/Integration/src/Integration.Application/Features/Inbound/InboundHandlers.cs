@@ -8,7 +8,7 @@ using Integration.Domain.InboundMessages.Enums;
 
 namespace Integration.Application.Features.Inbound;
 
-/// <summary>A stored partner webhook (docs/INTEGRATION-PLAN.md §9), without its body.</summary>
+/// <summary>A stored partner webhook (docs/plans/INTEGRATION-PLAN.md §9), without its body.</summary>
 public sealed record InboundMessageDto(
     Guid ReceiptId,
     string PartnerId,
@@ -82,7 +82,7 @@ public sealed class GetInboundMessageQueryHandler(IInboundMessageReadStore store
 }
 
 /// <summary>
-/// <c>POST /integration/inbound/{id}/replay</c> (docs/INTEGRATION-PLAN.md §9 step 5): a <c>Failed</c> message goes back to
+/// <c>POST /integration/inbound/{id}/replay</c> (docs/plans/INTEGRATION-PLAN.md §9 step 5): a <c>Failed</c> message goes back to
 /// <c>Received</c> and the worker's inbound pump maps it again (same receipt). 409 in any other state. Audited.
 /// </summary>
 public sealed class ReplayInboundMessageCommandHandler(IInboundMessageRepository messages, IUnitOfWork unitOfWork, IClock clock)

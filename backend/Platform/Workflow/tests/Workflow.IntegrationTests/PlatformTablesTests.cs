@@ -11,7 +11,7 @@ using Workflow.Infrastructure.Persistence;
 namespace Workflow.IntegrationTests;
 
 /// <summary>
-/// The platform tables of docs/WORKFLOW-PLAN.md §4 in the Workflow model: mapped into the WORKFLOW schema, creatable,
+/// The platform tables of docs/plans/WORKFLOW-PLAN.md §4 in the Workflow model: mapped into the WORKFLOW schema, creatable,
 /// and usable through the building blocks that own them.
 /// </summary>
 public sealed class PlatformTablesTests : IDisposable

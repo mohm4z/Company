@@ -1,6 +1,6 @@
 namespace Integration.Contracts.Operations;
 
-/// <summary>gRPC metadata and trailers of the capability services (docs/INTEGRATION-PLAN.md §7).</summary>
+/// <summary>gRPC metadata and trailers of the capability services (docs/plans/INTEGRATION-PLAN.md §7).</summary>
 public static class IntegrationMetadata
 {
     /// <summary>

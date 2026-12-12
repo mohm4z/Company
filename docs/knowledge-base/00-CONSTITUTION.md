@@ -92,7 +92,7 @@ twice); each states that reason in its own documentation comment.
 change gets `.v<n+1>`; every event has a baseline sample. *Enforced by:* `EventContractTests` for the contracts
 projects listed in its `ContractAssemblies` (a new producer's project must be added there), `KafkaDeployRulesTests`.
 `Integration.Contracts` is not in that list yet and is checked by its own client tests (05 §3, README §5 G15). Full
-rules: [docs/EVENT-COMPATIBILITY.md](../EVENT-COMPATIBILITY.md).
+rules: [docs/reference/EVENT-COMPATIBILITY.md](../reference/EVENT-COMPATIBILITY.md).
 
 ## Article 4. Layers inside a service
 
@@ -301,11 +301,19 @@ change it by decision (Article 12) in its own commit.
 updates the enforcement (test, lint rule) in the same change.
 
 12.2 A bigger design (a new service, a new building block, a new kind of infrastructure) starts with a plan document in
-`docs/<NAME>-PLAN.md`, written in English, with decisions, phases and "as built" notes, like the existing plans.
+`docs/plans/<NAME>-PLAN.md`, written in English, with decisions, phases and "as built" notes, like the existing plans.
 
 12.3 When the code and this knowledge base (or any other document) disagree, do not silently follow either. Decide
 whether the document is wrong, the code is wrong, or the difference is an approved exception, and act as
 [README §3](README.md#3-order-of-authority-and-resolving-conflicts) says for that case.
+
+12.4 Every document in `docs/` MUST live in the folder of its kind: `knowledge-base/` (these rules), `plans/` (design
+plans), `status/` (living status trackers), `reference/` (standing operational references), `architecture/`
+(diagrams), `reviews/readiness/` and `reviews/pull-requests/` (reviews and their fix reports). Nothing but the index
+`docs/README.md` sits directly in `docs/`, and no file or folder name has a space. A new kind of document is a decision
+(12.1): its folder is added to [`docs/README.md`](../README.md), to the test and to this article together. Documents of
+one service stay in that service's own `docs/` folder.
+*Enforced by:* `DocsLayoutTests`.
 
 ## Article 13. Rules for AI agents
 

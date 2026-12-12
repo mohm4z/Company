@@ -1,8 +1,8 @@
 # 07. Observability: logs, error ids, traces, metrics, alerts
 
 What every service must emit so a problem can be found from the user's reference number to the line of code.
-Binding article: Constitution Article 9. Design: [docs/LOGGING-PLAN.md](../LOGGING-PLAN.md),
-[docs/METRICS.md](../METRICS.md).
+Binding article: Constitution Article 9. Design: [docs/plans/LOGGING-PLAN.md](../plans/LOGGING-PLAN.md),
+[docs/reference/METRICS.md](../reference/METRICS.md).
 
 ---
 
@@ -87,7 +87,7 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
   `workflow_jobs_oldest_seconds` and so on. `PlatformMetrics` exports every `Company.*` meter, so the family prefix of
   the instrument, not the meter name, decides the series prefix.
 
-  Follow the naming of [docs/METRICS.md](../METRICS.md). After adding one, run the service and read
+  Follow the naming of [docs/reference/METRICS.md](../reference/METRICS.md). After adding one, run the service and read
   `curl http://localhost:<port>/metrics` directly (not through Web.Bff, which answers `404`) to see the exact series
   name before you write an alert or a panel.
 - A new dashboard panel: edit `backend/deploy/observability/dashboards/make_dashboard.py` and regenerate

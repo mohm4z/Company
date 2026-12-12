@@ -23,7 +23,7 @@ public static class IntegrationClientExtensions
     public const string Scope = "integration.invoke";
 
     /// <summary>
-    /// Integration's capabilities for this service (docs/INTEGRATION-PLAN.md §7): <see cref="IIntegrationClient"/> over
+    /// Integration's capabilities for this service (docs/plans/INTEGRATION-PLAN.md §7): <see cref="IIntegrationClient"/> over
     /// the generated gRPC clients, registered through BB.Grpc's <c>AddPlatformGrpcClient</c>, so every call goes
     /// round-robin over every Integration.Api pod (<c>Grpc:Clients:integration:Address = dns:///...</c>) with this
     /// service's token (<c>ServiceClient</c> section; its machine client needs the <c>integration.invoke</c> scope and an
@@ -52,7 +52,7 @@ public static class IntegrationClientExtensions
     }
 
     /// <summary>
-    /// Reads this service's results topic (<c>integration.results.&lt;service&gt;.v1</c>, docs/INTEGRATION-PLAN.md §8) with
+    /// Reads this service's results topic (<c>integration.results.&lt;service&gt;.v1</c>, docs/plans/INTEGRATION-PLAN.md §8) with
     /// the inbox of <typeparamref name="TDbContext"/> (it must apply <c>InboxMessageConfiguration</c>), consumer group
     /// <c>Kafka:ConsumerGroupId</c>. Register the handlers with <see cref="AddIntegrationResultHandler{THandler}"/>.
     /// </summary>
@@ -94,7 +94,7 @@ public static class IntegrationClientExtensions
     }
 
     /// <summary>
-    /// Subscribes to inbound partner events of <paramref name="capabilityId"/> (docs/INTEGRATION-PLAN.md §9 step 6): each
+    /// Subscribes to inbound partner events of <paramref name="capabilityId"/> (docs/plans/INTEGRATION-PLAN.md §9 step 6): each
     /// <typeparamref name="TEvent"/> on <c>integration.inbound.&lt;capability&gt;.v1</c> goes to <typeparamref name="THandler"/>
     /// (scoped per message) inside the service's inbox (<typeparamref name="TDbContext"/>, consumer group
     /// <c>Kafka:ConsumerGroupId</c>). Needs Kafka messaging registered (<c>AddKafkaMessaging</c>).

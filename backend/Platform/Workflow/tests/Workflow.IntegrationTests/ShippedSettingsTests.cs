@@ -7,7 +7,7 @@ namespace Workflow.IntegrationTests;
 
 /// <summary>
 /// The settings files the host ships with (copied next to this assembly by the reference to <c>Workflow.Api</c>):
-/// the names of docs/WORKFLOW-PLAN.md §0 and every key of §6.7 with its default.
+/// the names of docs/plans/WORKFLOW-PLAN.md §0 and every key of §6.7 with its default.
 /// </summary>
 public class ShippedSettingsTests
 {
@@ -15,7 +15,7 @@ public class ShippedSettingsTests
 
     private const string DevelopmentFile = "appsettings.Development.json";
 
-    /// <summary>docs/WORKFLOW-PLAN.md §6.7, key by key: no key more, no key less.</summary>
+    /// <summary>docs/plans/WORKFLOW-PLAN.md §6.7, key by key: no key more, no key less.</summary>
     private static readonly Dictionary<string, string> DefaultsOfThePlan = new(StringComparer.Ordinal)
     {
         ["Engine:MaxAutomaticSteps"] = "64",
@@ -118,7 +118,7 @@ public class ShippedSettingsTests
         Assert.All(files, file =>
         {
             // Which system may send commands, and which one is the source of people, is decided where the service is
-            // deployed, beside the Kafka ACL of that system (docs/WORKFLOW-PLAN.md §6.7).
+            // deployed, beside the Kafka ACL of that system (docs/plans/WORKFLOW-PLAN.md §6.7).
             var workflow = Load(file!).GetSection(WorkflowOptions.SectionName);
             Assert.Empty(workflow.GetSection(nameof(WorkflowOptions.Clients)).GetChildren());
             Assert.True(string.IsNullOrEmpty(workflow[$"{nameof(WorkflowOptions.Directory)}:{nameof(WorkflowDirectoryOptions.PersonSource)}"]));

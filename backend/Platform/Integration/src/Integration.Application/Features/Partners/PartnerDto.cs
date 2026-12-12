@@ -45,7 +45,7 @@ public sealed record PartnerKeyDto(string KeyId, DateTime CreatedAtUtc, DateTime
 }
 
 /// <summary>
-/// A new key with its secret: the only time the secret is shown (docs/INTEGRATION-PLAN.md §9). Give it to the partner
+/// A new key with its secret: the only time the secret is shown (docs/plans/INTEGRATION-PLAN.md §9). Give it to the partner
 /// over a safe channel; it signs every request (HMAC-SHA256).
 /// </summary>
 public sealed record CreatedPartnerKeyDto(string KeyId, string PartnerId, string Secret, DateTime CreatedAtUtc, DateTime? ExpiresAtUtc)

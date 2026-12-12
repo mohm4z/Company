@@ -3,7 +3,7 @@ using Integration.Contracts.V1;
 namespace Integration.Contracts.Operations;
 
 /// <summary>
-/// Every capability operation with its mode (docs/INTEGRATION-PLAN.md §6). A connector may implement only operations
+/// Every capability operation with its mode (docs/plans/INTEGRATION-PLAN.md §6). A connector may implement only operations
 /// listed here; the connector registry refuses to start otherwise. Ids are never renamed: a breaking change is a new
 /// operation or a new package version (<c>integration.v2</c>).
 /// </summary>

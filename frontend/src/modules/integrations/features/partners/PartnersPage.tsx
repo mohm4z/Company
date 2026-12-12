@@ -10,7 +10,7 @@ import { usePartnersQuery } from './api/usePartnersApi';
 import { PartnerFormDialog } from './components/PartnerFormDialog';
 import styles from './PartnersPage.module.scss';
 
-/** `/integrations/partners` (docs/INTEGRATION-PLAN.md §13): partners that call us, their state and active key count. */
+/** `/integrations/partners` (docs/plans/INTEGRATION-PLAN.md §13): partners that call us, their state and active key count. */
 export function PartnersPage() {
   const { t } = useTranslation('integrations');
   const navigate = useNavigate();

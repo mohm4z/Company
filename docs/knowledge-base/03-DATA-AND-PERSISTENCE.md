@@ -137,7 +137,7 @@ Registration: `services.AddPlatformCaching(configuration, serviceName: "<svc>")`
 `Microsoft.Extensions.Caching.Hybrid.HybridCache` (FusionCache: memory L1 → `Redis:Cache` L2 → source, backplane on
 `Redis:Coordination`).
 
-Rules (from [CACHING-REALTIME-PLAN.md §5](../CACHING-REALTIME-PLAN.md)):
+Rules (from [CACHING-REALTIME-PLAN.md §5](../plans/CACHING-REALTIME-PLAN.md)):
 
 1. **Where:** a decorator around the read store in `Infrastructure/Caching/Cached<X>ReadStore.cs`; the real store is
    registered as a keyed service (`SourceKey = "source"`).

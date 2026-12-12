@@ -119,7 +119,7 @@ Never:
    `jobs` document is read from `/api/jobs/sales/openapi/v1.json`). A new service is first added to `orval.config.ts`
    (`service('<name>', ...)`, mutator `httpRequest`). The generated files are committed.
    The one call written by hand is `modules/jobs/shared/api/jobsOverview.ts` (`GET /api/jobs/overview`): Web.Bff
-   publishes no OpenAPI document ([BACKGROUND-JOBS-PLAN.md](../BACKGROUND-JOBS-PLAN.md) §14, phase J6). It is an
+   publishes no OpenAPI document ([BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) §14, phase J6). It is an
    approved exception; do not copy it for a service endpoint.
 2. Features wrap the **plain generated functions** (`listCustomers`, `createCustomer`) in their own hooks in `api/`. The
    React Query hooks orval also emits are not used.

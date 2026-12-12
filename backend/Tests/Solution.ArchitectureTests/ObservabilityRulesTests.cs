@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// docs/LOGGING-PLAN.md §5 "Enforcement": every host uses BB.Observability, Serilog and Elastic stay inside it, and no
+/// docs/plans/LOGGING-PLAN.md §5 "Enforcement": every host uses BB.Observability, Serilog and Elastic stay inside it, and no
 /// host sets up problem details or exception handling on its own (so a new service cannot skip the error id).
 /// Hosts are found on disk, so a new service is checked without changing this file.
 /// </summary>

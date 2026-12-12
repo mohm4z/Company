@@ -2,7 +2,7 @@ namespace Workflow.Contracts.Commands;
 
 /// <summary>
 /// Tells the directory whether a person is available for work: active or not, the period the person is away, and the
-/// deputy who stands in meanwhile (docs/WORKFLOW-PLAN.md §6.3 and §6.5), on <see cref="WorkflowTopics.Commands"/>. Built
+/// deputy who stands in meanwhile (docs/plans/WORKFLOW-PLAN.md §6.3 and §6.5), on <see cref="WorkflowTopics.Commands"/>. Built
 /// with <see cref="WorkflowCommands.SetAvailability"/>. These are facts about the person, not about a source: the
 /// service takes them from one client only. Its <paramref name="CommandKey"/> is <see cref="WorkflowKeys.Person"/>. The
 /// first three fields are those of every command (<see cref="StartCase"/>).

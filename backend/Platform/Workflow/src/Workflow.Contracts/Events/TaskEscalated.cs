@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// An entry of a task's escalation chain fired (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>. The
+/// An entry of a task's escalation chain fired (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>. The
 /// first ten fields are those of every case, task and job event (<see cref="CaseStarted"/>).
 /// </summary>
 /// <param name="TaskId">The task.</param>

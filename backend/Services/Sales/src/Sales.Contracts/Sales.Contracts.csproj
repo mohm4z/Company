@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
-  <!-- Internal gRPC API of Sales (docs/INTEGRATION-PLAN.md D25): messages and both stubs are generated here; callers
+  <!-- Internal gRPC API of Sales (docs/plans/INTEGRATION-PLAN.md D25): messages and both stubs are generated here; callers
        register the client through BB.Grpc (AddPlatformGrpcClient), Sales.Api implements the service. -->
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" />

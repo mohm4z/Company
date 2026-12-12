@@ -1,7 +1,7 @@
 namespace BB.Observability.BrowserErrors;
 
 /// <summary>
-/// A JavaScript error of a signed-in user, forwarded by Web.Bff (docs/LOGGING-PLAN.md §10 "Browser errors"). Every value
+/// A JavaScript error of a signed-in user, forwarded by Web.Bff (docs/plans/LOGGING-PLAN.md §10 "Browser errors"). Every value
 /// comes from the browser and has been checked and cut to size by the caller; the user is not part of it: the log
 /// takes <c>user.id</c> from the request's token.
 /// </summary>

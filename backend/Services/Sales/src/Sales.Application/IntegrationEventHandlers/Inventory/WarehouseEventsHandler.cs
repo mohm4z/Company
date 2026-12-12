@@ -13,7 +13,7 @@ namespace Sales.Application.IntegrationEventHandlers.Inventory;
 /// The consumer calls <see cref="AfterSaveAsync"/> once that save committed.
 /// <para>
 /// Each handled event also queues a <c>sales.warehouses</c> realtime change in Sales' outbox, in the same save as the copy,
-/// so screens reading the copy refetch only after it changed (docs/CACHING-REALTIME-PLAN.md §6).
+/// so screens reading the copy refetch only after it changed (docs/plans/CACHING-REALTIME-PLAN.md §6).
 /// </para>
 /// </summary>
 public sealed class WarehouseEventsHandler(IWarehouseRepository warehouses, IClock clock, ICacheInvalidator cache, IRealtimeNotifier realtime)

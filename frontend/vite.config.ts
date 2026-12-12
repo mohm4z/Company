@@ -63,7 +63,7 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       // Source maps are produced but not referenced, and not deployed: kept with the build artifacts of each version to
-      // read a production stack (docs/LOGGING-PLAN.md §10, B7).
+      // read a production stack (docs/plans/LOGGING-PLAN.md §10, B7).
       sourcemap: 'hidden',
       rollupOptions: {
         output: {

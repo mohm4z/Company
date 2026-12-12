@@ -7,7 +7,7 @@ using OpenTelemetry.Resources;
 namespace BB.Observability.Metrics;
 
 /// <summary>
-/// Metrics (round-3 A-08, docs/METRICS.md): OpenTelemetry, read by Prometheus at <see cref="ScrapePath"/>. Every service
+/// Metrics (round-3 A-08, docs/reference/METRICS.md): OpenTelemetry, read by Prometheus at <see cref="ScrapePath"/>. Every service
 /// and Web.Bff get them through <c>AddPlatformObservability</c> / <c>UsePlatformObservability</c>:
 /// <list type="bullet">
 /// <item>requests: rate, latency and errors per route (ASP.NET Core's <c>http.server.request.duration</c>);</item>

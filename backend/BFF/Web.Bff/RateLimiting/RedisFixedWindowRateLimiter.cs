@@ -8,7 +8,7 @@ namespace Web.Bff.RateLimiting;
 
 /// <summary>
 /// Counts requests of fixed windows in the Coordination Redis, so a limit holds across every Web.Bff pod
-/// (docs/CACHING-REALTIME-PLAN.md §8 "Rate limiting"). One Lua script per request: the window comes from the Redis
+/// (docs/plans/CACHING-REALTIME-PLAN.md §8 "Rate limiting"). One Lua script per request: the window comes from the Redis
 /// server's clock (all pods agree on it), then <c>INCRBY</c> + <c>PEXPIRE</c> on
 /// <c>{env}:ratelimit:{policy}:{partition}:{window}</c>. The partition (client IP or user id) is stored as the first 16
 /// hex characters of its SHA-256: no IP address in a key. When Redis is unavailable each pod falls back to its own

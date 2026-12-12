@@ -8,7 +8,7 @@ using ZiggyCreatures.Caching.Fusion;
 namespace Sales.IntegrationTests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §5: the customer form's warehouse list (Sales' copy) is cached under
+/// docs/plans/CACHING-REALTIME-PLAN.md §5: the customer form's warehouse list (Sales' copy) is cached under
 /// <c>sales:warehouses</c>. A memory-only FusionCache stands in for the platform cache.
 /// </summary>
 public sealed class CachedWarehouseReadStoreTests : IDisposable

@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Workflow.Application.Tests.Contracts;
 
 /// <summary>
-/// Every record of the contract crosses Kafka as the platform writes and reads it (docs/WORKFLOW-PLAN.md §6.2, platform
+/// Every record of the contract crosses Kafka as the platform writes and reads it (docs/plans/WORKFLOW-PLAN.md §6.2, platform
 /// contract rules): serialized by the outbox, deserialized by a consumer, with the same options on both sides. Nothing
 /// of a record may be lost on the way, whatever its fields hold.
 /// </summary>

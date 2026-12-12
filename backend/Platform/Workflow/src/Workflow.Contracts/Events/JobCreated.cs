@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// Work for a client system: an attempt of a job is offered (docs/WORKFLOW-PLAN.md §6.2 and §6.4), on
+/// Work for a client system: an attempt of a job is offered (docs/plans/WORKFLOW-PLAN.md §6.2 and §6.4), on
 /// <see cref="WorkflowTopics.Jobs"/>. Emitted for every attempt that is offered: the first one and each retry. The
 /// client system answers with a <c>CompleteJob</c> or a <c>FailJob</c> command that repeats <paramref name="JobId"/>
 /// and <paramref name="Attempt"/> and is keyed by <c>CommandKey</c>. The first ten fields are those of every case,

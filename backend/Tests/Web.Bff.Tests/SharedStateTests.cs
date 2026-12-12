@@ -10,7 +10,7 @@ using Web.Bff.Tests.Support;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md §8 / §11 C5: two Web.Bff hosts (pods A and B) on one Redis share the Data Protection
+/// docs/plans/CACHING-REALTIME-PLAN.md §8 / §11 C5: two Web.Bff hosts (pods A and B) on one Redis share the Data Protection
 /// key ring, coordinate refreshes (one Identity call per refresh token across pods), honour sign-out on every pod and
 /// count rate limits together. Each test is its own deployment: a fresh <c>Redis:Environment</c> prefix.
 /// Testcontainers Valkey: Docker must run.

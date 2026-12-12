@@ -23,7 +23,7 @@ using Web.Bff.Routes;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/INTEGRATION-PLAN.md §12, phase I7: Web.Bff's real route table (its appsettings.json "ReverseProxy" section, only the
+/// docs/plans/INTEGRATION-PLAN.md §12, phase I7: Web.Bff's real route table (its appsettings.json "ReverseProxy" section, only the
 /// integration cluster's address moved to a local service) sends <c>/api/integration/...</c> to Integration.Api's
 /// <c>/integration/...</c> with a token, the OpenAPI document and Swagger UI without one, and nothing that looks like a
 /// gRPC path. The service behind it is a real Kestrel app with the services' own API docs setup (BB.Web), so the

@@ -119,7 +119,7 @@ Reference: Inventory (simple) and Sales (with worker, gRPC, Integration).
 2. In the business service: a port in `Application/Abstractions` (`I<Thing>Verifier`), its adapter in
    `Infrastructure/AntiCorruptionLayer/Integration/`, a no-op default, an options switch (`Required | Off`).
 3. Sync when the user must wait; async (`EnqueueAsync` + result handler) otherwise; inbound handler for partner events.
-4. Allow the caller in `Integration:Callers`; follow [docs/INTEGRATION-PLAN.md](../INTEGRATION-PLAN.md).
+4. Allow the caller in `Integration:Callers`; follow [docs/plans/INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md).
 
 ## Recipe F. A new permission
 
@@ -165,7 +165,7 @@ screen already lists the service.
 
 For a feature that **starts a workflow case, lets people work its human tasks, or handles a workflow job or event**.
 This is integrating with the engine; changing the engine itself is contributing to `backend/Platform/Workflow` and
-follows [WORKFLOW-PLAN.md](../WORKFLOW-PLAN.md).
+follows [WORKFLOW-PLAN.md](../plans/WORKFLOW-PLAN.md).
 
 Sources, in this order:
 
@@ -174,7 +174,7 @@ Sources, in this order:
 - [`docs/api/openapi.json`](../../backend/Platform/Workflow/docs/api/openapi.json) (HTTP, held true by
   `OpenApiFileTests`) and [`docs/api/asyncapi.json`](../../backend/Platform/Workflow/docs/api/asyncapi.json) (the five
   topics and every message, held true by `AsyncApiFileTests`).
-- [WORKFLOW-STATUS.md](../WORKFLOW-STATUS.md): before you rely on a capability, check its row. ⚠️ means built but not
+- [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md): before you rely on a capability, check its row. ⚠️ means built but not
   proven, ❌ means planned; say in the PR which ones your feature depends on.
 
 Steps:

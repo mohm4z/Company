@@ -15,7 +15,7 @@ import styles from './InboundPage.module.scss';
 const STATES: InboundMessageState[] = ['Received', 'Processed', 'Failed'];
 const FILTER_KEYS = ['partner', 'eventType', 'state', 'eventId'] as const;
 
-/** `/integrations/inbound` (docs/INTEGRATION-PLAN.md §13): webhooks received from partners, with Replay from `actions`. */
+/** `/integrations/inbound` (docs/plans/INTEGRATION-PLAN.md §13): webhooks received from partners, with Replay from `actions`. */
 export function InboundPage() {
   const { t, i18n } = useTranslation('integrations');
   const { values, update, clear, isFiltered } = useUrlFilters(FILTER_KEYS);

@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 namespace Platform.Integration.Client.Tests;
 
 /// <summary>
-/// Phase I5, the receiving service's side of inbound events (docs/INTEGRATION-PLAN.md §9 step 6): the consumer reads the
+/// Phase I5, the receiving service's side of inbound events (docs/plans/INTEGRATION-PLAN.md §9 step 6): the consumer reads the
 /// capability's topic and hands each event of its proto type to the handler, then runs the handler's after-save step.
 /// </summary>
 public sealed class InboundClientTests

@@ -1,7 +1,7 @@
 namespace Audit.Contracts.Events;
 
 /// <summary>
-/// Integration event: a service saved a change of an audited entity (docs/AUDIT-PLAN.md §6). Written to the service's
+/// Integration event: a service saved a change of an audited entity (docs/plans/AUDIT-PLAN.md §6). Written to the service's
 /// outbox in the same transaction as the change, so it exists if and only if the change was committed. One event per
 /// aggregate and save: the changes of its owned types and child entities are in <see cref="Changes"/>.
 /// </summary>

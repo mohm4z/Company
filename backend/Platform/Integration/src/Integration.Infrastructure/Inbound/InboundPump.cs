@@ -11,7 +11,7 @@ using Oracle.ManagedDataAccess.Client;
 namespace Integration.Infrastructure.Inbound;
 
 /// <summary>
-/// One pass of the inbound pump (docs/INTEGRATION-PLAN.md §9 step 5, §15): in one transaction it locks up to
+/// One pass of the inbound pump (docs/plans/INTEGRATION-PLAN.md §9 step 5, §15): in one transaction it locks up to
 /// <see cref="IntegrationInboundOptions.BatchSize"/> <c>Received</c> messages, oldest first, with <c>FOR UPDATE SKIP LOCKED</c>
 /// (rows another pod holds are skipped, never waited for), maps each and saves the states together with the outbox rows
 /// of their events, then commits. Mapping is local work of the connector (no vendor call), so the locks are short; a pod

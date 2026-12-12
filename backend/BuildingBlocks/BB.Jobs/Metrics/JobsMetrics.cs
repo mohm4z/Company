@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace BB.Jobs.Metrics;
 
 /// <summary>
-/// The job instruments (docs/BACKGROUND-JOBS-PLAN.md §12 "Metrics"), on the <c>Company.Jobs</c> meter that
+/// The job instruments (docs/plans/BACKGROUND-JOBS-PLAN.md §12 "Metrics"), on the <c>Company.Jobs</c> meter that
 /// BB.Observability exports (Prometheus names in brackets):
 /// <list type="bullet">
 /// <item><c>company.jobs.runs</c> [<c>company_jobs_runs_total</c>]: finished attempts per service, definition and

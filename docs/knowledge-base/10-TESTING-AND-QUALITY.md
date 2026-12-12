@@ -54,6 +54,7 @@ Do not duplicate these in review; do not weaken them to pass.
 | `LayerDependencyTests` (per service) | Layer references, handlers only in Application, `DbContext` only in Infrastructure, other services only through `*.Contracts` |
 | `ObservabilityRulesTests` | Every host uses `BB.Observability`; no own problem details/exception handler; Serilog/Elastic only in the building block |
 | `IdempotencyRulesTests` | Every `Create*` / `Assign*` POST has `.WithIdempotency()`, except the endpoints in its `Exempt` list (one-time secrets: `CreatePartnerKey`, Constitution 7.3). It does not check `required` or `atomic` |
+| `DocsLayoutTests` | Every document of `docs/` is in a category folder listed in `docs/README.md` (Constitution 12.4); only that index sits in `docs/`; no spaces in names; plans are `docs/plans/<NAME>-PLAN.md` |
 | `EventContractTests` | For the projects in its `ContractAssemblies` list only: topic names versioned, samples exist and stay compatible, every consumed event has a sample. `Integration.Contracts` is not listed (README §5 G15) |
 | `KafkaRulesTests`, `KafkaDeployRulesTests` | Kafka client settings, topics and `.dlq` twins as code, ACLs, consumer groups, replication |
 | `GrpcRulesTests` | Only `BB.Grpc` makes channels; service callers required; no gateway route to gRPC; headless Service |

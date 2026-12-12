@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 namespace BB.Grpc.Server;
 
 /// <summary>
-/// Keeps the two ports apart (docs/INTEGRATION-PLAN.md D24): on the gRPC port only gRPC requests are answered (REST,
+/// Keeps the two ports apart (docs/plans/INTEGRATION-PLAN.md D24): on the gRPC port only gRPC requests are answered (REST,
 /// health, metrics and Swagger answer 404 there), and a gRPC request on any other port gets 404. The first middleware,
 /// before routing and authentication. In-memory test servers have no local port and are not checked.
 /// </summary>

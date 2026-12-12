@@ -1,6 +1,6 @@
 namespace Platform.Integration.Client;
 
-/// <summary>Per-call options of a sync capability call (docs/INTEGRATION-PLAN.md §7).</summary>
+/// <summary>Per-call options of a sync capability call (docs/plans/INTEGRATION-PLAN.md §7).</summary>
 public sealed record InvokeOptions
 {
     /// <summary>

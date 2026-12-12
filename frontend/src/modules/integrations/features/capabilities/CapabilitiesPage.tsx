@@ -9,7 +9,7 @@ import { BindingDialog } from './components/BindingDialog';
 import styles from './CapabilitiesPage.module.scss';
 
 /**
- * `/integrations/capabilities` (docs/INTEGRATION-PLAN.md §13): each capability, the connection that serves it and its
+ * `/integrations/capabilities` (docs/plans/INTEGRATION-PLAN.md §13): each capability, the connection that serves it and its
  * operations; "Change" when the binding's `actions` allow it. Below: the machine callers and what each may call (read-only).
  */
 export function CapabilitiesPage() {

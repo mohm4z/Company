@@ -3,7 +3,7 @@
 Rules: [`docs/knowledge-base/06-FRONTEND.md`](../docs/knowledge-base/06-FRONTEND.md). Modules: `sales` (customers), `inventory` (warehouses), and the admin console
 `authz-admin` (overview, roles, user roles, user permissions, permission catalog), `identity-admin` (users,
 sessions), `audit` (audit log, security events) and `jobs` (background jobs: overview, definitions, runs, run details;
-docs/BACKGROUND-JOBS-PLAN.md §10). These admin modules set `navSection: 'common:nav.administration'`, so the sidebar
+docs/plans/BACKGROUND-JOBS-PLAN.md §10). These admin modules set `navSection: 'common:nav.administration'`, so the sidebar
 shows them as one **Administration** section.
 
 ## Run
@@ -26,14 +26,14 @@ The dev server proxies `/api`, `/bff`, `/hubs` (WebSockets) and `/identity/` (an
 | `npm run generate:module -- <name>` | New business module |
 | `npm run generate:feature -- <module> <feature> [page\|action]` | New feature slice + route |
 
-## Browser errors (docs/LOGGING-PLAN.md §10)
+## Browser errors (docs/plans/LOGGING-PLAN.md §10)
 
 JavaScript errors of a **signed-in** user (error page, uncaught errors, unhandled rejections, failed chunk loads) are sent to Web.Bff (`POST /bff/client-errors`) by `src/shared/errors/clientErrors.ts` and stored in Elasticsearch as `web-frontend` logs. The error page shows the browser-made reference (`ErrorReference`), found in Kibana with **Error by id** or **Browser errors**. API and network errors, errors before sign-in and errors of browser extensions are not sent.
 
 - Development only: open **`/__dev/crash`** to see the error page with a reference (signed in) or without one (signed out). The route is not in production builds.
 - Production builds write **hidden source maps** (`dist/assets/*.js.map`, not referenced by the bundles). Do not deploy them: keep them with the build artifacts of each version, to read a minified stack of the version in `labels.app_version` (package version + git short hash, set in `vite.config.ts`).
 
-## Realtime (docs/CACHING-REALTIME-PLAN.md §7)
+## Realtime (docs/plans/CACHING-REALTIME-PLAN.md §7)
 
 Screens refresh themselves when another user (or tab) changes their data. The services send thin "X changed" messages
 through the **Notification** hub (`/hubs/notification`, SignalR); the browser only invalidates React Query queries and

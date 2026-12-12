@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// An incident was opened on a case: something an operator has to repair (docs/WORKFLOW-PLAN.md §6.2), on
+/// An incident was opened on a case: something an operator has to repair (docs/plans/WORKFLOW-PLAN.md §6.2), on
 /// <see cref="WorkflowTopics.Cases"/>. The first ten fields are those of every case, task and job event
 /// (<see cref="CaseStarted"/>).
 /// </summary>

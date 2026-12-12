@@ -21,7 +21,7 @@ namespace Platform.Authorization.Client.Cache;
 /// <para>
 /// Each record is applied inside the trace of its <c>traceparent</c> header (the role change that caused it) and a logger
 /// scope with the Kafka fields (<c>labels.kafka_topic</c>, …), like <c>KafkaInboxConsumer</c>
-/// (docs/LOGGING-PLAN.md §7). Its error handling is unchanged.
+/// (docs/plans/LOGGING-PLAN.md §7). Its error handling is unchanged.
 /// </para>
 /// </summary>
 internal sealed class SnapshotConsumer(

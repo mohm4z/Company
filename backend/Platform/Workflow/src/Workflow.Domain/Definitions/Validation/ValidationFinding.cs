@@ -1,6 +1,6 @@
 namespace Workflow.Domain.Definitions.Validation;
 
-/// <summary>An error refuses the publish; a warning is reported and allowed (docs/WORKFLOW-PLAN.md §3.5).</summary>
+/// <summary>An error refuses the publish; a warning is reported and allowed (docs/plans/WORKFLOW-PLAN.md §3.5).</summary>
 public enum ValidationSeverity
 {
     Error,

@@ -2,7 +2,7 @@ namespace Integration.Contracts.Messaging;
 
 /// <summary>
 /// The final state of one async request, on the caller's results topic (<see cref="Topics.ResultsFor"/>,
-/// docs/INTEGRATION-PLAN.md §8), written by Integration.Worker through Integration's outbox. Key = the request's ordering
+/// docs/plans/INTEGRATION-PLAN.md §8), written by Integration.Worker through Integration's outbox. Key = the request's ordering
 /// key (or its id).
 /// </summary>
 /// <param name="RequestId">The request id the caller got from <c>EnqueueAsync</c>.</param>

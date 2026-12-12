@@ -7,7 +7,7 @@ using Platform.Audit.Client.Configuration;
 namespace Integration.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// INT_SECRETS (docs/INTEGRATION-PLAN.md D16, §10). Audited as "secret &lt;name&gt; created / updated": the cipher text
+/// INT_SECRETS (docs/plans/INTEGRATION-PLAN.md D16, §10). Audited as "secret &lt;name&gt; created / updated": the cipher text
 /// and nonce are never recorded; the key id is (it shows a rotation). No management read selects the value columns.
 /// </summary>
 internal sealed class ConnectionSecretConfiguration : IEntityTypeConfiguration<ConnectionSecret>

@@ -60,7 +60,7 @@ export function useSetPartnerEnabledMutation() {
 
 /**
  * A new key. The answer carries the secret, shown once and never again; no Idempotency-Key on purpose (a replayed
- * answer would hand the secret out twice, docs/INTEGRATION-PLAN.md §11).
+ * answer would hand the secret out twice, docs/plans/INTEGRATION-PLAN.md §11).
  */
 export function useCreatePartnerKeyMutation() {
   const refresh = useRefresh();

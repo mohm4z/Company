@@ -69,7 +69,7 @@ or `maxReplicas`.
 ## gRPC (internal APIs)
 
 `grpc.enabled: true` (Sales today; Integration from phase I2) adds what BB.Grpc needs to spread calls over every pod
-(docs/INTEGRATION-PLAN.md §5.3):
+(docs/plans/INTEGRATION-PLAN.md §5.3):
 
 - a second container port `grpc` (`grpc.port`, 8081, cleartext HTTP/2) and `Grpc__Port`;
 - a **headless** Service `<release>-grpc` (`clusterIP: None`, `publishNotReadyAddresses: false`): its DNS name returns

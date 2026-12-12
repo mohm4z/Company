@@ -7,7 +7,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Notification.Api.Hubs;
 
 /// <summary>
-/// Who may join a topic's group (docs/CACHING-REALTIME-PLAN.md §6, decision D12), fail closed:
+/// Who may join a topic's group (docs/plans/CACHING-REALTIME-PLAN.md §6, decision D12), fail closed:
 /// <list type="bullet">
 /// <item>no service declares the topic (or the manifests are still loading) → <c>unknown</c>;</item>
 /// <item>the user has none of the topic's permissions (or the permission cache is still loading) → <c>forbidden</c>;</item>

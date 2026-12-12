@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace Platform.Integration.Client;
 
 /// <summary>
-/// What every capability facade does (docs/INTEGRATION-PLAN.md §7): the idempotency key of a write, the call's
+/// What every capability facade does (docs/plans/INTEGRATION-PLAN.md §7): the idempotency key of a write, the call's
 /// deadline, and one <see cref="IntegrationResult{T}"/> from either the reply's <see cref="CallInfo"/> or the gRPC
 /// status. The transport (round-robin over every Integration.Api pod, service token, retry of reads on another pod,
 /// circuit breaker) is BB.Grpc's.

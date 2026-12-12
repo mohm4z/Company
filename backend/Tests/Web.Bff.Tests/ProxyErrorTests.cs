@@ -21,7 +21,7 @@ using Yarp.ReverseProxy.Forwarder;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/LOGGING-PLAN.md §6: Web.Bff turns proxy failures into 502 / 503 / 504 problems with an error id, and passes a
+/// docs/plans/LOGGING-PLAN.md §6: Web.Bff turns proxy failures into 502 / 503 / 504 problems with an error id, and passes a
 /// service's own 5xx through unchanged. The gateway runs on a TestServer with Web.Bff's proxy pipeline
 /// (<see cref="GatewayProxyExtensions.MapGatewayProxy"/>); the services behind it are real Kestrel servers.
 /// </summary>

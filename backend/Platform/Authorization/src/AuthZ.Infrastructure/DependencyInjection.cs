@@ -62,7 +62,7 @@ public static class DependencyInjection
         services.AddKafkaOutbox<AuthZDbContext>();
 
         // Changes of roles (with their permissions) and of users' roles → audit.entries.v1, through the outbox
-        // (docs/AUDIT-PLAN.md §4, decision A9).
+        // (docs/plans/AUDIT-PLAN.md §4, decision A9).
         services.AddPlatformAudit(configuration, serviceName: "Authorization");
 
         // Manifests (authz.permission-manifests.v1) → catalog; Identity's users (identity.users.v1) → USERS copy.

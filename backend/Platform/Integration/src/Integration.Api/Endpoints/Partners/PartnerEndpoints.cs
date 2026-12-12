@@ -12,7 +12,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace Integration.Api.Endpoints.Partners;
 
 /// <summary>
-/// Partners and their keys (docs/INTEGRATION-PLAN.md §9, §11, §14). Reads need View (or Manage); partner changes Manage;
+/// Partners and their keys (docs/plans/INTEGRATION-PLAN.md §9, §11, §14). Reads need View (or Manage); partner changes Manage;
 /// keys ManageSecrets. A key's secret is returned once, by its creation, and never again. Every change is audited and
 /// reaches every Gateway pod within about a second.
 /// </summary>

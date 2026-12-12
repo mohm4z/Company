@@ -15,7 +15,7 @@ their dependency direction (Constitution 4.1), but its full list of projects may
   `Integration.Connectors.Abstractions` (the connector SDK) and one `Integration.Connectors.<Vendor>` project per third
   party (today `Integration.Connectors.MockPartner`). The authoritative references are `backend/Platform/Integration/src/`,
   `Solution.ArchitectureTests/IntegrationRulesTests.cs` (connectors reference only the SDK and the contracts, only the
-  Integration hosts reference connectors) and [INTEGRATION-PLAN.md](../INTEGRATION-PLAN.md) §4 and §6.
+  Integration hosts reference connectors) and [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §4 and §6.
 - A platform service with no data of its own (**Notification**) has only `<Svc>.Api`, `<Svc>.Contracts` and
   `Platform.<Svc>.Client`.
 - The other recorded platform differences (**Audit**, **Workflow**) are in
@@ -149,7 +149,7 @@ enforces the rest.
 - Hot-path or repeated log lines use `[LoggerMessage]` source-generated methods; others use `ILogger` with message
   templates. Never string interpolation in a log call.
 - **XML doc comments** on every public type and on every member whose reason is not obvious. Explain *why*, and cite
-  the design decision (`docs/AUTH-PLAN.md §7`, `round-2 B-01`), as the existing code does. Do not narrate *what* the
+  the design decision (`docs/plans/AUTH-PLAN.md §7`, `round-2 B-01`), as the existing code does. Do not narrate *what* the
   next line does.
 - No commented-out code, no `TODO` without an owner and a reason.
 
@@ -411,7 +411,7 @@ holds no business code.
   reference wire contract (Sales, Inventory): the version travels in the request body.
 
   **Integration's management API** is the recorded second contract (`Integration.Api/Http/Preconditions.cs`,
-  [INTEGRATION-PLAN.md](../INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
+  [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
   version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (code
   `Concurrency.Conflict`), a missing one on a route that requires it `428 Precondition Required`, a malformed one `400`.
   Each route declares its rule with `.WithIfMatch()`; check it before generalizing: `PUT /partners/{id}` (`PutPartner`)

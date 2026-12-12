@@ -11,7 +11,7 @@ using Web.Bff.Tests.Support;
 namespace Web.Bff.Tests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md phase C6: pods that start together on an <b>empty</b> key ring. Without coordination
+/// docs/plans/CACHING-REALTIME-PLAN.md phase C6: pods that start together on an <b>empty</b> key ring. Without coordination
 /// each pod created its own first key; Data Protection reloads the ring for an unknown key only during a short window
 /// after start, so afterwards a cookie written by one pod was unreadable on the others (seen with three Web.Bff
 /// containers: web-bff-1's cookie refused by web-bff-2 and -3 three minutes after the start). The shared repository

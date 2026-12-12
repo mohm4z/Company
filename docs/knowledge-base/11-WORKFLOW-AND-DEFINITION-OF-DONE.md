@@ -9,7 +9,7 @@ Constitution Articles 11, 12, 13.
 
 1. Read [README.md](README.md) of this knowledge base, the constitution, and the layer files you will touch.
 2. Find the reference slice for your kind of work (Constitution 1.1) and read it end to end.
-3. Read the plan or status document of the area (`docs/<AREA>-PLAN.md`, `docs/WORKFLOW-STATUS.md`, the service's
+3. Read the plan or status document of the area (`docs/plans/<AREA>-PLAN.md`, `docs/status/WORKFLOW-STATUS.md`, the service's
    `docs/`), and its "still open" section.
 4. For anything bigger than one feature in one service (a new service, a new building block, a new kind of
    infrastructure, a change to a rule), write a plan first (§4) and get it agreed.
@@ -40,7 +40,7 @@ Constitution Articles 11, 12, 13.
   ```
 
 - The body explains **why**, in short bullets, and names the plan section or review finding it implements
-  (`docs/INTEGRATION-PLAN.md §5`, `round-2 B-01`, `PR 9 review R4`).
+  (`docs/plans/INTEGRATION-PLAN.md §5`, `round-2 B-01`, `PR 9 review R4`).
 - One logical change per commit; the build and tests pass at every commit you push.
 - Commits written with an AI agent end with its `Co-Authored-By:` trailer.
 - Never commit secrets, `bin/`, `obj/`, `node_modules/`, `dist/`, local settings (`.claude/settings.local.json`,
@@ -48,7 +48,7 @@ Constitution Articles 11, 12, 13.
 
 ## 4. Plans (bigger work)
 
-- A plan is `docs/<NAME>-PLAN.md`, written in **English** so an implementing agent can follow it directly
+- A plan is `docs/plans/<NAME>-PLAN.md`, written in **English** so an implementing agent can follow it directly
   (root `AGENTS.md`).
 - Shape of the existing plans: decisions table (numbered, with the reason), where we start from, architecture,
   data model, messaging, security, phases with deliverables and "done when", then an **As built** note per phase and a
@@ -80,6 +80,7 @@ A change is done only when all of these are true:
 - [ ] Migrations, topics, ACLs, gateway routes, Helm values, CI matrix and launch settings are updated for anything new.
 - [ ] Documentation is updated: root README tables (services, ports, topics, features, status), `backend/README.md` or
       `frontend/README.md` where they describe the area, the plan's "As built", and this knowledge base if a rule changed.
+      A new document goes in the folder of its kind under `docs/` (Constitution 12.4, `docs/README.md`).
 - [ ] It was run: the screen opened and used, or the endpoint called, against the real services when the change is
       observable that way. If something could not be verified, the PR says so plainly.
 - [ ] No secrets, no debug leftovers, no commented-out code, no unrelated changes.

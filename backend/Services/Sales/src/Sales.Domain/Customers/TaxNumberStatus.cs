@@ -1,6 +1,6 @@
 namespace Sales.Domain.Customers;
 
-/// <summary>Where a customer's tax number stands with the tax registry (docs/INTEGRATION-PLAN.md §16 flow 1).</summary>
+/// <summary>Where a customer's tax number stands with the tax registry (docs/plans/INTEGRATION-PLAN.md §16 flow 1).</summary>
 public enum TaxNumberStatus
 {
     /// <summary>Saved without a registry check (verification is Off in this environment).</summary>

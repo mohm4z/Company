@@ -11,7 +11,7 @@ namespace Inventory.Worker.Tests;
 /// The worker as <c>Program.cs</c> builds it (<see cref="InventoryWorkerHost.AddInventoryWorker"/>), in Development so the
 /// container is validated on build (every registered service can be created, scopes respected). Built, never started:
 /// nothing connects to Oracle, Kafka or Redis. Disposing it also resets Hangfire's static log provider, which otherwise
-/// keeps pointing at the disposed host's logger factory (docs/BACKGROUND-JOBS-PLAN.md J3 "Notes for J4").
+/// keeps pointing at the disposed host's logger factory (docs/plans/BACKGROUND-JOBS-PLAN.md J3 "Notes for J4").
 /// </summary>
 public sealed class WorkerTestHost : IAsyncDisposable
 {

@@ -1,4 +1,4 @@
-# Integration.Worker on the shared chart (docs/INTEGRATION-PLAN.md §4, §17): async requests, retries, the inbound pump
+# Integration.Worker on the shared chart (docs/plans/INTEGRATION-PLAN.md §4, §17): async requests, retries, the inbound pump
 # and the outbox (phases I4-I6), and the purge jobs on BB.Jobs with their management API (phase I9; Web.Bff forwards
 # /api/jobs/integration/... here). No ingress, no gRPC. Install after integration-api, never at the same time.
 #   helm upgrade --install integration-worker deploy/helm/platform-service \
@@ -8,7 +8,7 @@ image:
   repository: registry.example.com/company/integration-worker
 kafka:
   user: integration-worker
-# Migration order (docs/BACKGROUND-JOBS-PLAN.md section 15): `Integration.Worker.dll --migrate` applies the INTEGRATION
+# Migration order (docs/plans/BACKGROUND-JOBS-PLAN.md section 15): `Integration.Worker.dll --migrate` applies the INTEGRATION
 # EF migrations (the same history as Integration.Api) and then the HF_ job storage. Both are idempotent; the pipeline
 # deploys integration-api first and integration-worker after it, one release at a time.
 migrations:

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// docs/CACHING-REALTIME-PLAN.md decision D5: business services never reference SignalR. They send thin changes through
+/// docs/plans/CACHING-REALTIME-PLAN.md decision D5: business services never reference SignalR. They send thin changes through
 /// their outbox with <c>Platform.Notification.Client</c>; only the Notification service hosts a hub. Domain and
 /// Application layers see only the <c>IRealtimeNotifier</c> port (BB.Application), never the client package.
 /// </summary>

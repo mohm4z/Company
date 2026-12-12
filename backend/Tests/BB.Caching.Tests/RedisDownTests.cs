@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Caching.Tests;
 
 /// <summary>
-/// Redis is never required (docs/CACHING-REALTIME-PLAN.md D10, §5 rule 6, §9): with nothing listening, reads go to the
+/// Redis is never required (docs/plans/CACHING-REALTIME-PLAN.md D10, §5 rule 6, §9): with nothing listening, reads go to the
 /// source quickly, memory still caches, tags and versions still work, fail-safe still answers, invalidation does not throw.
 /// </summary>
 public sealed class RedisDownTests : IAsyncLifetime

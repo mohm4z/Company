@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace BB.Grpc.Client;
 
 /// <summary>
-/// Settings of one gRPC target, section <c>Grpc:Clients:&lt;target&gt;</c> (docs/INTEGRATION-PLAN.md §5.2), e.g.
+/// Settings of one gRPC target, section <c>Grpc:Clients:&lt;target&gt;</c> (docs/plans/INTEGRATION-PLAN.md §5.2), e.g.
 /// <c>Grpc:Clients:sales:Address = dns:///sales-api-grpc.company.svc.cluster.local:8081</c>.
 /// </summary>
 public sealed class GrpcClientOptions

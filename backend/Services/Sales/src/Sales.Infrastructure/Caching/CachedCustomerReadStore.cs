@@ -9,7 +9,7 @@ using Sales.Application.Features.Warehouses;
 namespace Sales.Infrastructure.Caching;
 
 /// <summary>
-/// Caches a customer read by id around the Oracle read store (round-3 item 4; docs/CACHING-REALTIME-PLAN.md §5 rule 4:
+/// Caches a customer read by id around the Oracle read store (round-3 item 4; docs/plans/CACHING-REALTIME-PLAN.md §5 rule 4:
 /// by-id reads yes, paged and searched lists no, so lists go straight to the source). The entry carries the
 /// customer's tag (<see cref="CustomerCache.TagFor"/>, invalidated by the update and delete handlers after commit) and
 /// <see cref="WarehouseCache.Tag"/>, because the DTO shows its default warehouse's name and state.

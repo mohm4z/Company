@@ -3,7 +3,7 @@ using Integration.Contracts.Operations;
 
 namespace Integration.Application.Features.Connectors;
 
-/// <summary>A connector of the catalog (docs/INTEGRATION-PLAN.md §11 <c>GET /integration/connectors</c>).</summary>
+/// <summary>A connector of the catalog (docs/plans/INTEGRATION-PLAN.md §11 <c>GET /integration/connectors</c>).</summary>
 public sealed record ConnectorDto(
     string Id,
     string NameEn,

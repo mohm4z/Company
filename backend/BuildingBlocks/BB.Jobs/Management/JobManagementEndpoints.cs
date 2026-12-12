@@ -27,7 +27,7 @@ using Platform.Authorization.Client.Enforcement;
 namespace BB.Jobs.Management;
 
 /// <summary>
-/// The job management API of a worker (docs/BACKGROUND-JOBS-PLAN.md §8, §11): every route under
+/// The job management API of a worker (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §11): every route under
 /// <c>/jobs/{service}</c>, so Web.Bff forwards <c>/api/jobs/&lt;service&gt;/...</c> unchanged and one OpenAPI document
 /// (and one generated client) fits every worker. Hangfire never shows: the API speaks in definitions, runs and states.
 /// </summary>
@@ -463,7 +463,7 @@ public static partial class JobManagementEndpoints
 
         /// <summary>
         /// Retry and cancel: recorded as a submission and decided under its lock (the run's state rules, then Hangfire),
-        /// so a replay of the key never retries twice (docs/BACKGROUND-JOBS-PLAN.md §8).
+        /// so a replay of the key never retries twice (docs/plans/BACKGROUND-JOBS-PLAN.md §8).
         /// </summary>
         private async Task<Results<Accepted<JobRunAcceptedDto>, ProblemHttpResult>> ChangeRunAsync(
             JobSubmissionAction action,

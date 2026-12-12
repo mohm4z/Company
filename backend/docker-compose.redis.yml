@@ -1,4 +1,4 @@
-# Local Redis-compatible server (Valkey) + RedisInsight for development (docs/CACHING-REALTIME-PLAN.md §4).
+# Local Redis-compatible server (Valkey) + RedisInsight for development (docs/plans/CACHING-REALTIME-PLAN.md §4).
 #
 #   docker compose -f docker-compose.redis.yml up -d
 #

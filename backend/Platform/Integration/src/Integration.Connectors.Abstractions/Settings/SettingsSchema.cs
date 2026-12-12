@@ -11,7 +11,7 @@ using System.Text.Json.Serialization.Metadata;
 namespace Integration.Connectors.Abstractions.Settings;
 
 /// <summary>
-/// The JSON Schema of a connector's settings type (docs/INTEGRATION-PLAN.md §6), made with <see cref="JsonSchemaExporter"/>
+/// The JSON Schema of a connector's settings type (docs/plans/INTEGRATION-PLAN.md §6), made with <see cref="JsonSchemaExporter"/>
 /// and enriched from data annotations, so one record drives the dashboard form and the server-side validation
 /// (<see cref="ConnectorSettings.Validate"/>):
 /// <list type="bullet">

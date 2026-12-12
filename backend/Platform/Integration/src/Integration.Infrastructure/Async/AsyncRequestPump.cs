@@ -29,7 +29,7 @@ internal sealed class AsyncRequestSignal
 }
 
 /// <summary>
-/// The retry pump of Integration.Worker (docs/INTEGRATION-PLAN.md §8 step 3): leases due requests
+/// The retry pump of Integration.Worker (docs/plans/INTEGRATION-PLAN.md §8 step 3): leases due requests
 /// (<see cref="AsyncRequestLeases"/>) and runs up to <see cref="IntegrationAsyncOptions.Parallelism"/> attempts at a time,
 /// each in its own scope. Every pod runs one; they share the work through the row locks. When the host stops, running
 /// attempts are cancelled and their rows come back to any pod once the lease ends.

@@ -10,7 +10,7 @@ namespace Integration.Infrastructure.Async;
 public static class AsyncWorkerExtensions
 {
     /// <summary>
-    /// Integration.Worker only (docs/INTEGRATION-PLAN.md D21, §8, §9): the consumer of async requests, the retry pump and
+    /// Integration.Worker only (docs/plans/INTEGRATION-PLAN.md D21, §8, §9): the consumer of async requests, the retry pump and
     /// the inbound pump.
     /// Call after <c>AddIntegrationInfrastructure</c>.
     /// </summary>

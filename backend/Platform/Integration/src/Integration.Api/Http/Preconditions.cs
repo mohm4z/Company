@@ -9,7 +9,7 @@ using Microsoft.OpenApi;
 namespace Integration.Api.Http;
 
 /// <summary>
-/// The management API's HTTP conventions (docs/INTEGRATION-PLAN.md §11, §13):
+/// The management API's HTTP conventions (docs/plans/INTEGRATION-PLAN.md §11, §13):
 /// <list type="bullet">
 /// <item>Optimistic concurrency with <c>ETag</c> / <c>If-Match</c>: the entity's <c>version</c> is its ETag
 /// (<c>"7"</c>). A change without <c>If-Match</c> gets 428, one with a stale version 412 ("changed by someone else,

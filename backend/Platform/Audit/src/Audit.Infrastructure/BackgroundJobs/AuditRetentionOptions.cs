@@ -3,7 +3,7 @@ using Audit.Domain.RetentionPolicies;
 namespace Audit.Infrastructure.BackgroundJobs;
 
 /// <summary>
-/// Configuration of the retention job (<c>Audit:Retention</c>, docs/AUDIT-PLAN.md §11). Production keeps the defaults:
+/// Configuration of the retention job (<c>Audit:Retention</c>, docs/plans/AUDIT-PLAN.md §11). Production keeps the defaults:
 /// records are kept 730 days and the job runs once a day; Development runs it every minute so the demo is quick.
 /// </summary>
 public sealed class AuditRetentionOptions

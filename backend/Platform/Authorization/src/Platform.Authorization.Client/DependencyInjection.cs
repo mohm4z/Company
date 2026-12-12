@@ -14,7 +14,7 @@ using Platform.Authorization.Client.Manifest;
 namespace Platform.Authorization.Client;
 
 /// <summary>
-/// Permission enforcement for a service or Web.Bff (docs/AUTH-PLAN.md §7), on top of <c>AddPlatformAuthentication()</c>:
+/// Permission enforcement for a service or Web.Bff (docs/plans/AUTH-PLAN.md §7), on top of <c>AddPlatformAuthentication()</c>:
 /// <list type="bullet">
 /// <item>declare permissions (<see cref="PermissionsRegistry"/>); the manifest is published at startup;</item>
 /// <item>keep every user's permissions in memory from the compacted snapshot topic (<see cref="PermissionCache"/>);</item>

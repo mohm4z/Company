@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BB.Messaging.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md D17: <see cref="IMessagePurge"/> deletes published outbox rows and old inbox rows, one
+/// docs/plans/BACKGROUND-JOBS-PLAN.md D17: <see cref="IMessagePurge"/> deletes published outbox rows and old inbox rows, one
 /// batch per call, oldest first, and never an outbox row that is still waiting to be published.
 /// </summary>
 public sealed class MessagePurgeTests : IAsyncLifetime

@@ -37,14 +37,14 @@ export default defineConfig({
   authz: service('authz', `${bffUrl}/api/authz/openapi/v1.json`),
   // workflow: service('workflow', 'http://localhost:5016/api/workflow/openapi/v1.json'),
   audit: service('audit', `${bffUrl}/api/audit/openapi/v1.json`),
-  // Background jobs (docs/BACKGROUND-JOBS-PLAN.md §8, §10): every worker serves the same document with paths
+  // Background jobs (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §10): every worker serves the same document with paths
   // `/jobs/{service}/...`, so one client serves every worker (`service` is a path parameter). The paths already start
   // with `/jobs`, so the base URL is '' (the `service` helper's `/jobs` would give `/api/jobs/jobs/...`).
   jobs: (() => {
     const jobs = service('jobs', `${bffUrl}/api/jobs/sales/openapi/v1.json`);
     return { ...jobs, output: { ...jobs.output, baseUrl: '' } };
   })(),
-  // Paths are `/integration/...` (Web.Bff strips only `/api`, docs/INTEGRATION-PLAN.md §12).
+  // Paths are `/integration/...` (Web.Bff strips only `/api`, docs/plans/INTEGRATION-PLAN.md §12).
   integration: service('integration', `${bffUrl}/api/integration/openapi/v1.json`, ''),
 });
 

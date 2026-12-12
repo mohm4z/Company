@@ -9,7 +9,7 @@ using Integration.Contracts.V1;
 namespace Integration.Connectors.MockPartner;
 
 /// <summary>
-/// The mock partner's webhook <c>party-verification.revoked</c> (docs/INTEGRATION-PLAN.md §9, §16 flow 3), mapped to the
+/// The mock partner's webhook <c>party-verification.revoked</c> (docs/plans/INTEGRATION-PLAN.md §9, §16 flow 3), mapped to the
 /// capability's <see cref="PartyVerificationRevoked"/>. The partner's JSON:
 /// <code>{ "taxNumber": "300123456700003", "reason": "deregistered", "occurredAt": "2026-12-12T08:00:00Z" }</code>
 /// <c>taxNumber</c> is required (3-30 letters, digits or '-', normalised to upper case without spaces); <c>reason</c>

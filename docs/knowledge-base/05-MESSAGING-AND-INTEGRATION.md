@@ -106,7 +106,7 @@ lacks one), then run `dotnet test backend/Tests/Solution.ArchitectureTests --fil
 `Platform.Integration.Client.Tests` and Integration's live tests, which do not test old payloads against the current
 records. Treat a change to them as a breaking change until that gap is closed.
 
-Full rules and the checklist: [docs/EVENT-COMPATIBILITY.md](../EVENT-COMPATIBILITY.md).
+Full rules and the checklist: [docs/reference/EVENT-COMPATIBILITY.md](../reference/EVENT-COMPATIBILITY.md).
 
 ## 4. Publishing (outbox)
 
@@ -190,7 +190,7 @@ Rules:
 5. Keep deleted upstream records as inactive copies when local data still points to them (Sales marks a warehouse
    "deleted in Inventory").
 6. In a business service, Kafka consumers run in the **API host only**, never in its `<Svc>.Worker`
-   ([BACKGROUND-JOBS-PLAN.md](../BACKGROUND-JOBS-PLAN.md) D12). A platform worker whose purpose is consuming (for example
+   ([BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) D12). A platform worker whose purpose is consuming (for example
    `Integration.Worker` for `integration.requests.v1`) is designed that way in its plan.
 7. Every event a consumer reads must have a baseline sample (contract test, §3).
 8. A consumer that changes no data and for which a duplicate is harmless may skip the inbox, as Notification's
@@ -262,7 +262,7 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
   `Integration.Contracts` (`IntegrationRulesTests`).
 - Partners reach us only through `Integration.Gateway` (signed webhooks and queries); never route a partner to a business
   service.
-- Details: [docs/INTEGRATION-PLAN.md](../INTEGRATION-PLAN.md), `backend/README.md` "Platform service: Integration".
+- Details: [docs/plans/INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md), `backend/README.md` "Platform service: Integration".
 
 ## 9. Checklist: a new event
 

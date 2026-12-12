@@ -32,7 +32,7 @@ internal interface IPartnerDirectory
 }
 
 /// <summary>
-/// Partners and keys for the Gateway (docs/INTEGRATION-PLAN.md §10 "Config cache"): partners through <c>BB.Caching</c>
+/// Partners and keys for the Gateway (docs/plans/INTEGRATION-PLAN.md §10 "Config cache"): partners through <c>BB.Caching</c>
 /// (L1 + Redis, 30 s, tag per partner); keys by key id with the decrypted secret in this pod's memory only (Redis switched
 /// off for them, 5 min, one tag for every key). Management changes drop both through the backplane. An unknown key id is
 /// cached as "none" too, so guessed ids do not reach Oracle on every request.

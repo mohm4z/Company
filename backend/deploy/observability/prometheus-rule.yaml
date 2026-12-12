@@ -157,4 +157,4 @@ spec:
               severity: warning
             annotations:
               summary: "{{ $labels.service }}: pod {{ $labels.pod }} answers more than twice its peers' average gRPC calls, for 15 minutes"
-              description: "gRPC callers balance per call over every ready pod (docs/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."
+              description: "gRPC callers balance per call over every ready pod (docs/plans/INTEGRATION-PLAN.md §5.3). A pod with twice its peers' share means callers do not see the other pods: check the headless Service's endpoints, the callers' re-resolution (Grpc:Clients:*:Address dns:///) and the other pods' readiness."

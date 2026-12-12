@@ -10,7 +10,7 @@ using static BB.Jobs.Tests.Support.JobsApiCalls;
 namespace BB.Jobs.Tests.Oracle;
 
 /// <summary>
-/// PR 9 review finding 7 (docs/BACKGROUND-JOBS-PLAN.md §7 "History and Hangfire"): the run history is written in
+/// PR 9 review finding 7 (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "History and Hangfire"): the run history is written in
 /// Hangfire's own transaction, so it never shows a state Hangfire rolled back; a history write that fails while Hangfire
 /// commits leaves a repair entry in the same commit, and the reconciler brings the overview, the run details and the
 /// allowed actions to the committed state without counting an attempt twice. Faults are injected with

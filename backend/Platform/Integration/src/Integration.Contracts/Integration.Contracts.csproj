@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
-  <!-- The published language of Integration (docs/INTEGRATION-PLAN.md §6, D25): capability and operation ids, Kafka
+  <!-- The published language of Integration (docs/plans/INTEGRATION-PLAN.md §6, D25): capability and operation ids, Kafka
        topics, and the capability .proto files (package integration.v1) with their generated messages and both stubs.
        Business services may reference this project and Platform.Integration.Client, nothing else of Integration
        (Solution.ArchitectureTests). -->

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Integration.Infrastructure.Persistence.ReadModels;
 
 /// <summary>
-/// The overview's numbers (docs/INTEGRATION-PLAN.md §11). Per connection a handful of small queries on the calls log
+/// The overview's numbers (docs/plans/INTEGRATION-PLAN.md §11). Per connection a handful of small queries on the calls log
 /// (index <c>IX_INT_CALLS_CONNECTION_AT</c>), and one grouped count each for async requests and inbound messages.
 /// </summary>
 internal sealed class OverviewReadStore(IntegrationDbContext db) : IOverviewReadStore

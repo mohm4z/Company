@@ -13,7 +13,7 @@ using Sales.Worker.Jobs;
 namespace Sales.Worker.Tests;
 
 /// <summary>
-/// docs/BACKGROUND-JOBS-PLAN.md §6, §7, D12, D13: what Sales.Worker runs and what it must not. The container is the
+/// docs/plans/BACKGROUND-JOBS-PLAN.md §6, §7, D12, D13: what Sales.Worker runs and what it must not. The container is the
 /// real one (<see cref="SalesWorkerHost.AddSalesWorker"/>), validated on build.
 /// </summary>
 public sealed class JobWiringTests

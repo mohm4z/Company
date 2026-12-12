@@ -11,7 +11,7 @@ namespace BB.Grpc.Client;
 public static class GrpcClientExtensions
 {
     /// <summary>
-    /// The one way to call another service's gRPC API (docs/INTEGRATION-PLAN.md §5.2; an architecture test forbids
+    /// The one way to call another service's gRPC API (docs/plans/INTEGRATION-PLAN.md §5.2; an architecture test forbids
     /// any other). Registers <typeparamref name="TClient"/> (a generated client) for <paramref name="target"/>, set up
     /// from <c>Grpc:Clients:&lt;target&gt;</c>:
     /// <list type="bullet">

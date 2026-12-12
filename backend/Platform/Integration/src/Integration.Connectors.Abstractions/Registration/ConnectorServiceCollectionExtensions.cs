@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Integration.Connectors.Abstractions.Registration;
 
-/// <summary><c>services.AddConnector&lt;MockPartnerConnector&gt;()</c> in each Integration host (docs/INTEGRATION-PLAN.md §6).</summary>
+/// <summary><c>services.AddConnector&lt;MockPartnerConnector&gt;()</c> in each Integration host (docs/plans/INTEGRATION-PLAN.md §6).</summary>
 public static class ConnectorServiceCollectionExtensions
 {
     public static IServiceCollection AddConnector<TConnector>(this IServiceCollection services)

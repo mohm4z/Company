@@ -6,7 +6,7 @@ using Notification.IntegrationTests.Support;
 namespace Notification.IntegrationTests;
 
 /// <summary>
-/// The hub on a real host with the Redis backplane (docs/CACHING-REALTIME-PLAN.md §6 "Hub", §10): who may connect and
+/// The hub on a real host with the Redis backplane (docs/plans/CACHING-REALTIME-PLAN.md §6 "Hub", §10): who may connect and
 /// subscribe, and where the access token may come from. Needs Docker (Testcontainers).
 /// </summary>
 [Collection(RedisCollection.Name)]

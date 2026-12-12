@@ -2,7 +2,7 @@ namespace Workflow.Contracts.Events;
 
 /// <summary>
 /// A version of a definition was retired: it is no longer the live version of its key and scope, and the cases that
-/// run on it keep it (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Definitions"/>, keyed by
+/// run on it keep it (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Definitions"/>, keyed by
 /// <paramref name="DefinitionKey"/>. It is about no case: it has no case fields and no <c>CaseSeq</c>.
 /// </summary>
 /// <param name="DefinitionId">The retired version.</param>

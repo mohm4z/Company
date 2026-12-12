@@ -1,7 +1,7 @@
 namespace Audit.Domain.RetentionPolicies;
 
 /// <summary>
-/// How long audit records are kept (docs/AUDIT-PLAN.md §11, decision A8): records that happened before
+/// How long audit records are kept (docs/plans/AUDIT-PLAN.md §11, decision A8): records that happened before
 /// <see cref="CutoffFor"/> are deleted by the retention job, the only delete of audit records (A6).
 /// </summary>
 public sealed record RetentionPolicy

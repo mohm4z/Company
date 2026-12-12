@@ -1,7 +1,7 @@
 import { isApiError, isConcurrencyConflict } from '@shared/api/problemDetails';
 
 /**
- * Request rules of the Integration API (docs/INTEGRATION-PLAN.md §11, §13): `If-Match` carries the version the screen
+ * Request rules of the Integration API (docs/plans/INTEGRATION-PLAN.md §11, §13): `If-Match` carries the version the screen
  * loaded (the API's ETag is the quoted version); a 412 means someone else changed the record since, and the answer is to
  * reload it. Every user action sends an `Idempotency-Key` (shared/api/idempotency: the same key while the same action is
  * retried, a new one after it succeeded).

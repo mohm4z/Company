@@ -2,7 +2,7 @@ using Workflow.Domain.Data;
 
 namespace Workflow.Domain.Definitions.Model;
 
-/// <summary>The types of a variable and of a message payload field (docs/WORKFLOW-PLAN.md §3.1), in the plan's words.</summary>
+/// <summary>The types of a variable and of a message payload field (docs/plans/WORKFLOW-PLAN.md §3.1), in the plan's words.</summary>
 public enum VariableType
 {
     String,

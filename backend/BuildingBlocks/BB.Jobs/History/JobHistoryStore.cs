@@ -55,7 +55,7 @@ internal interface IJobHistoryStore
     /// <summary>Creates the run at its first state, updates it after, and adds one event, in a transaction of its own.</summary>
     void RecordState(JobStateChange change);
 
-    /// <summary>The same, in the caller's open transaction (Hangfire's commit, docs/BACKGROUND-JOBS-PLAN.md §7).</summary>
+    /// <summary>The same, in the caller's open transaction (Hangfire's commit, docs/plans/BACKGROUND-JOBS-PLAN.md §7).</summary>
     void RecordState(JobStateChange change, DbConnection connection, DbTransaction transaction);
 
     /// <summary>
@@ -237,7 +237,7 @@ internal sealed class EfJobStore<TDbContext>(IServiceScopeFactory scopeFactory, 
     }
 
     /// <summary>
-    /// The repair of one run (docs/BACKGROUND-JOBS-PLAN.md §7 "History and Hangfire"):
+    /// The repair of one run (docs/plans/BACKGROUND-JOBS-PLAN.md §7 "History and Hangfire"):
     /// <list type="bullet">
     /// <item>Hangfire has no job: an unfinished run is deleted with its events; a finished one stays (Hangfire expired
     /// its job; retention deletes the row later).</item>

@@ -11,7 +11,7 @@ import { StatusPage } from './StatusPage';
 
 /**
  * Route `errorElement`: catches render, loader and lazy-import errors below it. A JavaScript error of a signed-in user
- * is reported to Web.Bff and its browser-made reference is shown (docs/LOGGING-PLAN.md §10 "Browser errors"); API
+ * is reported to Web.Bff and its browser-made reference is shown (docs/plans/LOGGING-PLAN.md §10 "Browser errors"); API
  * errors show the server's reference; a code chunk that failed to load (new version deployed) offers a reload.
  */
 export function AppErrorBoundary() {

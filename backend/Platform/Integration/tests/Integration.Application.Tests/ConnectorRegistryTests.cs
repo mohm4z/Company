@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Integration.Application.Tests;
 
-/// <summary>docs/INTEGRATION-PLAN.md §6: the registry lists every problem of the compiled-in connectors at start.</summary>
+/// <summary>docs/plans/INTEGRATION-PLAN.md §6: the registry lists every problem of the compiled-in connectors at start.</summary>
 public sealed class ConnectorRegistryTests
 {
     private static (ConnectorRegistry Registry, ServiceProvider Services) Build(Action<IServiceCollection> add)

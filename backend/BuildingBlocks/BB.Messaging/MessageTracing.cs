@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace BB.Messaging;
 
 /// <summary>
-/// The activities that carry a request's trace across Kafka (docs/LOGGING-PLAN.md §7). Created with
+/// The activities that carry a request's trace across Kafka (docs/plans/LOGGING-PLAN.md §7). Created with
 /// <c>new Activity(…)</c> and an explicit parent, so they need no OpenTelemetry listener; their only job (for now) is to
 /// be <see cref="Activity.Current"/> while the publisher and the consumers work and log, so their lines (and the outbox
 /// messages and audit records they cause) get the request's <c>trace.id</c>.

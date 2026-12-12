@@ -3,7 +3,7 @@ import { Spinner } from '@shared/ui';
 
 /**
  * Development only (`/__dev/crash`, absent from production builds): throws while rendering, once the session is known,
- * to see the error page and the browser error report (docs/LOGGING-PLAN.md §10 "Browser errors", §13 phase L5 demo).
+ * to see the error page and the browser error report (docs/plans/LOGGING-PLAN.md §10 "Browser errors", §13 phase L5 demo).
  * Signed in: the page shows a reference and Web.Bff logs a `web-frontend` error. Signed out: no reference, nothing sent.
  */
 export function DevCrashPage() {

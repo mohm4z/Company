@@ -35,7 +35,7 @@ Two different starting points:
 | You are | Start at |
 |---|---|
 | **Contributing to this repository**: changing any code, configuration or document here | This folder, from [00-CONSTITUTION.md](00-CONSTITUTION.md), as §2 says |
-| **Integrating a feature with the Workflow engine**: starting cases, working human tasks, handling workflow jobs or events | [Recipe L](12-RECIPES.md#recipe-l-using-the-workflow-engine-from-a-service), then [`backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md`](../../backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md), its `docs/api/openapi.json` and `asyncapi.json`, and [WORKFLOW-STATUS.md](../WORKFLOW-STATUS.md) for what is proven |
+| **Integrating a feature with the Workflow engine**: starting cases, working human tasks, handling workflow jobs or events | [Recipe L](12-RECIPES.md#recipe-l-using-the-workflow-engine-from-a-service), then [`backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md`](../../backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md), its `docs/api/openapi.json` and `asyncapi.json`, and [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) for what is proven |
 
 ## 2. How to use it
 
@@ -76,7 +76,8 @@ flowchart TD
 1. [00-CONSTITUTION.md](00-CONSTITUTION.md).
 2. The other files of this folder.
 3. The architecture, deploy-rule and contract tests (they enforce 1 and 2).
-4. The design plans in `docs/*-PLAN.md` (history and reasons; their "As built" notes describe the code).
+4. The design plans in `docs/plans/*-PLAN.md` (history and reasons; their "As built" notes describe the code). The
+   other documents of `docs/` are sorted by kind; the map is [`docs/README.md`](../README.md).
 5. `backend/README.md`, `frontend/README.md`, `HOW-TO-RUN.md`, `SCAFFOLD-REVIEW.md` (how to run and where things are).
 6. Comments in the code.
 
@@ -87,7 +88,7 @@ decide which of three cases it is (Constitution 12.3) and act as the table says.
 |---|---|---|
 | **The document is wrong** | The code is intended: it is the reference slice, it is held by a test, or a plan decision describes it | Correct the document in the current pull request when that document is in the area the PR changes, together with every copy of the rule (agent files, layer guides, recipes, checklists, diagrams). A wrong document outside that area, found in passing, becomes a row of §5 |
 | **The code is wrong** (an implementation defect) | A rule that is still intended is broken, and no exception evidence exists | Never change the rule to match the code. If the fix is the task, or small and inside the files the PR already changes, fix it here with a test that failed before. Otherwise add a row to §5 in this PR and fix it in its own PR |
-| **An approved exception** | There is written evidence: a numbered decision or section of a plan (`docs/*-PLAN.md` D18, `WORKFLOW-PLAN.md` §5.11), an exemption with its reason in an enforcing test (`IdempotencyRulesTests.Exempt`), or a code comment that cites one of these | Keep the code. Write the exception, with its evidence, into the rule it departs from, so nobody "fixes" it. Without such evidence it is not an exception: treat it as a defect |
+| **An approved exception** | There is written evidence: a numbered decision or section of a plan (`docs/plans/*-PLAN.md` D18, `WORKFLOW-PLAN.md` §5.11), an exemption with its reason in an enforcing test (`IdempotencyRulesTests.Exempt`), or a code comment that cites one of these | Keep the code. Write the exception, with its evidence, into the rule it departs from, so nobody "fixes" it. Without such evidence it is not an exception: treat it as a defect |
 
 When you cannot tell which case it is, stop, say so in the PR and ask the maintainer.
 
@@ -95,17 +96,17 @@ When you cannot tell which case it is, stop, say so in the PR and ask the mainta
 
 | Topic | Source documents |
 |---|---|
-| Sign-in, permissions | [AUTH-PLAN.md](../AUTH-PLAN.md) |
-| Audit trail | [AUDIT-PLAN.md](../AUDIT-PLAN.md) |
-| Logs, error id | [LOGGING-PLAN.md](../LOGGING-PLAN.md) |
-| Cache, realtime, many pods | [CACHING-REALTIME-PLAN.md](../CACHING-REALTIME-PLAN.md) |
-| Metrics, alerts | [METRICS.md](../METRICS.md) |
-| Event changes | [EVENT-COMPATIBILITY.md](../EVENT-COMPATIBILITY.md) |
-| Background jobs | [BACKGROUND-JOBS-PLAN.md](../BACKGROUND-JOBS-PLAN.md) |
-| Third parties, gRPC standard | [INTEGRATION-PLAN.md](../INTEGRATION-PLAN.md) |
-| Workflow engine: contributing to the engine | [WORKFLOW-PLAN.md](../WORKFLOW-PLAN.md), [WORKFLOW-STATUS.md](../WORKFLOW-STATUS.md) |
-| Workflow engine: integrating a feature with it | [`backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md`](../../backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md), [Recipe L](12-RECIPES.md#recipe-l-using-the-workflow-engine-from-a-service), [WORKFLOW-STATUS.md](../WORKFLOW-STATUS.md) |
-| Production readiness | [ROUND2-FIXES.md](../ROUND2-FIXES.md), [ROUND3-FIXES.md](../ROUND3-FIXES.md), [PLATFORM-CHALLENGES.md](../PLATFORM-CHALLENGES.md) |
+| Sign-in, permissions | [AUTH-PLAN.md](../plans/AUTH-PLAN.md) |
+| Audit trail | [AUDIT-PLAN.md](../plans/AUDIT-PLAN.md) |
+| Logs, error id | [LOGGING-PLAN.md](../plans/LOGGING-PLAN.md) |
+| Cache, realtime, many pods | [CACHING-REALTIME-PLAN.md](../plans/CACHING-REALTIME-PLAN.md) |
+| Metrics, alerts | [METRICS.md](../reference/METRICS.md) |
+| Event changes | [EVENT-COMPATIBILITY.md](../reference/EVENT-COMPATIBILITY.md) |
+| Background jobs | [BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) |
+| Third parties, gRPC standard | [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) |
+| Workflow engine: contributing to the engine | [WORKFLOW-PLAN.md](../plans/WORKFLOW-PLAN.md), [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) |
+| Workflow engine: integrating a feature with it | [`backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md`](../../backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md), [Recipe L](12-RECIPES.md#recipe-l-using-the-workflow-engine-from-a-service), [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) |
+| Production readiness | [ROUND2-FIXES.md](../reviews/readiness/ROUND2-FIXES.md), [ROUND3-FIXES.md](../reviews/readiness/ROUND3-FIXES.md), [PLATFORM-CHALLENGES.md](../reviews/readiness/PLATFORM-CHALLENGES.md) |
 
 ## 5. Known gaps between the rules and the code
 
@@ -129,12 +130,12 @@ request and remove the row there.
 | G14 | code | Payments is a scaffold with no Helm values file | 09 §8 |
 | G15 | code | `EventContractTests.ContractAssemblies` does not list `Integration.Contracts`, and that project has no `Samples/`: the baseline-sample compatibility rule does not cover `integration.requests.v1`, `integration.results.<caller>.v1` or `integration.inbound.<capability>.v1`. Today they are checked only by `Platform.Integration.Client.Tests` (`AsyncClientTests`, `InboundClientTests`) and the live tests | 05 §3 |
 | G16 | code | Identity.Api does not call `VerifyEveryEndpointRequiresAPermission()`: its `/users` endpoints are protected, but its `/account/*` and `/connect/*` endpoints carry no `.AllowAnonymous()` marker, so a new unprotected endpoint there would not stop the start. Notification.Api, Web.Bff and Integration.Gateway do not call it either (their endpoints are covered by the policies of Constitution 6.1) | 04 §2 |
-| G17 | code | Flaky tests seen while verifying this knowledge base, with no code change behind them: `BB.Caching.Tests.TwoHostsTests` setup ("The two hosts did not subscribe to the backplane", 10 s wait on the Testcontainers Redis) failed once in the CI `backend` job of PR #13 and passed in the run before and locally; `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `Web.Bff.Tests.JobsOverviewTests.A_worker_that_answers_401_or_403_is_forbidden_without_a_warning` failed once in a full local `dotnet test Company.sln -c Release` and passed when `Web.Bff.Tests` was rerun (99/99) | 10 §2 |
-| G18 | doc | [WORKFLOW-STATUS.md](../WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | 01 §3 |
+| G17 | code | Flaky tests seen while verifying this knowledge base, with no code change behind them: `BB.Caching.Tests.TwoHostsTests` setup ("The two hosts did not subscribe to the backplane", 10 s wait on the Testcontainers Redis) failed once in the CI `backend` job of PR #13 and passed in the run before and locally; `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `Web.Bff.Tests.JobsOverviewTests.A_worker_that_answers_401_or_403_is_forbidden_without_a_warning` failed once in a full local `dotnet test Company.sln -c Release` and passed when `Web.Bff.Tests` was rerun (99/99); `Web.Bff.Tests.RateLimitPartitionTests.One_address_has_a_ceiling_whatever_the_accounts` failed once the same way and passed in two reruns of `Web.Bff.Tests` | 10 §2 |
+| G18 | doc | [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | 01 §3 |
 | G19 | code | The Workflow migration `20261211121421_Administration.cs` rebuilds `JOBS` online (`DBMS_REDEFINITION`). After `FINISH_REDEF_TABLE` succeeds, it drops the old segment with `DROP TABLE <interim> CASCADE CONSTRAINTS PURGE` (line 144) without waiting for locks: the cascade needs a lock on the referencing tables, the session's DDL lock wait is 0, and any open transaction on them gives `ORA-00054`, which fails the migration. `COPY_TABLE_DEPENDENTS` just above already retries on `-54` until a deadline; the drop does not. The CI job `workflow-oracle-upgrade` (`deploy/qa/oracle-online-upgrade.ps1`, writes every 50 ms during the upgrade) failed so twice on PR #13 (`dd98b59`, `e8ed791`; same Oracle image digest as the three passing runs before). A release migration Job under write load can fail the same way (WORKFLOW-STATUS row 20) | 03 §5 |
 
 Rows closed by applying §3 in this knowledge-base PR: G9 (the hand-written `jobsOverview.ts` call is an approved
-exception, [BACKGROUND-JOBS-PLAN.md](../BACKGROUND-JOBS-PLAN.md) §14 J6, now written into
+exception, [BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) §14 J6, now written into
 [06 §5](06-FRONTEND.md#5-calling-the-backend), and in Constitution 8.3 and `frontend/CLAUDE.md`), G11 (the root
 README's Workflow rows and project status, which this PR already changes, now describe the built service and point to
 WORKFLOW-STATUS) and G13 (`frontend/README.md`, a document this PR already changes, was corrected).

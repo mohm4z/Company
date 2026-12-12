@@ -8,7 +8,7 @@ namespace Sales.Infrastructure.Caching;
 
 /// <summary>
 /// Caches the list of active warehouses (Sales' copy, the customer form's drop-down) around the Oracle read store
-/// (docs/CACHING-REALTIME-PLAN.md §5). The entry carries <see cref="WarehouseCache.Tag"/>, which the projection
+/// (docs/plans/CACHING-REALTIME-PLAN.md §5). The entry carries <see cref="WarehouseCache.Tag"/>, which the projection
 /// invalidates after each inbox save. The source runs in its own DI scope (a factory may outlive its request).
 /// </summary>
 internal sealed class CachedWarehouseReadStore(IServiceScopeFactory scopes, HybridCache cache) : IWarehouseReadStore

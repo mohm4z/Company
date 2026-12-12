@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!--
-    Sales' background jobs (docs/BACKGROUND-JOBS-PLAN.md §6): the Hangfire server on the SALES schema, the jobs as thin
+    Sales' background jobs (docs/plans/BACKGROUND-JOBS-PLAN.md §6): the Hangfire server on the SALES schema, the jobs as thin
     wrappers over Sales.Application use cases, the outbox publisher, health, readiness and metrics. Its own image and
     Helm release (deploy/Dockerfile.worker, deploy/helm/values.worker.yaml). The job management API (BB.Jobs, J5) at
     /jobs/sales/..., described at /openapi/v1.json.

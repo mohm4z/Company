@@ -11,7 +11,7 @@ namespace AuthZ.Infrastructure.Persistence.Configurations;
 /// Maps UserAccess to USERS (the copy of Identity's users, plus the snapshot version) and its role assignments to
 /// USER_ROLES. PERMISSIONS_VERSION is a concurrency token: two changes to one user's access at the same time cannot both
 /// publish the same snapshot version.
-/// Audited for its roles only (docs/AUDIT-PLAN.md §4): the profile is a copy of Identity's user (audited there) and the
+/// Audited for its roles only (docs/plans/AUDIT-PLAN.md §4): the profile is a copy of Identity's user (audited there) and the
 /// snapshot version is technical, so neither is recorded.
 /// </summary>
 internal sealed class UserAccessConfiguration : IEntityTypeConfiguration<UserAccessAggregate>

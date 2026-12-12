@@ -37,6 +37,8 @@ are:
 - Frontend: generators, module boundaries, generated orval clients wrapped in React Query hooks (the one approved
   handwritten call is Web.Bff's `GET /api/jobs/overview`, which has no OpenAPI document: Constitution 8.3), i18n in
   Arabic and English, logical CSS properties, `<Can>` for show/hide only.
+- Documents in `docs/` live in the folder of their kind (`plans/`, `status/`, `reference/`, `architecture/`,
+  `reviews/…`, `knowledge-base/`); only the index `docs/README.md` sits in `docs/` itself (Constitution 12.4).
 - Never weaken a test, analyzer, lint rule or security check to make a change pass. Never commit secrets.
 - When the code and a document disagree, follow `docs/knowledge-base/README.md` §3: fix a wrong document of the area
   this PR changes here; fix a code defect here only if it is the task or small and in files you already change,

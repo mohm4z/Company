@@ -4,7 +4,7 @@ using System.Diagnostics.Metrics;
 namespace BB.Messaging;
 
 /// <summary>
-/// The messaging instruments (round-3 A-08, docs/METRICS.md), on the <c>Company.Messaging</c> meter that BB.Observability
+/// The messaging instruments (round-3 A-08, docs/reference/METRICS.md), on the <c>Company.Messaging</c> meter that BB.Observability
 /// exports:
 /// <list type="bullet">
 /// <item><c>company.outbox.pending</c> / <c>company.outbox.oldest_pending_age</c>: rows not sent to Kafka yet, per outbox

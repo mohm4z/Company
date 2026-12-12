@@ -2,7 +2,7 @@ using Integration.Domain.Calls.Enums;
 
 namespace Integration.Application.Features.Calls;
 
-/// <summary>One calls-log row without its bodies (docs/INTEGRATION-PLAN.md §10 <c>INT_CALLS</c>, §11).</summary>
+/// <summary>One calls-log row without its bodies (docs/plans/INTEGRATION-PLAN.md §10 <c>INT_CALLS</c>, §11).</summary>
 /// <param name="Attempt">Attempts made inside this call (a sync call retried once shows 2).</param>
 /// <param name="RequestId">The idempotency key of a sync write, or the request id of an async attempt.</param>
 /// <param name="Detail">Rejection code and message, or why the call failed; for operators.</param>

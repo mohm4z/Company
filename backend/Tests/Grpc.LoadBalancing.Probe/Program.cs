@@ -286,7 +286,7 @@ internal static class AuthChecks
 }
 
 /// <summary>
-/// Sales' calls to Integration spread over Integration.Api's pods (docs/INTEGRATION-PLAN.md phase I3): the probe calls
+/// Sales' calls to Integration spread over Integration.Api's pods (docs/plans/INTEGRATION-PLAN.md phase I3): the probe calls
 /// through <see cref="IIntegrationClient"/> with Sales' machine client and reads each pod's own count of answered
 /// PartyVerification calls from its /metrics (every address the DNS name returns), before and after.
 /// </summary>

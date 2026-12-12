@@ -965,11 +965,11 @@ backend/
 | Platform.Workflow.Client.Tests | xunit | Platform.Workflow.Client |
 | Workflow.Conformance | xunit | — (reaches a deployment over HTTP only) |
 
-Cached reads (docs/CACHING-REALTIME-PLAN.md §5): a cache decorator of a read store lives in
+Cached reads (docs/plans/CACHING-REALTIME-PLAN.md §5): a cache decorator of a read store lives in
 `<Service>.Infrastructure/Caching/` (e.g. `CachedWarehouseReadStore`), with the Oracle read store registered as its keyed
 "source". The tag a command handler invalidates sits next to the feature in Application (`Features/<Feature>/<Entity>Cache.cs`).
 
-Realtime (docs/CACHING-REALTIME-PLAN.md §6): a service declares its realtime topics and the permissions that may
+Realtime (docs/plans/CACHING-REALTIME-PLAN.md §6): a service declares its realtime topics and the permissions that may
 subscribe in `<Service>.Api/Permissions/<Service>RealtimeTopics.cs` and calls `AddPlatformRealtime` in `Program.cs`. The
 topic name and entity type sit next to the feature in Application (`Features/<Feature>/<Entity>Realtime.cs`); handlers
 call the `IRealtimeNotifier` port (BB.Application) before `SaveChanges`, so the change rides the service's outbox. Only

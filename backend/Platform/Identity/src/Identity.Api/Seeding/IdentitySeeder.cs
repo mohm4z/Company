@@ -27,7 +27,7 @@ public static partial class IdentitySeeder
     internal const string MachineClientProperty = "machine_client";
 
     /// <summary>
-    /// Machine clients (docs/INTEGRATION-PLAN.md §5.1): one confidential client per listed deployable, with the
+    /// Machine clients (docs/plans/INTEGRATION-PLAN.md §5.1): one confidential client per listed deployable, with the
     /// <c>client_credentials</c> grant, its scopes, the service token lifetime and up to two secrets. A machine client
     /// that is no longer configured is deleted, so removing it from the environment's settings revokes it.
     /// </summary>

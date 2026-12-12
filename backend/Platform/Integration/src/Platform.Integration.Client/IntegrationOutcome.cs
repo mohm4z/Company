@@ -1,6 +1,6 @@
 namespace Platform.Integration.Client;
 
-/// <summary>The outcome of a sync capability call (docs/INTEGRATION-PLAN.md D7, §7). Only <see cref="Success"/> lets the caller continue.</summary>
+/// <summary>The outcome of a sync capability call (docs/plans/INTEGRATION-PLAN.md D7, §7). Only <see cref="Success"/> lets the caller continue.</summary>
 public enum IntegrationOutcome
 {
     /// <summary>The vendor answered and the connector mapped the answer: <c>Value</c> is set.</summary>

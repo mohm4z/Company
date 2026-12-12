@@ -1,7 +1,7 @@
 namespace Workflow.Contracts.Events;
 
 /// <summary>
-/// A definition asks that people be notified (docs/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>. The
+/// A definition asks that people be notified (docs/plans/WORKFLOW-PLAN.md §6.2), on <see cref="WorkflowTopics.Tasks"/>. The
 /// engine only raises the request: delivering it is the client system's business. The first ten fields are those of
 /// every case, task and job event (<see cref="CaseStarted"/>).
 /// </summary>

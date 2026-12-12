@@ -9,7 +9,7 @@ namespace BB.Security.ServiceCallers;
 public static class ServiceCallerExtensions
 {
     /// <summary>
-    /// Lets this service accept <b>service tokens</b> (docs/INTEGRATION-PLAN.md §5.1): a second JWT bearer scheme,
+    /// Lets this service accept <b>service tokens</b> (docs/plans/INTEGRATION-PLAN.md §5.1): a second JWT bearer scheme,
     /// <see cref="ServiceCallerDefaults.AuthenticationScheme"/>, with the same Identity authority and the service's own
     /// audience <c>Authentication:ServiceAudience</c> (e.g. <c>sales</c>), plus the handler of
     /// <see cref="RequireServiceCallerAttribute"/>. User tokens keep going through the default scheme

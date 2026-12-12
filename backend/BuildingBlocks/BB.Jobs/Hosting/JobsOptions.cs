@@ -1,7 +1,7 @@
 namespace BB.Jobs.Hosting;
 
 /// <summary>
-/// The "Jobs" configuration section of a worker (docs/BACKGROUND-JOBS-PLAN.md §4, §7, §12). Every value has the plan's
+/// The "Jobs" configuration section of a worker (docs/plans/BACKGROUND-JOBS-PLAN.md §4, §7, §12). Every value has the plan's
 /// default, so a worker needs no section at all locally.
 /// </summary>
 public sealed class JobsOptions
@@ -23,7 +23,7 @@ public sealed class JobsOptions
     /// <summary><c>Jobs:Diagnostics</c>: the <c>&lt;service&gt;.diagnostics.fail</c> job (never in Production).</summary>
     public JobDiagnosticsSettings Diagnostics { get; set; } = new();
 
-    /// <summary>The operator actions of the management API (JOB_SUBMISSIONS, docs/BACKGROUND-JOBS-PLAN.md §8).</summary>
+    /// <summary>The operator actions of the management API (JOB_SUBMISSIONS, docs/plans/BACKGROUND-JOBS-PLAN.md §8).</summary>
     public JobSubmissionSettings Submissions { get; set; } = new();
 
     /// <summary>
@@ -42,7 +42,7 @@ public sealed class JobDefinitionOverride
 }
 
 /// <summary>
-/// <c>Jobs:Storage</c> (docs/BACKGROUND-JOBS-PLAN.md §4 "Configuration"): the <c>HF_</c> objects in the service's
+/// <c>Jobs:Storage</c> (docs/plans/BACKGROUND-JOBS-PLAN.md §4 "Configuration"): the <c>HF_</c> objects in the service's
 /// schema, reached through their own ODP.NET pool.
 /// </summary>
 public sealed class JobStorageSettings
@@ -102,7 +102,7 @@ public sealed class JobStorageSettings
     internal string TablePrefix { get; set; } = HangfireTablePrefix;
 }
 
-/// <summary><c>Jobs:Server</c> (docs/BACKGROUND-JOBS-PLAN.md §4 "Server options", §12).</summary>
+/// <summary><c>Jobs:Server</c> (docs/plans/BACKGROUND-JOBS-PLAN.md §4 "Server options", §12).</summary>
 public sealed class JobServerSettings
 {
     /// <summary>Jobs this pod runs at once.</summary>
@@ -136,7 +136,7 @@ public sealed class JobServerSettings
     public TimeSpan ScheduleSyncInterval { get; set; } = TimeSpan.FromMinutes(1);
 }
 
-/// <summary><c>Jobs:History</c> (docs/BACKGROUND-JOBS-PLAN.md §7).</summary>
+/// <summary><c>Jobs:History</c> (docs/plans/BACKGROUND-JOBS-PLAN.md §7).</summary>
 public sealed class JobHistorySettings
 {
     /// <summary>Runs that finished longer ago than this are deleted by <c>&lt;service&gt;.jobs.history-purge</c>.</summary>
@@ -162,7 +162,7 @@ public sealed class JobHistorySettings
 }
 
 /// <summary>
-/// <c>Jobs:Submissions</c> (docs/BACKGROUND-JOBS-PLAN.md §8, §11): the reconciler that finishes an operator action whose
+/// <c>Jobs:Submissions</c> (docs/plans/BACKGROUND-JOBS-PLAN.md §8, §11): the reconciler that finishes an operator action whose
 /// request stopped half way (the pod died after Hangfire took the job, the audit write failed), and the retention of the
 /// finished JOB_SUBMISSIONS rows.
 /// </summary>
@@ -185,7 +185,7 @@ public sealed class JobSubmissionSettings
 }
 
 /// <summary>
-/// <c>Jobs:Diagnostics</c> (docs/BACKGROUND-JOBS-PLAN.md J8): the <c>&lt;service&gt;.diagnostics.fail</c> job, which fails on
+/// <c>Jobs:Diagnostics</c> (docs/plans/BACKGROUND-JOBS-PLAN.md J8): the <c>&lt;service&gt;.diagnostics.fail</c> job, which fails on
 /// purpose so the failure path (error id, retries, operator retry) can be checked end to end. See
 /// <see cref="Diagnostics.JobDiagnostics.IsEnabled"/> for when it is registered.
 /// </summary>

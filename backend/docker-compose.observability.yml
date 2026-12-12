@@ -1,4 +1,4 @@
-# Local Elasticsearch + Kibana for the technical logs (docs/LOGGING-PLAN.md §8). Official Elastic images, single node.
+# Local Elasticsearch + Kibana for the technical logs (docs/plans/LOGGING-PLAN.md §8). Official Elastic images, single node.
 #
 #   docker compose -f docker-compose.observability.yml up -d
 #

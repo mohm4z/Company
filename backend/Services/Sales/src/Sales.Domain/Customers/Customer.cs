@@ -31,7 +31,7 @@ public sealed partial class Customer : AggregateRoot<CustomerId>, IVersioned
 
     public DateTime? UpdatedAtUtc { get; private set; }
 
-    /// <summary>Optional tax number, upper case (docs/INTEGRATION-PLAN.md §16 flow 1). Set through <see cref="SetTaxNumber"/>.</summary>
+    /// <summary>Optional tax number, upper case (docs/plans/INTEGRATION-PLAN.md §16 flow 1). Set through <see cref="SetTaxNumber"/>.</summary>
     public string? TaxNumber { get; private set; }
 
     /// <summary>Null when there is no tax number.</summary>
@@ -42,7 +42,7 @@ public sealed partial class Customer : AggregateRoot<CustomerId>, IVersioned
 
     public DateTime? TaxNumberVerifiedAtUtc { get; private set; }
 
-    /// <summary>The partner CRM's id of this customer, once Integration upserted it there (docs/INTEGRATION-PLAN.md §16 flow 2).</summary>
+    /// <summary>The partner CRM's id of this customer, once Integration upserted it there (docs/plans/INTEGRATION-PLAN.md §16 flow 2).</summary>
     public string? CrmCustomerId { get; private set; }
 
     /// <summary>Optimistic-concurrency version (round-2 B-01): 1 when created, +1 with every change a user makes.</summary>
@@ -115,7 +115,7 @@ public sealed partial class Customer : AggregateRoot<CustomerId>, IVersioned
     }
 
     /// <summary>
-    /// The registry revoked the customer's tax number (an inbound partner event, docs/INTEGRATION-PLAN.md §16 flow 3): the
+    /// The registry revoked the customer's tax number (an inbound partner event, docs/plans/INTEGRATION-PLAN.md §16 flow 3): the
     /// status becomes <see cref="Customers.TaxNumberStatus.Revoked"/>; number and legal name stay for the record. Not a
     /// user change: <see cref="Version"/> stays. Changing the tax number later verifies the new one as usual.
     /// </summary>

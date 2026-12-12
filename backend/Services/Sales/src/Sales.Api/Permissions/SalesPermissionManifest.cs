@@ -5,7 +5,7 @@ namespace Sales.Api.Permissions;
 
 /// <summary>
 /// The permissions manifest of the Sales service: the codes of <see cref="SalesPermissions"/> with their English and
-/// Arabic names. Published by <c>Sales.Api</c> only (docs/BACKGROUND-JOBS-PLAN.md D13): the manifest is keyed by service
+/// Arabic names. Published by <c>Sales.Api</c> only (docs/plans/BACKGROUND-JOBS-PLAN.md D13): the manifest is keyed by service
 /// name, so a second publisher (the worker) would overwrite this list. The job permissions are declared here and
 /// enforced by <c>Sales.Worker</c>.
 /// </summary>
