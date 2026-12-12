@@ -133,7 +133,7 @@ request and remove the row there.
 | G14 | code | Payments is a scaffold with no Helm values file | 09 §8 |
 | G15 | code | `EventContractTests.ContractAssemblies` does not list `Integration.Contracts`, and that project has no `Samples/`: the baseline-sample compatibility rule does not cover `integration.requests.v1`, `integration.results.<caller>.v1` or `integration.inbound.<capability>.v1`. Today they are checked only by `Platform.Integration.Client.Tests` (`AsyncClientTests`, `InboundClientTests`) and the live tests | 05 §3 |
 | G16 | code | Identity.Api does not call `VerifyEveryEndpointRequiresAPermission()`: its `/users` endpoints are protected, but its `/account/*` and `/connect/*` endpoints carry no `.AllowAnonymous()` marker, so a new unprotected endpoint there would not stop the start. Notification.Api, Web.Bff and Integration.Gateway do not call it either (their endpoints are covered by the policies of Constitution 6.1) | 04 §2 |
-| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14 (see below) | 10 §2 |
+| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14, and `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load` by the gRPC client fix (see below) | 10 §2 |
 | G18 | doc | [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | 01 §3 |
 
 | G20 | code | `BB.Grpc`'s `ClientErrorInterceptor` handles unary calls only: a failed **streaming** call gets no client-side error id or log line. No service uses a streaming call today ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §14) | Constitution 5.7, 07 §3 |
@@ -160,3 +160,13 @@ The same PR fixed the flaky tests of G17 that had a cause in the test, each prov
   `TimeProvider` and the tests move a manual clock.
 - `Web.Bff.Tests` `RateLimitPartitionTests`, `ForwardedHeadersTests`: the rate limiter dropped a partition idle for
   10 s on the system clock; the hosts now use a manual clock and an hour-long window.
+
+Fixed at the root in the gRPC client (2026-12-13): `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load`,
+which still failed now and then in CI after it was moved to run alone (several `DEADLINE_EXCEEDED` at once, or one
+`UNAVAILABLE`). It was not CPU starvation: traces of failing runs showed that a stopping pod stays Ready in
+Grpc.Net.Client while its old connection drains, so calls kept going to it; they queued for a new connection behind one
+connect attempt at a time (the k-th waited k connect timeouts), and a retry could land on the same pod.
+`ConnectTimeoutHandler` now bounds a call's wait for a connection by the connect timeout, and
+`SkipRefusingRoundRobinBalancer` skips a pod after a refused connection until it has connected again
+([INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §5.2, I9). The test now runs 32 callers (before the fix it failed in each of 5
+runs on Windows) with the same deadline and no failure allowed.

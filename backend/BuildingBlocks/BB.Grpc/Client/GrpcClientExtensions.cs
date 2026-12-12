@@ -23,7 +23,9 @@ public static class GrpcClientExtensions
     /// (<see cref="IServiceTokenProvider"/>, section <c>ServiceClient</c>);</item>
     /// <item>several HTTP/2 connections per pod and keep-alive pings;</item>
     /// <item>a deadline on every call (default <c>Timeout</c>), the incoming deadline and cancellation inside a gRPC call;</item>
-    /// <item>retry of <c>UNAVAILABLE</c> for methods marked idempotent in the proto only, on another pod;</item>
+    /// <item>retry of <c>UNAVAILABLE</c> for methods marked idempotent in the proto only, on another pod (a pod that
+    /// refused a new connection is skipped until it has connected again, and a call waits at most the connect timeout
+    /// for a connection);</item>
     /// <item>a circuit breaker per target and client metrics;</item>
     /// <item>failures: a failed call without an error of ours is logged once with an error id, which
     /// <c>exception.ToErrors()</c> then carries (<see cref="GrpcErrors"/>, docs/plans/ERROR-HANDLING-PLAN.md §7).</item>
@@ -99,6 +101,8 @@ public static class GrpcClientExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<PlatformGrpcChannels>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<GrpcClientOptions>, GrpcClientOptionsValidator>());
+        // Round-robin that skips a pod which refused a new connection (the channels find it through their service provider).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<LoadBalancerFactory, SkipRefusingRoundRobinBalancerFactory>());
         // Every channel resolves dns:/// names again every DnsRefreshInterval (the smallest configured; 15 s by default)
         // and at once when a sub-connection fails.
         services.AddSingleton<ResolverFactory>(provider =>
