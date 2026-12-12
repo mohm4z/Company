@@ -19,12 +19,31 @@ using Platform.Audit.Client.Capture;
 
 namespace Inventory.Infrastructure;
 
-/// <summary>Registers the Inventory infrastructure services (Oracle persistence, repositories, cached reads, clock, Kafka outbox, audit).</summary>
+/// <summary>
+/// Registers the Inventory infrastructure for its two hosts (docs/BACKGROUND-JOBS-PLAN.md §6, J8):
+/// <list type="bullet">
+/// <item><see cref="AddInventoryPersistence"/>: what both <c>Inventory.Api</c> and <c>Inventory.Worker</c> need (Oracle
+/// persistence, repositories, cached reads, clock, idempotency store, the outbox with its Kafka publisher, audit capture,
+/// the messaging purge);</item>
+/// <item><see cref="AddInventoryInfrastructure"/>: what <c>Inventory.Api</c> calls. Inventory consumes no Kafka topic, so
+/// today it is <see cref="AddInventoryPersistence"/> alone; an API-only part (consumers, D12) goes here when one comes.</item>
+/// </list>
+/// </summary>
 public static class DependencyInjection
 {
     public const string ConnectionStringName = "InventoryDb";
 
-    public static IServiceCollection AddInventoryInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>Everything of <c>Inventory.Api</c>: <see cref="AddInventoryPersistence"/> (no Kafka consumer exists yet).</summary>
+    public static IServiceCollection AddInventoryInfrastructure(this IServiceCollection services, IConfiguration configuration) =>
+        services.AddInventoryPersistence(configuration);
+
+    /// <summary>
+    /// What every Inventory host needs: InventoryDbContext (Oracle, audit and outbox interceptors, readiness), the
+    /// repository, read stores with their cache, unit of work, clock, idempotency store, the transactional outbox and its
+    /// Kafka publisher (warehouse events, audit entries and realtime changes leave through it, from the API and from jobs
+    /// alike), audit capture and the messaging purge. No Kafka consumer (D12).
+    /// </summary>
+    public static IServiceCollection AddInventoryPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetPlatformConnectionString(ConnectionStringName);
         var database = configuration.GetDatabaseOptions();
@@ -57,6 +76,9 @@ public static class DependencyInjection
 
         // Changes of warehouses → audit.entries.v1, through the outbox (docs/AUDIT-PLAN.md §5).
         services.AddPlatformAudit(configuration, serviceName: "Inventory");
+
+        // Published outbox rows, deleted by inventory.messaging.purge (docs/BACKGROUND-JOBS-PLAN.md D17, J8).
+        services.AddMessagePurge<InventoryDbContext>();
         return services;
     }
 }

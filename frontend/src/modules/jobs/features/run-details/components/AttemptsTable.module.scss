@@ -1,0 +1,20 @@
+@use '@shared/styles' as *;
+
+.error {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.muted {
+  padding: var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+}

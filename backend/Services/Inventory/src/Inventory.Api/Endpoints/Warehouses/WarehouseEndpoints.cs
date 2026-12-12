@@ -2,7 +2,7 @@ using System.ComponentModel;
 using BB.Application.Paging;
 using BB.Web;
 using BB.Web.Idempotency;
-using Inventory.Api.Permissions;
+using Inventory.Application.Permissions;
 using Inventory.Api.Requests;
 using Inventory.Application.Features.Warehouses;
 using Inventory.Application.Features.Warehouses.Commands.CreateWarehouse;

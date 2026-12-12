@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1496" viewBox="0 0 1700 1496" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
   <title id="title">Company: full platform architecture</title>
-  <desc id="desc">Browser and operator tools on top; the edge (ingress and the Web.Bff gateway) below them; the business services (Sales, Inventory) and platform services (Identity, Authorization, Audit, Notification) in the middle; Kafka with every topic, its producers and consumers below the services; Oracle, Redis (Valkey) and Elasticsearch with Kibana at the bottom; Prometheus and Grafana scraping every service's /metrics below them.</desc>
+  <desc id="desc">Browser and operator tools on top; the edge (ingress and the Web.Bff gateway) below them; the business services (Sales, Inventory, each with a background-jobs worker) and platform services (Identity, Authorization, Audit, Notification) in the middle; Kafka with every topic, its producers and consumers below the services; Oracle, Redis (Valkey) and Elasticsearch with Kibana at the bottom; Prometheus and Grafana scraping every service's /metrics below them.</desc>
   <defs>
     <marker id="a-http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
@@ -98,7 +98,7 @@
   <line x1="713.5" y1="590" x2="713.5" y2="624" stroke="#475569" stroke-width="2" marker-end="url(#a-http)"/>
   <line x1="986.5" y1="590" x2="986.5" y2="624" stroke="#475569" stroke-width="2" marker-end="url(#a-http)"/>
   <line x1="1259.5" y1="590" x2="1259.5" y2="624" stroke="#475569" stroke-width="2" marker-end="url(#a-http)"/>
-  <text x="179.5" y="564" font-size="11.5" font-weight="600" fill="#334155">HTTP · YARP routes /api/sales  /api/inventory  /api/identity  /api/authz  /api/audit</text>
+  <text x="179.5" y="564" font-size="11.5" font-weight="600" fill="#334155">HTTP · YARP routes /api/sales  /api/inventory  /api/identity  /api/authz  /api/audit  /api/jobs/{service}</text>
   <text x="179.5" y="581" font-size="11" font-style="italic" fill="#64748b">each service checks the token again (BB.Security) and the endpoint's permission</text>
   <line x1="1532" y1="520" x2="1532" y2="624" stroke="#0891b2" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a-ws)"/>
   <rect x="40" y="626" width="255" height="282" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
@@ -111,6 +111,9 @@
   <text x="54" y="760" font-size="11.2" fill="#1e40af">• Default-warehouse drop-down</text>
   <text x="54" y="779" font-size="11.2" fill="#1e40af">• Never calls Inventory</text>
   <text x="54" y="798" font-size="11.2" fill="#1e40af">• Audit entries + realtime changes</text>
+  <rect x="50" y="806" width="235" height="34" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="60" y="820" font-size="11.2" font-weight="700" fill="#1e3a8a">+ Sales.Worker <tspan font-family="Consolas, Menlo, monospace" fill="#1e40af">:5088</tspan> ×2</text>
+  <text x="60" y="834" font-size="10.5" fill="#1e40af">Hangfire jobs · HF_* in SALES</text>
   <rect x="52" y="846" width="89" height="20" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
   <text x="96.5" y="860" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Consolas, Menlo, monospace" fill="#312e81">Oracle SALES</text>
   <rect x="147" y="846" width="83" height="20" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
@@ -127,6 +130,9 @@
   <text x="327" y="760" font-size="11.2" fill="#1e40af">• POST /warehouses/republish</text>
   <text x="327" y="779" font-size="11.2" fill="#1e40af">• Cached reads, evicted after commit</text>
   <text x="327" y="798" font-size="11.2" fill="#1e40af">• Audit entries + realtime changes</text>
+  <rect x="323" y="806" width="235" height="34" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="333" y="820" font-size="11.2" font-weight="700" fill="#1e3a8a">+ Inventory.Worker <tspan font-family="Consolas, Menlo, monospace" fill="#1e40af">:5072</tspan> ×2</text>
+  <text x="333" y="834" font-size="10.5" fill="#1e40af">Hangfire jobs · HF_* in INVENTORY</text>
   <rect x="325" y="846" width="114" height="20" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
   <text x="382.0" y="860" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Consolas, Menlo, monospace" fill="#312e81">Oracle INVENTORY</text>
   <rect x="445" y="846" width="83" height="20" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>

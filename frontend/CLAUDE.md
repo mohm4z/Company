@@ -17,7 +17,7 @@ Stack: React 19 + Vite + TypeScript, React Router, SCSS Modules, TanStack Query,
 - Components in `/components`: props in, events out, no API calls.
 - `localStorage` and the token: only `shared/auth/tokenStorage.ts`. Env: only `shared/config/env.ts`.
 - UI imports from `@shared/ui` only. Styles: `@use '@shared/styles' as *;`, CSS variables for colors/spacing, logical properties only (no left/right) for RTL.
-- Permission checks in UI: `<Can>` / `usePermissions()` from `@shared/auth/permissions` (show/hide only; the API enforces). Route permissions: `handle: { permission }` in `routes.tsx` (one code, or a list meaning ANY of them, e.g. View or Manage; same for `nav.ts`).
+- Permission checks in UI: `<Can>` / `usePermissions()` from `@shared/auth/permissions` (show/hide only; the API enforces). Route permissions: `handle: { permission }` in `routes.tsx` (one code, or a list meaning ANY of them, e.g. View or Manage; same for `nav.ts`). A rule may use `*` for one whole segment (`*.Jobs.View`); `<Can>` / `has()` take exact codes only.
 - All user-facing text through i18n (`shared/i18n/locales/{ar,en}/<module>.json`). Arabic is the default locale.
 - Every feature ships with its `<feature-name>.test.tsx`.
 

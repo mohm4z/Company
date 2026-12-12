@@ -85,6 +85,17 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Security events' })).toHaveAttribute('href', '/audit/security-events');
   });
 
+  it('shows Background jobs after Audit to a user with any service\'s jobs permission, and hides it otherwise', () => {
+    const { unmount } = renderSidebar([...adminPermissions, 'Sales.Jobs.Manage']);
+    const section = screen.getByRole('heading', { name: 'Administration' }).closest('section')!;
+    expect(within(section).getAllByRole('link').map((link) => link.textContent).slice(-2)).toEqual(['Security events', 'Background jobs']);
+    expect(screen.getByRole('link', { name: 'Background jobs' })).toHaveAttribute('href', '/jobs');
+    unmount();
+
+    renderSidebar(['Inventory.Jobs.View']);
+    expect(screen.getByRole('link', { name: 'Background jobs' })).toBeInTheDocument();
+  });
+
   it('is in Arabic by default language', async () => {
     await i18n.changeLanguage('ar');
     renderSidebar(adminPermissions);

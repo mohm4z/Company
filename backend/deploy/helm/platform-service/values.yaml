@@ -37,6 +37,10 @@ resources:
 
 containerPort: 8080
 
+# How long Kubernetes waits after SIGTERM before it kills the pod. A job server (a <Service>.Worker) sets 45: Hangfire's
+# ShutdownTimeout is 30 s and the host waits 5 s more (docs/BACKGROUND-JOBS-PLAN.md section 12).
+terminationGracePeriodSeconds: 30
+
 # Prometheus (round-3 A-08, docs/METRICS.md): every .NET service serves /metrics on containerPort, to direct requests
 # only (anything that came through the ingress or Web.Bff gets 404). Turn off for an image without it (the frontend).
 metrics:

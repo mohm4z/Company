@@ -28,3 +28,7 @@ scrape_configs:
         labels: { service: workflow-api, pod: local }
       - targets: ["host.docker.internal:5016"]
         labels: { service: web-bff, pod: local }
+      - targets: ["host.docker.internal:5088"]
+        labels: { service: sales-worker, pod: local }
+      - targets: ["host.docker.internal:5072"]
+        labels: { service: inventory-worker, pod: local }

@@ -81,3 +81,69 @@ tests:
       - eval_time: 15m
         alertname: KafkaConsumerLagGrowing
         exp_alerts: []
+
+  # Background jobs (phase J8). Two runs fail with no retry left on two pods (same numbers): firing after 15 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'company_jobs_failed_current{service="sales-worker", pod="a"}'
+        values: '0 0 2x20'
+      - series: 'company_jobs_failed_current{service="sales-worker", pod="b"}'
+        values: '0 0 2x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: JobRunsFailed
+        exp_alerts: []
+      - eval_time: 18m
+        alertname: JobRunsFailed
+        exp_alerts:
+          - exp_labels: { severity: warning, service: sales-worker }
+            exp_annotations:
+              summary: "sales-worker: job runs failed with no retry left, for 15 minutes (2 runs)"
+              description: "Open Administration, Background jobs, filter the runs by Failed and look up each run's error id in Kibana. Retry a run once its cause is fixed."
+
+  # The job servers expire while the pods still answer (Hangfire stopped), then every pod of another worker is down.
+  - interval: 1m
+    input_series:
+      - series: 'company_jobs_servers{service="sales-worker", pod="a"}'
+        values: '2 2 0x10'
+      - series: 'up{service="inventory-worker", pod="a"}'
+        values: '1 1 0x10'
+      - series: 'up{service="inventory-worker", pod="b"}'
+        values: '1 1 0x10'
+      - series: 'up{service="sales-api", pod="a"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: JobServerMissing
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: JobServerMissing
+        exp_alerts:
+          - exp_labels: { severity: critical, service: sales-worker }
+            exp_annotations:
+              summary: "sales-worker: no live job server for 5 minutes"
+              description: "No pod of the worker runs a job server: queued, scheduled and recurring jobs wait. Check the pods' readiness (Oracle, jobs-storage) and their logs."
+          - exp_labels: { severity: critical, service: inventory-worker }
+            exp_annotations:
+              summary: "inventory-worker: no live job server for 5 minutes"
+              description: "No pod of the worker runs a job server: queued, scheduled and recurring jobs wait. Check the pods' readiness (Oracle, jobs-storage) and their logs."
+
+  # A daily job that keeps failing: attempts fail every day, none succeeds; the other job fails once and then succeeds.
+  - interval: 1h
+    input_series:
+      - series: 'company_jobs_runs_total{service="sales-worker", definition="sales.messaging.purge", outcome="failed", pod="a"}'
+        values: '0x23 4x23 8x23'
+      - series: 'company_jobs_runs_total{service="sales-worker", definition="sales.messaging.purge", outcome="succeeded", pod="a"}'
+        values: '3x71'
+      - series: 'company_jobs_runs_total{service="sales-worker", definition="sales.jobs.history-purge", outcome="failed", pod="a"}'
+        values: '0x23 1x47'
+      - series: 'company_jobs_runs_total{service="sales-worker", definition="sales.jobs.history-purge", outcome="succeeded", pod="a"}'
+        values: '0x23 1x47'
+    alert_rule_test:
+      - eval_time: 30h
+        alertname: JobNotSucceeding
+        exp_alerts:
+          - exp_labels: { severity: warning, service: sales-worker, definition: sales.messaging.purge }
+            exp_annotations:
+              summary: "sales-worker: sales.messaging.purge has not succeeded in 2 days"
+              description: "The job ran (failed, timed out, was skipped or cancelled) but no attempt succeeded in 2 days, twice the interval of the daily recurring jobs. Open its runs in Administration, Background jobs."

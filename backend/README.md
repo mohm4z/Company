@@ -436,6 +436,7 @@ browser ──► http://localhost:5180  nginx (multipod/nginx.conf)
 | Piece | Value |
 |---|---|
 | Images | each service's `deploy/Dockerfile` (Web.Bff: `BFF/deploy/Dockerfile`), build context `backend/` (`.dockerignore` keeps `bin/`, `obj/` out) |
+| Job servers | `sales-worker` ×2 and `inventory-worker` ×2 (`Services/<Service>/deploy/Dockerfile.worker`, background jobs phases J4 and J8), not behind nginx. It does not migrate in Production: start it once with `dotnet run` (Development) or run it with `--migrate` first |
 | Environment | **Production** (as in Kubernetes): Data Protection certificate, Redis password, Identity signing / encryption certificates. `certs-init` creates one self-signed **test** PFX in the volume `company-multipod-certs` |
 | Redis prefix | `mp` (`Redis:Environment`): keys and channels never mix with the development processes (`dev`) |
 | Shared with development | Oracle (`host.docker.internal:1521`), Kafka topics and consumer groups, the `web-bff` client in Identity (both redirect URIs are registered) |

@@ -1,0 +1,16 @@
+# Build context: the solution root.
+#   docker build -f Services/Inventory/deploy/Dockerfile.worker -t inventory-worker .
+# Background jobs (phase J8): the Inventory job server. Same base images and user as the API image (Dockerfile).
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish "Services/Inventory/src/Inventory.Worker/Inventory.Worker.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+# Run as the image's unprivileged "app" user (UID $APP_UID = 1654), never root. Nothing is written under /app.
+USER $APP_UID
+EXPOSE 8080
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "Inventory.Worker.dll"]

@@ -43,6 +43,18 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// <see cref="IMessagePurge"/> on <typeparamref name="TDbContext"/>: batched deletes of published OUTBOX_MESSAGES
+    /// rows and old INBOX_MESSAGES rows, for the service's messaging purge job (docs/BACKGROUND-JOBS-PLAN.md D17). Needs
+    /// no Kafka connection.
+    /// </summary>
+    public static IServiceCollection AddMessagePurge<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext
+    {
+        services.TryAddScoped<IMessagePurge, Retention.EfMessagePurge<TDbContext>>();
+        return services;
+    }
+
+    /// <summary>
     /// Reports the lag of consumer group <paramref name="groupId"/> as <c>company.kafka.consumer.lag</c> (round-3 A-08).
     /// <c>AddKafkaConsumer</c> already does it for the inbox group; this is for a consumer with a group of its own.
     /// </summary>

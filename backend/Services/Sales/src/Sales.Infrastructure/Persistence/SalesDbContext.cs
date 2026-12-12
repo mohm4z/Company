@@ -1,9 +1,12 @@
 using BB.Infrastructure.Idempotency;
+using BB.Infrastructure.Jobs;
+using BB.Jobs.History;
 using BB.Messaging.Inbox;
 using BB.Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Sales.Domain.Customers;
 using Sales.Domain.Warehouses;
+using Sales.Infrastructure.Jobs;
 
 namespace Sales.Infrastructure.Persistence;
 
@@ -30,5 +33,11 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
         modelBuilder.ApplyConfiguration(new OutboxLockConfiguration());
         // Idempotency-Key requests (round-3 B-03, BB.Web WithIdempotency).
         modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration());
+
+        // Background jobs of Sales.Worker (docs/BACKGROUND-JOBS-PLAN.md D9-D11): run history (JOB_RUNS, JOB_RUN_EVENTS),
+        // paused schedules (JOB_SCHEDULES) and one JOB_LOCK row per non-concurrent job. Part of the normal Sales
+        // migrations; Sales.Api only owns the tables, it never runs jobs.
+        modelBuilder.ApplyJobHistory();
+        modelBuilder.ApplyConfiguration(new JobLockConfiguration(SalesJobs.LockNames));
     }
 }

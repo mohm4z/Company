@@ -4,6 +4,7 @@ using Platform.Authorization.Client;
 using Web.Bff.Auth;
 using Web.Bff.ClientErrors;
 using Web.Bff.Ingress;
+using Web.Bff.Jobs;
 using Web.Bff.RateLimiting;
 using Web.Bff.Routes;
 
@@ -27,6 +28,9 @@ builder.AddClientErrorReporting();
 // -Proto / -Host, trusted only from loopback and the "ForwardedHeaders" networks, so the per-IP sign-in limits count
 // each browser instead of the ingress (Ingress/IngressForwardedHeaders.cs).
 builder.Services.AddIngressForwardedHeaders();
+// GET /api/jobs/overview: every job worker's summary in one call (docs/BACKGROUND-JOBS-PLAN.md §9). The workers
+// themselves are proxied like any service, under /api/jobs/<service>/... (routes jobs-<service>*).
+builder.Services.AddJobsOverview(builder.Configuration);
 
 var app = builder.Build();
 
@@ -44,6 +48,8 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/api/identity/openapi/v1.json", "Identity");
         options.SwaggerEndpoint("/api/authz/openapi/v1.json", "Authorization");
         options.SwaggerEndpoint("/api/audit/openapi/v1.json", "Audit");
+        options.SwaggerEndpoint("/api/jobs/sales/openapi/v1.json", "Sales jobs");
+        options.SwaggerEndpoint("/api/jobs/inventory/openapi/v1.json", "Inventory jobs");
         options.SwaggerEndpoint("/api/workflow/openapi/v1.json", "Workflow");
         options.RoutePrefix = "swagger";
         options.DocumentTitle = "Company APIs";
@@ -61,6 +67,7 @@ app.MapGet("/health", () => TypedResults.Ok(new { status = "ok", service = "web-
 app.MapPlatformReadiness();
 app.MapBffAuthEndpoints();
 app.MapClientErrorEndpoints();
+app.MapJobsOverviewEndpoints();
 // Proxy failures (service down, refused, timed out) become 502 / 503 / 504 problems with an error id.
 app.MapGatewayProxy();
 

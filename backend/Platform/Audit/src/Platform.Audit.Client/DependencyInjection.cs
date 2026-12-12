@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Platform.Audit.Client.Capture;
 using Platform.Audit.Client.Configuration;
 using Platform.Audit.Client.Outbox;
+using Platform.Audit.Client.Recording;
 
 namespace Platform.Audit.Client;
 
@@ -33,6 +34,8 @@ public static class DependencyInjection
 
         // Scoped: it reads the current user of the request (ICurrentUser) when the change is saved.
         services.TryAddScoped<AuditSaveChangesInterceptor>();
+        // Explicit entries (operator actions that are not entity changes), same actor and outbox rules.
+        services.TryAddScoped<AuditRecorder>();
         return services;
     }
 }

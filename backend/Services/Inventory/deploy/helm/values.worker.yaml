@@ -1,0 +1,33 @@
+# Inventory job server (background jobs phase J8) on the shared chart (backend/deploy/helm/platform-service). Install
+# after inventory-api, never at the same time (see "Migration order" below):
+#   helm upgrade --install inventory-worker deploy/helm/platform-service -f Services/Inventory/deploy/helm/values.worker.yaml \
+#     --set image.tag=<version> -n company
+service: inventory-worker
+image:
+  repository: registry.example.com/company/inventory-worker
+# Its own Strimzi user (backend/deploy/kafka/kafka-users.yaml): its outbox publisher sends whatever INVENTORY's outbox
+# holds (warehouse events, audit entries, realtime notifications; the publisher lock lets one pod of the API or the
+# worker publish at a time), and it reads the permission snapshot. It consumes no business topic.
+kafka:
+  user: inventory-worker
+# Migration order (docs/BACKGROUND-JOBS-PLAN.md section 15): `Inventory.Worker.dll --migrate` applies the INVENTORY EF
+# migrations (the same history as Inventory.Api) and then the HF_ job storage, so this hook needs nothing from the API
+# release. Both steps are idempotent. The pipeline deploys inventory-api first and inventory-worker after it, one
+# release at a time, so two migration Jobs never run against INVENTORY together.
+migrations:
+  enabled: true
+# A fixed pair, not CPU autoscaling: two job servers give fail-over, and Hangfire's own worker count sets the throughput.
+replicas: 2
+autoscaling:
+  enabled: false
+# Hangfire stops within its 30 s ShutdownTimeout; the host waits 5 s more.
+terminationGracePeriodSeconds: 45
+# Secret keys: ConnectionStrings__InventoryDb, Redis__Configuration, Redis__Password, plus the observability settings.
+# The same keys as inventory-api-settings; a separate Secret so the worker can get its own database pool and credentials.
+envFromSecrets: [inventory-worker-settings]
+env:
+  Database__MaxPoolSize: "20"
+  # Web.Bff forwards /api/jobs/inventory/... here with X-Forwarded-Prefix: /api (background jobs phases J6, J8). Trusting
+  # the pod network (the same value as web-bff) makes the worker apply it, so statusUrl / Location and the OpenAPI server
+  # URL come back under /api. Without it only loopback is trusted and the links lose the /api prefix.
+  ForwardedHeaders__KnownNetworks__0: "10.0.0.0/8"

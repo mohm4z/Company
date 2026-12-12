@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A Hangfire server in its own process for BB.Jobs.OracleStorage.Tests: the test kills it mid-job. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>BB.Jobs.OracleStorage.Tests.Host</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hangfire.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\BB.Jobs.OracleStorage\BB.Jobs.OracleStorage.csproj" />
+  </ItemGroup>
+
+</Project>

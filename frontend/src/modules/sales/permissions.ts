@@ -4,6 +4,11 @@ export const salesPermissions = {
     view: 'Sales.Customers.View',
     manage: 'Sales.Customers.Manage',
   },
+  /** Background jobs of Sales (Sales.Worker, docs/BACKGROUND-JOBS-PLAN.md §11); the Jobs module (J7) uses them. */
+  jobs: {
+    view: 'Sales.Jobs.View',
+    manage: 'Sales.Jobs.Manage',
+  },
   /** Audit service: the "History" link of a customer opens the audit module's history screen (a link, not an import). */
   audit: {
     recordsView: 'Audit.Records.View',

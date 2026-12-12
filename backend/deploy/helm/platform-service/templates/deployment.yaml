@@ -44,7 +44,7 @@ spec:
           labelSelector:
             matchLabels:
               {{- include "platform-service.selectorLabels" . | nindent 14 }}
-      terminationGracePeriodSeconds: 30
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       containers:
         - name: {{ include "platform-service.name" . }}
           image: {{ include "platform-service.image" . }}

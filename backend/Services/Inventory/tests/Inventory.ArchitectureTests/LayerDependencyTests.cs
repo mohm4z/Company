@@ -12,7 +12,7 @@ public class LayerDependencyTests
     private static readonly Assembly Contracts = typeof(Contracts.Topics).Assembly;
     private static readonly Assembly Application = typeof(Application.DependencyInjection).Assembly;
     private static readonly Assembly Infrastructure = typeof(Infrastructure.DependencyInjection).Assembly;
-    private static readonly Assembly Api = typeof(Api.Permissions.InventoryPermissions).Assembly;
+    private static readonly Assembly Api = typeof(Api.Permissions.InventoryPermissionManifest).Assembly;
 
     private static readonly string[] OtherServices = ["Sales.", "Payments.", "Identity.", "AuthZ.", "Audit.", "Workflow."];
 

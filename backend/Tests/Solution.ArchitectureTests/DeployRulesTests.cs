@@ -24,7 +24,8 @@ public partial class DeployRulesTests
     [Fact]
     public void No_service_lowers_the_pod_count_below_two()
     {
-        var files = Directory.EnumerateFiles(BackendRoot, "values.yaml", SearchOption.AllDirectories)
+        // values.yaml and the job servers' values.worker.yaml (background jobs J4).
+        var files = Directory.EnumerateFiles(BackendRoot, "values*.yaml", SearchOption.AllDirectories)
             .Where(path => path.Contains(Path.Combine("deploy", "helm") + Path.DirectorySeparatorChar, StringComparison.Ordinal)
                 && !path.Contains("platform-service", StringComparison.Ordinal))
             .ToList();

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Job wiring, input mapping and the management API's surface (OpenAPI document, permissions, 401) of Inventory.Worker
+       (docs/BACKGROUND-JOBS-PLAN.md §6, §8). No database: hosts are built, or served on a test server without their hosted
+       services; the use case is tested in Inventory.Application.Tests, the API's behaviour on Oracle in BB.Jobs.Tests. -->
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Inventory.Worker\Inventory.Worker.csproj" />
+  </ItemGroup>
+
+</Project>

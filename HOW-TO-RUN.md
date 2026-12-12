@@ -31,7 +31,9 @@ on top of that.
 | `Notification.Api` | Realtime hub (SignalR) `/hubs/notification` | 5065 | Kafka, Redis |
 | `Workflow.Api` | Workflow engine: cases, tasks, timers, jobs (`docs/WORKFLOW-PLAN.md`; being built, no endpoint yet) | 5067 | Oracle `WORKFLOW`, Kafka |
 | `Sales.Api` | Customers (+ copy of warehouses) | 5087 | Oracle `SALES`, Kafka, Redis |
+| `Sales.Worker` | Sales background jobs (Hangfire): message purge, job history purge | 5088 | Oracle `SALES` (+ `HF_*` tables), Kafka, Redis |
 | `Inventory.Api` | Warehouses | 5071 | Oracle `INVENTORY`, Kafka, Redis |
+| `Inventory.Worker` | Inventory background jobs (Hangfire): message purge, job history purge | 5072 | Oracle `INVENTORY` (+ `HF_*` tables), Kafka, Redis |
 | Oracle Free 23 | One schema (user) per service | 1521 | — |
 | Kafka (KRaft) + Kafka UI | Events between services | 9092 / UI 8080 | — |
 | Valkey (Redis) + RedisInsight | Cache and coordination (two roles) | 6379 / UI 5540 | — |
@@ -51,6 +53,8 @@ Every service except Identity also checks the access token against Identity (`Au
   Elasticsearch/Kibana).
 - **.NET SDK 10.0.404** or a later 10.0.x (`backend/global.json`).
 - **Node.js 22 LTS** or newer, with npm.
+- Free ports: 1521, 5016, 5061, 5063, 5065, 5071, 5087, 5088, 5097, 5173, 5540, 6379, 8080, 9092 (and 5601, 9200 for logs;
+  3000, 9090 for metrics).
 - Free ports: 1521, 5016, 5061, 5063, 5065, 5067, 5071, 5087, 5097, 5173, 5540, 6379, 8080, 9092 (and 5601, 9200 for
   logs; 3000, 9090 for metrics).
 
@@ -110,7 +114,9 @@ cd ../frontend && npm install
    dotnet run --project Platform/Identity/src/Identity.Api --launch-profile http          # :5061  start first
    dotnet run --project Platform/Authorization/src/AuthZ.Api                              # :5063
    dotnet run --project Services/Inventory/src/Inventory.Api --launch-profile http        # :5071
+   dotnet run --project Services/Inventory/src/Inventory.Worker --launch-profile http     # :5072  Inventory jobs
    dotnet run --project Services/Sales/src/Sales.Api --launch-profile http                # :5087
+   dotnet run --project Services/Sales/src/Sales.Worker --launch-profile http             # :5088  Sales jobs
    dotnet run --project Platform/Audit/src/Audit.Api                                      # :5097
    dotnet run --project Platform/Workflow/src/Workflow.Api                                # :5067
    dotnet run --project Platform/Notification/src/Notification.Api --launch-profile http  # :5065  realtime
@@ -119,7 +125,31 @@ cd ../frontend && npm install
 
    You only need the services you work on, plus Identity, Authorization and Web.Bff to sign in. Without Notification
    the app works, but screens do not refresh by themselves. Without Audit, changes are queued in each service's outbox
-   until it runs.
+   until it runs. Without `Sales.Worker` or `Inventory.Worker` nothing breaks; their recurring jobs (old outbox/inbox
+   rows at 02:00 / 02:15 UTC, job history at 02:30 UTC) just wait for them. In Development each applies its service's
+   migrations and its Hangfire tables (`HF_*`) on start; `/health`, `/health/ready` and `/metrics` work as on the APIs.
+   To try a recurring job now, override its cron on the command line (a dotted id cannot be an environment variable):
+
+   ```bash
+   dotnet run --project Services/Sales/src/Sales.Worker --launch-profile http -- "--Jobs:Definitions:sales.messaging.purge:Cron=* * * * *"
+   ```
+
+   Through the gateway the workers are at `http://localhost:5016/api/jobs/sales/...` and `.../api/jobs/inventory/...`
+   (Swagger: http://localhost:5016/swagger → "Sales jobs" / "Inventory jobs"), and `GET /api/jobs/overview` lists
+   every job service the signed-in user may see, each `ok`, `unavailable` (worker stopped or slower than 3 s) or
+   `forbidden`. A user needs `Sales.Jobs.View` / `Inventory.Jobs.View` (read) or `Sales.Jobs.Manage` /
+   `Inventory.Jobs.Manage` (run, pause, retry, cancel); neither Platform Administrator nor the local demo role has
+   them, so give them through a role in the Authorization screens. They reach the catalog once Sales.Api /
+   Inventory.Api has started. With one
+   of them, **Administration → Background jobs** (`/jobs`) appears in the app: the overview card per service, the
+   definitions (run now, run at, pause, resume) and runs of a service, and each run's details (retry, cancel). Only
+   the buttons the API allows are shown; View alone shows none.
+
+   In Development every worker also has **Diagnostics: fail on purpose** (`sales.diagnostics.fail`,
+   `inventory.diagnostics.fail`, on demand): it fails its first `FailTimes` attempts (default 3) with `Message`, then
+   succeeds; `DurationSeconds` makes it run longer. Use it to see a failed run, its error id and trace id, automatic
+   retries and Retry. It exists only in Development, or in another non-Production environment with
+   `Jobs:Diagnostics:Enabled=true`; Production never has it (a worker set to enable it there does not start).
 
 3. **Frontend:**
 
@@ -214,7 +244,9 @@ configuration and secrets, and real TLS.
 ```bash
 # backend images, from backend/ (each Dockerfile builds one service)
 docker build -f Services/Sales/deploy/Dockerfile          -t <registry>/sales-api:<version> .
+docker build -f Services/Sales/deploy/Dockerfile.worker   -t <registry>/sales-worker:<version> .
 docker build -f Services/Inventory/deploy/Dockerfile      -t <registry>/inventory-api:<version> .
+docker build -f Services/Inventory/deploy/Dockerfile.worker -t <registry>/inventory-worker:<version> .
 docker build -f Platform/Identity/deploy/Dockerfile       -t <registry>/identity-api:<version> .
 docker build -f Platform/Authorization/deploy/Dockerfile  -t <registry>/authz-api:<version> .
 docker build -f Platform/Audit/deploy/Dockerfile          -t <registry>/audit-api:<version> .
@@ -243,6 +275,16 @@ dotnet ef migrations bundle --project Services/Sales/src/Sales.Infrastructure \
 ./efbundle-sales --connection "<SALES connection string>"
 ```
 
+Do the same for Inventory, Identity, Authorization and Audit. Notification has no database.
+
+**Sales.Worker** and **Inventory.Worker** (background jobs) share their service's migrations with its API and add the
+Hangfire tables (`HF_*`). The image's `--migrate` applies both, in that order, and the worker's chart release
+(`values.worker.yaml`) runs it as the same kind of hook. Deploy `sales-api` first and `sales-worker` after it (and
+`inventory-api` before `inventory-worker`), never both releases of one service at once. Without the chart, run
+`dotnet Sales.Worker.dll --migrate` (or `Inventory.Worker.dll`) with the service's connection string after the EF
+bundle; the `HF_*` tables are not in
+the bundle. Alternatively, produce an
+idempotent SQL script with `dotnet ef migrations script --idempotent` and let a DBA apply it.
 Do the same for Inventory, Identity, Authorization, Audit and Workflow. Notification has no database. Alternatively,
 produce an idempotent SQL script with `dotnet ef migrations script --idempotent` and let a DBA apply it.
 
@@ -328,6 +370,8 @@ PodDisruptionBudget on:
 |---|---|
 | Web.Bff, Notification | Their state is in Redis, and this is tested (phase C6) |
 | Identity | Key ring and refresh locks in Redis; the seeder runs once per release in the migration Job |
+| Inventory, Sales, AuthZ, Audit | One pod at a time publishes the outbox (`OUTBOX_LOCK`); the audit retention job and AuthZ's snapshot reconciler run on one pod (`JOB_LOCK`) |
+| Sales.Worker, Inventory.Worker | Hangfire hands each job to one server; every recurring occurrence runs once, and a job that must not overlap also takes its `JOB_LOCK` row. Checked with 2 replicas each in phase J8: a killed pod's run resumes on the other (at least once, so jobs are idempotent), a rolling restart requeues running jobs and loses none, an Oracle outage only pauses them |
 | Inventory, Sales, AuthZ, Audit, Workflow | One pod at a time publishes the outbox (`OUTBOX_LOCK`); the audit retention job and AuthZ's snapshot reconciler run on one pod (`JOB_LOCK`) |
 
 ### 3.8 Smoke test after each deploy

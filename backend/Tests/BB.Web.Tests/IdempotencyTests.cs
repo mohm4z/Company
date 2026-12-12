@@ -80,6 +80,11 @@ public sealed class IdempotencyTests : IAsyncLifetime
             var id = things.Next();
             return TypedResults.Created($"/things/{id}", new Thing(id, request.Name));
         }).WithIdempotency();
+        _app.MapPost("/required", (ThingRequest request, Things things) =>
+        {
+            var id = things.Next();
+            return TypedResults.Created($"/things/{id}", new Thing(id, request.Name));
+        }).WithIdempotency(required: true);
         _app.MapPost("/things/{group:int}", (int group, ThingRequest request, Things things) =>
             TypedResults.Ok(new Thing(things.Next(), $"{group}:{request.Name}"))).WithIdempotency();
         _app.MapPost("/invalid", (ThingRequest request, Things things) =>
@@ -149,12 +154,28 @@ public sealed class IdempotencyTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_required_key_refuses_requests_without_one()
+    {
+        var without = await Post("/required", "Pump");
+        Assert.Equal(HttpStatusCode.BadRequest, without.StatusCode);
+        Assert.Contains("Idempotency-Key is required", await without.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(0, Things.Created);
+
+        var first = await Post("/required", "Pump", key: "k-req");
+        var second = await Post("/required", "Pump", key: "k-req");
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal("true", second.Headers.GetValues(IdempotencyEndpointExtensions.ReplayedHeaderName).Single());
+        Assert.Equal(1, Things.Created);
+    }
+
+    [Fact]
     public async Task The_same_key_with_another_body_is_refused()
     {
         await Post("/things", "Pump", key: "k-2");
         var other = await Post("/things", "Valve", key: "k-2");
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, other.StatusCode);
+        Assert.Equal([IdempotencyProblems.KeyReusedCode], await CodesAsync(other));
         Assert.Equal(1, Things.Created);
     }
 
@@ -224,6 +245,24 @@ public sealed class IdempotencyTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal(1, Things.Created);
+
+        // A stable code and a delay: a client keeps its key for this answer and sends the request again after it
+        // (unlike an endpoint's own 409, which is final).
+        Assert.Equal("application/problem+json", second.Content.Headers.ContentType?.MediaType);
+        Assert.Equal([IdempotencyProblems.InProgressCode], await CodesAsync(second));
+        Assert.Equal(TimeSpan.FromSeconds(IdempotencyProblems.RetryAfterSeconds), second.Headers.RetryAfter?.Delta);
+
+        // The same key after the first finished: its response, not a second run.
+        var replay = await Post("/slow", "Pump", key: "k-8");
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal("true", replay.Headers.GetValues(IdempotencyEndpointExtensions.ReplayedHeaderName).Single());
+        Assert.Equal(1, Things.Created);
+    }
+
+    private static async Task<string[]> CodesAsync(HttpResponseMessage response)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return [.. document.RootElement.GetProperty("codes").EnumerateArray().Select(c => c.GetString()!)];
     }
 
     [Fact]

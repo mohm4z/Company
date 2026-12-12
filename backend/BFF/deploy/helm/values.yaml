@@ -11,6 +11,18 @@ envFromSecrets: [web-bff-settings]
 env:
   ForwardedHeaders__KnownNetworks__0: "10.0.0.0/8"
   DataProtection__CertificatePath: /etc/company-certs/data-protection.pfx
+  # YARP destinations in Kubernetes: each Service's DNS name on the Service port, 80 (templates/service.yaml), not the
+  # container port 8080 that appsettings.json uses for Compose (PR 9 review finding 1). Every cluster of
+  # appsettings.json needs a line here; Solution.ArchitectureTests.BffDeployRulesTests checks it.
+  ReverseProxy__Clusters__workflow__Destinations__primary__Address: "http://workflow-api/"
+  ReverseProxy__Clusters__sales__Destinations__primary__Address: "http://sales-api/"
+  ReverseProxy__Clusters__sales-worker__Destinations__primary__Address: "http://sales-worker/"
+  ReverseProxy__Clusters__inventory-worker__Destinations__primary__Address: "http://inventory-worker/"
+  ReverseProxy__Clusters__inventory__Destinations__primary__Address: "http://inventory-api/"
+  ReverseProxy__Clusters__identity__Destinations__primary__Address: "http://identity-api/"
+  ReverseProxy__Clusters__authz__Destinations__primary__Address: "http://authz-api/"
+  ReverseProxy__Clusters__audit__Destinations__primary__Address: "http://audit-api/"
+  ReverseProxy__Clusters__notification__Destinations__primary__Address: "http://notification-api/"
 volumes:
   - name: certs
     secret:

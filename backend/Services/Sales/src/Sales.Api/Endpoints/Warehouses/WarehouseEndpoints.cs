@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Platform.Authorization.Client.Enforcement;
-using Sales.Api.Permissions;
 using Sales.Application.Features.Warehouses;
 using Sales.Application.Features.Warehouses.Queries.ListWarehouses;
+using Sales.Application.Permissions;
 
 namespace Sales.Api.Endpoints.Warehouses;
 

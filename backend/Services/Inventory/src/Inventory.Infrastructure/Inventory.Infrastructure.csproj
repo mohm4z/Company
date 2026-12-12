@@ -21,7 +21,12 @@
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Caching\BB.Caching.csproj" />
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Infrastructure\BB.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Messaging\BB.Messaging.csproj" />
+    <!-- Job definitions and the JOB_* tables of InventoryDbContext (docs/BACKGROUND-JOBS-PLAN.md D11, the J4 decision,
+         J8). Only the definitions and the EF configurations are used here; Hangfire itself is used by Inventory.Worker only. -->
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BB.Jobs\BB.Jobs.csproj" />
     <ProjectReference Include="..\..\..\..\Platform\Audit\src\Platform.Audit.Client\Platform.Audit.Client.csproj" />
+    <!-- The realtime topics both hosts declare (Realtime/InventoryRealtimeTopics.cs). -->
+    <ProjectReference Include="..\..\..\..\Platform\Notification\src\Platform.Notification.Client\Platform.Notification.Client.csproj" />
   </ItemGroup>
 
 </Project>

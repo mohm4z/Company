@@ -64,7 +64,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -274,7 +274,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -388,7 +388,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -484,7 +484,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -873,7 +873,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -994,7 +994,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -1115,7 +1115,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -1236,7 +1236,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -1357,7 +1357,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -1472,7 +1472,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -1740,7 +1740,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -1845,7 +1845,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -1950,7 +1950,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -2065,7 +2065,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -2180,7 +2180,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -2409,7 +2409,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -2713,7 +2713,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -2865,7 +2865,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -3066,7 +3066,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -3171,7 +3171,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -3349,7 +3349,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -3438,7 +3438,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -3553,7 +3553,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -3661,7 +3661,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"
@@ -3775,7 +3775,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409: a request with this key is still running. 422: the key was used with a different request.",
+            "description": "One value per submit (a UUID), the same when that submit is retried. The first response is kept for 24 h and returned again for the same key (`Idempotent-Replayed: true`). 409 with code `idempotency.in-progress` and `Retry-After`: a request with this key is still running; send it again, with the same key, after that many seconds. 422 (`idempotency.key-reused`): the key was used with a different request.",
             "schema": {
               "maxLength": 128,
               "type": "string"

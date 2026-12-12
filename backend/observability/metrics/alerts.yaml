@@ -111,3 +111,35 @@ groups:
         annotations:
           summary: "{{ $labels.service }}: no pod has read the workflow backlog for 5 minutes"
           description: "The gauges of the Workflow service are stale: its pods cannot query the database for what waits."
+  - name: company-jobs
+    rules:
+      - alert: JobRunsFailed
+        expr: max by (service) (company_jobs_failed_current) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: job runs failed with no retry left, for 15 minutes ({{ $value }} runs)"
+          description: "Open Administration, Background jobs, filter the runs by Failed and look up each run's error id in Kibana. Retry a run once its cause is fixed."
+      - alert: JobServerMissing
+        expr: |
+          max by (service) (company_jobs_servers) == 0
+          or
+          max by (service) (up{service=~".+-worker"}) == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }}: no live job server for 5 minutes"
+          description: "No pod of the worker runs a job server: queued, scheduled and recurring jobs wait. Check the pods' readiness (Oracle, jobs-storage) and their logs."
+      - alert: JobNotSucceeding
+        expr: |
+          sum by (service, definition) (increase(company_jobs_runs_total{outcome!="succeeded"}[2d])) > 0
+          unless on (service, definition)
+          sum by (service, definition) (increase(company_jobs_runs_total{outcome="succeeded"}[2d])) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: {{ $labels.definition }} has not succeeded in 2 days"
+          description: "The job ran (failed, timed out, was skipped or cancelled) but no attempt succeeded in 2 days, twice the interval of the daily recurring jobs. Open its runs in Administration, Background jobs."

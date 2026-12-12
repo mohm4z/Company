@@ -1,11 +1,9 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Audit.Contracts.Events;
 using BB.Application.Security;
 using BB.Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Platform.Audit.Client.Configuration;
 using Platform.Audit.Client.Outbox;
@@ -94,8 +92,8 @@ public sealed class AuditSaveChangesInterceptor(
         }
 
         var service = options.Value.ServiceName;
-        var actor = CurrentActor(service);
-        var correlationId = CurrentCorrelationId();
+        var actor = AuditContext.CurrentActor(services, service);
+        var correlationId = AuditContext.CurrentCorrelationId();
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var written = new List<OutboxMessage>(changes.Count);
         foreach (var change in changes)
@@ -107,21 +105,6 @@ public sealed class AuditSaveChangesInterceptor(
 
         _pending.AddOrUpdate(context, written);
     }
-
-    private AuditActor CurrentActor(string service)
-    {
-        var user = services.GetService<ICurrentUser>();
-        return user is { IsAuthenticated: true, UserId: { } userId }
-            ? AuditActor.ForUser(userId, ChangeExtractor.Cut(user.Name ?? user.UserName, MaxActorNameLength))
-            : AuditActor.ForSystem(service);
-    }
-
-    private static string? CurrentCorrelationId() => Activity.Current switch
-    {
-        null => null,
-        { IdFormat: ActivityIdFormat.W3C } activity => activity.TraceId.ToHexString(),
-        var activity => activity.RootId,
-    };
 
     private void Forget(DbContext? context)
     {

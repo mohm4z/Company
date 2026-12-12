@@ -23,14 +23,31 @@ using Sales.Infrastructure.Time;
 namespace Sales.Infrastructure;
 
 /// <summary>
-/// Registers the Sales infrastructure services (Oracle persistence, repositories, cached reads, clock, Kafka consumers, and the outbox
-/// that carries audit entries).
+/// Registers the Sales infrastructure for its two hosts (docs/BACKGROUND-JOBS-PLAN.md §6):
+/// <list type="bullet">
+/// <item><see cref="AddSalesPersistence"/>: what both <c>Sales.Api</c> and <c>Sales.Worker</c> need (Oracle persistence,
+/// repositories, cached reads, clock, idempotency store, the outbox with its Kafka publisher, audit capture, the
+/// messaging purge);</item>
+/// <item><see cref="AddSalesKafkaConsumers"/>: the API only (the Kafka consumers, D12);</item>
+/// <item><see cref="AddSalesInfrastructure"/>: both, what <c>Sales.Api</c> calls.</item>
+/// </list>
 /// </summary>
 public static class DependencyInjection
 {
     public const string ConnectionStringName = "SalesDb";
 
-    public static IServiceCollection AddSalesInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>Everything of <c>Sales.Api</c>: <see cref="AddSalesPersistence"/> and <see cref="AddSalesKafkaConsumers"/>.</summary>
+    public static IServiceCollection AddSalesInfrastructure(this IServiceCollection services, IConfiguration configuration) => services
+        .AddSalesPersistence(configuration)
+        .AddSalesKafkaConsumers();
+
+    /// <summary>
+    /// What every Sales host needs: SalesDbContext (Oracle, audit and outbox interceptors, readiness), repositories, read
+    /// stores with their cache, unit of work, clock, idempotency store, the transactional outbox and its Kafka publisher
+    /// (audit entries and realtime changes leave through it, from the API and from jobs alike), audit capture and the
+    /// messaging purge. No Kafka consumer: those are <see cref="AddSalesKafkaConsumers"/>.
+    /// </summary>
+    public static IServiceCollection AddSalesPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetPlatformConnectionString(ConnectionStringName);
         var database = configuration.GetDatabaseOptions();
@@ -61,13 +78,25 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IClock, SystemClock>();
 
-        // Inventory's warehouse events (topic inventory.warehouses.v1) → SALES.WAREHOUSES.
+        // The Kafka producer behind the outbox publisher (no consumer here).
         services.AddKafkaMessaging(configuration);
-        services.AddKafkaConsumer<InventoryWarehouseEventsConsumer>();
 
         // Changes of customers → audit.entries.v1, through Sales' own outbox (docs/AUDIT-PLAN.md §5).
         services.AddKafkaOutbox<SalesDbContext>();
         services.AddPlatformAudit(configuration, serviceName: "Sales");
+
+        // Published outbox rows and old inbox rows, deleted by sales.messaging.purge (docs/BACKGROUND-JOBS-PLAN.md D17).
+        services.AddMessagePurge<SalesDbContext>();
+        return services;
+    }
+
+    /// <summary>
+    /// The Kafka consumers of Sales, <c>Sales.Api</c> only (docs/BACKGROUND-JOBS-PLAN.md D12): Inventory's warehouse
+    /// events (topic inventory.warehouses.v1) → SALES.WAREHOUSES. Needs <see cref="AddSalesPersistence"/>.
+    /// </summary>
+    public static IServiceCollection AddSalesKafkaConsumers(this IServiceCollection services)
+    {
+        services.AddKafkaConsumer<InventoryWarehouseEventsConsumer>();
         return services;
     }
 }

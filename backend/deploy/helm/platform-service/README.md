@@ -5,7 +5,9 @@ One chart for every backend service and the SPA. Each one's settings are in its 
 | Service | Values file | Schema migration |
 |---|---|---|
 | sales-api | `Services/Sales/deploy/helm/values.yaml` | yes |
+| sales-worker | `Services/Sales/deploy/helm/values.worker.yaml` | yes (SALES EF, then HF_); install after sales-api |
 | inventory-api | `Services/Inventory/deploy/helm/values.yaml` | yes |
+| inventory-worker | `Services/Inventory/deploy/helm/values.worker.yaml` | yes (INVENTORY EF, then HF_); install after inventory-api |
 | identity-api | `Platform/Identity/deploy/helm/values.yaml` | yes |
 | authz-api | `Platform/Authorization/deploy/helm/values.yaml` | yes |
 | audit-api | `Platform/Audit/deploy/helm/values.yaml` | yes |
@@ -28,7 +30,8 @@ helm upgrade --install sales-api backend/deploy/helm/platform-service \
   - Readiness is `/health/ready`: Oracle and the permission cache. A pod that fails it leaves the Service but is
     not restarted.
   - Liveness and startup are `/health`, which checks the process only.
-- **Service** (ClusterIP, port 80 → 8080).
+- **Service** (ClusterIP, port 80 → 8080). Callers inside the cluster use `http://<service>/` (port 80); Web.Bff's values
+  set its YARP destinations that way, while appsettings.json keeps `<service>:8080` for Compose.
 - **HorizontalPodAutoscaler** with 2 to 6 replicas by CPU, and a **PodDisruptionBudget** (`maxUnavailable: 1`).
 - **Ingress**, when enabled:
   - Web.Bff takes `/api`, `/bff` and `/identity`.
