@@ -281,6 +281,44 @@ public static class SampleDocuments
         }
         """;
 
+    /// <summary>
+    /// Dual control: two checks side by side, then a signature by someone who made neither check, then the filing,
+    /// which goes back to the person who made the first check.
+    /// </summary>
+    public const string DualControl = """
+        {
+          "schemaVersion": 1,
+          "key": "buying.dual",
+          "owner": "buying",
+          "name": { "en": "Dual control", "ar": "رقابة مزدوجة" },
+          "steps": [
+            { "code": "START", "kind": "start", "name": { "en": "Start", "ar": "البداية" } },
+            { "code": "CHECKS", "kind": "fork", "name": { "en": "Checks", "ar": "الفحوص" },
+              "branches": [ { "code": "A", "start": "A_CHECK" }, { "code": "B", "start": "B_CHECK" } ], "join": "all" },
+            { "code": "A_CHECK", "kind": "task", "name": { "en": "First check", "ar": "الفحص الأول" },
+              "task": { "title": { "en": "First check", "ar": "الفحص الأول" }, "actors": { "groups": ["CLERKS"] } } },
+            { "code": "A_DONE", "kind": "end", "name": { "en": "First checked", "ar": "تم الفحص الأول" }, "outcome": "CHECKED" },
+            { "code": "B_CHECK", "kind": "task", "name": { "en": "Second check", "ar": "الفحص الثاني" },
+              "task": { "title": { "en": "Second check", "ar": "الفحص الثاني" }, "actors": { "groups": ["CLERKS"] } } },
+            { "code": "B_DONE", "kind": "end", "name": { "en": "Second checked", "ar": "تم الفحص الثاني" }, "outcome": "CHECKED" },
+            { "code": "APPROVE", "kind": "task", "name": { "en": "Sign", "ar": "توقيع" },
+              "task": { "title": { "en": "Sign", "ar": "توقيع" }, "actors": { "groups": ["CLERKS"] } } },
+            { "code": "FILE", "kind": "task", "name": { "en": "File", "ar": "حفظ" },
+              "task": { "title": { "en": "File", "ar": "حفظ" }, "actors": { "groups": ["CLERKS"] }, "assignment": "retain", "retainFrom": "A_CHECK" } },
+            { "code": "DONE", "kind": "end", "name": { "en": "Done", "ar": "تم" }, "outcome": "APPROVED" }
+          ],
+          "transitions": [
+            { "code": "BEGIN", "from": "START", "to": "CHECKS", "trigger": "automatic", "order": 1 },
+            { "code": "JOINED", "from": "CHECKS", "to": "APPROVE", "trigger": "joined", "order": 1 },
+            { "code": "A_OK", "from": "A_CHECK", "to": "A_DONE", "trigger": "manual", "order": 1, "name": { "en": "Checked", "ar": "تم الفحص" } },
+            { "code": "B_OK", "from": "B_CHECK", "to": "B_DONE", "trigger": "manual", "order": 1, "name": { "en": "Checked", "ar": "تم الفحص" } },
+            { "code": "SIGN", "from": "APPROVE", "to": "FILE", "trigger": "manual", "order": 1, "name": { "en": "Sign", "ar": "توقيع" },
+              "rights": { "notActorOf": ["A_CHECK", "B_CHECK"] } },
+            { "code": "FILED", "from": "FILE", "to": "DONE", "trigger": "manual", "order": 1, "name": { "en": "Filed", "ar": "تم الحفظ" } }
+          ]
+        }
+        """;
+
     /// <summary>A leave request: the requester names the employee, then the manager of that employee answers.</summary>
     public const string Leave = """
         {

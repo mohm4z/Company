@@ -84,7 +84,7 @@ public sealed class OperationsFlowTests : IAsyncLifetime
 
         var clerk = new PersonRecord("buying", Clerk, null, [("CLERKS", "*")], []);
         Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(clerk, default))).IsSuccess);
-        foreach (var document in new[] { SampleDocuments.Settlement, Pair, SampleDocuments.Signing, Scoped, SampleDocuments.Leave })
+        foreach (var document in new[] { SampleDocuments.Settlement, Pair, SampleDocuments.Signing, Scoped, SampleDocuments.Leave, SampleDocuments.DualControl })
         {
             var imported = await In(services => services.GetRequiredService<DefinitionService>().ImportAsync(document, null, Requester, default));
             Assert.True(imported.IsSuccess, string.Join("; ", imported.Errors));
@@ -494,6 +494,52 @@ public sealed class OperationsFlowTests : IAsyncLifetime
         Task<BB.Domain.Result<TaskDto>> Claim(Guid person) => In(services => services.GetRequiredService<TaskService>().ClaimAsync(taskId, person, default));
         Assert.True((await Claim(south)).IsFailure);
         Assert.True((await Claim(north)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Who_acted_in_a_branch_that_is_finished_still_counts_for_the_whole_tree()
+    {
+        var first = Guid.Parse("c2222222-2222-2222-2222-222222222222");
+        var second = Guid.Parse("c3333333-3333-3333-3333-333333333333");
+        foreach (var person in new[] { first, second })
+        {
+            var record = new PersonRecord("buying", person, null, [("CLERKS", "*")], []);
+            Assert.True((await In(services => services.GetRequiredService<DirectoryService>().UpsertAsync(record, default))).IsSuccess);
+        }
+
+        var started = await In(services => services.GetRequiredService<CaseService>().StartAsync(
+            new StartCaseInput("buying.dual", null, null, null, null, Requester, null), default));
+        Assert.True(started.IsSuccess, string.Join("; ", started.Errors));
+        var id = started.Value.Case.Id;
+        Task<Guid> TaskAt(string step) => In(services => services.GetRequiredService<WorkflowDbContext>().Tasks
+            .Where(task => task.Step == step && services.GetRequiredService<WorkflowDbContext>().Cases.Any(member => member.Id == task.CaseId && member.RootCaseId == id))
+            .Select(task => task.Id).SingleAsync());
+        Task<BB.Domain.Result<TaskDto>> Claim(Guid task, Guid person) => In(services => services.GetRequiredService<TaskService>().ClaimAsync(task, person, default));
+        Task<BB.Domain.Result<TaskDto>> Do(Guid task, Guid person, string action) =>
+            In(services => services.GetRequiredService<TaskService>().CompleteAsync(task, person, new ActionInput(action, null, null, null), default));
+
+        // Each check is made in a branch of its own; both branches are finished and the tree goes on in the root.
+        foreach (var (step, person, action) in new[] { ("A_CHECK", first, "A_OK"), ("B_CHECK", second, "B_OK") })
+        {
+            var check = await TaskAt(step);
+            Assert.True((await Claim(check, person)).IsSuccess);
+            Assert.True((await Do(check, person, action)).IsSuccess);
+        }
+
+        Assert.Equal("APPROVE", (await Case(id)).Step);
+        Assert.Equal(0, await In(services => services.GetRequiredService<WorkflowDbContext>().Cases.CountAsync(member => member.RootCaseId == id && member.ParentCaseId != null && member.Status == CaseStatus.Running)));
+
+        // Neither of the two who checked may sign, though the branches they worked in are closed. A third clerk may.
+        var sign = await TaskAt("APPROVE");
+        Assert.True((await Claim(sign, first)).IsFailure);
+        Assert.True((await Claim(sign, second)).IsFailure);
+        Assert.True((await Claim(sign, Clerk)).IsSuccess);
+        Assert.True((await Do(sign, Clerk, "SIGN")).IsSuccess);
+
+        // The filing goes back to the person who made the first check, in a branch that is long closed.
+        var file = await TaskAt("FILE");
+        var held = await In(services => services.GetRequiredService<WorkflowDbContext>().Tasks.AsNoTracking().SingleAsync(task => task.Id == file));
+        Assert.Equal((WorkTaskStatus.Reserved, first), (held.Status, held.Assignee));
     }
 
     [Fact]

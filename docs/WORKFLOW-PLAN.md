@@ -583,8 +583,10 @@ Notes that bind the engine and the stores:
   **`CAUSE`** is `IncidentCause`, the closed list of data errors of 5.2b (NULL for the other kinds);
   **`RESOLUTION`** is `Resolved`, `StepLeft`, `CaseClosed` or `Repaired`.
 - **`STEP_ACTORS`** (on the root row): per `<definition key>/<step code>`, the ordered list of people who took a
-  manual action there in this tree (`subject`, `onBehalfOf`, `visit`, `at`; the last 50 per step). Written on
-  every manual action; read by `notActorOf`, `retain` and `retainFrom`. History is never loaded to decide.
+  manual action there in this tree — the person an action was taken for (a delegated task), then the person who
+  took it; the last 50 per step — and under `~last` the last person who took any. Written on every manual
+  action, from whatever case of the tree; read by `notActorOf`, `retain` and `retainFrom` from the root, so the
+  work done in a branch that is finished still counts. History is never loaded to decide.
 - **Versions.** `CASES.ROW_VERSION` grows on every engine write to the row; the root's grows on every attempt
   that writes anything in its tree (§ 5.1) — it is the engine's guard and no person's form depends on it.
   `CASES.REVISION` is what a person saw: it grows when the step, status, variables or priority of that case

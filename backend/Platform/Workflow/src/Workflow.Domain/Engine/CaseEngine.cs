@@ -137,6 +137,12 @@ public static class CaseEngine
                 return WorkflowErrors.Task.OneVoteEach;
             }
 
+            // An excluded owner: separation of duties refuses this person every action of the task, so they do not take it.
+            if (run.Barred(actor.Id))
+            {
+                return WorkflowErrors.Task.NotCandidate;
+            }
+
             if (!run.Admits(task, actor.Id))
             {
                 return WorkflowErrors.Task.CapacityReached;
@@ -354,7 +360,7 @@ public static class CaseEngine
             task.Assignee ??= actor.Id;
             task.Version++;
             run.Tell(FactKind.TaskCompleted, fact => fact with { Task = task, Subject = actor.Id, Outcome = transition.Code });
-            run.Remember(actor);
+            run.Remember(actor, task.DelegatedBy);
             run.Move(transition, task.Id, action);
             run.Advance();
             return Result.Success();
@@ -2029,8 +2035,11 @@ public static class CaseEngine
         /// </summary>
         private Guid? Retained(TaskBlock block)
         {
-            var key = block.RetainFrom ?? LastActor;
-            foreach (var member in new[] { _work }.Concat(_work.Root.Tree().Where(other => other != _work)))
+            // The ledger of the tree is on the root: a branch that is finished, and no longer loaded, still counts.
+            // A row written before the ledger moved there keeps a list by step code of its own.
+            var read = new[] { (_work.Root, Key: block.RetainFrom is { } named ? LedgerKey(named) : LastActor) }
+                .Concat(new[] { _work }.Concat(_work.Root.Tree().Where(other => other != _work)).Select(member => (member, Key: block.RetainFrom ?? LastActor)));
+            foreach (var (member, key) in read)
             {
                 if (DataValue.Parse(member.Case.StepActors).Find(key)?.AsList() is { Count: > 0 } people
                     && people[^1] is DataText text
@@ -2041,6 +2050,21 @@ public static class CaseEngine
             }
 
             return null;
+        }
+
+        /// <summary>The key of a step of this case's definition in the ledger of the tree.</summary>
+        private string LedgerKey(string step) => Case.DefinitionKey + "/" + step;
+
+        /// <summary>
+        /// True when the person took a manual action at the step, or someone took it for them, anywhere in the tree.
+        /// The ledger is kept on the root, so the work of a branch that is finished still counts.
+        /// </summary>
+        private bool ActedAt(string step, Guid person)
+        {
+            var id = DataValue.Of(person.ToString("D"));
+            return DataValue.Parse(_work.Root.Case.StepActors).Find(LedgerKey(step))?.AsList()?.Contains(id) == true
+                // Written before the ledger moved to the root: a list by step code on the case's own row.
+                || _work.Root.Tree().Any(member => DataValue.Parse(member.Case.StepActors).Find(step)?.AsList()?.Contains(id) == true);
         }
 
         /// <summary>One task of the step with its candidates, its due time and the timers of its escalation chain.</summary>
@@ -2329,7 +2353,7 @@ public static class CaseEngine
             }
 
             Tell(FactKind.TaskCompleted, fact => fact with { Task = task, Subject = actor.Id, Outcome = transition.Code });
-            Remember(actor);
+            Remember(actor, task.DelegatedBy);
             votes = votes.Set(transition.Code, DataValue.Of((decimal)(Votes(votes, transition.Code) + 1)));
             SaveBallot(people, issued, votes);
 
@@ -2521,11 +2545,9 @@ public static class CaseEngine
             }
 
             var actions = _definition.ExitsOf(Case.Step).Where(exit => exit.IsTaskAction).ToList();
-            var id = DataValue.Of(person.ToString("D"));
-            var ledger = DataValue.Parse(Case.StepActors);
             return actions.Count > 0 && actions.All(exit => exit.Rights is { } rights
                 && ((rights.EffectiveNotStarter && Case.StartedBy == person)
-                    || rights.NotActorOf.OrEmpty().Any(step => ledger.Find(step)?.AsList()?.Contains(id) == true)));
+                    || rights.NotActorOf.OrEmpty().Any(step => ActedAt(step, person))));
         }
 
         /// <summary>Gives the task to a person, who holds it and is one of its candidates from then on.</summary>
@@ -2865,6 +2887,21 @@ public static class CaseEngine
                 Case.StepActors = new DataMap(renamed).ToJson();
             }
 
+            // The ledger of the tree is on the root, by `<definition key>/<step>`: the steps of this definition are
+            // renamed once, by the topmost case of the definition (its branches share it).
+            if (_work.Parent?.Case.DefinitionKey != Case.DefinitionKey
+                && DataValue.Parse(_work.Root.Case.StepActors).AsMap() is { Count: > 0 } tree)
+            {
+                var prefix = Case.DefinitionKey + "/";
+                var renamed = OrderedMap<DataValue>.Empty;
+                foreach (var (key, people) in tree)
+                {
+                    renamed = renamed.Set(key.StartsWith(prefix, StringComparison.Ordinal) ? prefix + move.StepOf(key[prefix.Length..]) : key, people);
+                }
+
+                For(_work.Root).Case.StepActors = new DataMap(renamed).ToJson();
+            }
+
             Line(HistoryKind.VersionChanged, line =>
             {
                 line.FromStep = fromStep;
@@ -3071,9 +3108,7 @@ public static class CaseEngine
                 return false;
             }
 
-            var id = DataValue.Of(actor.Id.ToString("D"));
-            var ledger = DataValue.Parse(Case.StepActors);
-            return !rights.NotActorOf.OrEmpty().Any(step => ledger.Find(step)?.AsList()?.Contains(id) == true);
+            return !rights.NotActorOf.OrEmpty().Any(step => ActedAt(step, actor.Id));
         }
 
         /// <summary>Why the action is refused, or null when it may be taken.</summary>
@@ -3122,13 +3157,20 @@ public static class CaseEngine
             return invalid.Count == 0 ? null : Result.Failure([.. invalid.Select(key => WorkflowErrors.Action.InputsInvalid with { Field = key })]);
         }
 
-        /// <summary>Writes the person into the ledger of the current step, which `notActorOf` reads.</summary>
-        public void Remember(Actor actor)
+        /// <summary>
+        /// Writes the person who took a manual action, and the person they took it for, into the ledger of the tree,
+        /// under the current step. The ledger is on the root: `notActorOf`, `retain` and `retainFrom` read it from
+        /// any case of the tree, whatever became of the case the action was taken in.
+        /// </summary>
+        public void Remember(Actor actor, Guid? onBehalfOf = null)
         {
-            var ledger = DataValue.Parse(Case.StepActors).AsMap() ?? OrderedMap<DataValue>.Empty;
+            var root = For(_work.Root).Case;
+            var ledger = DataValue.Parse(root.StepActors).AsMap() ?? OrderedMap<DataValue>.Empty;
             var id = DataValue.Of(actor.Id.ToString("D"));
-            var people = (ledger.Find(Case.Step)?.AsList()).OrEmpty().Where(known => known != id).Append(id).TakeLast(50);
-            Case.StepActors = new DataMap(ledger.Set(Case.Step, DataValue.ListOf(people)).Set(LastActor, DataValue.ListOf([id]))).ToJson();
+            DataValue[] named = onBehalfOf is { } principal && principal != actor.Id ? [DataValue.Of(principal.ToString("D")), id] : [id];
+            var key = LedgerKey(Case.Step);
+            var people = (ledger.Find(key)?.AsList()).OrEmpty().Where(known => !named.Contains(known)).Concat(named).TakeLast(50);
+            root.StepActors = new DataMap(ledger.Set(key, DataValue.ListOf(people)).Set(LastActor, DataValue.ListOf([id]))).ToJson();
         }
 
         private static bool Fits(FormField field, DataValue value) => value switch

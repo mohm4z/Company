@@ -66,14 +66,13 @@ public sealed class CaseEngineTests
         Assert.Contains("\"rounds\":1", work.Case.Data, StringComparison.Ordinal);
         Assert.Contains(work.History, line => line.Inputs?.Contains("\"secret\":\"***\"", StringComparison.Ordinal) == true);
 
-        // The person who approved as manager may not approve again as finance; holderOnly asks for a claim.
+        // The person who approved as manager may not approve again as finance: separation of duties refuses them
+        // the only action of the task, so they do not take it at all. holderOnly asks for a claim.
         var financeTask = work.Tasks.Single(task => task.IsOpen);
         Assert.Equal(WorkflowErrors.Task.NotHolder, Assert.Single(CaseEngine.Complete(context, work, financeTask.Id, Accountant, Approve()).Errors));
-        Assert.True(CaseEngine.Claim(context, work, financeTask.Id, Manager).IsSuccess);
-        Assert.Equal(WorkflowErrors.Task.ClaimedByOther, Assert.Single(CaseEngine.Claim(context, work, financeTask.Id, Accountant).Errors));
-        Assert.Equal(WorkflowErrors.Action.NotPermitted, Assert.Single(CaseEngine.Complete(context, work, financeTask.Id, Manager, Approve()).Errors));
-        Assert.True(CaseEngine.Release(context, work, financeTask.Id, Manager).IsSuccess);
+        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Claim(context, work, financeTask.Id, Manager).Errors));
         Assert.True(CaseEngine.Claim(context, work, financeTask.Id, Accountant).IsSuccess);
+        Assert.Equal(WorkflowErrors.Task.ClaimedByOther, Assert.Single(CaseEngine.Claim(context, work, financeTask.Id, Manager).Errors));
         Assert.True(CaseEngine.Complete(context, work, financeTask.Id, Accountant, Approve()).IsSuccess);
 
         // The job step asks a client system to do the work and waits for its answer.
