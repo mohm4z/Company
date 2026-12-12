@@ -101,3 +101,29 @@ groups:
         annotations:
           summary: "{{ $labels.service }}: {{ $labels.definition }} has not succeeded in 2 days"
           description: "The job ran (failed, timed out, was skipped or cancelled) but no attempt succeeded in 2 days, twice the interval of the daily recurring jobs. Open its runs in Administration, Background jobs."
+  - name: company-workflow
+    rules:
+      - alert: WorkflowTimersStuck
+        expr: max by (service) (workflow_timers_lag_seconds) > 300
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }}: a workflow timer is more than 5 minutes late"
+          description: "Deadlines, reminders and escalations of cases are not firing. Check that a pod runs the workers (Workflow:Workers:Enabled), the timers round in GET /v1/operations/status and the pod logs."
+      - alert: WorkflowJobsNotTaken
+        expr: max by (service, type) (workflow_jobs_oldest_seconds) > 3600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: a {{ $labels.type }} job has been open for more than an hour"
+          description: "The client system that works this job type does not take or does not finish its jobs: the cases wait at their job step. Check that system's worker and its lease renewals."
+      - alert: WorkflowIncidentsOpen
+        expr: max by (service) (workflow_incidents_open) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: {{ $value }} workflow incidents open for 30 minutes"
+          description: "A case could not go on by itself (a job out of retries, a failed timer, a data error). Open the incidents in the operations pages, repair the cause and resolve each one."
