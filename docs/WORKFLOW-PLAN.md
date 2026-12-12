@@ -1244,6 +1244,11 @@ must match `access.start`). What a caller may read (HT-13): a task
 they hold, are a candidate of or completed; a case they started or have such a task in (anywhere in its
 tree); every case of a definition whose `access.read` or `access.administer` they match at the case's scope;
 everything with `Workflow.Cases.ReadAll`. Anything else answers 404 — lists apply the same rule in the query.
+It is one set of grants (`CaseEngine.MayRead`) for a case, its history, its tasks and the case list: what the list
+shows is what opens. A candidate has the grant while the task is open; once it is closed, only who completed it
+keeps the case. Because the list asks `access.read` and `access.administer` of no one case, those two rules name
+people by id, by group, by permission, as `starter` or as `managerOf: starter` only: a user or a manager named
+through `$` there is refused at publish (WF011).
 
 Errors are the platform's RFC 7807 problems with `codes[]`. The service's codes are constants of one class,
 `Workflow.Domain/WorkflowErrors`; on the wire each is `Workflow.<Area>.<Name>`. The two platform codes are

@@ -1209,20 +1209,27 @@ public static class CaseEngine
     }
 
     /// <summary>
-    /// Whether a person may read a case: someone who started a case of its tree, who holds, may take or did work
-    /// in it, or whom the definition of the case lets read or administer its cases.
+    /// Whether a person may read a case (plan 6.1). The grants are one set, the same for a case, its history, its tasks
+    /// and the case list, which applies them in its query: who started a case of the tree; who holds an open task of
+    /// the tree or is a candidate of one; who completed a task of the tree; whom `access.read` or `access.administer`
+    /// of the definition names. A candidate of a task that is closed has no grant: it is no longer theirs to take.
+    /// <paramref name="completed"/>: the person completed a task of the tree. A loaded case holds its open tasks only,
+    /// so the caller asks the store.
     /// </summary>
-    public static bool MayRead(EngineContext context, CaseWork work, Actor actor)
+    public static bool MayRead(EngineContext context, CaseWork work, Actor actor, bool completed)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(work);
         ArgumentNullException.ThrowIfNull(actor);
-        var id = DataValue.Of(actor.Id.ToString("D"));
+        if (completed)
+        {
+            return true;
+        }
+
         foreach (var member in work.Root.Tree())
         {
             if (member.Case.StartedBy == actor.Id
-                || member.Tasks.Any(task => task.Assignee == actor.Id || task.CompletedBy == actor.Id || Run.IsCandidate(task, actor))
-                || (DataValue.Parse(member.Case.StepActors).AsMap() is { } ledger && ledger.Values.Any(people => people.AsList().OrEmpty().Contains(id))))
+                || member.Tasks.Any(task => task.IsOpen && (task.Assignee == actor.Id || Run.IsCandidate(task, actor))))
             {
                 return true;
             }

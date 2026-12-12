@@ -95,7 +95,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
 
             // The case is shown to a caller who may read it, and to the client system that owns it. Anyone else
             // learns only that the business key is taken.
-            return input.Client is not null || MayRead(existing.Context, existing.Work, starter)
+            return input.Client is not null || await MayReadAsync(existing.Context, existing.Work, starter, cancellationToken)
                 ? new StartedCaseDto(Describe(existing.Context, existing.Work, starter), Created: false)
                 : WorkflowErrors.Case.AlreadyOpen;
         }
@@ -125,15 +125,14 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
     {
         // A case the caller may not read is answered like one that does not exist.
         var actor = reader is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
-        return await runner.LoadAsync(id, null, actor, cancellationToken) is { } found && MayRead(found.Context, found.Work, actor)
+        return await runner.LoadAsync(id, null, actor, cancellationToken) is { } found && await MayReadAsync(found.Context, found.Work, actor, cancellationToken)
             ? Describe(found.Context, found.Work, actor)
             : WorkflowErrors.Case.NotFound;
     }
 
     /// <summary>
     /// The cases the reader may read, the newest first; with <paramref name="mine"/> only the ones they started.
-    /// The list knows the rules that need no case to be asked: the starter, the tasks, and the groups and the
-    /// permission of the definition's <c>access</c>.
+    /// The list applies the grants of <see cref="CaseEngine.MayRead"/> in its query: what it shows is what opens.
     /// </summary>
     public async Task<IReadOnlyList<CaseSummaryDto>> ListAsync(Guid? reader, bool mine, int take, CancellationToken cancellationToken)
     {
@@ -156,6 +155,7 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
         var actor = await runner.ActorAsync(subject, cancellationToken);
         var open = new List<Guid>();
         var scoped = new List<(Guid Definition, string Scope)>();
+        var managed = new List<(Guid Definition, string Source, string Relation)>();
         foreach (var definition in await store.ListDefinitionsAsync(cancellationToken))
         {
             if (definition.Status == DefinitionStatus.Draft || definitions.Compile(definition).Document is not { Access: { } access } document)
@@ -172,16 +172,21 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
             else
             {
                 scoped.AddRange(read.Scopes.Concat(administer.Scopes).Distinct(StringComparer.Ordinal).Select(scope => (definition.Id, scope)));
+                managed.AddRange(new[] { access.Read, access.Administer }
+                    .Select(rule => rule?.ManagerOf)
+                    .Where(managerOf => managerOf is { Of: StarterSubject })
+                    .Select(managerOf => (definition.Id, managerOf!.EffectiveSource(document.Owner), managerOf.EffectiveRelation))
+                    .Distinct());
             }
         }
 
-        return [.. (await store.ListReadableCasesAsync(actor, open, scoped, take, cancellationToken)).Select(CaseSummaryDto.Of)];
+        return [.. (await store.ListReadableCasesAsync(actor, open, scoped, managed, take, cancellationToken)).Select(CaseSummaryDto.Of)];
     }
 
     public async Task<Result<IReadOnlyList<HistoryDto>>> HistoryAsync(Guid id, Guid? reader, CancellationToken cancellationToken)
     {
         var actor = reader is { } subject ? await runner.ActorAsync(subject, cancellationToken) : null;
-        if (await runner.LoadAsync(id, null, actor, cancellationToken) is not { } found || !MayRead(found.Context, found.Work, actor))
+        if (await runner.LoadAsync(id, null, actor, cancellationToken) is not { } found || !await MayReadAsync(found.Context, found.Work, actor, cancellationToken))
         {
             return WorkflowErrors.Case.NotFound;
         }
@@ -306,12 +311,13 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
     }
 
     /// <summary>Whether the caller may read the case: by the permission for every case, or by the rule of the case.</summary>
-    private bool MayRead(EngineContext context, CaseWork work, Actor? actor) =>
-        permissions.Current.Contains(ReadAllPermission) || (actor is not null && CaseEngine.MayRead(context, work, actor));
+    private async Task<bool> MayReadAsync(EngineContext context, CaseWork work, Actor? actor, CancellationToken cancellationToken) =>
+        permissions.Current.Contains(ReadAllPermission) || (actor is not null && await runner.MayReadAsync(context, work, actor, cancellationToken));
 
     /// <summary>
-    /// The part of an access rule that needs no case to be asked: the groups and the permission. It lets the person
-    /// in at every scope, or — a rule that is `scoped`, a membership at one scope — at the scopes it names.
+    /// The part of an access rule that is the same for every case of the definition: the people it names by id, the
+    /// groups and the permission. It lets the person in at every scope, or — a rule that is `scoped`, a membership at
+    /// one scope — at the scopes it names. The starter and the starter's manager are asked of each case by the query.
     /// </summary>
     private static (bool Everywhere, IReadOnlyList<string> Scopes) Lets(ActorRule? rule, string owner, Actor actor)
     {
@@ -321,6 +327,11 @@ public sealed class CaseService(IWorkflowStore store, CaseRunner runner, Definit
         }
 
         if (rule.Permission is { } permission && actor.Permissions.Contains(permission))
+        {
+            return (true, []);
+        }
+
+        if (rule.Users.OrEmpty().OfType<LiteralUser>().Any(user => Guid.TryParse(user.Subject, out var named) && named == actor.Id))
         {
             return (true, []);
         }

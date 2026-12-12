@@ -488,6 +488,18 @@ public sealed class CaseRunner(
     public Task SaveAsync(CancellationToken cancellationToken) => DeferSave ? Task.CompletedTask : store.SaveAsync(cancellationToken);
 
     /// <summary>
+    /// The read rule of a case for one person (<see cref="CaseEngine.MayRead"/>), with the one grant a loaded case
+    /// cannot show: a task of the tree the person completed. Every read of a case, its history or a task asks here.
+    /// </summary>
+    public async Task<bool> MayReadAsync(EngineContext context, CaseWork work, Actor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        ArgumentNullException.ThrowIfNull(actor);
+        return CaseEngine.MayRead(context, work, actor, completed: false)
+            || CaseEngine.MayRead(context, work, actor, completed: await store.CompletedInTreeAsync(work.Root.Case.Id, actor.Id, cancellationToken));
+    }
+
+    /// <summary>
     /// The bytes a text takes as a string inside an event. The outbox writes events with the web defaults of
     /// System.Text.Json, whose encoder writes a quote, and every letter outside ASCII, as six bytes.
     /// </summary>

@@ -122,12 +122,22 @@ public interface IWorkflowStore
     Task<IReadOnlyList<WorkflowCase>> ListCasesAsync(Guid? startedBy, int take, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The root cases a person may read without a rule that needs the case itself: the ones they started, the ones
-    /// with a task they hold, may take or did anywhere in the tree, the ones of these definitions, and the ones of
-    /// <paramref name="scoped"/>: a definition at one scope (a rule that is `scoped`).
+    /// The root cases a person may read, by the grants of <c>CaseEngine.MayRead</c>: the ones of a tree they started
+    /// a case in, hold an open task in, are a candidate of an open task in or completed a task in; the ones of these
+    /// definitions; the ones of <paramref name="scoped"/>, a definition at one scope (a rule that is `scoped`); and
+    /// the ones of <paramref name="managed"/>, a definition whose rule names the manager of the starter, started by
+    /// someone the person manages in that source and relation.
     /// </summary>
     Task<IReadOnlyList<WorkflowCase>> ListReadableCasesAsync(
-        Actor actor, IReadOnlyCollection<Guid> definitions, IReadOnlyCollection<(Guid Definition, string Scope)> scoped, int take, CancellationToken cancellationToken);
+        Actor actor,
+        IReadOnlyCollection<Guid> definitions,
+        IReadOnlyCollection<(Guid Definition, string Scope)> scoped,
+        IReadOnlyCollection<(Guid Definition, string Source, string Relation)> managed,
+        int take,
+        CancellationToken cancellationToken);
+
+    /// <summary>True when the person completed a task of the tree of this root case.</summary>
+    Task<bool> CompletedInTreeAsync(Guid rootCaseId, Guid person, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<HistoryEntry>> HistoryAsync(Guid caseId, CancellationToken cancellationToken);
 

@@ -65,12 +65,10 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
 
         var task = found.Work.Tasks.FirstOrDefault(candidate => candidate.Id == taskId)
             ?? (await store.TasksOfCaseAsync(caseId, cancellationToken)).FirstOrDefault(candidate => candidate.Id == taskId);
-        // A task is read by who holds it, may take it or did it, and by who may read its case.
+        // A task is read by who may read its case: who holds it, may take it or completed it is among them.
         if (task is null
             || !(actor.Permissions.Contains(CaseService.ReadAllPermission)
-                || task.Assignee == actor.Id
-                || task.CompletedBy == actor.Id
-                || CaseEngine.MayRead(found.Context, found.Work, actor)))
+                || await runner.MayReadAsync(found.Context, found.Work, actor, cancellationToken)))
         {
             return WorkflowErrors.Task.NotFound;
         }

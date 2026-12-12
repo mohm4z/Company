@@ -324,8 +324,17 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> CompletedInTreeAsync(Guid rootCaseId, Guid person, CancellationToken cancellationToken) =>
+        db.Tasks.AsNoTracking().AnyAsync(
+            task => task.CompletedBy == person && db.Cases.Any(member => member.Id == task.CaseId && member.RootCaseId == rootCaseId), cancellationToken);
+
     public async Task<IReadOnlyList<WorkflowCase>> ListReadableCasesAsync(
-        Actor actor, IReadOnlyCollection<Guid> definitions, IReadOnlyCollection<(Guid Definition, string Scope)> scoped, int take, CancellationToken cancellationToken)
+        Actor actor,
+        IReadOnlyCollection<Guid> definitions,
+        IReadOnlyCollection<(Guid Definition, string Scope)> scoped,
+        IReadOnlyCollection<(Guid Definition, string Source, string Relation)> managed,
+        int take,
+        CancellationToken cancellationToken)
     {
         var id = actor.Id.ToString("D");
         var (groups, everywhere, memberships) = GroupsOf(actor);
@@ -335,24 +344,41 @@ internal sealed class EfWorkflowStore(WorkflowDbContext db) : IWorkflowStore
         var rows = await db.Cases.AsNoTracking()
             .Where(root => root.ParentCaseId == null
                 && (root.StartedBy == person
+                    || db.Cases.Any(member => member.RootCaseId == root.Id && member.StartedBy == person)
                     || open.Contains(root.DefinitionId)
                     || db.Tasks.Any(task =>
                         db.Cases.Any(member => member.Id == task.CaseId && member.RootCaseId == root.Id)
-                        && (task.Assignee == person
-                            || task.CompletedBy == person
-                            || task.Candidates.Any(candidate =>
-                                (candidate.Kind == CandidateKind.User && candidate.Value == id)
-                                || (candidate.Kind == CandidateKind.Group
-                                    && ((candidate.Scope == TaskCandidate.AnyScope && groups.Contains(candidate.Value))
-                                        || everywhere.Contains(candidate.Value)
-                                        || memberships.Contains(candidate.Value + "|" + candidate.Scope)))
-                                || (candidate.Kind == CandidateKind.Permission && permissions.Contains(candidate.Value)))))))
+                        && (task.CompletedBy == person
+                            // A task that is closed is nobody's to hold or to take: its candidates have no grant.
+                            || ((task.Status == WorkTaskStatus.Ready || task.Status == WorkTaskStatus.Reserved || task.Status == WorkTaskStatus.Suspended)
+                                && (task.Assignee == person
+                                    || task.Candidates.Any(candidate =>
+                                        (candidate.Kind == CandidateKind.User && candidate.Value == id)
+                                        || (candidate.Kind == CandidateKind.Group
+                                            && ((candidate.Scope == TaskCandidate.AnyScope && groups.Contains(candidate.Value))
+                                                || everywhere.Contains(candidate.Value)
+                                                || memberships.Contains(candidate.Value + "|" + candidate.Scope)))
+                                        || (candidate.Kind == CandidateKind.Permission && permissions.Contains(candidate.Value)))))))))
             .OrderByDescending(root => root.StartedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
-        if (scoped.Count == 0)
+        if (scoped.Count == 0 && managed.Count == 0)
         {
             return rows;
+        }
+
+        // A rule that names the manager of the starter opens the cases the person's own people started.
+        foreach (var by in managed.GroupBy(entry => (entry.Source, entry.Relation)))
+        {
+            var (source, relation) = by.Key;
+            var ids = by.Select(entry => entry.Definition).Distinct().ToList();
+            rows.AddRange(await db.Cases.AsNoTracking()
+                .Where(root => root.ParentCaseId == null
+                    && ids.Contains(root.DefinitionId)
+                    && db.Managers.Any(link => link.Manager == person && link.Source == source && link.Relation == relation && link.Subject == root.StartedBy))
+                .OrderByDescending(root => root.StartedAt)
+                .Take(take)
+                .ToListAsync(cancellationToken));
         }
 
         // A rule that is `scoped` opens a definition at the scopes of the person's memberships only.

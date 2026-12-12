@@ -42,6 +42,28 @@ public static class DefinitionValidator
 
         public List<ValidationFinding> Findings { get; } = [];
 
+        /// <summary>
+        /// A rule that says who reads every case of the definition is asked by the case list too, and the list asks it
+        /// of no one case: it names people by id, by group, by permission, as the starter or as the starter's manager.
+        /// </summary>
+        private void ReadRule(ActorRule? rule, DefinitionPath path)
+        {
+            if (rule is null)
+            {
+                return;
+            }
+
+            if (rule.Users.OrEmpty().Any(user => user is ReferenceUser))
+            {
+                Error(ValidationCodes.WF011, path.Property("users"), "A rule of who reads the cases names its users by id: the case list asks it without the data of a case.");
+            }
+
+            if (rule.ManagerOf is { Of: ReferenceSubject })
+            {
+                Error(ValidationCodes.WF011, path.Property("managerOf"), "A rule of who reads the cases takes the manager of the starter only: the case list asks it without the data of a case.");
+            }
+        }
+
         // ---- header ---------------------------------------------------------------------------------------------
 
         public void Header()
@@ -56,6 +78,8 @@ public static class DefinitionValidator
                 Error(ValidationCodes.WF001, DefinitionPath.Root.Property("key"), $"The key must start with the owner: '{document.Owner}.'.");
             }
 
+            ReadRule(document.Access?.Read, DefinitionPath.Root.Property("access").Property("read"));
+            ReadRule(document.Access?.Administer, DefinitionPath.Root.Property("access").Property("administer"));
             Title(document.CaseTitle, DefinitionPath.Root.Property("caseTitle"));
             Duplicates(document.Steps.Select(step => step.Code), StepsPath, "step");
             Duplicates(document.Queues.OrEmpty().Select(queue => queue.Code), DefinitionPath.Root.Property("queues"), "queue");
