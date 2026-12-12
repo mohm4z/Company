@@ -97,12 +97,19 @@ public sealed class TaskService(IWorkflowStore store, CaseRunner runner, Definit
     }
 
     /// <summary>The holder hands the task to another person, who holds it from then on.</summary>
-    public Task<Result<TaskDto>> DelegateAsync(Guid taskId, Guid subject, Guid to, string? comment, CancellationToken cancellationToken) =>
-        RunAsync(taskId, subject, (context, work, actor) => CaseEngine.Delegate(context, work, taskId, actor, to, comment), cancellationToken);
+    public async Task<Result<TaskDto>> DelegateAsync(Guid taskId, Guid subject, Guid to, string? comment, CancellationToken cancellationToken)
+    {
+        // The recipient as the directory knows them: the engine refuses a person the step has no action for.
+        var recipient = await runner.PersonAsync(to, cancellationToken);
+        return await RunAsync(taskId, subject, (context, work, actor) => CaseEngine.Delegate(context, work, taskId, actor, recipient, comment), cancellationToken);
+    }
 
     /// <summary>An administrator gives the task to a person, or back to its candidates when no person is named.</summary>
-    public Task<Result<TaskDto>> ReassignAsync(Guid taskId, Guid administrator, Guid? to, string? reason, CancellationToken cancellationToken) =>
-        RunAsync(taskId, administrator, (context, work, actor) => CaseEngine.Reassign(context, work, taskId, actor, to, reason), cancellationToken);
+    public async Task<Result<TaskDto>> ReassignAsync(Guid taskId, Guid administrator, Guid? to, string? reason, CancellationToken cancellationToken)
+    {
+        var recipient = to is { } person ? await runner.PersonAsync(person, cancellationToken) : null;
+        return await RunAsync(taskId, administrator, (context, work, actor) => CaseEngine.Reassign(context, work, taskId, actor, recipient, reason), cancellationToken);
+    }
 
     private async Task<Result<TaskDto>> RunAsync(Guid taskId, Guid subject, Func<EngineContext, CaseWork, Actor, Result> command, CancellationToken cancellationToken)
     {

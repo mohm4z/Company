@@ -167,7 +167,7 @@ public sealed class VotingElectorateTests
 
         // A person who voted is handed no other ballot either.
         Assert.True(CaseEngine.Claim(At(late, later: due), work, second.Id, Colleague).IsSuccess);
-        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Delegate(At(late, later: due), work, second.Id, Colleague, Clerk.Id, null).Errors));
+        Assert.Equal(WorkflowErrors.Task.NotCandidate, Assert.Single(CaseEngine.Delegate(At(late, later: due), work, second.Id, Colleague, Clerk, null).Errors));
 
         // The colleague casts the second rejection: two different people rejected.
         Assert.True(CaseEngine.Complete(At(late, later: due), work, second.Id, Colleague, Say("REJECT")).IsSuccess);

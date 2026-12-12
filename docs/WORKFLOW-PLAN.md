@@ -1591,6 +1591,11 @@ line 3 refuses every task action of the step (the starter under `notStarter`, an
 `notActorOf`; a person it refuses only some of them stays a candidate and is allocated): allocation removes
 them before the strategy runs; `claim` by them, and `delegate` or
 `reassign` to them, answer `Task.NotCandidate`; lists show the task to them as not claimable, with the reason.
+A task is also never handed to a person the step has no task action for: `delegate` and `reassign` to a person
+whom line 2 or line 3 refuses every task action of the step answer `Task.NotCandidate` and the holder keeps the
+task; an escalation entry that reassigns leaves such a person out, and with nobody left the entry is skipped. The
+person is judged by the groups the directory holds; a `rights.allow` that names a `permission` is not judged for
+another person, because what they are permitted in the caller's systems is not known to the service.
 
 **Assignment** — decided once, when the task is created (omitted: `distribute` when the step's queue is a push
 queue, else `offer`); each mode names at most one person P:

@@ -63,6 +63,10 @@ public sealed class CaseRunner(
     public async Task<Actor> ActorAsync(Guid subject, CancellationToken cancellationToken) =>
         Actor.Of(subject, await store.GroupsOfAsync(subject, cancellationToken), permissions.Current);
 
+    /// <summary>A person who is not the caller, with the groups the directory holds; what they are permitted elsewhere is not known here.</summary>
+    public async Task<Actor> PersonAsync(Guid subject, CancellationToken cancellationToken) =>
+        Actor.Of(subject, await store.GroupsOfAsync(subject, cancellationToken), System.Collections.Frozen.FrozenSet<string>.Empty);
+
     /// <summary>
     /// What the engine needs for a command on a case of this definition: the definition, the other definitions the
     /// cases of its tree are pinned to, and the published ones its call steps may open.

@@ -211,8 +211,12 @@ public static class CaseEngine
             return Result.Success();
         });
 
-    /// <summary>The holder hands a task to another person, who holds it from then on.</summary>
-    public static Result Delegate(EngineContext context, CaseWork work, Guid taskId, Actor actor, Guid to, string? comment) =>
+    /// <summary>
+    /// The holder hands a task to another person, who holds it from then on. <paramref name="to"/> comes with the
+    /// groups the directory holds for them: a person the step has no task action for is refused, and the holder
+    /// keeps the task.
+    /// </summary>
+    public static Result Delegate(EngineContext context, CaseWork work, Guid taskId, Actor actor, Actor to, string? comment) =>
         new Run(context, work, actor).Working(run =>
         {
             var task = run.TaskOf(taskId);
@@ -231,21 +235,22 @@ public static class CaseEngine
                 return WorkflowErrors.Task.NotHolder;
             }
 
-            if (to == actor.Id || run.Barred(to))
+            if (to.Id == actor.Id || run.Barred(to.Id) || run.HasNoAction(to))
             {
                 return WorkflowErrors.Task.NotCandidate;
             }
 
             task.DelegatedBy = actor.Id;
-            run.Hand(task, to, HistoryKind.TaskDelegated, "Delegated", comment);
+            run.Hand(task, to.Id, HistoryKind.TaskDelegated, "Delegated", comment);
             return Result.Success();
         });
 
     /// <summary>
     /// An administrator gives a task to a person, or back to its candidates when no person is named. A reason is
-    /// required; whether the caller is an administrator is decided before the engine is called.
+    /// required; whether the caller is an administrator is decided before the engine is called. A person the step
+    /// has no task action for is refused, as in <see cref="Delegate"/>.
     /// </summary>
-    public static Result Reassign(EngineContext context, CaseWork work, Guid taskId, Actor administrator, Guid? to, string? reason) =>
+    public static Result Reassign(EngineContext context, CaseWork work, Guid taskId, Actor administrator, Actor? to, string? reason) =>
         new Run(context, work, administrator).Working(run =>
         {
             var task = run.TaskOf(taskId);
@@ -266,15 +271,15 @@ public static class CaseEngine
 
             if (to is { } person)
             {
-                if (run.Barred(person))
+                if (run.Barred(person.Id) || run.HasNoAction(person))
                 {
                     return WorkflowErrors.Task.NotCandidate;
                 }
 
-                if (task.Assignee != person)
+                if (task.Assignee != person.Id)
                 {
                     task.DelegatedBy = null;
-                    run.Hand(task, person, HistoryKind.TaskReassigned, "Reassigned", reason);
+                    run.Hand(task, person.Id, HistoryKind.TaskReassigned, "Reassigned", reason);
                 }
 
                 return Result.Success();
@@ -2643,6 +2648,10 @@ public static class CaseEngine
                     }
 
                     candidates.RemoveAll(candidate => candidate.Kind == CandidateKind.User && voters.Contains(Guid.Parse(candidate.Value)));
+
+                    // A person the step has no action for would hold a task they cannot finish: they are not named,
+                    // and with nobody left the entry is skipped and the task stays where it is.
+                    candidates.RemoveAll(candidate => candidate.Kind == CandidateKind.User && HasNoAction(Guid.Parse(candidate.Value)));
                     if (candidates.Count == 0)
                     {
                         Skipped();
@@ -2722,6 +2731,26 @@ public static class CaseEngine
             var actions = _definition.ExitsOf(Case.Step).Where(exit => exit.IsTaskAction).ToList();
             return actions.Count > 0 && actions.All(exit => exit.Rights is { } rights
                 && ((rights.EffectiveNotStarter && Case.StartedBy == person)
+                    || rights.NotActorOf.OrEmpty().Any(step => ActedAt(step, person))));
+        }
+
+        /// <summary>
+        /// A person who would hold a task of this step and could do nothing with it: `rights.allow` of every task
+        /// action names other people, or the separation of duties refuses it. The task is not handed to them.
+        /// </summary>
+        public bool HasNoAction(Actor person) => HasNoAction(person.Id, rule => Matches(rule, person));
+
+        /// <summary>The same for a person the engine knows by the directory only: the groups of the rule are read one by one.</summary>
+        public bool HasNoAction(Guid person) => HasNoAction(person, rule => People(rule, null, members: true).Contains(person));
+
+        // A rule that names a permission is not judged: what another person may do in the caller's systems is not
+        // known here, so such a person is taken as able.
+        private bool HasNoAction(Guid person, Func<ActorRule, bool> matches)
+        {
+            var actions = _definition.ExitsOf(Case.Step).Where(exit => exit.IsTaskAction).ToList();
+            return actions.Count > 0 && actions.All(exit => exit.Rights is { } rights
+                && ((rights.Allow is { Permission: null } allow && !matches(allow))
+                    || (rights.EffectiveNotStarter && Case.StartedBy == person)
                     || rights.NotActorOf.OrEmpty().Any(step => ActedAt(step, person))));
         }
 

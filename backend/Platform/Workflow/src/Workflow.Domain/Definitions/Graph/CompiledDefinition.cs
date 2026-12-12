@@ -67,7 +67,8 @@ public sealed class CompiledDefinition
 
     /// <summary>
     /// The groups (`source:CODE`) whose people the engine has to know one by one: the recipients of a notify effect
-    /// or an escalation entry, the voters of a multi-person step, and the people a push queue distributes its tasks among.
+    /// or an escalation entry, the voters of a multi-person step, the people a push queue distributes its tasks
+    /// among, and the people the task actions of a step allow when an escalation of the step reassigns its task.
     /// </summary>
     public IReadOnlyList<string> RecipientGroups { get; }
 
@@ -105,6 +106,17 @@ public sealed class CompiledDefinition
                 if (entry.To is { } to)
                 {
                     yield return to;
+                }
+            }
+
+            // An escalation that gives the task to a person first asks whether the step has an action for them.
+            if ((step.Task?.Escalation).OrEmpty().Any(entry => entry.Action == EscalationAction.Reassign))
+            {
+                foreach (var allow in document.Transitions
+                    .Where(transition => transition.From == step.Code && transition.IsTaskAction && transition.Rights?.Allow is not null)
+                    .Select(transition => transition.Rights!.Allow!))
+                {
+                    yield return allow;
                 }
             }
         }
