@@ -73,6 +73,15 @@ client (`ClientPackageTests` holds that).
    outbox. A handler is one short transaction; longer work answers `WorkflowJobResult.Deferred()` and sends the
    result later with `IWorkflowCommands.CompleteJob`, echoing `CommandKey`, `JobId` and `Attempt`. A worker that
    prefers HTTP uses `/v1/jobs/activate`, `complete`, `fail`, `extend` instead.
+
+   **`JobId` is the key of the work.** When an answer does not reach the service before the job's time runs
+   out, the service offers the job again: a new `JobCreated` event, a higher `Attempt`, the same `JobId`. The
+   consumer's inbox stops the same *event* twice, not the same *job*. So the system registers an
+   `IWorkflowJobLedger` over a table of its own (job id as primary key, the outcome), written in the transaction
+   of the consumer: the dispatcher asks it first, answers again what was answered, and does not call the handler
+   for a job that is finished. The dispatcher cannot be built without one. A handler that fails with retry, or
+   defers, is asked again and looks the job up by `JobId` itself. The reference is
+   `A_job_this_system_finished_is_not_done_again_when_the_service_offers_it_again` in the package's tests.
 8. **React to events.** The consumer on `workflow.cases.v1` reads with `WorkflowEventReader` and updates the
    system's record, for example from `CaseCompleted.Outcome`:
 
