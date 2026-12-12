@@ -11,6 +11,8 @@ namespace Workflow.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // The texts with no length of their own become NCLOB in a migration of their own, LongTexts: it copies
+            // data, so it is written to start again after a run that was cut, which these statements cannot.
             migrationBuilder.AddColumn<bool>(
                 name: "BUSINESS_TIME",
                 schema: "WORKFLOW",
@@ -18,28 +20,6 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                 type: "BOOLEAN",
                 nullable: false,
                 defaultValue: false);
-
-            ToLongText(migrationBuilder, "TASKS", "INPUTS", required: false);
-
-            ToLongText(migrationBuilder, "KEPT_MESSAGES", "PAYLOAD", required: true);
-
-            ToLongText(migrationBuilder, "JOBS", "RESULT", required: false);
-
-            ToLongText(migrationBuilder, "JOBS", "INPUT", required: true);
-
-            ToLongText(migrationBuilder, "HISTORY", "INPUTS", required: false);
-
-            ToLongText(migrationBuilder, "HISTORY", "DETAILS", required: false);
-
-            ToLongText(migrationBuilder, "DEFINITIONS", "DOCUMENT", required: true);
-
-            ToLongText(migrationBuilder, "CASES", "STEP_ACTORS", required: true);
-
-            ToLongText(migrationBuilder, "CASES", "PARTICIPANTS", required: true);
-
-            ToLongText(migrationBuilder, "CASES", "DATA", required: true);
-
-            ToLongText(migrationBuilder, "CASES", "ARRIVALS", required: true);
 
             migrationBuilder.CreateTable(
                 name: "CALENDARS",
@@ -94,60 +74,6 @@ namespace Workflow.Infrastructure.Persistence.Migrations
                 name: "BUSINESS_TIME",
                 schema: "WORKFLOW",
                 table: "TIMERS");
-
-            ToShortText(migrationBuilder, "TASKS", "INPUTS", required: false);
-
-            ToShortText(migrationBuilder, "KEPT_MESSAGES", "PAYLOAD", required: true);
-
-            ToShortText(migrationBuilder, "JOBS", "RESULT", required: false);
-
-            ToShortText(migrationBuilder, "JOBS", "INPUT", required: true);
-
-            ToShortText(migrationBuilder, "HISTORY", "INPUTS", required: false);
-
-            ToShortText(migrationBuilder, "HISTORY", "DETAILS", required: false);
-
-            ToShortText(migrationBuilder, "DEFINITIONS", "DOCUMENT", required: true);
-
-            ToShortText(migrationBuilder, "CASES", "STEP_ACTORS", required: true);
-
-            ToShortText(migrationBuilder, "CASES", "PARTICIPANTS", required: true);
-
-            ToShortText(migrationBuilder, "CASES", "DATA", required: true);
-
-            ToShortText(migrationBuilder, "CASES", "ARRIVALS", required: true);
-        }
-
-        /// <summary>
-        /// Oracle does not change a column from NVARCHAR2 to NCLOB in place: a new column takes the values and then
-        /// the name. Texts with no length of their own (a document, the variables of a case, a payload) were cut at
-        /// 2000 characters before this.
-        /// </summary>
-        private static void ToLongText(MigrationBuilder migrationBuilder, string table, string column, bool required)
-        {
-            var name = $"\"WORKFLOW\".\"{table}\"";
-            migrationBuilder.Sql($"ALTER TABLE {name} ADD (\"{column}_L\" NCLOB)");
-            migrationBuilder.Sql($"UPDATE {name} SET \"{column}_L\" = \"{column}\"");
-            migrationBuilder.Sql($"ALTER TABLE {name} DROP COLUMN \"{column}\"");
-            migrationBuilder.Sql($"ALTER TABLE {name} RENAME COLUMN \"{column}_L\" TO \"{column}\"");
-            if (required)
-            {
-                migrationBuilder.Sql($"ALTER TABLE {name} MODIFY (\"{column}\" NOT NULL)");
-            }
-        }
-
-        /// <summary>The way back; what is longer than 2000 characters is cut.</summary>
-        private static void ToShortText(MigrationBuilder migrationBuilder, string table, string column, bool required)
-        {
-            var name = $"\"WORKFLOW\".\"{table}\"";
-            migrationBuilder.Sql($"ALTER TABLE {name} ADD (\"{column}_S\" NVARCHAR2(2000))");
-            migrationBuilder.Sql($"UPDATE {name} SET \"{column}_S\" = TO_NCHAR(DBMS_LOB.SUBSTR(\"{column}\", 2000, 1))");
-            migrationBuilder.Sql($"ALTER TABLE {name} DROP COLUMN \"{column}\"");
-            migrationBuilder.Sql($"ALTER TABLE {name} RENAME COLUMN \"{column}_S\" TO \"{column}\"");
-            if (required)
-            {
-                migrationBuilder.Sql($"ALTER TABLE {name} MODIFY (\"{column}\" NOT NULL)");
-            }
         }
     }
 }

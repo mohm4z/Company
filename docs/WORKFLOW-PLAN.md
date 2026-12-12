@@ -1457,7 +1457,13 @@ unannounced change fail CI.
 ### 6.7 Packaging, configuration, scaling
 
 Same image, three roles: API + workers (default), API only (`Workflow:Workers:Enabled=false`), and `--migrate`
-(Helm pre-install/pre-upgrade Job; Development migrates on start). Non-root image, at least two replicas,
+(Helm pre-install/pre-upgrade Job; Development migrates on start). The job runs while the pods of the version
+before still serve, and Oracle commits around every DDL statement, so a migration that copies data is written
+for both: each step reads what is there and can be run again after a run that was cut, and a column being
+replaced loses its name before its values are copied, so a pod that still writes it is refused for that while
+and never overwritten (`LongTexts`, the NVARCHAR2 → NCLOB conversion; a test holds its order). For such a
+migration stop the pods first (replicas 0): nothing is lost if they run, but their callers are refused until
+the copy ends. Non-root image, at least two replicas,
 `/health` (alive) and the platform readiness check plus a `schema` check tagged `ready` (not ready while a
 migration is pending). Nodes are stateless; background work is claimed per row with leases in Oracle or
 guarded by the tree's version (5.11; Workflow may not reference Redis: CachingRulesTests), so any number of
