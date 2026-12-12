@@ -163,7 +163,7 @@ public sealed class CompiledDefinition
 
     public VariableDeclaration? FindVariable(string key) => Document.Variables?.Find(key);
 
-    private static bool ReadsStarter(DefinitionDocument document)
+    internal static bool ReadsStarter(DefinitionDocument document)
     {
         static bool Reads(ActorRule? rule) => rule is not null && (rule.HasStarter || rule.ManagerOf?.Of is StarterSubject);
 
