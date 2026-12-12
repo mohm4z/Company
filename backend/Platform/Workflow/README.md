@@ -128,7 +128,10 @@ in the cluster before it is installed:
   `/api/workflow`. It starts no pod of its own: it runs in a pod that already has a test account in its
   environment (`QA_USER`, `QA_PASSWORD`).
 - `kafka-commands.sh`: sends `StartCase` and `CancelCase` on `workflow.commands.v1` as a client system does, with a Kafka
-  user of its own that may only write that topic.
+  user of its own that may write that topic and read the answers on `workflow.cases.v1`. A run fails when the producer
+  did not write the record, and ends well only when the expected answer came in time: the event of the case, or a
+  `CommandRejected` with the command's own `CommandId`. `forbidden` sends a command in the name of a client that is
+  not registered and expects the rejection; `selftest` checks the reading of answers without a cluster.
 
 First real run, 2026-12-11, on the development cluster (Kubernetes, Oracle 23, Strimzi Kafka, two pods): the five
 migrations applied, all 35 checks passed, also while one of the two pods was deleted in the middle of the run; every
