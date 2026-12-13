@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "project-local",
+  "description": "The project's own Claude Code plugins. It lives in the repository, so a clone brings it: a directory marketplace whose plugins are relative paths loads at the session's start with nothing to install.",
+  "owner": {
+    "name": "the project"
+  },
+  "plugins": [
+    {
+      "name": "project-lsp",
+      "description": "The language servers of the project's two languages: C# for the server tree and TypeScript for the client. The session gets diagnostics after every edit, go-to-definition and find-references.",
+      "source": "./plugins/project-lsp",
+      "category": "development"
+    }
+  ]
+}

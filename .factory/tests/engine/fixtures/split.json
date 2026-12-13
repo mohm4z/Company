@@ -1,0 +1,9 @@
+{
+ "feature": 0,
+ "iteration": "ExampleProject/Sprint 07",
+ "tasks": [
+  {"key": "T1", "title": "Cancel endpoint", "acceptance": "AC-1, AC-2", "paths": ["src/Orders.Api/Cancel/**", "tests/Orders.Api.Tests/Cancel/**"], "dependency_kind": "none", "tags": ["api", "risk:auth"], "assigned_to": "dev1@example.com"},
+  {"key": "T2", "title": "CancelledAt column (expand)", "acceptance": "AC-3", "paths": ["src/Orders.Domain/**", "src/Orders.Data/**"], "dependency_kind": "data", "tags": ["data", "risk:migration"], "assigned_to": "dev2@example.com"},
+  {"key": "T3", "title": "Cancel button", "acceptance": "AC-1, AC-2", "paths": ["storefront/src/features/orders/**"], "dependency_kind": "contract", "depends_on": ["T1"], "assigned_to": "dev1@example.com"}
+ ]
+}
