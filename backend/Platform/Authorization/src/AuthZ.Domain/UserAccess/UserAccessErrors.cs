@@ -10,7 +10,7 @@ public static class UserAccessErrors
     public const int EmailMaxLength = 254;
     public const int DisplayNameMaxLength = 200;
 
-    /// <summary>The user has not arrived from Identity yet (the id is not in the message: Constitution 5.4).</summary>
+    /// <summary>The user has not arrived from Identity yet (the id is not in the message: Code rule 5.4).</summary>
     public static Error NotFound(UserId id) => AuthorizationErrorCodes.User.NotFound.ToError();
 
     public static readonly Error LastAdministrator = AuthorizationErrorCodes.User.LastAdministrator.ToError();

@@ -84,7 +84,7 @@ public sealed class Workspace
 
     public RegistryOwner FindOwner(string code) =>
         Registry.Owners.FirstOrDefault(o => o.Code == code)
-        ?? throw new CatalogException($"Owner {code} is not registered in {RegistryFileName} (Constitution Article 5 lists the owners).");
+        ?? throw new CatalogException($"Owner {code} is not registered in {RegistryFileName} (Code rules Article 5 lists the owners).");
 
     public Catalog CatalogOf(string ownerCode) =>
         Catalogs.TryGetValue(ownerCode, out var catalog)

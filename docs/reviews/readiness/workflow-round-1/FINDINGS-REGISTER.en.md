@@ -2,14 +2,14 @@
 
 **Code baseline** `feature/workflow @ 68c494b` · **Date** 11 December 2026 · **Reviewer** Codex (`gpt-6.2-sol`, reasoning effort `xhigh`), read-only · **Author of the code** Claude.
 
-This is the result of the review and of the argument that followed it. The documents of the argument are beside this file, in the order they were written:
+This is the result of the review and of the argument that followed it. The argument went in this order. Its six documents left the repository on 13 December 2026 and are in the repository's history at `a0b0f0e`, in this folder:
 
-1. `REVIEW-BRIEF.en.md`: what the reviewer was asked.
-2. `CODEX-REVIEW.en.md`: the reviewer's report, 33 findings.
-3. `AUTHOR-REPLY.en.md`: the author checked every finding in the code; 25 accepted as written, 8 in part.
-4. `CODEX-ANSWER.en.md`: the reviewer conceded two points and held six, with new evidence.
-5. `AUTHOR-REJOINDER.en.md`: the author conceded four more and held five.
-6. `CODEX-CLOSING.en.md`: the reviewer's last word.
+1. The brief: what the reviewer was asked.
+2. The reviewer's report: 33 findings.
+3. The author's reply: every finding checked in the code; 25 accepted as written, 8 in part.
+4. The reviewer's answer: two points conceded and six held, with new evidence.
+5. The author's rejoinder: four more conceded and five held.
+6. The reviewer's last word.
 
 ## The outcome in a few lines
 

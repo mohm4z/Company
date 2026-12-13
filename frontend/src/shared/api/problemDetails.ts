@@ -3,7 +3,7 @@ import { ErrorCodes } from './generated/errors/errorCodes';
 
 /**
  * The generated error codes of every catalog (`ErrorCodes.Sales.Customer.Email.Taken` → `BUS-SAL-0001`), re-exported so
- * features and the app can compare codes without importing generated runtime code (06-FRONTEND §4).
+ * features and the app can compare codes without importing generated runtime code (.factory/rules-details/code/frontend.md §4).
  */
 export { ErrorCodes };
 export type { ErrorCode } from './generated/errors/errorCodes';
@@ -19,7 +19,7 @@ export interface ProblemDetailEntry {
 }
 
 /**
- * RFC 9457 problem returned by the backend: every non-2xx answer of every host (Constitution 5.6). The screens read
+ * RFC 9457 problem returned by the backend: every non-2xx answer of every host (Code rule 5.6). The screens read
  * `details` (code, field, params) and show each code's catalog message in the user's language (`fieldErrorsFor`,
  * `problemMessage`); `detail` and `errors` are English, for developers and logs, and `detail` is shown only for a code
  * this build does not know (docs/plans/ERROR-HANDLING-PLAN.md §9).
@@ -115,7 +115,7 @@ function detailEntries(problem: ProblemDetails): ProblemDetailEntry[] {
 
 /**
  * Every code of a problem, without repeats: the codes of `details`. `codes` is read only for an answer without
- * `details`: every answer of the building blocks has both (Constitution 5.6), but `codes` stays in the contract, so an
+ * `details`: every answer of the building blocks has both (Code rule 5.6), but `codes` stays in the contract, so an
  * answer made before `details` existed (an idempotent answer replayed from the store) still has its code.
  */
 export function problemCodes(problem: ProblemDetails): string[] {
@@ -179,7 +179,7 @@ export function errorCodeMessage(code: string, params?: Record<string, unknown>,
   return i18n.exists(key, { lng }) ? i18n.t(key, { lng, replace: params ?? {} }) : null;
 }
 
-/** The statuses whose answer is about the form (Constitution 5.6: they carry every error and its field). */
+/** The statuses whose answer is about the form (Code rule 5.6: they carry every error and its field). */
 const FORM_STATUSES: ReadonlySet<number> = new Set([400, 409, 422]);
 
 /** `Email` → `email`, `input.batchSize` → `input.batchSize`: the request property as a react-hook-form path. */

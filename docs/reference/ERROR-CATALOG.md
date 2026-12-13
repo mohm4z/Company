@@ -4,7 +4,7 @@
      catalog through the tool, or run `dotnet run --project backend/Tools/ErrorCatalog -- generate`. -->
 
 Every error code the platform answers with, by owner. The rules are
-[Constitution Article 5](../knowledge-base/00-CONSTITUTION.md#article-5-errors-are-values) and
+[Code rules Article 5](../../.factory/rules-details/code/errors.md#article-5-errors-are-values) and
 [ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md). A code is `<CAT>-<SVC>-<NNNN>`: category, owner, number.
 Support: the code a user reports leads to its owner and to the message the user saw; a `500` or `503` also carries an
 error id to find the log.

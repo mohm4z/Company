@@ -64,7 +64,7 @@ readiness fixes are listed in [docs/reviews/readiness/ROUND2-FIXES.md](docs/revi
 
 | Service | Feature |
 |---|---|
-| **Gateway** (`Web.Bff`, YARP) | Single entry point: routes `/api/sales`, `/api/inventory`, `/api/identity`, `/api/authz`, `/api/audit`, `/api/workflow` and Identity's sign-in pages. Checks the access token on every `/api/*` call. Sign-in endpoints for the SPA (`/bff/auth/login`, `/token`, `/refresh`, `/logout`, `/me`) with the refresh token in an HttpOnly cookie. Sign-in rate limits per account, sign-in or session, with a per-IP fallback ([04-SECURITY §5](docs/knowledge-base/04-SECURITY-AND-PERMISSIONS.md#5-the-gateway-webbff)). One Swagger page for every service. Receives browser errors of signed-in users (`POST /bff/client-errors`). |
+| **Gateway** (`Web.Bff`, YARP) | Single entry point: routes `/api/sales`, `/api/inventory`, `/api/identity`, `/api/authz`, `/api/audit`, `/api/workflow` and Identity's sign-in pages. Checks the access token on every `/api/*` call. Sign-in endpoints for the SPA (`/bff/auth/login`, `/token`, `/refresh`, `/logout`, `/me`) with the refresh token in an HttpOnly cookie. Sign-in rate limits per account, sign-in or session, with a per-IP fallback ([security-permissions.md §5](.factory/rules-details/code/security-permissions.md#5-the-gateway-webbff)). One Swagger page for every service. Receives browser errors of signed-in users (`POST /bff/client-errors`). |
 | **Identity** (`Identity.Api`) | Users and our own OpenID Connect server (OpenIddict on Oracle): authorization code + PKCE, one-time refresh tokens, revoke, discovery and JWKS. Login page support: lockout after failed attempts, forced password change on first sign-in. Users admin API: create (with `Idempotency-Key`), edit, disable / enable, reset password, unlock, list and end sessions. The first administrator is seeded once per release, in the migration Job. Publishes user lifecycle events and security events (`SignInSucceeded`, `SignInFailed`, `UserLockedOut`, `PasswordChanged`, `SessionRevoked`). |
 | **Authorization** (`AuthZ.Api`) | Permission catalog built from the manifests every service publishes (Arabic and English names; removed permissions are marked deprecated). Roles made of permissions, roles given to users (never permissions directly; create and assign take an `Idempotency-Key`), read-only system role **Platform Administrator**. Publishes every user's effective permissions to a compacted topic, so services and the gateway apply a change within about a second, without a new sign-in. |
 | **Audit** (`Audit.Api`) | Append-only store of **data changes** (who changed which record, from which value to which value) from every service, and of Identity's **security events**. Search with filters and keyset paging, one record's details, history of one record, everything done in one request (by correlation / trace id), filter values, user picker. Retention job (2 years by default, deleted in batches), run by one pod per cycle (`IJobLock`). |
@@ -96,7 +96,7 @@ readiness fixes are listed in [docs/reviews/readiness/ROUND2-FIXES.md](docs/revi
 |---|---|
 | Shell | Layout with topbar, sidebar and mobile drawer; Arabic by default (RTL) and English; error pages; modules and routes guarded by permissions (`<Can>`, route and sidebar permissions). |
 | Sign-in | Login page (lockout, rate-limit and forced password change messages), silent token refresh, sign-out, "no access yet" page for users with no permissions. The access token lives in memory only (never `localStorage`); a reload gets a new one through the refresh cookie. |
-| Sales / Inventory | Customers and Warehouses screens: table, search, paging (Customers page with a cursor and count once per search), create / edit dialogs (Zod validation, server field errors), delete, and a **History** link to the audit trail of the record. Create forms send an `Idempotency-Key` and keep it while the form is unchanged, so a retry after a timeout normally gets the first answer back instead of creating twice (the limits of that guarantee: [02-BACKEND §8](docs/knowledge-base/02-BACKEND.md#8-concurrency-idempotency-consistency)). Screens refresh by themselves when the data changes (SignalR). |
+| Sales / Inventory | Customers and Warehouses screens: table, search, paging (Customers page with a cursor and count once per search), create / edit dialogs (Zod validation, server field errors), delete, and a **History** link to the audit trail of the record. Create forms send an `Idempotency-Key` and keep it while the form is unchanged, so a retry after a timeout normally gets the first answer back instead of creating twice (the limits of that guarantee: [backend.md §8](.factory/rules-details/code/backend.md#8-concurrency-idempotency-consistency)). Screens refresh by themselves when the data changes (SignalR). |
 | Administration | Overview, Users, Sessions, Roles (permissions grouped by service), User roles, User permissions (with their source role), Permission catalog. |
 | Audit | Audit log (filters, details panel with old / new values, "everything in this request"), Security events, History of one record. |
 | Errors | Every API call sends a W3C `traceparent`. A `5xx` shows a **reference number** with a copy button; a JavaScript crash of a signed-in user is reported to the gateway and shows its own reference. |
@@ -193,7 +193,7 @@ Key ideas:
     second record. The default path is not exactly-once (a crash between the business commit and the stored answer
     lets the retry run again); where a duplicate must be impossible the answer is stored in the business transaction
     (`atomic: true`) or a unique business key decides
-    ([02-BACKEND §8](docs/knowledge-base/02-BACKEND.md#8-concurrency-idempotency-consistency)). The one create
+    ([backend.md §8](.factory/rules-details/code/backend.md#8-concurrency-idempotency-consistency)). The one create
     without it is a new partner key, whose secret is shown once and never replayed.
   - Updates use optimistic concurrency: `409` when someone saved first; Integration's management API uses `If-Match`
     and answers `412` (stale) or `428` (missing).
@@ -282,7 +282,6 @@ Company/
 │   ├── generators/              plop generators for modules and features
 │   └── orval.config.ts          OpenAPI → TypeScript client generation
 ├── docs/                        every document in the folder of its kind; map: docs/README.md
-│   ├── knowledge-base/          the engineering constitution and per-layer rules
 │   ├── plans/                   design and as-built notes: AUTH, AUDIT, LOGGING, CACHING-REALTIME, BACKGROUND-JOBS, INTEGRATION, WORKFLOW
 │   ├── status/                  living status trackers (WORKFLOW-STATUS.md)
 │   ├── reference/               METRICS.md, EVENT-COMPATIBILITY.md
@@ -369,9 +368,9 @@ Conventions:
   - Domain and application code return `Result` / `Result<T>` with `Error`s made from the service's error catalog
     (`SalesErrorCodes.Customer.Email.Taken.ToError()`): each has a numbered code (`BUS-SAL-0001`), a kind, a field and
     English and Arabic messages. New codes come only from the tool
-    ([Recipe M](docs/knowledge-base/12-RECIPES.md#recipe-m-a-new-error-code)); every code is in
+    ([Recipe M](.factory/rules-details/code/recipes/m-error-code.md)); every code is in
     [docs/reference/ERROR-CATALOG.md](docs/reference/ERROR-CATALOG.md).
-  - `BB.Web` turns them into RFC 9457 Problem Details; the kind decides the status (Constitution 5.5):
+  - `BB.Web` turns them into RFC 9457 Problem Details; the kind decides the status (Code rule 5.5):
     - **400:** validation, with `details` (code, field, params) and an `errors` object keyed by field.
     - **404:** not found.
     - **409:** conflict, such as "email already used" (`BUS-SAL-0001` on `Email`), also with per-field `errors`.
@@ -721,7 +720,7 @@ SPA ──/api/* with Bearer──► Web.Bff (checks the token) ──► Sales
 - **Rate limits** in Web.Bff, keyed by what the request carries and by client IP only when it carries nothing: password
   posts 10/min per account under a 300/min per-IP ceiling, starting a sign-in / code exchange 30/min per sign-in
   (600/min per IP before the sign-in cookie exists), refresh 30/min per session
-  ([04-SECURITY §5](docs/knowledge-base/04-SECURITY-AND-PERMISSIONS.md#5-the-gateway-webbff)).
+  ([security-permissions.md §5](.factory/rules-details/code/security-permissions.md#5-the-gateway-webbff)).
 - To see a refresh without waiting 15 minutes, start Identity with a short token life: environment variable
   `Identity__Tokens__AccessTokenLifetime=00:02:00`.
 
@@ -752,7 +751,7 @@ names, and the token carries none.
 - Every user-facing business and administration endpoint has `.RequirePermission(...)`; reads accept `View` or
   `Manage`. Other callers have their own policies: service-to-service gRPC, partners, sign-in, the gateway's own
   endpoints, the realtime hub, health probes, API documents and `/metrics`
-  ([Constitution 6.1](docs/knowledge-base/00-CONSTITUTION.md#article-6-security-by-default)). Sales, Inventory, AuthZ,
+  ([Code rule 6.1](.factory/rules-details/code/security-permissions.md#article-6-security-by-default)). Sales, Inventory, AuthZ,
   Audit, Workflow and Integration, and the Sales, Inventory and Integration workers, refuse to start when an endpoint
   carries none of these markers (`VerifyEveryEndpointRequiresAPermission`); Identity, Notification, Web.Bff and
   Integration.Gateway do not run that check.
@@ -875,7 +874,7 @@ npm run build                # production build to dist/
 
 ## Adding new work
 
-The binding rules and the full step-by-step recipes are in [`docs/knowledge-base/`](docs/knowledge-base/README.md) ([12-RECIPES.md](docs/knowledge-base/12-RECIPES.md)). The short version:
+The binding rules and the full step-by-step recipes are in [`.factory/rules-details/code/`](.factory/rules-details/code/README.md) ([recipes](.factory/rules-details/code/README.md#recipes)). The short version:
 
 - **New backend feature:** copy the Customers/Warehouses pattern. You need:
   - an aggregate and its errors in Domain
@@ -906,7 +905,7 @@ The binding rules and the full step-by-step recipes are in [`docs/knowledge-base
   must commit with the business write (`atomic: true`). The one exception is an endpoint that returns a one-time secret
   (today `CreatePartnerKey`): no filter, no key from the frontend, `Cache-Control: no-store` and an entry in
   `IdempotencyRulesTests.Exempt`, so the secret is never stored or replayed
-  ([Constitution 7.3](docs/knowledge-base/00-CONSTITUTION.md#article-7-data-changes-are-safe-and-traceable)).
+  ([Code rule 7.3](.factory/rules-details/code/data-persistence.md#article-7-data-changes-are-safe-and-traceable)).
 - **New metric:** create it on a `Meter` whose name starts with `Company.`; it is exported automatically. Add panels in
   `backend/deploy/observability/dashboards/make_dashboard.py` and regenerate the dashboard
   ([docs/reference/METRICS.md](docs/reference/METRICS.md)).
@@ -921,7 +920,7 @@ The binding rules and the full step-by-step recipes are in [`docs/knowledge-base
   The project names are the keys of `orval.config.ts`; for a new service, first add it there. `npm run generate:api`
   without `--project` regenerates every client and needs every enabled OpenAPI source running, including
   `Sales.Worker` for the `jobs` project: see
-  [06-FRONTEND §5](docs/knowledge-base/06-FRONTEND.md#5-calling-the-backend).
+  [frontend.md §5](.factory/rules-details/code/frontend.md#5-calling-the-backend).
 - **New frontend module or feature:**
   ```bash
   npm run generate:module -- <name>
@@ -969,7 +968,7 @@ The binding rules and the full step-by-step recipes are in [`docs/knowledge-base
 
 ## More documentation
 
-- [`docs/knowledge-base/`](docs/knowledge-base/README.md): **the engineering rules every developer and AI agent follows** (constitution, architecture, backend, frontend, data, security, messaging, observability, jobs, deployment, testing, workflow, recipes). Start with [`00-CONSTITUTION.md`](docs/knowledge-base/00-CONSTITUTION.md)
+- [`.factory/rules-details/code/`](.factory/rules-details/code/README.md): **how this codebase applies the rules of `CLAUDE.md` and `.claude/rules/code-rules.md`** (architecture, errors, backend, frontend, data, security, messaging, observability, jobs, deployment, testing, recipes). Start with its [index](.factory/rules-details/code/README.md)
 - [`HOW-TO-RUN.md`](HOW-TO-RUN.md): run it on a developer machine, and what staging and production need
 - [`docs/plans/AUTH-PLAN.md`](docs/plans/AUTH-PLAN.md): sign-in and authorization design, phases, handover
 - [`docs/plans/AUDIT-PLAN.md`](docs/plans/AUDIT-PLAN.md): audit trail design and as-built notes

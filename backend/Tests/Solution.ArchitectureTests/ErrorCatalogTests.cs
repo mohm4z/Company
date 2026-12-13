@@ -5,17 +5,17 @@ using ErrorCatalog;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// Constitution Article 5 (docs/plans/ERROR-HANDLING-PLAN.md §11): every error code comes from a registered, valid
-/// catalog, the files generated from the catalogs are current, and the owner registry is the Constitution's.
+/// Code rules Article 5 (docs/plans/ERROR-HANDLING-PLAN.md §11): every error code comes from a registered, valid
+/// catalog, the files generated from the catalogs are current, and the owner registry is the table of Code rule 5.3.
 /// </summary>
 public sealed partial class ErrorCatalogTests
 {
     private static readonly string[] SkippedFolders = ["bin", "obj", "node_modules", ".git"];
 
-    private static string ConstitutionPath =>
-        Path.GetFullPath(Path.Combine(SourceTree.BackendRoot, "..", "docs", "knowledge-base", "00-CONSTITUTION.md"));
+    private static string ErrorRulesPath =>
+        Path.GetFullPath(Path.Combine(SourceTree.BackendRoot, "..", ".factory", "rules-details", "code", "errors.md"));
 
-    /// <summary>A row of the owner table of Constitution 5.3: code, owner, catalog path.</summary>
+    /// <summary>A row of the owner table of Code rule 5.3: code, owner, catalog path.</summary>
     [GeneratedRegex(@"^\| `(?<code>[A-Z]{3})` \| (?<owner>[^|]+) \| `backend/(?<catalog>[^`]+)` \|$", RegexOptions.Multiline)]
     private static partial Regex OwnerRow();
 
@@ -66,9 +66,9 @@ public sealed partial class ErrorCatalogTests
     }
 
     [Fact]
-    public void Owner_registry_matches_the_constitution()
+    public void Owner_registry_matches_the_rules()
     {
-        var article = File.ReadAllText(ConstitutionPath).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var article = File.ReadAllText(ErrorRulesPath).Replace("\r\n", "\n", StringComparison.Ordinal);
         var rows = OwnerRow().Matches(article).ToDictionary(m => m.Groups["code"].Value, m => m.Groups["catalog"].Value);
         var owners = Workspace.Load(SourceTree.BackendRoot).Registry.Owners;
 
@@ -76,7 +76,7 @@ public sealed partial class ErrorCatalogTests
         foreach (var owner in owners.Where(o => o.Catalog is not null))
         {
             Assert.True(rows[owner.Code] == owner.Catalog,
-                $"Constitution 5.3 names backend/{rows[owner.Code]} as the catalog of {owner.Code}; backend/{Workspace.RegistryFileName} names backend/{owner.Catalog}.");
+                $"Code rule 5.3 names backend/{rows[owner.Code]} as the catalog of {owner.Code}; backend/{Workspace.RegistryFileName} names backend/{owner.Catalog}.");
         }
     }
 

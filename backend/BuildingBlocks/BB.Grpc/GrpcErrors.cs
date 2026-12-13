@@ -11,7 +11,7 @@ using RpcStatus = Google.Rpc.Status;
 namespace BB.Grpc;
 
 /// <summary>
-/// Errors across gRPC (Constitution 5.7, docs/plans/ERROR-HANDLING-PLAN.md §7, D14), both ways, so a gRPC client gets back
+/// Errors across gRPC (Code rule 5.7, docs/plans/ERROR-HANDLING-PLAN.md §7, D14), both ways, so a gRPC client gets back
 /// the same <see cref="Error"/> the server returned:
 /// <list type="bullet">
 /// <item><b>Server.</b> A handler's failed <see cref="Result"/> leaves as <c>throw result.ToRpcException()</c>: a

@@ -26,7 +26,7 @@ namespace BB.Messaging.Inbox;
 /// the message is copied to <c>{topic}{DeadLetterTopicSuffix}</c> with the dlq-* headers and the partition goes on
 /// (round-2 A-03): one bad message no longer stops every later message of its partition.
 /// <para>
-/// Errors (docs/plans/ERROR-HANDLING-PLAN.md §7, Constitution 5.7): every dead-lettered copy carries
+/// Errors (docs/plans/ERROR-HANDLING-PLAN.md §7, Code rule 5.7): every dead-lettered copy carries
 /// <see cref="MessageHeaders.ErrorCode"/>, <see cref="MessageHeaders.ErrorId"/> (the id of the log line that tells why)
 /// and <see cref="MessageHeaders.ErrorKind"/>: <c>transient</c> for an exception (<c>SYS-PLT-0001</c>, after the retries)
 /// or a refusal with a transient error, <c>permanent</c> for a handler's business refusal (a failed <see cref="Result"/>,

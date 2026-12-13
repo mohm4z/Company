@@ -5,7 +5,7 @@ using BB.Domain;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// Constitution 5.4 / 5.6 / 5.7 and docs/plans/ERROR-HANDLING-PLAN.md §11 (switched on in phases E4 and E5): every error
+/// Code rule 5.4 / 5.6 / 5.7 and docs/plans/ERROR-HANDLING-PLAN.md §11 (switched on in phases E4 and E5): every error
 /// comes from a catalog definition, no endpoint builds a Problem Details answer by hand, and no service catches every
 /// exception outside the boundaries listed with their reason. Source files are read from disk, so a new
 /// service is checked without changing this file. Test projects are not checked by the answer rule (they imitate
@@ -28,7 +28,7 @@ public sealed partial class ErrorRulesTests
     /// <summary>
     /// The only places outside <c>BB.Web</c> / <c>BB.Observability</c> that write a problem (or a bare error status) by
     /// hand, each with its reason. <c>StandardBuilder</c>: the file must build its body with
-    /// <c>ErrorProblems.Create(...)</c>, the one shape of Constitution 5.6, because its host has no <c>BB.Web</c>.
+    /// <c>ErrorProblems.Create(...)</c>, the one shape of Code rule 5.6, because its host has no <c>BB.Web</c>.
     /// </summary>
     private static readonly (string Path, string Reason, bool StandardBuilder)[] HandMadeAnswers =
     [
@@ -37,7 +37,7 @@ public sealed partial class ErrorRulesTests
         ("Platform/Authorization/src/Platform.Authorization.Client/Endpoints/MePermissionsEndpoint.cs",
             "A client package mapped into business hosts; it does not reference BB.Web.", true),
         ("Platform/Integration/src/Integration.Infrastructure/Inbound/GatewayProblems.cs",
-            "Integration.Gateway has no BB.Web: the partner answers (Constitution 6.1) over ErrorProblems.Create.", true),
+            "Integration.Gateway has no BB.Web: the partner answers (Code rule 6.1) over ErrorProblems.Create.", true),
         ("Platform/Integration/src/Platform.Integration.Client/IntegrationResultHttpExtensions.cs",
             "A client package for business hosts; it adds the call's outcome and call id to the standard answer.", true),
         ("BuildingBlocks/BB.Grpc/Server/GrpcPortGuard.cs",
@@ -51,7 +51,7 @@ public sealed partial class ErrorRulesTests
 
     /// <summary>
     /// The only catch-alls in service projects (<c>Services/</c>, <c>Platform/</c>, <c>BFF/</c>, tests excepted), with how
-    /// many each file has and why (Constitution 5.7, plan §7, §11). A catch-all is a bare <c>catch</c>, or
+    /// many each file has and why (Code rule 5.7, plan §7, §11). A catch-all is a bare <c>catch</c>, or
     /// <c>catch (Exception …)</c> whose <c>when</c> filter does not name the specific exception types
     /// (<c>when (e is FormatException or JsonException)</c>, also as one <c>&amp;&amp;</c> part of the filter). Every other
     /// failure is handled once by a building block (HTTP, gRPC, Kafka inbox, job runs). These are boundaries of their own: a
@@ -88,7 +88,7 @@ public sealed partial class ErrorRulesTests
             "SignalR sends to connections that may be gone: a failed resync is logged, the client reconnects and refetches on its own."),
         ("Platform/Notification/src/Notification.Api/Messaging/RealtimeDispatcher.cs", 1, "A SignalR push may fail for a vanished connection: logged, the dispatch reports Failed."),
         ("Platform/Notification/src/Notification.Api/Messaging/Consumers/RealtimeChangesConsumer.cs", 1,
-            "The realtime consumer's loop (no inbox, Constitution 3.5): it must restart after any failure, or pushes stop."),
+            "The realtime consumer's loop (no inbox, Code rule 3.5): it must restart after any failure, or pushes stop."),
         ("Platform/Notification/src/Notification.Api/Messaging/Consumers/RealtimeTopicManifestsConsumer.cs", 1,
             "The topic manifest reader's loop: it must restart after any failure, or subscriptions are refused."),
         ("Platform/Workflow/src/Workflow.Infrastructure/Messaging/WorkflowCommandsConsumer.cs", 1,
@@ -158,7 +158,7 @@ public sealed partial class ErrorRulesTests
             var source = WithoutComments(File.ReadAllText(file));
             foreach (Match match in HandMadeAnswer().Matches(source))
             {
-                problems.Add($"{path}: '{match.Value.Trim()}'; answer with result.ToProblem() or PlatformProblems (Constitution 5.6)");
+                problems.Add($"{path}: '{match.Value.Trim()}'; answer with result.ToProblem() or PlatformProblems (Code rule 5.6)");
             }
         }
 
@@ -198,7 +198,7 @@ public sealed partial class ErrorRulesTests
             {
                 problems.Add(found.Count > allowed
                     ? $"{path}: {found.Count} catch-all(s) ({string.Join("; ", found)}), {allowed} allowed. Catch the specific exception "
-                        + "(catch (Exception e) when (e is X or Y) and turn it into a catalog error), or let the building block's handler take it (Constitution 5.7)."
+                        + "(catch (Exception e) when (e is X or Y) and turn it into a catalog error), or let the building block's handler take it (Code rule 5.7)."
                     : $"{path}: {found.Count} catch-all(s), the list allows {allowed}: lower its count in CatchAlls.");
             }
         }

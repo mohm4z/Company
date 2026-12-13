@@ -3,7 +3,7 @@ using BB.Domain;
 namespace ErrorCatalog;
 
 /// <summary>
-/// The closed tables of Constitution Article 5 (docs/plans/ERROR-HANDLING-PLAN.md §3.2, §5): the five categories, the
+/// The closed tables of Code rules Article 5 (docs/plans/ERROR-HANDLING-PLAN.md §3.2, §5): the five categories, the
 /// kinds each one allows, and the HTTP status of each kind. The tool checks catalogs and writes the reference page from
 /// these tables; <c>BB.Web</c> maps kinds to statuses with the same table (phase E2).
 /// </summary>

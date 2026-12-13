@@ -55,7 +55,7 @@ public sealed class DeadLetterTests : IAsyncLifetime
         Assert.Equal("test-group", sent.Headers.GetString(MessageHeaders.DeadLetterConsumerGroup));
         Assert.Equal("3", sent.Headers.GetString(MessageHeaders.DeadLetterAttempts));
         Assert.Equal("inventory.warehouses.v1/2/7", sent.Headers.GetString(MessageHeaders.DeadLetterSource));
-        // The exception's type only: its message may carry data (Constitution 5.7).
+        // The exception's type only: its message may carry data (Code rule 5.7).
         Assert.Equal("InvalidOperationException", sent.Headers.GetString(MessageHeaders.DeadLetterError));
         Assert.DoesNotContain("bad payload", sent.Headers.GetString(MessageHeaders.DeadLetterError));
         // docs/plans/ERROR-HANDLING-PLAN.md E5: the code, the kind and the error id of the dead-letter line.
