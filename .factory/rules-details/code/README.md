@@ -103,6 +103,65 @@ English, sentence case, imperative or descriptive, no conventional-commit prefix
 (`CI: run the gRPC timing tests alone`). The body says **why**, in short bullets, and names the plan section or the
 finding it implements. One logical change per commit; the build and the tests pass at every commit pushed.
 
+## Known gaps between the rules and the code
+
+Found while writing and reviewing the knowledge base these files came from (2026-12-12, `main` at `1fc55c0`). They are
+not new rules. Under «When the code and a rule disagree» every row is either an implementation defect (**code**) or a
+wrong document (**doc**); approved exceptions are not listed here but in the rule they depart from. Fix each row in its
+own pull request and remove the row there.
+
+| # | Kind | Gap | Rule |
+|---|---|---|---|
+| G1 | doc | The Helm values comments and the chart README name the Redis secret keys `Redis__Configuration` / `Redis__Password`; the code (`BB.Redis/RedisOptions.cs`) and HOW-TO-RUN use `Redis__Environment`, `Redis__Cache__ConnectionString`, `Redis__Coordination__ConnectionString` | deploy-config.md §4 |
+| G2 | code | The CI `images` matrix does not build `integration-api`, `integration-worker`, `integration-gateway` | deploy-config.md §7 |
+| G3 | code | `Sales/deploy/Dockerfile` exposes only 8080 although Sales serves gRPC on 8081 (Integration's exposes both) | deploy-config.md §1 |
+| G4 | doc | The chart README's service table omits the three `integration-*` releases | deploy-config.md §8 |
+| G5 | code | No `helm lint` / `helm template` step in CI | deploy-config.md §3 |
+| G6 | code | No test checks that `appsettings.json` files carry no secret values (all of them are clean today) | frontend.md §12, deploy-config.md §4 |
+| G7 | code | `npm run generate:feature -- <m> <f> action` creates no test file; `integrations/features/catalog` has no test | frontend.md §13 |
+| G8 | code | `useCustomersQuery` ignores the `staleTime` returned by `useRealtimeTopic` (`useWarehousesQuery` uses it) | frontend.md §6 |
+| G10 | code | `frontend/eslint.config.js` names `src/shared/auth/crypto.ts`, which does not exist | frontend.md §4 |
+| G12 | code | `Sales.Contracts/Topics.cs` is an empty non-static placeholder with a TODO (Inventory's is `static class` with constants) | messaging-integration.md §2 |
+| G14 | code | Payments is a scaffold with no Helm values file | deploy-config.md §8 |
+| G15 | code | `EventContractTests.ContractAssemblies` does not list `Integration.Contracts`, and that project has no `Samples/`: the baseline-sample compatibility rule does not cover `integration.requests.v1`, `integration.results.<caller>.v1` or `integration.inbound.<capability>.v1`. Today they are checked only by `Platform.Integration.Client.Tests` (`AsyncClientTests`, `InboundClientTests`) and the live tests | messaging-integration.md §3 |
+| G16 | code | Identity.Api does not call `VerifyEveryEndpointRequiresAPermission()`: its `/users` endpoints are protected, but its `/account/*` and `/connect/*` endpoints carry no `.AllowAnonymous()` marker, so a new unprotected endpoint there would not stop the start. Notification.Api, Web.Bff and Integration.Gateway do not call it either (their endpoints are covered by the policies of rule 6.1) | security-permissions.md §2 |
+| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14, and `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load` by the gRPC client fix (see below) | testing.md §2 |
+| G18 | doc | [WORKFLOW-STATUS.md](../../../docs/status/WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | architecture.md §3 |
+| G20 | code | `BB.Grpc`'s `ClientErrorInterceptor` handles unary calls only: a failed **streaming** call gets no client-side error id or log line. No service uses a streaming call today ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §14) | rule 5.7, observability.md §3 |
+| G21 | code | `ErrorCatalogTests.Catalogs_are_valid` finds a gap in an owner's numbers but cannot see that the **highest** number of a category was deleted from a catalog (the file keeps no history); review and git history cover it ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §14) | rule 5.2 |
+
+Rows closed by the knowledge-base pull request (PR #13), under the same table: G9 (the hand-written `jobsOverview.ts` call is an approved
+exception, [BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) §14 J6, now written into
+[frontend.md §5](frontend.md#5-calling-the-backend), and in rule 8.3 and `frontend/CLAUDE.md`), G11 (the root
+README's Workflow rows and project status, which this PR already changes, now describe the built service and point to
+WORKFLOW-STATUS) and G13 (`frontend/README.md`, a document this PR already changes, was corrected).
+
+Closed by PR #14 (error handling): G19. The drop of the old `JOBS` segment in Workflow's
+`20261211121421_Administration` migration now retries on `ORA-00054` until a 60 s deadline, like `COPY_TABLE_DEPENDENTS`
+before it; that merged migration was changed under the exception written into [data-persistence.md §5](data-persistence.md#5-migrations).
+The same PR fixed the flaky tests of G17 that had a cause in the test, each proven under CPU load:
+- `BB.Caching.Tests` `RedisRecoversTests`, `TwoHostsTests`: the pods were compared before they had connected to Redis
+  (BB.Redis connects with `abortConnect=false`, so a host finishes starting first); both now wait for
+  `CacheHost.WaitUntilReadyAsync` (connected on both roles and subscribed to the backplane).
+- `BB.Caching.Tests.RedisDownTests`: memory copies lived 300 ms while each write waited for the unreachable L2; only the
+  fail-safe test keeps short lifetimes, on its own host.
+- `Audit.IntegrationTests.RetentionJobTests`: the test polled the shared in-memory SQLite connection while the job used
+  it on another thread (`database is locked`, swallowed by the job); it now waits for the job's run to end.
+- `Web.Bff.Tests` `JobsOverviewTests`: the per-worker deadline was a real `CancelAfter`; `JobsOverviewService` now takes
+  `TimeProvider` and the tests move a manual clock.
+- `Web.Bff.Tests` `RateLimitPartitionTests`, `ForwardedHeadersTests`: the rate limiter dropped a partition idle for
+  10 s on the system clock; the hosts now use a manual clock and an hour-long window.
+
+Fixed at the root in the gRPC client (2026-12-13): `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load`,
+which still failed now and then in CI after it was moved to run alone (several `DEADLINE_EXCEEDED` at once, or one
+`UNAVAILABLE`). It was not CPU starvation: traces of failing runs showed that a stopping pod stays Ready in
+Grpc.Net.Client while its old connection drains, so calls kept going to it; they queued for a new connection behind one
+connect attempt at a time (the k-th waited k connect timeouts), and a retry could land on the same pod.
+`ConnectTimeoutHandler` now bounds a call's wait for a connection by the connect timeout, and
+`SkipRefusingRoundRobinBalancer` skips a pod after a refused connection until it has connected again
+([INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) §5.2, I9). The test now runs 32 callers (before the fix it failed in each of 5
+runs on Windows) with the same deadline and no failure allowed.
+
 ## Where these files came from
 
 They were this repository's engineering knowledge base (`docs/knowledge-base/`, last at commit `a0b0f0e`), merged into the factory's layout on 2026-12-13: its Constitution's articles now open the file of their

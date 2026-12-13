@@ -294,8 +294,9 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
 - `Grpc:Clients:<target>:Address` = `dns:///<release>-grpc.<namespace>.svc.cluster.local:8081` in Kubernetes,
   `dns:///<svc>:8081` in compose, `http://localhost:<port>` in Development only.
 - Deadline on every call (`Grpc:Clients:<target>:Timeout`, default 5 s); inside a gRPC call the incoming deadline
-  applies. Round-robin per call over every pod, retries only `UNAVAILABLE` on idempotent methods, a circuit breaker per
-  target.
+  applies. Round-robin per call over every pod (a pod that refused a new connection is skipped until it has connected
+  again, and a call waits at most `Grpc:Clients:<target>:ConnectTimeout`, 1 s, for a connection), retries only
+  `UNAVAILABLE` on idempotent methods, on another pod, a circuit breaker per target.
 - The caller wraps the client in an anti-corruption adapter in its Infrastructure and turns an `RpcException` into a
   `Result` with `exception.ToResult()` / `ToError()`: the server's own codes, fields and params (from its `ErrorInfo`),
   or `INT-PLT-0001` (dependency unavailable) for `UNAVAILABLE`, `DEADLINE_EXCEEDED`, an open circuit and an unrequested
