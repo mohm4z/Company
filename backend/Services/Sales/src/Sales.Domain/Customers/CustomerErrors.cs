@@ -38,6 +38,6 @@ public static class CustomerErrors
     public static Error TaxNumberVerificationTimedOut(string? errorId) =>
         SalesErrorCodes.Customer.TaxNumber.VerificationTimedOut.ToError() with { ErrorId = errorId };
 
-    /// <summary>The customer does not exist (the id is not in the message: Constitution 5.4).</summary>
+    /// <summary>The customer does not exist (the id is not in the message: Code rule 5.4).</summary>
     public static Error NotFound(CustomerId id) => SalesErrorCodes.Customer.NotFound.ToError();
 }

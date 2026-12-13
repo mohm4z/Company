@@ -6,7 +6,7 @@ namespace Integration.Domain.Connections;
 
 /// <summary>
 /// Errors of the Connections aggregate, built from the Integration catalog (<see cref="IntegrationErrorCodes"/>). Messages
-/// name no ids (Constitution 5.4); a connector's own reason for a bad setting stays the English detail.
+/// name no ids (Code rule 5.4); a connector's own reason for a bad setting stays the English detail.
 /// </summary>
 public static class ConnectionErrors
 {

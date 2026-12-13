@@ -24,9 +24,10 @@ public sealed class GrpcClientOptions
     /// <summary>
     /// How long opening a TCP connection to one pod may take before it counts as <c>UNAVAILABLE</c> (and an idempotent
     /// call is retried on another pod). Well below <see cref="Timeout"/>: a pod that went away (stopped, or its node lost
-    /// so SYNs go unanswered) must not use up a call's whole deadline in one connect, or the retry never happens. Calls
-    /// that picked the pod while it was going away wait in the handler's queue for that pod's connection, one attempt
-    /// after another, so each attempt has to be short. In-cluster connects take milliseconds. Unset: 1 s, or half of
+    /// so SYNs go unanswered) must not use up a call's whole deadline in one connect, or the retry never happens. It is
+    /// also the longest a call waits for a connection to its pod (<see cref="ConnectTimeoutHandler"/>): calls that picked
+    /// a pod while it was going away queue for its connection, where each failed attempt fails only one of them. In-cluster
+    /// connects take milliseconds. Unset: 1 s, or half of
     /// <see cref="Timeout"/> when that is shorter (<see cref="EffectiveConnectTimeout"/>); set: at most half of
     /// <see cref="Timeout"/>.
     /// </summary>

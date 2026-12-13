@@ -24,6 +24,6 @@ public static class WarehouseErrors
 
     public static readonly Error CodeTaken = InventoryErrorCodes.Warehouse.Code.Taken.ToError();
 
-    /// <summary>The warehouse does not exist (the id is not in the message: Constitution 5.4).</summary>
+    /// <summary>The warehouse does not exist (the id is not in the message: Code rule 5.4).</summary>
     public static Error NotFound(WarehouseId id) => InventoryErrorCodes.Warehouse.NotFound.ToError();
 }

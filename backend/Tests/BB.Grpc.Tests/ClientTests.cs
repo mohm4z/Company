@@ -15,8 +15,7 @@ namespace BB.Grpc.Tests;
 /// sees a headless Service (docs/plans/INTEGRATION-PLAN.md §5.2, §5.3).
 /// <para>
 /// Category <c>Timing</c>: real servers, deadlines and load in wall-clock time. CI runs them in their own step, alone,
-/// after the other tests: next to 40+ test assemblies on a 4-CPU runner a 5 s deadline or a retry can run out while the
-/// test process waits for a CPU, which says nothing about the client.
+/// after the other tests, so the load they make is the only load on the runner.
 /// </para>
 /// </summary>
 [Trait("Category", "Timing")]
@@ -93,11 +92,13 @@ public sealed class ClientTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A call that picked the pod in the instant before the picker dropped it needs a new connection to a pod that is
-    /// gone, and waits in the handler's queue behind other such calls, one connect attempt each. With the connect timeout
-    /// as long as the deadline (it was 5 s) the second of two such calls used up its deadline before its first retry
-    /// (about 1 run in 4 on Windows, where a refused loopback connect takes ~2 s); a short ConnectTimeout leaves time to
-    /// retry on another pod.
+    /// A stopping pod keeps its sub-connection Ready while its old connection finishes the calls running on it (the
+    /// client sees open streams, not the GOAWAY), but it refuses new connections. Calls picked for it in that window
+    /// wait in the pod's HTTP/2 connection queue, where SocketsHttpHandler makes one connect attempt at a time and fails
+    /// one call per failed attempt: the k-th call waited k connect timeouts (1 s each on Windows, where a refused
+    /// loopback connect takes ~2 s), so with 5 or more of them several calls ran out of their 5 s deadline at once.
+    /// 32 callers put enough calls in that window to show it (each of 5 runs on Windows failed). A call now waits for a
+    /// connection at most the connect timeout (<see cref="ConnectTimeoutHandler"/>); the next test covers the retries.
     /// </summary>
     [Fact]
     public async Task Idempotent_calls_do_not_fail_when_a_pod_stops_under_load()
@@ -109,7 +110,7 @@ public sealed class ClientTests : IAsyncLifetime
         var failures = new ConcurrentBag<StatusCode>();
         var calls = 0;
         using var stop = new CancellationTokenSource();
-        var load = Enumerable.Range(0, 8).Select(async _ =>
+        var load = Enumerable.Range(0, 32).Select(async _ =>
         {
             while (!stop.IsCancellationRequested)
             {
@@ -126,22 +127,56 @@ public sealed class ClientTests : IAsyncLifetime
             }
         }).ToList();
 
-        await Task.Delay(500);
-        Assert.True(_pods[1].Served > 0, "the pod to stop got no calls before it stopped");
+        // Every caller has finished calls, the pod to stop among those that served them.
+        await WaitUntilAsync(() => Volatile.Read(ref calls) >= 64 && _pods[1].Served > 0, "the load running on every pod");
         var beforeStop = Volatile.Read(ref calls);
         // Graceful stop, as on SIGTERM: GOAWAY, running calls finish, new connections are refused.
         await _pods[1].StopAsync();
         var atStop = Volatile.Read(ref calls);
         await Task.Delay(1500);
+        await WaitUntilAsync(() => Volatile.Read(ref calls) - atStop >= 64, "the load running after the stop");
         stop.Cancel();
         await Task.WhenAll(load);
 
-        // The load must have run through the stop and after it. The test checks what happened, not how fast the
-        // machine is: on a busy CI runner (test assemblies in parallel) 2 s may hold ~100 calls, alone ~1,000.
+        // The load must have run through the stop and after it, whatever the speed of the machine.
         var summary = $"{beforeStop} calls before the stop, {atStop - beforeStop} while stopping, {calls - atStop} after";
-        Assert.True(beforeStop >= 8, summary);
-        Assert.True(calls - atStop >= 8, summary);
+        Assert.True(beforeStop >= 32, summary);
+        Assert.True(calls - atStop >= 32, summary);
         Assert.Empty(failures);
+    }
+
+    /// <summary>
+    /// The retry of <c>UNAVAILABLE</c> must go to another pod. Round-robin alone does not ensure it: while a stopping
+    /// pod's old connection drains, its sub-connection stays Ready, so every third pick still lands there and a call
+    /// whose three attempts all land there fails (seen on Linux, where the refusal is immediate). After the first
+    /// refused connection the client picks the other pods until the stopping one has connected again.
+    /// </summary>
+    [Fact]
+    public async Task A_pod_that_refused_a_new_connection_gets_no_more_calls_while_its_old_connection_drains()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var provider = TestClient.Create(Address, _tokens, Endpoints, logs: logs);
+        var client = provider.GetRequiredService<Echo.EchoClient>();
+        await WarmUp(client);
+
+        // Three picks in a row cover every ready pod: one long call on each keeps pod-2's old connection open while it stops.
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        var slow = Enumerable.Range(0, 3).Select(_ => client.SlowAsync(new WhoRequest { DelayMs = 4000 }, deadline: deadline).ResponseAsync).ToList();
+        await WaitUntilAsync(() => _pods.All(p => p.SlowStarted > 0), "a long call running on every pod");
+        var stopping = _pods[1].StopAsync();
+        await WaitUntilAsync(async () => !await _pods[1].AcceptsConnectionsAsync(), "pod-2 refusing new connections");
+
+        for (var i = 0; i < 30; i++)
+        {
+            await client.WhoAsync(new WhoRequest());
+        }
+
+        // Each attempt sent to pod-2 fails at its connect ("Error starting gRPC call" with pod-2's address).
+        var pod2 = $"{_pods[1].Address}:{_grpcPort}";
+        var refused = logs.Lines.Count(l => l.EventId.Name == "GrpcStatusError" && l.Message.Contains(pod2, StringComparison.Ordinal));
+        Assert.True(refused <= 1, $"{refused} attempts went to the stopping pod after it refused a connection");
+        await Task.WhenAll(slow);
+        await stopping;
     }
 
     [Fact]
@@ -267,14 +302,14 @@ public sealed class ClientTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_retry_policy_covers_only_idempotent_methods_and_only_UNAVAILABLE()
+    public void The_balancing_is_round_robin_and_the_retry_policy_covers_only_idempotent_methods_and_only_UNAVAILABLE()
     {
         var registration = new GrpcClientRegistration("echo", "test", "test.internal");
         registration.AddIdempotentMethodsOf(typeof(Echo.EchoClient));
 
         var config = PlatformGrpcChannels.CreateServiceConfig(registration, new GrpcClientOptions());
 
-        Assert.IsType<global::Grpc.Net.Client.Configuration.RoundRobinConfig>(Assert.Single(config.LoadBalancingConfigs));
+        Assert.Equal(SkipRefusingRoundRobinBalancer.PolicyName, Assert.Single(config.LoadBalancingConfigs).PolicyName);
         var method = Assert.Single(config.MethodConfigs);
         Assert.Equal(["Slow", "Who"], method.Names.Select(n => n.Method).Order());
         Assert.Equal([StatusCode.Unavailable], method.RetryPolicy!.RetryableStatusCodes);
@@ -340,6 +375,19 @@ public sealed class ClientTests : IAsyncLifetime
         Assert.Equal(TimeSpan.FromSeconds(60), handler.KeepAlivePingDelay);
         Assert.Equal(TimeSpan.FromSeconds(30), handler.KeepAlivePingTimeout);
         Assert.Equal(Timeout.InfiniteTimeSpan, handler.PooledConnectionIdleTimeout);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, string what) =>
+        await WaitUntilAsync(() => Task.FromResult(condition()), what);
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition, string what)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(10);
+        while (!await condition())
+        {
+            Assert.True(DateTime.UtcNow < limit, $"waited 10 s for {what}");
+            await Task.Delay(10);
+        }
     }
 
     /// <summary>Until every pod has a ready sub-connection (they connect in the background after the first call).</summary>

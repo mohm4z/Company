@@ -9,7 +9,7 @@ namespace Web.Bff.Routes;
 /// <summary>
 /// A service that cannot be reached through the gateway (docs/plans/LOGGING-PLAN.md §6): down, refused, timed out, or no
 /// destination at all. YARP answers 502 / 504 / 503 with an empty body; this turns that into the one answer of an
-/// unavailable dependency (Constitution 5.5: no 502 / 504): <c>503</c> with <c>INT-BFF-0005</c> (<c>Service.TimedOut</c>)
+/// unavailable dependency (Code rule 5.5: no 502 / 504): <c>503</c> with <c>INT-BFF-0005</c> (<c>Service.TimedOut</c>)
 /// when YARP timed out, else <c>INT-BFF-0004</c> (<c>Service.Unavailable</c>), with the <c>errorId</c> and <c>traceId</c>,
 /// and logs one <c>Error</c> with the proxy error, the exception and the destination.
 /// <list type="bullet">

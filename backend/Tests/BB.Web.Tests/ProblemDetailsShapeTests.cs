@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BB.Web.Tests;
 
 /// <summary>
-/// The one Problem Details answer (Constitution 5.5, 5.6; docs/plans/ERROR-HANDLING-PLAN.md §5, §6, phase E2): every kind
+/// The one Problem Details answer (Code rule 5.5, 5.6; docs/plans/ERROR-HANDLING-PLAN.md §5, §6, phase E2): every kind
 /// has its status, the most severe kind decides, and every answer carries <c>codes</c>, <c>details</c> (code, field,
 /// params), a <c>detail</c> and the fixed <c>type</c> / <c>title</c> of its status.
 /// </summary>
@@ -17,7 +17,7 @@ public sealed class ProblemDetailsShapeTests
 {
     /// <summary>
     /// A test-only definition with placeholders, as the catalogs generate them (the platform catalog has none with params);
-    /// it borrows a platform code so no code is typed here (Constitution 5.4).
+    /// it borrows a platform code so no code is typed here (Code rule 5.4).
     /// </summary>
     private static readonly ErrorCode TooLong = new(PlatformErrorCodes.Precondition.Invalid.Code, "Customer.Name.TooLong", ErrorType.Validation, "Name",
         "Name can be at most {max} characters.", ["max"]);

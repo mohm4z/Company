@@ -27,7 +27,7 @@ dotnet test Company.sln
 Every failure is a numbered code `<CAT>-<SVC>-<NNNN>` (`BUS-SAL-0001`) from its owner's catalog
 (`<Owner>/Errors/error-catalog.json`, listed in `backend/error-catalogs.json`), with English and Arabic messages. The
 tool allocates numbers and regenerates the C# definitions, the frontend's constants and messages, and
-`docs/reference/ERROR-CATALOG.md`; never type a code (Constitution Article 5, `ErrorRulesTests`):
+`docs/reference/ERROR-CATALOG.md`; never type a code (Code rules Article 5, `ErrorRulesTests`):
 
 ```bash
 # from the repository root
@@ -36,9 +36,9 @@ dotnet run --project backend/Tools/ErrorCatalog -- add --owner SAL --category VA
 dotnet run --project backend/Tools/ErrorCatalog -- check     # also: generate, retire --code …, init (a new owner)
 ```
 
-Step by step: [Recipe M](../docs/knowledge-base/12-RECIPES.md#recipe-m-a-new-error-code). Every non-2xx answer of every
+Step by step: [Recipe M](../.factory/rules-details/code/recipes/m-error-code.md). Every non-2xx answer of every
 host is RFC 9457 Problem Details with `codes`, `details`, `traceId` (and `errors` for fields, `errorId` for a `500` /
-logged `503`); the kind decides the status (Constitution 5.5).
+logged `503`); the kind decides the status (Code rule 5.5).
 
 ## Reference example: Sales → Customers (full CRUD down to Oracle)
 
@@ -387,7 +387,7 @@ app.MapPlatformGrpcService<SalesInternalGrpcService>().RequireServiceCaller("sal
   `labels.grpc_service` / `labels.grpc_method`; an unexpected exception → `INTERNAL` with an `error-id` trailer,
   `ErrorInfo(SYS-PLT-0001)` and one error log; `IGrpcRequestValidator<T>` → `INVALID_ARGUMENT` with one `SYS-PLT-0009`
   per field; a failed `Result` → `throw result.ToRpcException()` (a `google.rpc.Status` with one `ErrorInfo` per code),
-  read back on the client with `exception.ToResult()` (docs/knowledge-base/05 §7).
+  read back on the client with `exception.ToResult()` (.factory/rules-details/code/messaging-integration.md §7).
 - Development only: reflection and `grpc.health.v1` for `grpcurl` (HOW-TO-RUN §2.5).
 
 **Calling gRPC** (`AddPlatformGrpcClient`, the only way; an architecture test forbids `GrpcChannel` and

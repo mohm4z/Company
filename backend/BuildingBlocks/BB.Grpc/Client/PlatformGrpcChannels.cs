@@ -20,7 +20,8 @@ internal sealed class PlatformGrpcChannels(
     IOptionsMonitor<GrpcClientOptions> options,
     IServiceTokenProvider tokens,
     IServiceProvider services,
-    ILoggerFactory loggerFactory) : IDisposable
+    ILoggerFactory loggerFactory,
+    TimeProvider time) : IDisposable
 {
     private readonly ConcurrentDictionary<string, Lazy<GrpcChannel>> _channels = new(StringComparer.Ordinal);
 
@@ -49,11 +50,11 @@ internal sealed class PlatformGrpcChannels(
 
         return GrpcChannel.ForAddress(settings.Address, new GrpcChannelOptions
         {
-            HttpHandler = new ConnectTimeoutHandler(CreateHandler(settings)),
+            HttpHandler = new ConnectTimeoutHandler(CreateHandler(settings), settings.EffectiveConnectTimeout, time),
             Credentials = ChannelCredentials.Create(ChannelCredentials.Insecure, credentials),
             UnsafeUseInsecureChannelCallCredentials = true,
             ServiceConfig = CreateServiceConfig(registration, settings),
-            // The DnsResolverFactory with the 15 s refresh (AddPlatformGrpcClient) comes from here.
+            // The DnsResolverFactory with the 15 s refresh and the balancer (AddPlatformGrpcClient) come from here.
             ServiceProvider = services,
             LoggerFactory = loggerFactory,
             MaxReceiveMessageSize = 4 * 1024 * 1024,
@@ -66,7 +67,8 @@ internal sealed class PlatformGrpcChannels(
     /// Several HTTP/2 connections to one pod when more than 100 calls run at once (instead of queueing), keep-alive
     /// pings so a dead connection is found without waiting for a call to time out, and a short connect timeout
     /// (<see cref="GrpcClientOptions.EffectiveConnectTimeout"/>) so a pod that went away fails a call fast with <c>UNAVAILABLE</c>,
-    /// which is retried on another pod, instead of holding it until its deadline.
+    /// which is retried on another pod, instead of holding it until its deadline. <see cref="ConnectTimeoutHandler"/>
+    /// around it bounds a call's whole wait for a connection by the same time.
     /// </summary>
     internal static SocketsHttpHandler CreateHandler(GrpcClientOptions settings) => new()
     {
@@ -79,12 +81,13 @@ internal sealed class PlatformGrpcChannels(
     };
 
     /// <summary>
-    /// Round-robin over every resolved pod (D23), and for idempotent methods only, a retry of <c>UNAVAILABLE</c> (the
-    /// pod was going away or unreachable): the retry is picked by round-robin too, so it goes to another pod.
+    /// Round-robin over every resolved pod (D23) that skips a pod which just refused a new connection
+    /// (<see cref="SkipRefusingRoundRobinBalancer"/>), and for idempotent methods only, a retry of <c>UNAVAILABLE</c>
+    /// (the pod was going away or unreachable), which therefore goes to another pod.
     /// </summary>
     internal static ServiceConfig CreateServiceConfig(GrpcClientRegistration registration, GrpcClientOptions settings)
     {
-        var config = new ServiceConfig { LoadBalancingConfigs = { new RoundRobinConfig() } };
+        var config = new ServiceConfig { LoadBalancingConfigs = { SkipRefusingRoundRobinBalancer.Config() } };
         if (settings.MaxAttempts > 1 && registration.IdempotentMethods.Count > 0)
         {
             var retry = new MethodConfig

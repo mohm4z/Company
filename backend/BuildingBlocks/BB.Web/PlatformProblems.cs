@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace BB.Web;
 
 /// <summary>
-/// The answers of the request pipeline (Constitution 5.6, docs/plans/ERROR-HANDLING-PLAN.md §6): idempotency key,
+/// The answers of the request pipeline (Code rule 5.6, docs/plans/ERROR-HANDLING-PLAN.md §6): idempotency key,
 /// precondition header, rate limit and authentication refusals, each with its platform code (<c>PLT</c>,
 /// <see cref="PlatformErrorCodes"/>) and the one Problem Details shape. A filter, a guard or an endpoint of a building
 /// block returns one of these; it never writes a problem by hand. A use case's failure goes through

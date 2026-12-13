@@ -4,7 +4,7 @@ using BB.Domain;
 namespace ErrorCatalog;
 
 /// <summary>
-/// The rules every catalog meets (Constitution Article 5, docs/plans/ERROR-HANDLING-PLAN.md §3, §4.1, §11
+/// The rules every catalog meets (Code rules Article 5, docs/plans/ERROR-HANDLING-PLAN.md §3, §4.1, §11
 /// <c>Catalogs_are_valid</c>). Returns every problem, not the first one.
 /// </summary>
 public static partial class Validator

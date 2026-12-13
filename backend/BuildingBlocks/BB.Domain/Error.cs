@@ -1,7 +1,7 @@
 namespace BB.Domain;
 
 /// <summary>
-/// Kind of failure; the HTTP status follows from it through one closed table (Constitution Article 5,
+/// Kind of failure; the HTTP status follows from it through one closed table (Code rules Article 5,
 /// docs/plans/ERROR-HANDLING-PLAN.md §5). The enum keeps its historical name <c>ErrorType</c> (the plan calls it the
 /// "kind"): extending it was the smaller change than renaming it (plan E1, As built). New values are appended so the
 /// existing numeric values never change.
@@ -56,7 +56,7 @@ public enum ErrorType
 
 /// <summary>
 /// Domain/application error, made only from a catalog definition: <c>XxxErrorCodes.Customer.Email.Taken.ToError()</c>
-/// (<see cref="ErrorCode.ToError(ValueTuple{string, object}[])"/>; Constitution 5.4, docs/plans/ERROR-HANDLING-PLAN.md D8).
+/// (<see cref="ErrorCode.ToError(ValueTuple{string, object}[])"/>; Code rule 5.4, docs/plans/ERROR-HANDLING-PLAN.md D8).
 /// <see cref="Code"/>, <see cref="Type"/> and <see cref="Name"/> come from the definition and cannot be changed outside
 /// <c>BB.Domain</c>, so a code that is not in a catalog cannot be produced; a site may give a more precise English
 /// <see cref="Message"/>, another <see cref="Field"/>, the <see cref="ErrorId"/> it logged or extra <see cref="Params"/>
@@ -80,7 +80,7 @@ public sealed record Error
     /// <summary>The English message (the answer's <c>detail</c> and <c>errors</c>); the user sees the catalog text of the code.</summary>
     public string Message { get; init; }
 
-    /// <summary>The kind; the HTTP status follows from it (Constitution 5.5).</summary>
+    /// <summary>The kind; the HTTP status follows from it (Code rule 5.5).</summary>
     public ErrorType Type { get; internal init; }
 
     /// <summary>The input the error belongs to, if any (the definition's default field unless the site gave another).</summary>
@@ -124,7 +124,7 @@ public sealed record Error
         };
     }
 
-    /// <summary>True for <c>^(VAL|BUS|SEC|INT|SYS)-[A-Z]{3}-[0-9]{4}$</c> (Constitution 5.2).</summary>
+    /// <summary>True for <c>^(VAL|BUS|SEC|INT|SYS)-[A-Z]{3}-[0-9]{4}$</c> (Code rule 5.2).</summary>
     internal static bool IsWellFormedCode(string? code) =>
         code is { Length: 12 }
         && code[..3] is "VAL" or "BUS" or "SEC" or "INT" or "SYS"

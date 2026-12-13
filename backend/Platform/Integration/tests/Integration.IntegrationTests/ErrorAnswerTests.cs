@@ -12,7 +12,7 @@ namespace Integration.IntegrationTests;
 /// <summary>
 /// docs/plans/ERROR-HANDLING-PLAN.md phase E4: the management API's precondition answers are the platform's (412 / 428 /
 /// 400 with their PLT codes, the SPA keys on 412), and the partner gateway answers one generic ITG code per status with no
-/// internal reason (Constitution 6.1).
+/// internal reason (Code rule 6.1).
 /// </summary>
 public sealed class ErrorAnswerTests
 {
