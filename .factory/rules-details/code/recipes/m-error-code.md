@@ -1,7 +1,7 @@
 # Recipe M. A new error code
 
 Every failure a use case can report is a numbered code of its owner's catalog (Article 5,
-[ERROR-HANDLING-PLAN.md](../../../../docs/plans/ERROR-HANDLING-PLAN.md) §3–§4, [backend.md §4](../backend.md#4-domain-layer)). Nobody types a
+[ERROR-HANDLING-PLAN.md](../../../../docs/plans/ERROR-HANDLING-PLAN.md) sections 3–4, [backend.md «Domain layer»](../backend.md#4-domain-layer)). Nobody types a
 code or a number: the tool allocates it and generates everything else. Run the tool from the repository root.
 
 1. **Look first** in [ERROR-CATALOG.md](../../../../docs/reference/ERROR-CATALOG.md): reuse the owner's code if one already means the
@@ -32,12 +32,12 @@ code or a number: the tool allocates it and generates everything else. Run the t
    `details` of the answer.
 6. **OpenAPI**: an endpoint description that names a code builds the text from the definition (`code.Code`,
    `code.Name`), as Sales' create-customer does; regenerate the service's orval client
-   ([frontend.md §5](../frontend.md#5-calling-the-backend)).
+   ([frontend.md «Calling the backend»](../frontend.md#5-calling-the-backend)).
 7. **Frontend**: nothing to map. The `errors` i18n namespace is the generated bundle, so `fieldErrorsFor(error)` shows
    the Arabic or English message under the field the answer names, and `ErrorAlert` shows a failure no field owns. Code
    that must react to one code (not only show it) compares with `ErrorCodes.<Owner>.…` from
    `@shared/api/problemDetails`. A screen test answers with `problemResponse(...)` from `@test/fixtures/problems` and
-   asserts the message on the field in both languages ([frontend.md §13](../frontend.md#13-tests)).
+   asserts the message on the field in both languages ([frontend.md «Tests»](../frontend.md#13-tests)).
 8. **Check**: `dotnet run --project backend/Tools/ErrorCatalog -- check` (what `ErrorCatalogTests` run), then the gates.
 
 **Retiring a code.** When nothing produces a code any more:

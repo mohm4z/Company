@@ -1,0 +1,33 @@
+{
+  "name": "project-lsp",
+  "version": "1.0.0",
+  "description": "C# and TypeScript language servers for the project.",
+  "lspServers": {
+    "csharp": {
+      "command": "csharp-ls",
+      "requestTimeout": 300000,
+      "extensionToLanguage": {
+        ".cs": "csharp"
+      }
+    },
+    "typescript": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "typescript-language-server",
+        "--stdio"
+      ],
+      "workspaceFolder": "${CLAUDE_PROJECT_DIR}/client",
+      "extensionToLanguage": {
+        ".ts": "typescript",
+        ".tsx": "typescriptreact",
+        ".js": "javascript",
+        ".jsx": "javascriptreact",
+        ".mts": "typescript",
+        ".cts": "typescript",
+        ".mjs": "javascript",
+        ".cjs": "javascript"
+      }
+    }
+  }
+}

@@ -3,10 +3,10 @@
 Each section holds its binding rules; the full text, with reasons, examples and exceptions, is in `.factory/rules-details/` under the same heading, named at the section's end where `.factory/rules-details/` has that section.
 Read it when the work needs a detail the section does not give. Where the two differ, this file wins and the other is corrected in the same change; a guard check verifies that they agree.
 A rule is cited by its section name, never by a number or a line; a value the project decides is cited by its name in «Project values».
-The code rules (design and reuse, authority and logic, data, contract, runtime, outside systems, environments) are `.claude/rules/code-rules.md`, as binding as this file and cited the same way, by section name. Claude Code loads them when a code file is read; work that writes, reviews or designs code (a spec, a design, a review) reads them first, before any code file is open, and so does every sub-agent and other agent that touches code. How this codebase applies them, area by area, is `.factory/rules-details/code/`, indexed by its `README.md`.
+The code rules (design and reuse, authority and logic, data, contract, runtime, outside systems, environments) are `.claude/rules/code-rules.md`, as binding as this file and cited the same way, by section name. Claude Code loads them when a code file is read; work that writes, reviews or designs code (a spec, a design, a review) reads them first, before any code file is open, and so does every sub-agent and other agent that touches code. How the project applies them to its own code, area by area, is `.factory/rules-details/code/` when the project has filled it, indexed by its `README.md`.
 
 ## Project values
-Project values: `docs/PROJECT-VALUES.md`; a rule names the row it needs; read that row then.
+Project values: `.factory/PROJECT-VALUES.md`; a rule names the row it needs; read that row then.
 
 | Value | This project (agreed 2026-12-12) |
 |---|---|
@@ -30,7 +30,7 @@ Project values: `docs/PROJECT-VALUES.md`; a rule names the row it needs; read th
 - Details: `.factory/rules-details/outside-systems.md`.
 
 ## Repository hygiene
-- Only application code is committed; configuration files hold real values only as Project values: Accepted risks records, and are never printed. The integration branch is the lead's alone, made from the main branch; one task branch per work item (Project values: Task branch pattern).
+- Only application code is committed, with the documents the project keeps by kind (Project values: Solution layout and allowed dependencies); configuration files hold real values only as Project values: Accepted risks records, and are never printed. The integration branch is the lead's alone, made from the main branch; one task branch per work item (Project values: Task branch pattern).
 - Main branches take only the lead's pull requests; where the project has no integration branch (Project values: Integration branch), task pull requests go to the main branch instead.
 - Details: `.factory/rules-details/environments-and-delivery.md`.
 

@@ -1,0 +1,12 @@
+# One word or phrase per line that must never leave a PC in a prompt. The lead copies this file to blocked-words.txt in the
+# project setup, replaces the placeholders with the project's words and commits it; every PC gets it with each pull.
+# Lines starting with # are comments. Placeholders only below.
+example-secret-codename
+example-internal-system
+الممنوع
+نظام داخلي
+ملف سري ومحضر داخلي
+# An exception: the blocked word inside it is allowed in this one phrase only.
+!example-internal-system manual
+# An Arabic exception: allowed only as written — with its shadda, and with ة, not ه.
+!الممنوع في الخطّة

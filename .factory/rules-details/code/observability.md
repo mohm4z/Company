@@ -20,7 +20,7 @@ data beyond `user.id`.
 9.4 A new metric is created on a `Meter` whose name starts with `Company.` (BB.Observability exports every `Company.*`
 meter). An alert or a dashboard panel uses the **Prometheus series**, not the instrument name: meter `Company.Messaging`,
 instrument `company.outbox.oldest_pending_age` (unit `s`) → series `company_outbox_oldest_pending_age_seconds`
-([observability.md §5](#5-metrics)). *Enforced by:* `MetricsDeployRulesTests`, which checks that every `company_*`
+([observability.md «Metrics»](#5-metrics)). *Enforced by:* `MetricsDeployRulesTests`, which checks that every `company_*`
 and `integration_*` series in `alerts.yaml` and the dashboard matches an instrument name in code with a known suffix. It
 does not check the meter name or the live `/metrics` output; check those by hand.
 
@@ -64,7 +64,7 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
 | `Critical` | The process cannot continue |
 
 - 4xx answers are **not** errors: no error id, no `Error` log.
-- The request line of every Problem Details answer carries its codes (docs/plans/ERROR-HANDLING-PLAN.md §10, E5):
+- The request line of every Problem Details answer carries its codes (docs/plans/ERROR-HANDLING-PLAN.md section 10, E5):
   `error.code` (the most severe one, ECS) and `labels.error_codes` (all of them, comma-separated, when there are
   several), next to `error.id` for a failure that has one. Nothing to write in a service: `AddPlatformObservability`
   takes them from the answer. Kafka (`.dlq` headers and log scope), job runs and the gRPC client interceptor put

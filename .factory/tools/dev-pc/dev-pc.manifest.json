@@ -1,0 +1,62 @@
+{
+  "_about": [
+    "What a developer's PC needs, so a clone of the kit can rebuild it. Read by `factory doctor` (one row per entry, with the install command) and by setup.ps1, which installs what is missing.",
+    "Nothing here holds a key, a password or a token: every sign-in is the developer's own step.",
+    "A project adds its own tools to `tools` and its own values to `userSettings`; the doctor reads this file, never a copy."
+  ],
+  "tools": [
+    {"cmd": "git", "winget": "Git.Git", "required": true, "for": "the repository, the worktrees and Git Bash"},
+    {"cmd": "python", "winget": "Python.Python.3.14", "required": true, "for": "the factory CLI and the hooks"},
+    {"cmd": "dotnet", "winget": "Microsoft.DotNet.SDK.10", "required": true, "for": "the API, the mock server, the server suite"},
+    {"cmd": "node", "winget": "OpenJS.NodeJS.LTS", "required": true, "for": "the client; brings npm"},
+    {"cmd": "jq", "winget": "jqlang.jq", "required": false, "for": "JSON on the command line"},
+    {"cmd": "gitleaks", "winget": "Gitleaks.Gitleaks", "required": false, "for": "an offline secret scan"},
+    {"cmd": "osv-scanner", "winget": "Google.OSVScanner", "required": false, "for": "a second advisory database beside the vulnerable-package step"},
+    {"cmd": "pwsh", "winget": "Microsoft.PowerShell", "required": false, "for": "PowerShell 7 (the kit's scripts also run on Windows PowerShell 5.1)"},
+    {"cmd": "rg", "winget": "BurntSushi.ripgrep.MSVC", "required": false, "for": "a fallback when Claude Code's built-in ripgrep fails (USE_BUILTIN_RIPGREP=0)"}
+  ],
+  "dotnetTools": [
+    {"id": "dotnet-ef", "required": true, "for": "the migration tool (Project values: Migration policy)"},
+    {"id": "csharp-ls", "required": false, "for": "the project-lsp plugin's C# server"}
+  ],
+  "npmGlobals": [
+    {"id": "@openai/codex", "version": "0.177.4", "cmd": "codex", "required": true, "reviewer": true,
+     "for": "the second-family reviewer (argue and hunt). The kit's one pin of it: setup.ps1 installs exactly this version, the person signs in once (codex login), then setup, factory doctor and factory argue check it the model-check skill's way"},
+    {"id": "typescript-language-server", "required": false, "for": "the project-lsp plugin's TypeScript server"},
+    {"id": "typescript", "required": false, "for": "the tsserver the TypeScript server needs"}
+  ],
+  "userSettings": [
+    {"key": "subagentPromptCacheTtl", "value": "1h", "for": "a sub-agent's prompt cache lives an hour (cost)"},
+    {"key": "autoCompactWindow", "value": 500000, "for": "a main session compacts late, not at every long gate (cost)"},
+    {"key": "bashOutputMaxChars", "value": 12000, "for": "a long command output goes to a file, not into the context (cost)"}
+  ],
+  "tokenScopes": {
+    "_about": [
+      "The personal access token's scopes, per role: the one list. Each is named as Azure's «Create a new personal access token» dialog names it, «<area>: <level>».",
+      "Derived from the calls tools/factory makes: tools/factory/scopes.py maps each call to its area, and a test fails when a call has none here.",
+      "setup.ps1 shows it when the token is made, `factory scopes` probes it live, factory doctor, factory init and every refused call name from it, and a test keeps the docs and skills in step with it."
+    ],
+    "developer": [
+      {"scope": "Code: Read & write", "for": "the pull requests: open, read and review them"},
+      {"scope": "Work Items: Read & write", "for": "the tasks, the sprint and the team's PC registry"},
+      {"scope": "Project and Team: Read", "for": "the project and its team's members"},
+      {"scope": "Identity: Read", "for": "people's display names straight from Azure; without it they come from the team's roster", "optional": true}
+    ],
+    "lead": [
+      {"scope": "Code: Read, write, & manage", "for": "the branch policies, the sprint's branch, reviewing and merging pull requests"},
+      {"scope": "Work Items: Read & write", "for": "the iterations, the requests and the tasks"},
+      {"scope": "Project and Team: Read", "for": "the project and its team's members"},
+      {"scope": "Identity: Read", "for": "people's display names, and who holds a branch permission"},
+      {"scope": "Process: Read, write, & manage", "for": "the kit's fields and types on the project's process (factory setup)"},
+      {"scope": "Security: Read & manage", "for": "reading branch security (factory init)"}
+    ]
+  },
+  "conflictingPlugins":["csharp-lsp", "typescript-lsp"],
+  "skillDescriptionTokenBudget": 6000,
+  "manualSteps": [
+    "Windows: long paths on (git config --global core.longpaths true).",
+    "The tracker's personal access token, with the scopes «tokenScopes» lists for the person's role, in the token file FACTORY_ENV points at.",
+    "The sign-ins: Claude Code and the second-family reviewer (codex login), each the developer's own; the script never reads either's credential.",
+    "The database engines and their passwords: ask the lead."
+  ]
+}

@@ -24,7 +24,7 @@ paths:
 
 # Code rules
 
-Sections of the rules that only code work needs, moved out of `CLAUDE.md` by heading and as binding as it; each is cited by its section name. Claude Code loads this file when a file matching `paths:` is read; a sub-agent, a skill run before any code is open and any other agent reads it first. The project's values are `docs/PROJECT-VALUES.md`. How this codebase applies each section, area by area (layers, errors, data, security, messaging, frontend, observability, jobs, deployment, tests, recipes), is `.factory/rules-details/code/`, indexed by its `README.md`: read the area's file before writing or reviewing its code.
+Sections of the rules that only code work needs, moved out of `CLAUDE.md` by heading and as binding as it; each is cited by its section name. Claude Code loads this file when a file matching `paths:` is read; a sub-agent, a skill run before any code is open and any other agent reads it first. The project's values are `.factory/PROJECT-VALUES.md`. How the project applies each section to its own code, area by area, is `.factory/rules-details/code/`, indexed by its `README.md`; when the project has filled it, read the area's file before writing or reviewing that area's code.
 
 ## One concept, one source of truth
 - Fix at the highest shared level that owns the concept, after finding every consumer; search before adding anything and extend the shared piece; share only what is the same concept. A concept several modules need is one table and one service; if the product has several subsystems, a new one joins by data, never by being named in shared code.

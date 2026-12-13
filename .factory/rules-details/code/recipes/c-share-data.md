@@ -1,6 +1,6 @@
 # Recipe C. Sharing data between two services
 
-1. Prefer an event from the owner and a copy in the reader ([messaging-integration.md §1](../messaging-integration.md#1-choosing-the-transport)).
+1. Prefer an event from the owner and a copy in the reader ([messaging-integration.md «Choosing the transport»](../messaging-integration.md#1-choosing-the-transport)).
 2. Owner: event records + topic + samples, `outbox.Enqueue` in every command that changes the data, a `republish`
    operator endpoint.
 3. Reader: a local aggregate for the copy (`FromInventory(...)`, `ApplyChange(...)`, `MarkRemoved(...)`, ignores older

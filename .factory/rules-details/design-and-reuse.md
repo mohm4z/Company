@@ -54,7 +54,7 @@ Every coder follows best practice and repeats nothing; the review and the gate c
     the unit of work) and the data or adapter layer implements. One implementation is normal: the port is what keeps
     the logic layer free of the database and the network, and the layer guard holds it.
   - Several implementations that exist today (one connector per vendor, strategies chosen by data) share one interface.
-  - Inside a layer a class is used directly: no interface for one class (`ICustomerService` for `CustomerService`),
+  - Inside a layer a class is used directly: no interface for one class (`IOrderService` for `OrderService`),
     none added only so a test can mock it (a test mocks ports only), and none over what the platform already gives
     (`TimeProvider`, `ILogger<T>`, `IOptions<T>`, `IHttpClientFactory`).
 - Async all the way, with the `CancellationToken` passed on. No `.Result`, `.Wait()` or `async void`.

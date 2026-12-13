@@ -1,0 +1,1 @@
+{"migrations": [{"id": "20261210_AddCancelledAt", "kind": "expand", "reversible": true, "applies_to": ["test", "sit", "qa", "uat", "preprod", "prod"]}]}

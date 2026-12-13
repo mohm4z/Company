@@ -16,10 +16,10 @@ Reference: `Sales.Worker`, `Sales.Infrastructure/Jobs/SalesJobs.cs`, `Sales.Appl
 - Do not use `BackgroundService` timers, `Task.Delay` loops or Quartz for business work.
 - Platform services that already run their own background processing keep it: Audit's `AuditRetentionJob`
   (`BackgroundService` + `IJobLock`, [BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) D18) and Workflow's
-  `WorkflowWorker` rounds in the API host ([WORKFLOW-PLAN.md](../../../docs/plans/WORKFLOW-PLAN.md) §5.11; the outside scheduler is still
+  `WorkflowWorker` rounds in the API host ([WORKFLOW-PLAN.md](../../../docs/plans/WORKFLOW-PLAN.md) section 5.11; the outside scheduler is still
   open, [WORKFLOW-STATUS.md](../../../docs/status/WORKFLOW-STATUS.md) items 41–42); Integration has its own
   `Integration.Worker` on `BB.Jobs`. New work in those services follows the service's existing model; a business
-  service always uses `<Svc>.Worker` ([architecture.md §2.1](architecture.md#21-which-template-applies-where)).
+  service always uses `<Svc>.Worker` ([architecture.md «Which template applies where»](architecture.md#21-which-template-applies-where)).
 
 ## 2. Anatomy of a job
 
@@ -48,7 +48,7 @@ Reference: `Sales.Worker`, `Sales.Infrastructure/Jobs/SalesJobs.cs`, `Sales.Appl
 7. Non-concurrent jobs are protected by a `JOB_LOCK` row; anything else that only one pod may do uses `IJobLock`.
 8. Times are UTC cron expressions.
 9. Every table that only grows has a purge job; every service gets `<svc>.jobs.history-purge` automatically.
-10. Logs carry `labels.job`; failures get an error id and an error code (docs/plans/ERROR-HANDLING-PLAN.md §7, E5): the
+10. Logs carry `labels.job`; failures get an error id and an error code (docs/plans/ERROR-HANDLING-PLAN.md section 7, E5): the
     run (`JOB_RUNS.ERROR_CODE`, `errorCode` in the run DTOs) and the failure line (`error.code`) record the first code of a
     refused `Result` (`JobFailedException` / `JobInputException` with errors), `VAL-JOB-0001` for an input BB.Jobs refused,
     `BUS-JOB-0002` for a definition the worker does not have, and `SYS-PLT-0001` for anything else (timeouts included).

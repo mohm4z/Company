@@ -1,0 +1,192 @@
+{
+  "_about": "TSK-33 (the lead, 2026-10-16): the one rules file of command_guard.py, made from CLAUDE.md «Workers — who does what». A main-session tool call that matches a rule is refused with the rule's owner and reason; a worker's call (agent_id in the hook's input) is never checked here. Add a job by adding a rule, never a second hook.",
+  "token_refused": {
+    "_about": "a work item (lane 344, the lead 2026-11-05: «a refused token stops everything except reading»): the one kind of call allowed while Azure refuses this PC's token, for the main session and for workers alike — a shell line made solely of these exact commands, joined by a literal && and with no argument.",
+    "commands": [
+      "python .factory/tools/hooks/token_probe.py",
+      "git status",
+      "git log",
+      "git diff",
+      "git show",
+      "git branch",
+      "git remote",
+      "ls"
+    ]
+  },
+  "agent_models": {
+    "allowed": [
+      "sonnet",
+      "haiku"
+    ],
+    "coder_model": "opus",
+    "coder_description": "^Lane \\d+ Opus\\b"
+  },
+  "fallbacks": {
+    "_about": "Commands the main session may run by itself although a rule below would give them to a worker: asking again whether the tracker accepts the token, and the factory's own steps that build or test nothing (the journal, the argue and the hunt, a merge resolved by hand, the register's commands).",
+    "commands": [
+      "(^|/)token_probe\\.py\\b",
+      "^(python3?\\s+-m\\s+)?factory\\s+(journal|argue|hunt|result|cost|resolved|update|sync|gate|gate-merge|code-gate|request|show|note|add|activate|close|boundary-check)\\b"
+    ]
+  },
+  "tool_rules": [
+    {
+      "tools": "^mcp__(Claude_Browser|claude-in-chrome)__",
+      "owner": "Haiku (a live check of the running app) or Sonnet (a read of a web page)",
+      "reason": "every operation on the running system and every web read is a worker's"
+    },
+    {
+      "tools": "^(WebFetch|WebSearch)$",
+      "owner": "Sonnet",
+      "reason": "a read of a web page and a web search are Sonnet's"
+    }
+  ],
+  "everyone_tool_rules": [
+    {
+      "tools": "^(Artifact|ArtifactComments|ArtifactData)$|^mcp__[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__(batch|update|create|delete)$",
+      "reason": "nothing of the work is kept on a cloud service — every deliverable is a file on this PC (CLAUDE.md «Nothing needs the internet»)"
+    }
+  ],
+  "everyone_command_rules": [
+    {
+      "commands": [
+        "^git\\s+push\\b.*(\\s--force(-with-lease)?\\b|\\s-f\\b|\\s\\+\\S)",
+        "^git\\b.*\\s--no-verify\\b",
+        "^git\\s+add\\s+(.*\\s)?(-A|--all|\\.)(\\s|$)",
+        "^git\\s+reset\\b.*\\s--hard\\b",
+        "^git\\s+clean\\b"
+      ],
+      "reason": "never a force-push, never a skipped hook, never git add -A, never a hard reset or a clean (CLAUDE.md «Delivery»)"
+    },
+    {
+      "commands": [
+        "^taskkill\\b.*/IM\\b",
+        "^Stop-Process\\b.*\\s-(Name|ProcessName)\\b",
+        "^(pkill|killall)\\b",
+        "^wmic\\b.*\\bwhere\\b.*\\bname\\b"
+      ],
+      "reason": "a process is stopped only by its id, found from its port or its command line — never by its name, which stops another session's server (CLAUDE.md «Running locally»)"
+    }
+  ],
+  "everyone_ask_rules": [
+    {
+      "_about": "the lead, 2026-11-27: a restore never clears a cache; a session or a worker that tries is stopped until he approves the prompt. Paths are matched with / (the hook turns \\ into /).",
+      "commands": [
+        "^dotnet\\s+nuget\\s+locals\\b.*\\s(--clear|-c)(\\s|$)",
+        "^nuget(\\.exe)?\\s+locals\\b.*\\s-clear\\b",
+        "^dotnet\\s+(restore|build|test|publish|pack)\\b.*\\s--force(\\s|$)",
+        "^(dotnet|msbuild)(\\.exe)?\\b.*\\b(RestoreForce|RestoreNoCache)=true\\b",
+        "^(rm|Remove-Item|ri|rd|rmdir|del|erase)\\b.*(\\.nuget\\b|NuGet/v3-cache|NuGetScratch|NuGet/plugins-cache)"
+      ],
+      "reason": "a restore never clears a cache — never --force, never dotnet nuget locals --clear, nothing deleted in the NuGet folders; a stale build is cleared by deleting the projects' own bin and obj (CLAUDE.md «Running locally», the lead 2026-11-27). It runs only if the lead approves this prompt"
+    }
+  ],
+  "worker_command_rules": [
+    {
+      "commands": [
+        "^git\\s+(add|commit|stash|checkout|reset|restore|clean|rebase|merge|switch|cherry-pick|revert)(?=\\s|$)"
+      ],
+      "reason": "a worker never runs git add, commit, stash, checkout, reset, restore, rebase or merge — the kit's scripts do what a lane needs, and the rest is the main session's on the lead's word"
+    }
+  ],
+  "worker_writes": {
+    "_about": "A worker writes no file inside the primary checkout (CLAUDE.md «Workers»: no worker writes code); a lane's coder writes in its own worktree, which is outside it. allowed_inside: folders under the checkout a worker may still write in.",
+    "allowed_inside": [
+      ".claude/worktrees"
+    ],
+    "reason": "no worker writes a file in the primary checkout; a lane's coder writes in its own worktree, and a report goes to the work folder"
+  },
+  "top_level": {
+    "_about": "Nothing new at the top of the primary checkout or of a lane's worktree, for the main session and for every worker (2026-11-29): a Write, Edit or NotebookEdit path, and the targets of mkdir, touch, New-Item, a redirection, tee, Out-File, Set-Content, Add-Content, cp, mv, Copy-Item and Move-Item in a shell line. allowed: the entries the repository already has at its top (compared without case). lanes: the pattern of the folder names under <primary>/../lanes that are worktrees. A rules file without this key has no such rule.",
+    "allowed": [
+      ".azuredevops",
+      ".claude",
+      ".factory",
+      ".git",
+      ".github",
+      ".gitignore",
+      "AGENTS.md",
+      "backend",
+      "CLAUDE.md",
+      "docs",
+      "factory.json",
+      "frontend",
+      "HOW-TO-RUN.md",
+      "README.md",
+      "SCAFFOLD-REVIEW.md"
+    ],
+    "lanes": "^(L\\d+[a-z]?|GATE\\d+)$",
+    "reason": "the repository holds code only: a work file goes to <root>/Project\\work\\CR-<n>, a deliverable to Docs, a hand-off note to handoff (the lead, 2026-11-29)"
+  },
+  "secret_files": {
+    "_about": "the lead's standing rule: these files are never read or printed — not by the main session, not by a worker. allowed_commands: the commands that name one without printing its content.",
+    "names": "(?i)(appsettings[\\w.*?-]*\\.json|[\\w.-]+\\.lic|postman\\.settings\\.json|(^|[\\\\/\\s\"'])\\.env(\\.[\\w-]+)?(?=$|[\\s\"';|&]))",
+    "allowed_commands": [
+      "^git\\s+(add|status|ls-files|check-ignore|rm\\s+--cached)\\b",
+      "^git\\s+(diff|log|show)\\b.*\\s--(stat|name-only|name-status)\\b",
+      "^(ls|dir|Test-Path|Get-ChildItem)\\b"
+    ],
+    "reason": "a secret file is never read, printed or edited — appsettings*.json, a licence file (*.lic), postman.settings.json, .env"
+  },
+  "command_rules": [
+    {
+      "commands": [
+        "^dotnet\\s+(test|build|run|publish|ef)\\b",
+        "^(npx\\s+)?(vitest|tsc)\\b",
+        "^npm\\s+(run|test|install|ci|exec)\\b",
+        "^npx\\s+vite\\b",
+        "^newman\\b"
+      ],
+      "owner": "Haiku",
+      "reason": "builds, test suites and running the app are Haiku's"
+    },
+    {
+      "commands": [
+        "^(python3?\\s+-m\\s+)?factory\\s+(verify|release-prs|prune|setup)\\b",
+        "^(python3?\\s+-m\\s+)?factory\\s+doctor\\b.*\\s--offline\\b"
+      ],
+      "owner": "Haiku",
+      "reason": "a factory command that builds, runs the test suites, deletes worktrees or changes the tracker's process is Haiku's, from Claude's brief"
+    },
+    {
+      "commands": [
+        "^(curl|wget|netstat|Invoke-WebRequest|Invoke-RestMethod|Test-NetConnection)\\b.*(localhost|127\\.0\\.0\\.1|\\[::1\\])",
+        "^(netstat|Get-NetTCPConnection)\\b",
+        "^(Start-Process|Stop-Process|taskkill|kill)\\b",
+        "^Invoke-CimMethod\\b.*Win32_Process",
+        "^(start|Start-Job|schtasks)\\b",
+        "^wmic\\b.*\\bprocess\\b",
+        "^dotnet\\s+\\S+\\.dll\\b",
+        "^docker\\b",
+        "^(sqlcmd|sqlplus)\\b"
+      ],
+      "owner": "Haiku",
+      "reason": "port checks, starting or stopping a process and database operations are Haiku's"
+    },
+    {
+      "commands": [
+        "^git\\s+push\\b"
+      ],
+      "owner": "Haiku",
+      "reason": "every push is Haiku's"
+    }
+  ],
+  "team_push": {
+    "_about": "a work item: on a developer's PC (the environment variable role_variable equals role) a direct git push is allowed only in the explicit forms `git push [-u|--set-upstream] [--porcelain] remote <b>` and `git push … remote refs/heads/<b>:refs/heads/<b>`, one refspec, <b> a task branch (task_branch: group 2 is its work item id) whose `git config branch.<b>.kitTask` equals that id; every other form is refused, as is any push while `git config push.followTags` is true (as git reads a boolean) or a git global option stands before the push (push_config: -c, --namespace, --no-pager and the like — no explicit form has one), and any push on a line that runs it in another checkout than the call's own folder (push_elsewhere: a folder change before it, git -C, --git-dir, --work-tree) — the config read is the call's own folder's. The main session's «every push is Haiku's» lets such a push through. lead_commands are the lead's steps, refused on a developer's PC. With the variable unset or `lead` nothing here applies.",
+    "role_variable": "KIT_ROLE",
+    "role": "developer",
+    "remote": "origin",
+    "task_branch": "^(task|bug|story|enhancement|docs)/([1-9][0-9]{0,8})-[a-z0-9]+(-[a-z0-9]+){1,4}$",
+    "push_options": [
+      "-u",
+      "--set-upstream",
+      "--porcelain"
+    ],
+    "push_config": "\\bgit\\s+-[^;&|\\n]*\\bpush\\b",
+    "push_elsewhere": "(?:^|[;&|(\\n])\\s*(?:[\\w.]+\\\\)?(?i:cd|pushd|popd|chdir|Set-Location|Push-Location|Pop-Location|sl)(?:\\s|$|[;&|)])|\\bgit\\b[^;&|\\n]*?\\s(?:-C|--git-dir|--work-tree)(?:\\s|=)",
+    "push_reason": "a developer pushes only their own task branch (CLAUDE.md «Workers»)",
+    "lead_commands": [
+      "\\bfactory\\s+(merge|review-pr|release-prs|sync|sync-pr|sprint-start|init|setup|request|gate|gate-merge)\\b"
+    ],
+    "lead_reason": "the lead's step"
+  }
+}
