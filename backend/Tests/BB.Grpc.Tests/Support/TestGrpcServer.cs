@@ -42,6 +42,9 @@ internal sealed class TestGrpcServer : IAsyncDisposable
 
     public int Served => App.Services.GetRequiredService<EchoService.Counter>().Value;
 
+    /// <summary>Slow calls that reached the service (started, finished or not).</summary>
+    public int SlowStarted => App.Services.GetRequiredService<EchoService.Counter>().SlowStarted;
+
     public static async Task<TestGrpcServer> StartAsync(string name, IPAddress address, int grpcPort, string environment = "Development")
     {
         var restPort = FreePort(address);
@@ -80,6 +83,25 @@ internal sealed class TestGrpcServer : IAsyncDisposable
     }
 
     public Task StopAsync() => App.StopAsync();
+
+    /// <summary>
+    /// Whether a new TCP connection to the gRPC port is accepted now. Windows answers a closed loopback port only after
+    /// about 2 s, so no answer within 300 ms counts as refused.
+    /// </summary>
+    public async Task<bool> AcceptsConnectionsAsync()
+    {
+        using var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        try
+        {
+            await socket.ConnectAsync(new IPEndPoint(Address, GrpcPort), timeout.Token);
+            return true;
+        }
+        catch (Exception e) when (e is SocketException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -141,6 +163,7 @@ internal sealed class EchoService(EchoService.Identity identity, EchoService.Cou
 
     public override async Task<WhoResponse> Slow(WhoRequest request, ServerCallContext context)
     {
+        counter.StartSlow();
         await Task.Delay(request.DelayMs, context.CancellationToken);
         return Answer(context);
     }
@@ -156,9 +179,14 @@ internal sealed class EchoService(EchoService.Identity identity, EchoService.Cou
     internal sealed class Counter
     {
         private int _value;
+        private int _slowStarted;
 
         public int Value => Volatile.Read(ref _value);
 
+        public int SlowStarted => Volatile.Read(ref _slowStarted);
+
         public void Increment() => Interlocked.Increment(ref _value);
+
+        public void StartSlow() => Interlocked.Increment(ref _slowStarted);
     }
 }
