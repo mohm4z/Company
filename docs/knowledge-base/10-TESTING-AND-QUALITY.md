@@ -47,6 +47,11 @@ Conventions:
   and run alone in CI.
 - A test that needs Oracle must not silently pass without it: the CI report fails a project that skipped or ran nothing.
 - A bug fix starts with a failing test.
+- A test host reaches nothing outside the machine that the test did not start. A host that accepts test tokens sets
+  `JwtBearerOptions.ConfigurationManager` to a `StaticConfigurationManager` with the test issuer and signing key (as
+  `BB.Grpc.Tests`' `TestTokens` and Notification's `NotificationHost` do); setting `Configuration` alone in a
+  post-configure is too late, and every call then looks up the fake authority (a slow DNS answer once held every test
+  pod for 5 s, [README](README.md) G17).
 
 ## 3. Architecture and deploy rules that already exist
 
