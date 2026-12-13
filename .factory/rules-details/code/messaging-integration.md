@@ -198,7 +198,7 @@ internal sealed class InventoryWarehouseEventsConsumer(IServiceScopeFactory scop
 }
 
 // Application/IntegrationEventHandlers/<Producer>: the business reaction, NO SaveChanges
-public sealed class WarehouseEventsHandler(IWarehouseRepository warehouses, IClock clock, ICacheInvalidator cache, IRealtimeNotifier realtime)
+public sealed class WarehouseEventsHandler(IWarehouseRepository warehouses, TimeProvider time, ICacheInvalidator cache, IRealtimeNotifier realtime)
 {
     public async Task Handle(WarehouseCreated e, CancellationToken ct) { /* upsert the copy */ }
     public Task AfterSaveAsync() => cache.InvalidateAsync(WarehouseCache.Tag);   // after the inbox save committed

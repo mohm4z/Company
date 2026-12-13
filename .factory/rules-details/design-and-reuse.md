@@ -48,7 +48,15 @@ Every coder follows best practice and repeats nothing; the review and the gate c
 **Design**
 - One responsibility per class and per method. A method that needs section comments is split.
 - Depend on interfaces registered in DI, never on a concrete class across layers. No `new` of a service, no static state that holds data between requests.
-- A pattern only where it removes a real duplication or coupling. No abstraction with a single implementation and no second use in sight.
+- A pattern only where it removes a real duplication or coupling.
+- An interface stands at a boundary or where several implementations exist today, never "for later":
+  - A **port** is an interface the logic layer declares for what it needs from outside it (a store, an outside system,
+    the unit of work) and the data or adapter layer implements. One implementation is normal: the port is what keeps
+    the logic layer free of the database and the network, and the layer guard holds it.
+  - Several implementations that exist today (one connector per vendor, strategies chosen by data) share one interface.
+  - Inside a layer a class is used directly: no interface for one class (`ICustomerService` for `CustomerService`),
+    none added only so a test can mock it (a test mocks ports only), and none over what the platform already gives
+    (`TimeProvider`, `ILogger<T>`, `IOptions<T>`, `IHttpClientFactory`).
 - Async all the way, with the `CancellationToken` passed on. No `.Result`, `.Wait()` or `async void`.
 - Composition over inheritance. No file is named for a kind rather than a responsibility (`Models`, `Types`, `Common`, `Helpers`, `Misc`, `Utils`): utilities are grouped by responsibility, and a business rule in a vaguely named helper is a defect. One test class per file, each test named for one behaviour; one client component per file, its props type beside it.
 

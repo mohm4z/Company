@@ -43,7 +43,7 @@ reported»).
 | Project | Tests | Style |
 |---|---|---|
 | `<Svc>.Domain.Tests` | Aggregate rules, value objects, every error code | Pure, no mocks, no I/O |
-| `<Svc>.Application.Tests` | Handlers: happy path, each failure, order of checks, nothing saved on failure, events/realtime queued, cache invalidated after save | In-memory fakes of the ports (repositories, `IUnitOfWork`, `IClock`, `IOutbox`) |
+| `<Svc>.Application.Tests` | Handlers: happy path, each failure, order of checks, nothing saved on failure, events/realtime queued, cache invalidated after save | In-memory fakes of the ports (repositories, `IUnitOfWork`, `IOutbox`), a manual `TimeProvider` for time |
 | `<Svc>.IntegrationTests` | Read stores, repositories, EF mapping, cache decorators, consumers on real Oracle / Redis | Oracle-backed tests use an `[OracleFact]` attribute that skips unless the project's connection variable (e.g. `COMPANY_ORACLE_TEST_CONNECTION`) is set; they run in the `backend-oracle` CI job. Redis through Testcontainers |
 | `<Svc>.ArchitectureTests` | `LayerDependencyTests` (copy Sales'), service-specific boundaries | Reflection over compiled assemblies |
 | `<Svc>.Worker.Tests` | Job wiring, input mapping, management API surface | Test host |
@@ -56,7 +56,7 @@ Conventions:
   (`Every_create_endpoint_takes_an_idempotency_key`, `Domain_references_only_the_domain_building_block`).
 - One test class per subject (`CustomerTaxNumberTests`). Arrange / act / assert without comments that only name the
   sections.
-- Tests are deterministic: time through a fake `IClock` / `TimeProvider`, ids through factories, no sleeps (use the
+- Tests are deterministic: time through a manual `TimeProvider`, ids through factories, no sleeps (use the
   existing test helpers that wait for a condition). Tests that depend on timing carry `[Trait("Category", "Timing")]`
   and run alone in CI.
 - A test that needs Oracle must not silently pass without it: the CI report fails a project that skipped or ran nothing.

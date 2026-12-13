@@ -25,7 +25,7 @@ Contracts ─► (nothing of ours)
 |---|---|---|
 | `Domain` | Aggregates, value objects, strongly typed ids, `XxxErrors`, repository interfaces, domain rules | EF, HTTP, Kafka, logging, configuration |
 | `Contracts` | Topic names, integration event records, `.proto` files, samples | Anything that references our code |
-| `Application` | One folder per command/query with its handler, DTOs, ports (`IUnitOfWork`, `IClock`, read stores), permission constants, integration-event handlers | EF Core, `DbContext`, ASP.NET, Kafka, Redis, `BB.Web`, `BB.Messaging` |
+| `Application` | One folder per command/query with its handler, DTOs, ports (`IUnitOfWork`, read stores, outside systems), permission constants, integration-event handlers | EF Core, `DbContext`, ASP.NET, Kafka, Redis, `BB.Web`, `BB.Messaging` |
 | `Infrastructure` | `DbContext`, EF configurations, repositories, read stores, caching decorators, migrations, Kafka consumers, anti-corruption adapters | HTTP endpoints, `BB.Web` |
 | `Api` | `Program.cs`, minimal-API endpoints, request records, the permission manifest, gRPC services | Business rules, data access |
 
@@ -102,7 +102,7 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
   Protos/<svc>/internal/v1/    gRPC contracts (only if the service serves gRPC)
 
 <Svc>.Application/
-  Abstractions/                IUnitOfWork, IClock, ports to the outside (ITaxNumberVerifier)
+  Abstractions/                IUnitOfWork, ports to the outside (ITaxNumberVerifier); time is TimeProvider (G22)
   Features/<Aggregates>/
     Commands/<Verb><Aggregate>/   <Verb><Aggregate>Command.cs, ...CommandHandler.cs, [...CommandValidator.cs]
     Queries/<Name>/               <Name>Query.cs, <Name>QueryHandler.cs
@@ -176,8 +176,8 @@ enforces the rest.
 - Every `async` method takes a `CancellationToken cancellationToken` as its last parameter and passes it on.
 - `ArgumentNullException.ThrowIfNull` / `ArgumentException.ThrowIfNullOrWhiteSpace` for programmer errors only (never for
   user input, which returns a `Result`).
-- No `DateTime.Now` / `DateTime.UtcNow` / `Guid.NewGuid()` scattered in logic: time comes from `IClock` (Application) or
-  `TimeProvider`; new ids from `<Aggregate>Id.New()`.
+- No `DateTime.Now` / `DateTime.UtcNow` / `Guid.NewGuid()` scattered in logic: time comes from `TimeProvider` (an
+  `IClock` port is G22); new ids from `<Aggregate>Id.New()`.
 - Regexes are `[GeneratedRegex]` on a `partial` type.
 - Hot-path or repeated log lines use `[LoggerMessage]` source-generated methods; others use `ILogger` with message
   templates. Never string interpolation in a log call.
@@ -312,7 +312,7 @@ Reference: `Sales.Application/Features/Customers`.
 ```csharp
 public sealed record CreateCustomerCommand(string? Name, string? Email, string? Phone, Guid? DefaultWarehouseId = null);
 
-public sealed class CreateCustomerCommandHandler(ICustomerRepository customers, IUnitOfWork unitOfWork, IClock clock /*, ... */)
+public sealed class CreateCustomerCommandHandler(ICustomerRepository customers, IUnitOfWork unitOfWork, TimeProvider time /*, ... */)
 {
     public async Task<Result<CustomerDto>> Handle(CreateCustomerCommand command, CancellationToken cancellationToken)
     {
@@ -378,7 +378,7 @@ Details for EF, migrations, caching and Oracle are in [data-persistence.md](data
   like Sales: `Add<Svc>Persistence` (both hosts), `Add<Svc>KafkaConsumers` and `Add<Svc>Integration` (API only).
 - Repositories are `internal sealed`, take the `DbContext`, and expose only what the domain port declares.
 - `UnitOfWork` is a one-line wrapper of `DbContext.SaveChangesAsync`.
-- `SystemClock : IClock` is registered as a singleton.
+- Time is .NET's `TimeProvider`, registered as `TimeProvider.System` (the `SystemClock : IClock` adapters still in some services are G22).
 - Adapters to other systems (Integration, MasterData) live in `AntiCorruptionLayer/<System>/` and translate the other
   system's model into this service's ports. The Application layer never sees an Integration or gRPC type.
 - Ports that are optional per host get a no-op default with `TryAddSingleton` and are replaced by the real one with

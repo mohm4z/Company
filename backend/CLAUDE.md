@@ -47,7 +47,7 @@ Stack: .NET 10, minimal APIs, EF Core on Oracle (one schema per service), Kafka 
 - `outbox.Enqueue(...)` and `IRealtimeNotifier.Changed(...)` before `SaveChangesAsync`; cache invalidation after it.
   A consumer that changes data derives from `KafkaInboxConsumer<TDbContext>` (rule 3.5).
 - Logs: `ILogger<T>` with message templates (`CA2254` is an error); no bodies, headers, tokens, secrets or personal
-  data (observability.md §2). Time from `IClock` / `TimeProvider`, never `DateTime.Now` / `UtcNow` in Domain or Application.
+  data (observability.md §2). Time from `TimeProvider` (`IClock` is G22), never `DateTime.Now` / `UtcNow` in Domain or Application.
 - Migrations: `dotnet ef migrations add` in the owning service's Infrastructure, in the same commit as the model change;
   never edit a merged migration; safe for a rolling upgrade; outside Development they run only through `--migrate`
   ([data-persistence.md §5](../.factory/rules-details/code/data-persistence.md#5-migrations)).

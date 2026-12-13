@@ -46,7 +46,7 @@ marked `.IsNotAudited()`.
 7.5 Schema changes are EF migrations of the owning service only. Migrations run in Development on start and, in every
 other environment, only through `--migrate` in the Helm pre-upgrade Job. A pod in production never migrates.
 
-7.6 Time comes from `IClock` / `TimeProvider`, stored as UTC. Code MUST NOT call `DateTime.Now` or `DateTime.UtcNow` in
+7.6 Time comes from `TimeProvider`, stored as UTC. Code MUST NOT call `DateTime.Now` or `DateTime.UtcNow` in
 Domain or Application.
 
 ---
