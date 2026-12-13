@@ -3,8 +3,8 @@
 Reference: Inventory (simple) and Sales (with worker, gRPC, Integration).
 
 1. **Decide** the bounded context: write `docs/CONTEXT-MAP.md` and `docs/UBIQUITOUS-LANGUAGE.md` for it; confirm no
-   existing service owns the capability ([architecture.md §2](../architecture.md#2-kinds-of-projects)).
-2. **Skeleton**: create `backend/Services/<Svc>/` exactly as [backend.md §1](../backend.md#1-service-skeleton) (copy the
+   existing service owns the capability ([architecture.md «Kinds of projects»](../architecture.md#2-kinds-of-projects)).
+2. **Skeleton**: create `backend/Services/<Svc>/` exactly as [backend.md «Service skeleton»](../backend.md#1-service-skeleton) (copy the
    Inventory tree and rename; keep the `.gitkeep` folders), add the projects to `Company.sln` and a `<Svc>.slnf`.
 3. **Project references** per layer (Domain → `BB.Domain`; Application → Domain, Contracts, `BB.Application`;
    Infrastructure → Application, `BB.Infrastructure`, `BB.Messaging`, `BB.Caching`, `Platform.Audit.Client`,
@@ -18,13 +18,13 @@ Reference: Inventory (simple) and Sales (with worker, gRPC, Integration).
    owner").
 6. **Database**: new Oracle user/schema `<SVC>`, connection string `<Svc>Db` (empty in `appsettings.json`, local value
    in `appsettings.Development.json`), `<Svc>DbContext` with the BB configurations it needs, first migration.
-7. **Host**: `Program.cs` in the order of [backend.md §7](../backend.md#programcs-order); `AddPlatformObservability("<svc>")`;
+7. **Host**: `Program.cs` in the order of [backend.md «Api layer»](../backend.md#programcs-order); `AddPlatformObservability("<svc>")`;
    `<Svc>PermissionManifest`; `/health`, readiness, `--migrate`; `launchSettings.json` with the next free port.
 8. **Kafka**: `Kafka:ClientId = <svc>-api`, `ConsumerGroupId = <svc>-service`; a `KafkaUser` named `<svc>-api` with
    topic ACLs for the manifest topics it writes (`authz.permission-manifests.v1`, `notification.realtime-topics.v1`),
    the effective permissions it reads, `audit.entries.v1` and its own topics, **and two group ACLs**: the prefix
    `<svc>-api-` and the literal `<svc>-service` (the inbox group is not covered by the prefix; copy `sales-api` in
-   `kafka-users.yaml`, [messaging-integration.md §2](../messaging-integration.md#2-kafka-topics)). `KafkaDeployRulesTests` fails without
+   `kafka-users.yaml`, [messaging-integration.md «Kafka topics»](../messaging-integration.md#2-kafka-topics)). `KafkaDeployRulesTests` fails without
    them.
 9. **Identity**: a machine client if it calls gRPC; `Authentication` section (audience `company-api`, `ServiceAudience`
    if it serves gRPC).
@@ -33,5 +33,5 @@ Reference: Inventory (simple) and Sales (with worker, gRPC, Integration).
 11. **Deploy**: `deploy/Dockerfile`, `deploy/helm/values.yaml`, CI `images` matrix, `.claude/launch.json`.
 12. **Frontend**: add the service to `orval.config.ts`; `npm run generate:module -- <module>`.
 13. **Docs**: root README (features, services, ports, topics, repository layout), `backend/README.md` section,
-    `HOW-TO-RUN.md` settings, chart README table, [architecture.md §3](../architecture.md#3-services-ports-and-ownership).
+    `HOW-TO-RUN.md` settings, chart README table, [architecture.md «Services, ports and ownership»](../architecture.md#3-services-ports-and-ownership).
 14. Build its first feature with Recipe A.

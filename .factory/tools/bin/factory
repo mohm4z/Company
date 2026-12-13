@@ -1,0 +1,4 @@
+#!/bin/sh
+# The factory CLI on PATH (the launcher adds this folder). Standard library Python only; -B writes no __pycache__ into the kit.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PYTHONPATH="$HERE/.." exec python -B -m factory "$@"

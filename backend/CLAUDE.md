@@ -17,10 +17,10 @@ Stack: .NET 10, minimal APIs, EF Core on Oracle (one schema per service), Kafka 
   [`Platform/Workflow/docs/INTEGRATION-GUIDE.md`](Platform/Workflow/docs/INTEGRATION-GUIDE.md).
 - No new pattern, library, project kind or folder kind without the lead's decision (rule 1.2; `../CLAUDE.md` «No enhancement without the lead's approval»).
 
-## Layers and folders (Article 4, backend.md §1)
+## Layers and folders (Article 4, backend.md «Service skeleton»)
 - Projects: `<Svc>.Domain`, `.Contracts`, `.Application`, `.Infrastructure`, `.Api`, `.Worker` (only with jobs);
-  platform services also `Platform.<Svc>.Client`. Folder kinds inside each project: backend.md §1 "Inside each project";
-  recorded platform differences: [architecture.md §2.1](../.factory/rules-details/code/architecture.md#21-which-template-applies-where).
+  platform services also `Platform.<Svc>.Client`. Folder kinds inside each project: backend.md «Service skeleton» "Inside each project";
+  recorded platform differences: [architecture.md «Which template applies where»](../.factory/rules-details/code/architecture.md#21-which-template-applies-where).
 - Domain → `BB.Domain` only. Application has no EF, ASP.NET, Kafka, Redis, `BB.Web`, `BB.Messaging`. `DbContext`,
   migrations and consumers live in Infrastructure. `BB.*` building blocks are technical only.
 - Business rules live in the aggregate; handlers orchestrate; an endpoint only binds, calls the handler and maps the
@@ -47,10 +47,10 @@ Stack: .NET 10, minimal APIs, EF Core on Oracle (one schema per service), Kafka 
 - `outbox.Enqueue(...)` and `IRealtimeNotifier.Changed(...)` before `SaveChangesAsync`; cache invalidation after it.
   A consumer that changes data derives from `KafkaInboxConsumer<TDbContext>` (rule 3.5).
 - Logs: `ILogger<T>` with message templates (`CA2254` is an error); no bodies, headers, tokens, secrets or personal
-  data (observability.md §2). Time from `TimeProvider` (`IClock` is G22), never `DateTime.Now` / `UtcNow` in Domain or Application.
+  data (observability.md «Writing logs»). Time from `TimeProvider` (`IClock` is G22), never `DateTime.Now` / `UtcNow` in Domain or Application.
 - Migrations: `dotnet ef migrations add` in the owning service's Infrastructure, in the same commit as the model change;
   never edit a merged migration; safe for a rolling upgrade; outside Development they run only through `--migrate`
-  ([data-persistence.md §5](../.factory/rules-details/code/data-persistence.md#5-migrations)).
+  ([data-persistence.md «Migrations»](../.factory/rules-details/code/data-persistence.md#5-migrations)).
 - Jobs only in `<Svc>.Worker` with `BB.Jobs`; no `BackgroundService` timers for business work ([background-jobs.md](../.factory/rules-details/code/background-jobs.md)).
 
 ## Tests and done (Article 11, testing.md)

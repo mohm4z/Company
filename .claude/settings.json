@@ -1,0 +1,54 @@
+{
+  "permissions": {
+    "deny": [
+      "Artifact",
+      "ScheduleWakeup",
+      "SuggestPluginInstall",
+      "SearchPlugins",
+      "SuggestSkills",
+      "ReportFindings",
+      "SendUserFile"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if python -c \"import sys\" </dev/null >/dev/null 2>&1; then exec python -I \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/prompt_guard.py\"; fi; . \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/no-python.sh\" prompt; echo \"Python غير مثبّت أو غير موجود في PATH، وملف الكيت .factory/tools/hooks/no-python.sh مفقود: أعده بـ git checkout -- .factory — Python is not installed or not on PATH, and the kit's .factory/tools/hooks/no-python.sh is missing: restore it with git checkout -- .factory\" >&2; exit 2",
+            "timeout": 15,
+            "onFailure": "block",
+            "statusMessage": "Checking the prompt for blocked words"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Bash|PowerShell|Write|Edit|NotebookEdit|Read|Grep|WebFetch|WebSearch|Artifact|ArtifactComments|ArtifactData|mcp__Claude_Browser__.*|mcp__claude-in-chrome__.*|mcp__[0-9a-f]{8}-.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if python -c \"import sys\" </dev/null >/dev/null 2>&1; then exec python \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/command_guard.py\"; fi; . \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/no-python.sh\" tool; echo \"Python غير مثبّت أو غير موجود في PATH، وملف الكيت .factory/tools/hooks/no-python.sh مفقود: أعده بـ git checkout -- .factory — Python is not installed or not on PATH, and the kit's .factory/tools/hooks/no-python.sh is missing: restore it with git checkout -- .factory\" >&2; exit 2",
+            "timeout": 15,
+            "onFailure": "block",
+            "statusMessage": "Checking who should run this"
+          }
+        ]
+      }
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "project-local": {
+      "source": {
+        "source": "directory",
+        "path": "./.factory/tools/claude-marketplace"
+      },
+      "autoUpdate": false
+    }
+  },
+  "enabledPlugins": {
+    "project-lsp@project-local": true
+  }
+}

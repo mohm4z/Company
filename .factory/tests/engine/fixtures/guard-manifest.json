@@ -1,0 +1,10 @@
+{
+ "approved_by": "lead",
+ "guards": [
+  {"name": "DependencyGraphTests", "applies_when": "always"},
+  {"name": "ApiContractTests", "applies_when": ["src/Orders.Api/**", "contracts/**"]},
+  {"name": "MigrationGeneratorCheck", "applies_when": ["src/Orders.Data/Migrations/**", "src/Orders.Domain/**", "src/Orders.Data/OrdersDbContext.cs", "src/Orders.Data/Configurations/**"]},
+  {"name": "MigrationManifestTests", "applies_when": ["src/Orders.Data/Migrations/**", "src/Orders.Domain/**", "src/Orders.Data/OrdersDbContext.cs", "src/Orders.Data/Configurations/**"]},
+  {"name": "GuardManifestAgreement", "applies_when": "always"}
+ ]
+}

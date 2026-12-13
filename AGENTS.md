@@ -3,10 +3,11 @@
 The rules are two files: `CLAUDE.md` (how work is done, for every task) and `.claude/rules/code-rules.md` (the code
 rules: design, data, contract, runtime, authority, outside systems); `.factory/rules-details/` holds their full text under
 the same headings. This file does not repeat them: **read `CLAUDE.md` first, whole, then `.claude/rules/code-rules.md`
-whole before any code or review, then the `.factory/rules-details/` file of every section your task touches and, for this codebase's own way of
-doing it, the area file of `.factory/rules-details/code/` (index: its `README.md`).** Where
+whole before any code or review, then the `.factory/rules-details/` file of every section your task touches and, when
+the project has filled it, the area file of `.factory/rules-details/code/` for the code you touch (index: its
+`README.md`).** Where
 this file and those two differ, they win. The project's own values (stack, layout, branches, limits, policies) are
-`docs/PROJECT-VALUES.md`, cited as «Project values: <row>»; its terms (lane, gate, CHECK, argue, hunt, refute) are
+`.factory/PROJECT-VALUES.md`, cited as «Project values: <row>»; its terms (lane, gate, CHECK, argue, hunt, refute) are
 `CLAUDE.md` «Words».
 
 ## Your role

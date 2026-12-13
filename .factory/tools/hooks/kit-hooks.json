@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python", "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hooks/run.py", "SessionStart"], "timeout": 15}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python", "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hooks/run.py", "UserPromptSubmit"], "timeout": 15, "onFailure": "block"}]}
+    ],
+    "PreToolUse": [
+      {"matcher": "*", "hooks": [{"type": "command", "command": "python", "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hooks/run.py", "PreToolUse"], "timeout": 20, "onFailure": "block"}]}
+    ],
+    "PreSkillShellCommand": [
+      {"hooks": [{"type": "command", "command": "python", "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hooks/run.py", "PreSkillShellCommand"], "timeout": 20, "onFailure": "block"}]}
+    ],
+    "PostToolUse": [
+      {"matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash", "hooks": [{"type": "command", "command": "python", "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hooks/run.py", "PostToolUse"], "timeout": 15}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "python", "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hooks/run.py", "Stop"], "timeout": 60}]}
+    ],
+    "SubagentStop": [
+      {"hooks": [{"type": "command", "command": "python", "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hooks/run.py", "SubagentStop"], "timeout": 15}]}
+    ]
+  }
+}

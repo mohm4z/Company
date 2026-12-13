@@ -1,0 +1,4 @@
+# A product often ignores every bin/ folder (build output); the factory's command lives in tools/bin, so it is kept.
+!tools/bin/
+# The kit runs from source: bytecode a Python run leaves (python -m factory without the command, a test run) is never committed.
+__pycache__/

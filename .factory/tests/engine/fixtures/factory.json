@@ -1,0 +1,25 @@
+{
+ "branches": {"integration": "sprint/{sprint}"},
+ "release": {"targets": ["main"]},
+ "reviewer": {"model": "gpt-6.2-sol", "effort": "high", "argue_timeout": 600, "hunt_timeout": 900},
+ "verify": {
+  "build": ["dotnet", "build", "Orders.slnx", "-c", "Release"],
+  "dotnet_test": ["dotnet", "test", "{project}", "--no-build", "-c", "Release", "--results-directory", "{results}"],
+  "client_test": ["npm", "--prefix", "storefront", "test", "--", "--run", "--maxWorkers=4", "{files}"]
+ },
+ "projects": {
+  "Orders.Domain": {"path": "src/Orders.Domain/", "tests": ["tests/Orders.Domain.Tests"]},
+  "Orders.Data": {"path": "src/Orders.Data/", "tests": ["tests/Orders.Data.Tests"], "depends_on": ["Orders.Domain"]},
+  "Orders.Api": {"path": "src/Orders.Api/", "tests": ["tests/Orders.Api.Tests"], "depends_on": ["Orders.Domain"]}
+ },
+ "client": {"root": "storefront/", "features": "storefront/src/features/"},
+ "guards": {"tests": "tests/Orders.Guards", "applies_when": ["src/**", "contracts/**", "Directory.*.props"]},
+ "impact": [{"when": ["contracts/**"], "also": ["Orders.Api"], "client": true}],
+ "uncertain": ["Directory.Build.props", "Directory.Packages.props", "*.slnx", "global.json", "storefront/package.json"],
+ "data": {
+  "model_globs": ["src/Orders.Domain/**/*.cs", "src/Orders.Data/OrdersDbContext.cs", "src/Orders.Data/Configurations/**"],
+  "migrations": "src/Orders.Data/Migrations/**",
+  "snapshot": "src/Orders.Data/Migrations/*ModelSnapshot.cs",
+  "manifest": "src/Orders.Data/migrations.manifest.json"
+ }
+}

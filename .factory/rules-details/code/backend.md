@@ -12,7 +12,7 @@ How backend code is written, layer by layer. The reference is **Sales → Custom
 4.1 Every service that has business data has the same principal layers and the same dependency direction (a service
 with no data, such as Notification, has only its `Api`, `Contracts` and client projects). This is a baseline, not the
 full project list: a platform service may add recorded projects around it, such as Integration's gateway host and
-connectors ([backend.md §1](#1-service-skeleton), [architecture.md §2.1](architecture.md#21-which-template-applies-where)):
+connectors ([backend.md «Service skeleton»](#1-service-skeleton), [architecture.md «Which template applies where»](architecture.md#21-which-template-applies-where)):
 
 ```
 Api ─► Application ─► Domain ─► BB.Domain
@@ -46,11 +46,11 @@ their dependency direction (rule 4.1), but its full list of projects may carry r
   `Integration.Connectors.Abstractions` (the connector SDK) and one `Integration.Connectors.<Vendor>` project per third
   party (today `Integration.Connectors.MockPartner`). The authoritative references are `backend/Platform/Integration/src/`,
   `Solution.ArchitectureTests/IntegrationRulesTests.cs` (connectors reference only the SDK and the contracts, only the
-  Integration hosts reference connectors) and [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) §4 and §6.
+  Integration hosts reference connectors) and [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) section 4 and section 6.
 - A platform service with no data of its own (**Notification**) has only `<Svc>.Api`, `<Svc>.Contracts` and
   `Platform.<Svc>.Client`.
 - The other recorded platform differences (**Audit**, **Workflow**) are in
-  [architecture.md §2.1](architecture.md#21-which-template-applies-where).
+  [architecture.md «Which template applies where»](architecture.md#21-which-template-applies-where).
 
 Create empty folders with a `.gitkeep`; do not invent other top-level folders. A project kind that none of these has is
 the lead's decision (`CLAUDE.md` «No enhancement without the lead's approval»), not a copy of an extension.
@@ -182,7 +182,7 @@ enforces the rest.
 - Hot-path or repeated log lines use `[LoggerMessage]` source-generated methods; others use `ILogger` with message
   templates. Never string interpolation in a log call.
 - **XML doc comments** on every public type and on every member whose reason is not obvious. Explain *why*, and cite
-  the design decision (`docs/plans/AUTH-PLAN.md §7`, `round-2 B-01`), as the existing code does. Do not narrate *what* the
+  the design decision (`docs/plans/AUTH-PLAN.md section 7`, `round-2 B-01`), as the existing code does. Do not narrate *what* the
   next line does.
 - No commented-out code, no `TODO` without an owner and a reason.
 
@@ -290,14 +290,14 @@ The kinds a use case returns:
 | `Validation` | 400 | Bad input; set `field` |
 | `Forbidden` | 403 | Not allowed for this record (the permission check itself is the pipeline's) |
 | `NotFound` | 404 | The resource does not exist |
-| `Conflict` | 409 | Uniqueness, stale version, wrong state (Integration's management API answers a stale version with `412`, §8) |
+| `Conflict` | 409 | Uniqueness, stale version, wrong state (Integration's management API answers a stale version with `412`, section 8) |
 | `Unprocessable` | 422 | Well-formed but refused on its merits (often by a third party) |
 | `Unavailable` | 503 | A dependency did not answer; carry the `errorId` that was logged |
 
 `Unauthenticated`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests` and
 `Unexpected` are produced only by the building blocks' pipeline and exception handlers (`BB.Web` `PlatformProblems`,
 `BB.Observability`). `ToProblem()` maps every kind through the table of rule 5.5 (`ErrorProblems.HttpStatus`,
-checked against the tool's table by `ErrorCatalogTests`) and writes the §6 shape: `codes`, `details` (`code`, `field`,
+checked against the tool's table by `ErrorCatalogTests`) and writes the section 6 shape: `codes`, `details` (`code`, `field`,
 `params`), the first error's message as `detail`, field messages in `errors` for `400` / `409` / `422`, and the logged
 `errorId` of a `503`.
 
@@ -435,7 +435,7 @@ Rules:
    | List | `GET /things` | `200` with `CursorPage<T>` or `PagedResult<T>` |
    | Get one | `GET /things/{id:guid}` | `200` |
    | Create | `POST /things` + `.WithIdempotency()` | `201 Created` with location and the DTO |
-   | Update (replace) | `PUT /things/{id:guid}` with `version` in the body | `200` with the DTO; `409` when the version is stale (Integration: `If-Match`, §8) |
+   | Update (replace) | `PUT /things/{id:guid}` with `version` in the body | `200` with the DTO; `409` when the version is stale (Integration: `If-Match`, section 8) |
    | Delete | `DELETE /things/{id:guid}` | `204` |
    | Action on a resource | `POST /things/{id:guid}/<verb>` (`/enable`, `/replay`, `/cancel`) | `200` / `204` |
    | Bulk / operator action | `POST /things/<verb>` (`/republish`) | `202` / `200` |
@@ -492,7 +492,7 @@ holds no business code.
   version travels in the request body.
 
   **Integration's management API** is the recorded second contract (`Integration.Api/Http/Preconditions.cs`,
-  [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
+  [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) section 11). Answers that carry a record carry its `ETag` (the quoted
   version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (`SYS-PLT-0014`),
   a missing one on a route that requires it `428 Precondition Required` (`SYS-PLT-0013`), a malformed one `400`
   (`SYS-PLT-0015`), all through `PlatformProblems`; the screen treats a `412` as stale (`isStale`).
@@ -555,7 +555,7 @@ holds no business code.
   service: the building blocks handle the unexpected at each boundary (rule 5.7). Catch only a specific,
   known technical failure to translate it into a typed `Error` (and log it once with its error id): `catch (XException)`
   or `catch (Exception e) when (e is XException or YException)`. A gRPC call's failure is `exception.ToResult()`
-  (messaging-integration.md §7), a consumer's refusal is `return result;` (messaging-integration.md §5), a job's is `result.ThrowIfFailed()` (background-jobs.md §3).
+  (messaging-integration.md «gRPC between our services»), a consumer's refusal is `return result;` (messaging-integration.md «Consuming (inbox)»), a job's is `result.ThrowIfFailed()` (background-jobs.md «Rules»).
   `ErrorRulesTests.No_catch_all_in_services` fails on any other catch-all outside its allowlist (a hosted loop, a
   partner's connector code, an after-the-fact log write: each entry with its reason).
 - No static mutable state, no `Task.Run` fire-and-forget, no `async void`.

@@ -1,0 +1,130 @@
+{
+ "approved_by": "lead",
+ "guards": [
+  {
+   "name": "DependencyGraphTests",
+   "rules": "«Where a file lives»",
+   "applies_when": "always"
+  },
+  {
+   "name": "OneTypePerFileTests",
+   "rules": "«One type per file»",
+   "applies_when": "always"
+  },
+  {
+   "name": "DataAccessOwnershipTests",
+   "rules": "«Reuse is proved, and data access has one home»",
+   "applies_when": "always"
+  },
+  {
+   "name": "ClientTreeGuard",
+   "rules": "«Reuse is proved, and data access has one home», «Support matrix and accessibility»",
+   "applies_when": "always"
+  },
+  {
+   "name": "HardCodedCodesTests",
+   "rules": "«Business decisions are data, not code»",
+   "applies_when": "always"
+  },
+  {
+   "name": "ForbiddenCallsTests",
+   "rules": "«One approach, never two», «Built once, configured per environment»",
+   "applies_when": "always"
+  },
+  {
+   "name": "SchemaConventionTests",
+   "rules": "«Database schema», «Logic lives in the logic layer only — never in a database, never in the client», «A request happens more than once — concurrency, jobs, offline»",
+   "applies_when": "always"
+  },
+  {
+   "name": "MigrationGeneratorCheck",
+   "rules": "«Database schema»",
+   "applies_when": [
+    "src/**/Migrations/**",
+    "src/**/Domain/**",
+    "src/**/*DbContext.cs",
+    "src/**/Configurations/**"
+   ]
+  },
+  {
+   "name": "ContractCollectionTests",
+   "rules": "«An integration and its mock move together»",
+   "applies_when": "always"
+  },
+  {
+   "name": "RetirementCheck",
+   "rules": "«An integration and its mock move together»",
+   "applies_when": "always"
+  },
+  {
+   "name": "ErrorCatalogTests",
+   "rules": "«Errors»",
+   "applies_when": "always"
+  },
+  {
+   "name": "ApiContractTests",
+   "rules": "«API responses», «The screen offers exactly what the server accepts», «A request happens more than once — concurrency, jobs, offline»",
+   "applies_when": "always"
+  },
+  {
+   "name": "PermissionCodesTests",
+   "rules": "«Business decisions are data, not code»",
+   "applies_when": "always"
+  },
+  {
+   "name": "PagingTests",
+   "rules": "«Performance»",
+   "applies_when": "always"
+  },
+  {
+   "name": "SeedIdempotencyTests",
+   "rules": "«Reference data is seeded»",
+   "applies_when": "always"
+  },
+  {
+   "name": "StartupRefusalTests",
+   "rules": "«Built once, configured per environment», «No simulation in the code»",
+   "applies_when": "always"
+  },
+  {
+   "name": "JobDuplicateDeliveryTests",
+   "rules": "«A request happens more than once — concurrency, jobs, offline»",
+   "applies_when": "always"
+  },
+  {
+   "name": "ServiceGraphTests",
+   "rules": "«The service graph», «Performance»",
+   "applies_when": "always"
+  },
+  {
+   "name": "AuditTests",
+   "rules": "«Technical logs and business audit are two things»",
+   "applies_when": "always"
+  },
+  {
+   "name": "UnboundedWaitTests",
+   "rules": "«Code quality standard»",
+   "applies_when": "always"
+  },
+  {
+   "name": "AccessibilityRender",
+   "rules": "«Support matrix and accessibility»",
+   "applies_when": "always"
+  },
+  {
+   "name": "GlossaryTests",
+   "rules": "«Code quality standard»",
+   "applies_when": "always"
+  },
+  {
+   "name": "RulesFilesAgreeTests",
+   "rules": "every section",
+   "applies_when": "always"
+  },
+  {
+   "name": "GuardManifestAgreement",
+   "rules": "every section",
+   "applies_when": "always"
+  }
+ ]
+}

@@ -1,10 +1,9 @@
 # Documentation
 
-Every document in `docs/` lives in the folder of its kind. Beside this index, only the project's values sit directly
-in `docs/`: [`PROJECT-VALUES.md`](PROJECT-VALUES.md)
+Every document in `docs/` lives in the folder of its kind. Beside this index, nothing sits directly in `docs/`
 ([rule 12.4](../.factory/rules-details/code/architecture.md#article-12-where-documents-live); enforced by
-`Solution.ArchitectureTests/DocsLayoutTests.cs`). The rules are not documents of `docs/`: they are `CLAUDE.md`,
-`.claude/rules/code-rules.md` and `.factory/rules-details/`, with this codebase's own details in
+`Solution.ArchitectureTests/DocsLayoutTests.cs`). The rules and the project's values are not documents of `docs/`: they are `CLAUDE.md`,
+`.claude/rules/code-rules.md`, `.factory/rules-details/` and [`.factory/PROJECT-VALUES.md`](../.factory/PROJECT-VALUES.md), with this codebase's own details in
 [`.factory/rules-details/code/`](../.factory/rules-details/code/README.md).
 
 | Folder | What goes there | Contents today |

@@ -22,7 +22,7 @@ boundaries (`npm run lint`).
 8.3 The backend is called only through the generated orval clients, wrapped in React Query hooks in the feature's
 `api/` folder. Nobody edits `src/shared/api/generated/`. One approved exception: the call to Web.Bff's own
 `GET /api/jobs/overview` is written by hand (`modules/jobs/shared/api/jobsOverview.ts`), because Web.Bff publishes no
-OpenAPI document for it ([frontend.md §5](#5-calling-the-backend)). Every service API still uses a generated
+OpenAPI document for it ([frontend.md «Calling the backend»](#5-calling-the-backend)). Every service API still uses a generated
 client.
 
 8.4 Every visible text goes through i18n, in Arabic (the default, RTL) and English. Styles use the shared tokens and
@@ -56,7 +56,7 @@ frontend/src/
 │   ├── permissions.ts   permission codes (same strings as the backend)
 │   ├── shared/api/      queryKeys.ts, realtimeTopics.ts (module-wide)
 │   ├── shared/components/, shared/lib/   shared by features of THIS module only
-│   └── features/<feature>/              one vertical slice (see §3)
+│   └── features/<feature>/              one vertical slice (see section 3)
 ├── shared/              business-agnostic code used by every module
 │   ├── api/             httpClient.ts (the only HTTP client), problemDetails.ts, idempotency.ts, queryClient.ts,
 │   │                    generated/<service>/ (orval output, never edited), generated/errors/ (error catalog output)
@@ -137,7 +137,7 @@ Never:
    `jobs` document is read from `/api/jobs/sales/openapi/v1.json`). A new service is first added to `orval.config.ts`
    (`service('<name>', ...)`, mutator `httpRequest`). The generated files are committed.
    The one call written by hand is `modules/jobs/shared/api/jobsOverview.ts` (`GET /api/jobs/overview`): Web.Bff
-   publishes no OpenAPI document ([BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) §14, phase J6). It is an
+   publishes no OpenAPI document ([BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) section 14, phase J6). It is an
    approved exception; do not copy it for a service endpoint.
 2. Features wrap the **plain generated functions** (`listCustomers`, `createCustomer`) in their own hooks in `api/`. The
    React Query hooks orval also emits are not used.
@@ -229,7 +229,7 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
      the submit button lives in the `<Dialog>` footer with `form={formId}`.
 3. The page maps the server answer with **`fieldErrorsFor(error, i18n.language)`** from `@shared/api/problemDetails`, in a
    `useMemo` on `[error, i18n.language]` (so the messages follow a change of language). It reads the answer's `details`
-   ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §6, §9): each entry's `field` (PascalCase, as in the request)
+   ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) section 6, section 9): each entry's `field` (PascalCase, as in the request)
    becomes the camelCase form field (`Email` → `email`, `input.batchSize` stays), its message is the **catalog message of
    its code** in the user's language with its `params` (`t('errors:<code>', params)`, from the generated `errors`
    namespace), an entry without a field goes under the key `''` (the form's general error), and a code this build does not
@@ -237,14 +237,14 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
    form (not a 400 / 409 / 422, a stale save `409 SYS-PLT-0002`, a network failure). **There is no per-feature map** from
    codes to fields or i18n keys, and no i18n key repeats a catalog message: a message that is wrong or missing is changed
    in the owner's catalog (`backend/Tools/ErrorCatalog`), in Arabic and English. When `hasFieldErrors(fieldErrors)` is
-   false the dialog shows `<ErrorAlert error title>` as `formError` (§8). The members `errors` (English) and `codes` of
+   false the dialog shows `<ErrorAlert error title>` as `formError` («UI and errors»). The members `errors` (English) and `codes` of
    the answer are not read for messages; `error.codes` (from `details`, or `codes` for an answer without `details`) is
    for the few contract checks that react to one code (`isConcurrencyConflict`, `isIdempotencyInProgress`, the sign-in
    page's locked account, Integrations' `isStale`), always through the generated `ErrorCodes` re-exported by
    `@shared/api/problemDetails` (a feature may not import generated runtime code), never a typed string.
 4. Update forms send back the `version` they loaded. A `409 SYS-PLT-0002` (`isConcurrencyConflict`) is shown with the common conflict
    message and the data is reloaded. The Integrations module follows its API's other contract
-   ([backend.md §8](backend.md#8-concurrency-idempotency-consistency)): it sends the loaded version as `If-Match`
+   ([backend.md «Concurrency, idempotency, consistency»](backend.md#8-concurrency-idempotency-consistency)): it sends the loaded version as `If-Match`
    (`ifMatch(version)` in `modules/integrations/shared/lib/requests.ts`), and `isStale` treats a `412` and a
    `409 SYS-PLT-0002` alike; `ActionError` shows "changed by someone else" with a **Reload** button
    (`connection.test.tsx`: "says the connection was changed by someone else on 412 and reloads it"). With either
@@ -254,7 +254,7 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
    lost answer (network error, `5xx`), so pressing Save again after a timeout normally gets the first request's answer
    back instead of creating a second record. It is not an absolute guarantee: on the default server path a crash
    between the business commit and the stored answer lets the retry run again
-   ([backend.md §8](backend.md#8-concurrency-idempotency-consistency)); where a duplicate must be impossible, the backend
+   ([backend.md «Concurrency, idempotency, consistency»](backend.md#8-concurrency-idempotency-consistency)); where a duplicate must be impossible, the backend
    uses the atomic variant or a uniqueness rule. A changed form or a success starts a new key.
 
 ## 8. UI and errors
@@ -329,7 +329,7 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
 - Settings only through `env` from `@shared/config/env` (`VITE_*` variables, validated). `.env*` files hold public
   build-time settings only, never secrets.
 - The access token lives in memory (`tokenStorage.ts`); a reload gets a new one through the refresh cookie. Never put
-  a token, a secret or personal data in `localStorage`, `sessionStorage`, a URL or a log (the SignalR connect of §6 is
+  a token, a secret or personal data in `localStorage`, `sessionStorage`, a URL or a log (the SignalR connect of section 6 is
   the one exception, handled by the realtime client).
 - Redirects after sign-in go through `safeRedirect`.
 - Browser errors of signed-in users are reported automatically (`shared/errors/clientErrors.ts`); do not add another
@@ -359,5 +359,5 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
 4. Query keys in `shared/api/queryKeys.ts`; hooks in `api/`; realtime topic if the data changes elsewhere.
 5. `schema.ts` mirrors the backend rules; dialog + table in `components/`.
 6. Texts in `ar` and `en`.
-7. Test file covering §13.
+7. Test file covering section 13.
 8. `npm run typecheck && npm run lint && npm test && npm run build`.

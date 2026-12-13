@@ -11,7 +11,7 @@ What must be tested, where tests live, and which automatic rules guard the archi
 reason next to the suppression.
 
 11.2 Work is done only when CHECK passes locally: every command of Project values: Check commands
-([§1](#1-the-gates-run-before-every-commit-you-push)).
+([«The gates (run before every commit you push)»](#1-the-gates-run-before-every-commit-you-push)).
 
 11.3 Every feature ships with tests: domain/application tests for its rules, and a `<feature>.test.tsx` for its
 screen. A bug fix ships with a test that failed before the fix.
@@ -86,15 +86,15 @@ Do not duplicate these in review; do not weaken them to pass.
 | `RealtimeRulesTests` | Only Notification references SignalR; Domain/Application see only the realtime port |
 | `HangfireRulesTests` | Only the jobs projects reference Hangfire |
 | `IntegrationRulesTests` | Connectors reference only the SDK; services reach Integration only through client and contracts |
-| `DeployRulesTests`, `BffDeployRulesTests`, `MetricsDeployRulesTests` | ≥ 2 pods + PDB; gateway destinations; `company_*` / `integration_*` series in alerts and dashboard match instruments in code (observability.md §5) |
-| Startup guard `VerifyEveryEndpointRequiresAPermission()` (not a test) | In the hosts that call it (security-permissions.md §2), every HTTP endpoint carries a permission, `.AllowAnonymous()` or `.RequireServiceCaller(...)`; checks presence, not correctness |
+| `DeployRulesTests`, `BffDeployRulesTests`, `MetricsDeployRulesTests` | ≥ 2 pods + PDB; gateway destinations; `company_*` / `integration_*` series in alerts and dashboard match instruments in code (observability.md «Metrics») |
+| Startup guard `VerifyEveryEndpointRequiresAPermission()` (not a test) | In the hosts that call it (security-permissions.md «Authentication in a service»), every HTTP endpoint carries a permission, `.AllowAnonymous()` or `.RequireServiceCaller(...)`; checks presence, not correctness |
 
 When you add a new kind of rule to these code rules, add a test like these in the same change whenever the rule can
 be checked by code.
 
 ## 4. Frontend tests
 
-See [frontend.md §13](frontend.md#13-tests). Every page feature has `<feature>.test.tsx`; MSW mocks every
+See [frontend.md «Tests»](frontend.md#13-tests). Every page feature has `<feature>.test.tsx`; MSW mocks every
 request; tests query by role and label; unhandled requests fail.
 
 ## 5. Other automatic checks
@@ -112,11 +112,11 @@ request; tests query by role and label; unhandled requests fail.
       a business endpoint has a permission and no `.AllowAnonymous()`. OpenAPI description of each status, version on
       updates.
 - [ ] Creates: `.WithIdempotency()` (none on a one-time secret response); `required` and `atomic` chosen on purpose
-      ([backend.md §8](backend.md#8-concurrency-idempotency-consistency)).
+      ([backend.md «Concurrency, idempotency, consistency»](backend.md#8-concurrency-idempotency-consistency)).
 - [ ] A new consumer: inbox, `AfterSaveAsync` for cache invalidation, and the literal group ACL for
-      `Kafka:ConsumerGroupId` ([messaging-integration.md §2](messaging-integration.md#2-kafka-topics)); a new producer's contracts
+      `Kafka:ConsumerGroupId` ([messaging-integration.md «Kafka topics»](messaging-integration.md#2-kafka-topics)); a new producer's contracts
       project enrolled in `EventContractTests`.
-- [ ] A new worker: registered in Web.Bff `Jobs:Workers` ([background-jobs.md §4](background-jobs.md#4-management-api-and-screen)).
+- [ ] A new worker: registered in Web.Bff `Jobs:Workers` ([background-jobs.md «Management API and screen»](background-jobs.md#4-management-api-and-screen)).
 - [ ] Errors are `Result`s with codes from the owner's catalog (added with the tool, both messages written) and fields;
       no swallowed exceptions, no catch-all in a service (Article 5).
 - [ ] One `SaveChanges`; events/realtime before it; cache invalidation after it.
@@ -127,4 +127,4 @@ request; tests query by role and label; unhandled requests fail.
 - [ ] Infra as code updated (topics, ACLs, routes, values, CI matrix) for anything new.
 - [ ] Docs updated: root README tables, the service's docs, these code rules if a rule changed. Any disagreement
       between code and docs handled as [the index](README.md#when-the-code-and-a-rule-disagree) says.
-- [ ] All gates of §1 pass.
+- [ ] All gates of section 1 pass.

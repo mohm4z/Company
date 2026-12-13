@@ -1,0 +1,31 @@
+{
+ "_about": "The «Project values» rows of the kit's .factory/PROJECT-VALUES.md as the kit ships them: factory init names a product's row still empty or still this text. A kit test checks the names against .factory/PROJECT-VALUES.md.",
+ "rows": {
+  "Project name": "The product's name and one paragraph on what it is",
+  "Stack and database engines": "API, client, database engine(s), test engine, mock server, how users sign in",
+  "Solution layout and allowed dependencies": "The project list, the allowed-reference table and the client's folder layout",
+  "Modules": "The modules, the technology each owns, what still ties each to the shared projects",
+  "Environments": "The environment names; which may skip HTTPS or simulate; the secret policy; the environment a closed work item is verified in",
+  "Main branches": "The release branches that take only the lead's pull requests",
+  "Integration branch": "The branch per sprint or release that task branches merge into, and its merge style (squash, merge commit)",
+  "Task branch pattern": "The branch names per work item kind",
+  "Pull request title pattern": "The title format of a task's pull request",
+  "Work tracker": "The tracker, its states, columns, kinds, sprint calendar and story fields",
+  "Lead": "Who approves enhancements, plans, merges and exceptions",
+  "Answer language": "The language of answers, questions, comments and messages; the digit system",
+  "API envelope": "The success and error response shapes",
+  "Naming conventions": "Table prefixes, key column, folder kinds, comment language",
+  "Support matrix": "The devices, sizes, browsers and text direction to pass",
+  "Performance targets": "The budgets, percentiles and availability",
+  "Limits and retention": "Session, lockout, upload, page size, log retention, message limits, lanes at once, lanes per gate",
+  "Accepted risks": "Each recorded exception to a rule: decision, reason, compensation, review date",
+  "Check commands": "What CHECK runs: build, type check, test suite, render check",
+  "Round and time limits": "Fix rounds, argue rounds, worker silence before escalation",
+  "Work folder": "Where lane, session and hand-off files live",
+  "Main model and reviewer models": "The main agent's model, the coder's model and effort, the reviewers, the escalation order of workers, models never used",
+  "Network policy": "Whether the product may reach the internet at runtime; what may leave a developer's PC; where deliverables are kept",
+  "Migration policy": "How schema changes are produced (one regenerated create migration, or chained migrations); where the tool runs",
+  "Protected paths": "Generated files never resolved or edited by hand (migrations, generated scripts, data dictionary, client layout guard)",
+  "Guard checks": "The automated checks that hold the rules, and the allowed exceptions each one lists"
+ }
+}

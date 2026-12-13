@@ -1,0 +1,5 @@
+The spec check's own excerpt file: its fixtures alone read it (Lane 706, a work item).
+first line of the excerpt
+second line of the excerpt
+third line of the excerpt
+fourth line of the excerpt
