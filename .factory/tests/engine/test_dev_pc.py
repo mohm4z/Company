@@ -736,14 +736,6 @@ def _user_env(name):
         return None
 
 
-def _installed_sdks():
-    try:
-        out = subprocess.run(["dotnet", "--list-sdks"], capture_output=True, text=True, timeout=60).stdout
-    except OSError:
-        return []
-    return [line.split()[0] for line in out.splitlines() if line.strip()]
-
-
 @unittest.skipUnless(sys.platform == "win32", "setup.ps1 is for Windows PCs")
 @unittest.skipIf(_user_env("FACTORY_ENV") or _user_env("FACTORY_PCS"), "this PC sets FACTORY_ENV or FACTORY_PCS for the user")
 class SetupInAClone(unittest.TestCase):
@@ -783,18 +775,42 @@ class SetupInAClone(unittest.TestCase):
                 return row
         self.fail("no [%s] item in:\n%s" % (name, out[-2000:]))
 
-    @unittest.skipUnless(_installed_sdks(), "no .NET SDK on this PC")
+    def fake_dotnet(self, top, busy=0, said=None):
+        """A dotnet.cmd first on PATH (item 33a: the real one made this test fail under a loaded suite). «--version» answers
+        10.0.405 only in a folder with a global.json, so a ✓ proves setup asks dotnet in the solution's folder, the way
+        dotnet itself resolves the pin and its later patches; the first «busy» calls fail; «said» makes every call fail
+        with that text on stderr. The other dotnet commands setup runs in -Check («tool list -g») answer nothing."""
+        bin_ = os.path.join(top, "fake-dotnet")
+        os.makedirs(bin_)
+        lines = ["@echo off", 'if not "%~1"=="--version" exit /b 0']
+        for i in range(busy):
+            lines.append('if not exist "%%~dp0call%d" (type nul > "%%~dp0call%d" & echo dotnet is busy 1>&2 & exit /b 1)' % (i, i))
+        if said:
+            lines += ["echo %s 1>&2" % said, "exit /b 145"]
+        else:
+            lines += ["if exist global.json (echo 10.0.405& exit /b 0)",
+                      "echo A compatible .NET SDK was not found. 1>&2", "exit /b 145"]
+        with open(os.path.join(bin_, "dotnet.cmd"), "w") as f:
+            f.write("\n".join(lines) + "\n")                # text mode: CRLF on Windows, as cmd wants
+        return bin_
+
+    def test_a_dotnet_that_fails_at_first_is_asked_again_before_the_sdk_is_called_missing(self):
+        top, script = self.clone("10.0.404")
+        out = self.check(script, PATH=self.fake_dotnet(top, busy=2) + os.pathsep + os.environ["PATH"])
+        dotnet = self.line(out, "dotnet")
+        self.assertIn("✓", dotnet, out[-3000:])
+        self.assertIn("SDK 10.0.405 in " + os.path.join(top, "anywhere", "repo", "backend"), dotnet, out[-3000:])
+
+    def test_an_sdk_dotnet_cannot_resolve_shows_what_dotnet_said(self):
+        top, script = self.clone("10.0.404")
+        out = self.check(script, PATH=self.fake_dotnet(top, said="the-words-dotnet-printed") + os.pathsep + os.environ["PATH"])
+        dotnet = self.line(out, "dotnet")
+        self.assertIn("✗", dotnet, out[-3000:])
+        self.assertIn("10.0.404 (or a later patch)", dotnet, out[-3000:])
+        self.assertIn("dotnet --version said: the-words-dotnet-printed", dotnet, out[-3000:])
+
     def test_a_later_patch_satisfies_the_pin_like_dotnet_itself(self):
-        sdks = _installed_sdks()
-        pins = []
-        for have in sdks:                                   # a pin only a later patch satisfies: 10.0.405 here, pin 10.0.404
-            major, minor, patch = have.split("-")[0].split(".")
-            pin = "%s.%s.%d" % (major, minor, int(patch) - 1)
-            if int(patch) % 100 and pin not in sdks:
-                pins.append(pin)
-        if not pins:
-            self.skipTest("no SDK here has an earlier patch missing")
-        top, script = self.clone(pins[0])
+        top, script = self.clone("10.0.404")                 # the fake answers 10.0.405 in the solution's folder
         npm = os.path.join(top, "npm")
         os.makedirs(npm)
         with open(os.path.join(npm, "claude.cmd"), "w") as f:                               # a broken npm install of claude
@@ -802,7 +818,8 @@ class SetupInAClone(unittest.TestCase):
         os.makedirs(os.path.join(top, "anywhere", ".secrets"))
         with open(os.path.join(top, "anywhere", ".secrets", "pilot.env"), "w", encoding="utf-8") as f:
             f.write("AZDO_ORG=o\n")
-        out = self.check(script, PATH=npm + os.pathsep + os.environ["PATH"])   # item 29a: each check below shows the run
+        path = self.fake_dotnet(top) + os.pathsep + npm + os.pathsep + os.environ["PATH"]
+        out = self.check(script, PATH=path)                   # item 29a: each check below shows the run
         self.assertIn("✓", self.line(out, "dotnet"), out[-3000:])
         claude = self.line(out, "claude")
         self.assertIn("✗", claude, out[-3000:])

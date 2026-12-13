@@ -65,7 +65,9 @@ only when work enters that folder, so a folder's rules are in front of the agent
 
 - A rule of an area file: `rule N.M`; in a code comment, `Code rule N.M`, so a search finds every place that relies on it.
 - A section of an area file: the file and the section's heading, `errors.md «<heading>»`. The number that opens a heading
-  orders the file; it is not the citation.
+  orders the file; it is not the citation. Never by a section-sign number: the kit's text check
+  (`tests/engine/test_kit_text.py`) fails on the section sign in any file under `.factory/rules-details/`, this folder
+  included.
 - A section of `CLAUDE.md` or `code-rules.md`: by its name, as `CLAUDE.md` says; never by a number.
 - A numbered section of a design plan under `docs/plans/` is not a rule: it is named as the plan numbers it,
   `WORKFLOW-PLAN.md` section 5.11.

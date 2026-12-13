@@ -113,16 +113,23 @@ function Get-PinnedSdk {
     return $null
 }
 
-# The SDK dotnet itself picks in the solution's folder (global.json, its rollForward, later patches), or $null.
+# The SDK dotnet itself picks in the solution's folder (global.json, its rollForward, later patches), or $null; then
+# $script:SdkSaid is the first line dotnet wrote on stderr. dotnet's whole output is read before its exit code: a pipeline
+# cut short (Select-Object -First 1) stops dotnet before it exits and leaves $LASTEXITCODE at -1, a present SDK reported
+# missing whenever the PC is slow (item 33a).
 function Get-ResolvedSdk {
+    $script:SdkSaid = ''
     Push-Location $SdkFolder
     try {
-        for ($try = 0; $try -lt 2; $try++) {          # a first run, or another dotnet busy, can fail once
-            $v = (& dotnet --version 2>$null | Select-Object -First 1); $code = $LASTEXITCODE
-            if ($code -eq 0 -and $v) { break }
+        foreach ($wait in 0, 1, 2) {                    # a first run, or another dotnet busy, can fail: ask again
+            if ($wait) { Start-Sleep -Seconds $wait }
+            $all = @(& dotnet --version 2>&1); $code = $LASTEXITCODE
+            $said = @($all | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+            $v = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+            if ($code -eq 0 -and $v.Count) { return $v[0] }
+            if ($said.Count) { $script:SdkSaid = $said[0] }
         }
     } finally { Pop-Location }
-    if ($code -eq 0 -and $v) { return "$v".Trim() }
     return $null
 }
 
@@ -147,6 +154,7 @@ foreach ($t in $Manifest.tools) {
         else {
             $have = $false
             $missing = ".NET SDK {0} (or a later patch) missing: winget install --exact --id {1}" -f $(if ($pinned) { $pinned } else { '' }), $t.winget
+            if ($script:SdkSaid) { $missing += " (dotnet --version said: $($script:SdkSaid))" }
         }
     }
     if ($have) { Show-Item $Ok $name "already here: $what"; continue }
