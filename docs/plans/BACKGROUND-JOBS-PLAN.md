@@ -1497,7 +1497,7 @@ Seen during the checks (also in §15):
 
 #### As built (PR 9 review R2, 2026-12-11)
 
-Findings 2, 8 and 5 of `docs/reviews/pull-requests/PR-9-BACKGROUND-JOBS-REVIEW.md`.
+Findings 2, 8 and 5 of the review of pull request 9 (its file left the repository on 13 December 2026; in the repository's history at `a0b0f0e`).
 
 - **Durable submissions (finding 2).** `JOB_SUBMISSIONS` (`BB.Jobs/Management/JobSubmission.cs`, applied by `ApplyJobHistory()`), migration `AddJobSubmissions` in Sales and Inventory (also adds `IX_JOB_RUNS_OPERATION`); `EfJobSubmissionStore` (record, `FOR UPDATE NOWAIT` lock, complete), `JobSubmissionMarker` + `JobSubmissionStateFilter` (the Hangfire hash written in the job's state transaction), `JobSubmissionProcessor` (§8 steps), `JobSubmissionReconciler` (hosted, `Jobs:Submissions`). `StartRun`, `Retry` and `Cancel` use the processor; `AuditDoneAsync` is gone. Retry and cancel are submissions too: a retry creates work, and a replayed cancel or retry should get its first answer, not a 409 about the state it caused.
 - **Audit intent (finding 8).** The submission row is the intent; the entry is written with the completion, under the submission's ID. `AuditRecorder.Record` takes an optional `entryId`, `actor` and `correlationId`; `AuditRecorder.CurrentActor()` is public.
@@ -1507,7 +1507,7 @@ Findings 2, 8 and 5 of `docs/reviews/pull-requests/PR-9-BACKGROUND-JOBS-REVIEW.m
 
 #### As built (PR 9 review R3, 2026-12-11)
 
-Findings 3, 6 and 7 of `docs/reviews/pull-requests/PR-9-BACKGROUND-JOBS-REVIEW.md`. No migration: the new behaviour uses the existing tables (`JOB_SCHEDULES` rows are created on first use).
+Findings 3, 6 and 7 of the review of pull request 9 (its file left the repository on 13 December 2026; in the repository's history at `a0b0f0e`). No migration: the new behaviour uses the existing tables (`JOB_SCHEDULES` rows are created on first use).
 
 - **History in Hangfire's commit (finding 7).** Vendored storage: `OracleWriteOnlyTransaction.AddCommand(jobId, description, Action<OracleCommitContext>)` and `OracleCommitContext` (connection, transaction, `AddToSet`); README "Extension for BB.Jobs". `JobHistoryStateFilter` queues the history write there when the storage is the fork and `IJobHistoryStore.SharesHangfireDatabase`; a failed write is undone to the savepoint `BB_JOBS_HISTORY` and marks the run in `bb-jobs:history-repair`. The attempt is always Hangfire's `Jobs.Attempt` parameter. `JobHistoryReconciler` (`BB.Jobs/History/JobHistoryReconciler.cs`, hosted; `Jobs:History:ReconcileInterval` 30 s, `ReconcileBatchSize` 100) repairs marked runs inside a Hangfire commit of the same job; `CommittedJob` reads the committed job (`History/CommittedJob.cs`); `IJobHistoryStore.Repair` / `JobRun.Repair` fix the row and events idempotently. `JobHistoryHooks` are test seams (before/after a history write).
 - **Terminal-only retention (finding 3).** `PurgeBatchAsync` deletes finished runs by finish time; `JobHistoryPurgeJob` first reconciles unfinished rows untouched for `Days` (`StaleRunsAsync` → `JobHistoryReconciler.Repair`): updated and kept, or deleted when Hangfire no longer has the job (log event "Reconciled").
