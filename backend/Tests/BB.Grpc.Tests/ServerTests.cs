@@ -6,6 +6,12 @@ using BB.Grpc.Tests.V1;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace BB.Grpc.Tests;
 
@@ -21,6 +27,23 @@ public sealed class ServerTests : IAsyncLifetime
         _server = await TestGrpcServer.StartAsync("pod-a", IPAddress.Loopback, TestGrpcServer.FreePort());
 
     public async Task DisposeAsync() => await _server.DisposeAsync();
+
+    /// <summary>
+    /// The test pods accept the test tokens with a fixed configuration, so no JWT scheme may look up the authority
+    /// (<c>identity.test</c> does not exist). While one did, every call on every pod waited for a DNS lookup of it, and
+    /// one lookup that ran into the resolver's 5 s timeout on a CI runner held every pod of the process at once (the
+    /// several <c>DEADLINE_EXCEEDED</c> of <see cref="ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load"/>).
+    /// </summary>
+    [Fact]
+    public async Task No_authentication_scheme_of_a_test_pod_looks_up_the_authority()
+    {
+        var schemes = await _server.App.Services.GetRequiredService<IAuthenticationSchemeProvider>().GetAllSchemesAsync();
+        var jwtSchemes = schemes.Where(s => s.HandlerType == typeof(JwtBearerHandler)).Select(s => s.Name).ToList();
+        var options = _server.App.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>();
+
+        Assert.NotEmpty(jwtSchemes);
+        Assert.All(jwtSchemes, name => Assert.IsType<StaticConfigurationManager<OpenIdConnectConfiguration>>(options.Get(name).ConfigurationManager));
+    }
 
     [Fact]
     public async Task A_service_token_with_the_scope_is_accepted()

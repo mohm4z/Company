@@ -133,7 +133,7 @@ request and remove the row there.
 | G14 | code | Payments is a scaffold with no Helm values file | 09 §8 |
 | G15 | code | `EventContractTests.ContractAssemblies` does not list `Integration.Contracts`, and that project has no `Samples/`: the baseline-sample compatibility rule does not cover `integration.requests.v1`, `integration.results.<caller>.v1` or `integration.inbound.<capability>.v1`. Today they are checked only by `Platform.Integration.Client.Tests` (`AsyncClientTests`, `InboundClientTests`) and the live tests | 05 §3 |
 | G16 | code | Identity.Api does not call `VerifyEveryEndpointRequiresAPermission()`: its `/users` endpoints are protected, but its `/account/*` and `/connect/*` endpoints carry no `.AllowAnonymous()` marker, so a new unprotected endpoint there would not stop the start. Notification.Api, Web.Bff and Integration.Gateway do not call it either (their endpoints are covered by the policies of Constitution 6.1) | 04 §2 |
-| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14, and `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load` by the gRPC client fix (see below) | 10 §2 |
+| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14, and `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load` by the gRPC client fix and then by the test pods' token settings (see below) | 10 §2 |
 | G18 | doc | [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | 01 §3 |
 
 | G20 | code | `BB.Grpc`'s `ClientErrorInterceptor` handles unary calls only: a failed **streaming** call gets no client-side error id or log line. No service uses a streaming call today ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §14) | Constitution 5.7, 07 §3 |
@@ -170,3 +170,15 @@ connect attempt at a time (the k-th waited k connect timeouts), and a retry coul
 `SkipRefusingRoundRobinBalancer` skips a pod after a refused connection until it has connected again
 ([INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §5.2, I9). The test now runs 32 callers (before the fix it failed in each of 5
 runs on Windows) with the same deadline and no failure allowed.
+
+The same test failed again in CI after that fix (several `DEADLINE_EXCEEDED` at once, the test taking 5 s), and this
+cause was in the test (2026-12-13): the three test pods, which run in one process, tried to discover the fake token
+authority `http://identity.test/` on every call. `TestTokens.AcceptTestTokens` set `JwtBearerOptions.Configuration` in a
+post-configure that runs after JwtBearer's own, which had already made a `ConfigurationManager` from the `Authority`.
+Each lookup of `identity.test` failed in about a millisecond, but one that ran into the runner's 5 s resolver timeout held
+every call on every pod until the callers' deadlines. Traces from a CI runner: the healthy pods answered nothing from
+567 ms to 5.5 s, and the metadata requests started at 554–562 ms failed at 5,567 ms. The test pods now use a
+`StaticConfigurationManager`, `ServerTests.No_authentication_scheme_of_a_test_pod_looks_up_the_authority` keeps it so,
+and [10 §2](10-TESTING-AND-QUALITY.md#2-backend-test-projects) has the rule. Proof: before the fix, a CI runner failed
+the reproduction in all 105 iterations, and a Linux container whose DNS never answers failed 6 of the 28 Timing tests in
+every run; after it, on a CI runner the Timing tests passed 20 runs in a row and the reproduction all 105 iterations, the Timing tests passed 30 of 30 runs in the container with the silent DNS (`main` failed 6 of 28 in each of 5 runs there), and 25 of 25 on Windows.

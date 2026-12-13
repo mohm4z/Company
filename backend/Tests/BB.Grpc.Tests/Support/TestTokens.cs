@@ -4,6 +4,7 @@ using BB.Security.ServiceCallers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
@@ -37,8 +38,13 @@ internal static class TestTokens
     public static void AcceptTestTokens(this IServiceCollection services) =>
         services.PostConfigureAll<JwtBearerOptions>(jwt =>
         {
-            // A fixed configuration: no discovery request to the (fake) authority.
-            jwt.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
+            // A fixed configuration: no discovery request to the (fake) authority. Setting Configuration alone is not
+            // enough: JwtBearer's own post-configure has already made a ConfigurationManager from the Authority by now,
+            // and it tried a discovery of identity.test on every call (ServerTests checks it).
+            var configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
+            configuration.SigningKeys.Add(Key);
+            jwt.Configuration = configuration;
+            jwt.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
             jwt.TokenValidationParameters.IssuerSigningKey = Key;
             jwt.TokenValidationParameters.ValidIssuer = Issuer;
             jwt.TokenValidationParameters.ClockSkew = TimeSpan.Zero;
