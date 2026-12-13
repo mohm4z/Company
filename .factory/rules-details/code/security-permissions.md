@@ -15,8 +15,8 @@ permission: `.RequirePermission(...)`. The only other policies are these, each b
 |---|---|---|---|
 | User-facing API (**the default**) | the SPA through Web.Bff, with the user's token | JWT (`BB.Security`) + `.RequirePermission(...)` | every `*.Api` / `*.Worker` HTTP endpoint |
 | Internal gRPC | another of our services | service token with a scope: `.RequireServiceCaller("<svc>.internal")`; no gateway route or ingress reaches the gRPC port | `MapPlatformGrpcService<T>()` |
-| Partner webhook or query | a registered partner | `X-Partner-Key` + timestamp window + HMAC signature and a per-partner rate limit, only on `Integration.Gateway`'s own host. Problem Details answers that never carry our internal reason: a failed authentication is a generic `401`; a signed query the partner may not ask is `403`; over the limit `429` with `Retry-After`; webhook input errors `400` / `413`; a query string over 2 KB `414` ([security-permissions.md §6](#6-secrets-and-sensitive-data) rule 5) | `PartnerWebhookEndpoints`, `PartnerQueryEndpoints` |
-| Sign-in and token lifecycle | a browser without a valid token yet | `.AllowAnonymous()` + Web.Bff rate limits, each with its own partition: `/bff/auth/login` per IP, `/bff/auth/token` per sign-in cookie (IP without one), `/bff/auth/refresh` per session (IP without one), password posts per account (IP without one) under a per-IP ceiling ([security-permissions.md §5](#5-the-gateway-webbff)); `/bff/auth/logout` anonymous so an expired session can still sign out; Identity's OpenID Connect endpoints and `/account/*` (password check, lockout) | `Web.Bff/Auth/AuthEndpoints.cs`, `Web.Bff/RateLimiting/AuthRateLimiting.cs`, `Identity.Api/Endpoints/Connect`, `Account` |
+| Partner webhook or query | a registered partner | `X-Partner-Key` + timestamp window + HMAC signature and a per-partner rate limit, only on `Integration.Gateway`'s own host. Problem Details answers that never carry our internal reason: a failed authentication is a generic `401`; a signed query the partner may not ask is `403`; over the limit `429` with `Retry-After`; webhook input errors `400` / `413`; a query string over 2 KB `414` ([security-permissions.md «Secrets and sensitive data»](#6-secrets-and-sensitive-data) rule 5) | `PartnerWebhookEndpoints`, `PartnerQueryEndpoints` |
+| Sign-in and token lifecycle | a browser without a valid token yet | `.AllowAnonymous()` + Web.Bff rate limits, each with its own partition: `/bff/auth/login` per IP, `/bff/auth/token` per sign-in cookie (IP without one), `/bff/auth/refresh` per session (IP without one), password posts per account (IP without one) under a per-IP ceiling ([security-permissions.md «The gateway (Web.Bff)»](#5-the-gateway-webbff)); `/bff/auth/logout` anonymous so an expired session can still sign out; Identity's OpenID Connect endpoints and `/account/*` (password check, lockout) | `Web.Bff/Auth/AuthEndpoints.cs`, `Web.Bff/RateLimiting/AuthRateLimiting.cs`, `Identity.Api/Endpoints/Connect`, `Account` |
 | Liveness, readiness, OpenAPI document | Kubernetes, tooling | anonymous; `/health` excluded from the API document; Swagger UI only in Development | `/health`, `/health/ready`, `MapServiceApiDocs` |
 | Metrics | Prometheus inside the cluster | answered only to a direct request: any forwarding header gives `404`, so never through the ingress or Web.Bff | `/metrics` (`PlatformMetrics.ScrapePath`) |
 | Realtime hub | the SPA | user token (`[Authorize]`), query-string token only under `/hubs` (Article 3.3), permission check per topic subscription | `Notification.Api` |
@@ -81,9 +81,9 @@ app.UsePlatformAuthentication();
   | Caller | Endpoints | Protection |
   |---|---|---|
   | A person, through Web.Bff (**default**) | every business API, platform admin API, worker job API | user JWT + `.RequirePermission(...)` |
-  | Another of our services | gRPC on port 8081 | service token + `.RequireServiceCaller("<scope>")` (§4) |
-  | A partner | `Integration.Gateway` webhooks and queries | partner key + timestamp + HMAC signature, per-partner rate limit (§6 rule 5) |
-  | A browser signing in | `/bff/auth/login`, `token`, `refresh`, `logout`; Identity `/connect/*`, `/account/*` | anonymous; rate-limited in Web.Bff per sign-in, session or account, with an IP fallback (§5); password + lockout at Identity |
+  | Another of our services | gRPC on port 8081 | service token + `.RequireServiceCaller("<scope>")` («Service-to-service security (gRPC)») |
+  | A partner | `Integration.Gateway` webhooks and queries | partner key + timestamp + HMAC signature, per-partner rate limit («Secrets and sensitive data» rule 5) |
+  | A browser signing in | `/bff/auth/login`, `token`, `refresh`, `logout`; Identity `/connect/*`, `/account/*` | anonymous; rate-limited in Web.Bff per sign-in, session or account, with an IP fallback («The gateway (Web.Bff)»); password + lockout at Identity |
   | Kubernetes, tooling | `/health`, `/health/ready`, the OpenAPI document (Swagger UI only in Development) | anonymous |
   | Prometheus | `/metrics` | anonymous but answered only to direct requests; a forwarded request gets `404` |
   | The SPA's realtime connection | `/hubs/notification` | user JWT, from the `access_token` query parameter only under `/hubs`; permission per topic |
@@ -178,7 +178,7 @@ app.VerifyEveryEndpointRequiresAPermission();   // the service refuses to start 
 ### 3.5 In the frontend
 
 Same strings in `modules/<m>/permissions.ts`; route `handle.permission`, `nav.ts`, `<Can>`. These only show or hide, by
-permission (rule 6.4); the API decides. See [frontend.md §9](frontend.md#9-permissions-in-the-ui).
+permission (rule 6.4); the API decides. See [frontend.md «Permissions in the UI»](frontend.md#9-permissions-in-the-ui).
 
 ## 4. Service-to-service security (gRPC)
 
@@ -261,7 +261,7 @@ Rules:
    needs a decision first.
 2. Permission constant exists in `<Svc>Permissions` (or add it, with its manifest entry in both languages).
 3. `.RequirePermission(...)` is the last call on the endpoint; no `.AllowAnonymous()` and no bare `.RequireAuthorization()`.
-4. The host still calls `VerifyEveryEndpointRequiresAPermission()` after mapping (one of the hosts listed in §2).
+4. The host still calls `VerifyEveryEndpointRequiresAPermission()` after mapping (one of the hosts listed in section 2).
 5. The frontend `permissions.ts` has the same string; routes, nav and `<Can>` use it.
 6. A test proves `403` without the permission (backend) and hidden actions without it (frontend).
 7. If the endpoint changes data of a person or a security setting, the change is audited.

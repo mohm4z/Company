@@ -2,7 +2,7 @@
 
 Reference: Sales → Customers.
 
-**Domain** ([backend.md §4](../backend.md#4-domain-layer))
+**Domain** ([backend.md «Domain layer»](../backend.md#4-domain-layer))
 1. `<Svc>.Domain/<Aggregates>/<Aggregate>.cs`: sealed aggregate, private constructor, `static Result<T> Create(...)`,
    intention methods returning `Result`, `IVersioned` if edited in a form, private EF constructor.
 2. `<Aggregate>Id.cs` (`readonly record struct` over `Guid` with `New()`), `<Aggregate>Errors.cs` (max lengths and the
@@ -10,7 +10,7 @@ Reference: Sales → Customers.
    [Recipe M](m-error-code.md)), `I<Aggregate>Repository.cs`.
 3. Domain tests for every rule and error.
 
-**Application** ([backend.md §5](../backend.md#5-application-layer))
+**Application** ([backend.md «Application layer»](../backend.md#5-application-layer))
 4. `Features/<Aggregates>/Commands/{Create,Update,Delete}<Aggregate>/` with command + handler.
 5. `Features/<Aggregates>/Queries/{List<Aggregates>,Get<Aggregate>ById}/` + `I<Aggregate>ReadStore.cs`.
 6. `<Aggregate>Dto.cs`, `<Aggregate>Mapping.cs` (`ToDto()`), `<Aggregate>Cache.cs` (tags) and `<Aggregate>Realtime.cs`
@@ -27,7 +27,7 @@ Reference: Sales → Customers.
 12. Register them in `DependencyInjection.cs`.
 13. `dotnet ef migrations add Add<Aggregates> ...`; integration tests for the read store.
 
-**Api** ([backend.md §7](../backend.md#7-api-layer))
+**Api** ([backend.md «Api layer»](../backend.md#7-api-layer))
 14. `Requests/<Aggregate>Request.cs` with `[Description]`s and `Version` for updates.
 15. `Endpoints/<Aggregates>/<Aggregate>Endpoints.cs`: group, names, descriptions, `Produces*`, `.WithIdempotency()` on
     create (decide `required` / `atomic`; never on a response that carries a one-time secret: rule 7.3),
@@ -37,16 +37,16 @@ Reference: Sales → Customers.
 17. Realtime topic declared in `Infrastructure/Realtime/<Svc>RealtimeTopics.cs` if screens should refresh themselves.
 
 **Frontend** ([06](../frontend.md))
-18. Run the service + Web.Bff; `npm run generate:api -- --project <svc>` (only that client; [frontend.md §5](../frontend.md#5-calling-the-backend)).
+18. Run the service + Web.Bff; `npm run generate:api -- --project <svc>` (only that client; [frontend.md «Calling the backend»](../frontend.md#5-calling-the-backend)).
 19. `npm run generate:feature -- <module> <aggregates> page`.
 20. `permissions.ts`, route `handle.permission`, `nav.ts`, query keys, realtime topic constant.
 21. `api/use<Aggregates>Query.ts`, `api/use<Aggregate>Mutations.ts` (idempotency key on create, version on update).
 22. `schema.ts` (same rules as the aggregate), `components/<Aggregate>FormDialog.tsx`, `components/<Aggregates>Table.tsx`,
     the page with loading/empty/error states, server field errors through `fieldErrorsFor(error)` and other failures
-    through `ErrorAlert` (no per-feature code map: [frontend.md §7](../frontend.md)), delete confirmation, History link to the
+    through `ErrorAlert` (no per-feature code map: [frontend.md «Forms»](../frontend.md)), delete confirmation, History link to the
     audit trail.
 23. Texts in `locales/ar/<module>.json` and `locales/en/<module>.json`.
-24. `<aggregates>.test.tsx` covering [frontend.md §13](../frontend.md#13-tests).
+24. `<aggregates>.test.tsx` covering [frontend.md «Tests»](../frontend.md#13-tests).
 
 **Finish** (`CLAUDE.md` «Delivery»)
 25. All gates green; open the screen and use it against the real services; update the root README features table.

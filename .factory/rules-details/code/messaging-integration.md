@@ -43,7 +43,7 @@ twice); each states that reason in its own documentation comment.
 3.6 Events are contracts. Topic names end in `.v<n>`; within a version only optional fields are added; a breaking
 change gets `.v<n+1>`; every event has a baseline sample. *Enforced by:* `EventContractTests` for the contracts
 projects listed in its `ContractAssemblies` (a new producer's project must be added there), `KafkaDeployRulesTests`.
-`Integration.Contracts` is not in that list yet and is checked by its own client tests (§3). Full
+`Integration.Contracts` is not in that list yet and is checked by its own client tests («Events (the contract)»). Full
 rules: [docs/reference/EVENT-COMPATIBILITY.md](../../../docs/reference/EVENT-COMPATIBILITY.md).
 
 ---
@@ -219,7 +219,7 @@ What happens to one message (`BB.Messaging/Inbox/KafkaInboxConsumer.cs`):
 Rules:
 
 1. Derive from `KafkaInboxConsumer<TDbContext>`; register with `services.AddKafkaConsumer<T>()`; set
-   `Kafka:ConsumerGroupId` (`<svc>-service`) **and** grant that group by name in the service's `KafkaUser` (§2); apply
+   `Kafka:ConsumerGroupId` (`<svc>-service`) **and** grant that group by name in the service's `KafkaUser` («Kafka topics»); apply
    `InboxMessageConfiguration` in the `DbContext`. Override `AfterSaveAsync` whenever the handler's change affects a
    cache.
 2. The base class gives: exactly-once processing by message id (`INBOX_MESSAGES` in the same transaction), retries, then
@@ -227,7 +227,7 @@ Rules:
    keeps the message's headers and adds `dlq-consumer-group`, `dlq-attempts`, `dlq-source`, `dlq-at-utc`, `dlq-error`
    (an exception's **type** only, or `code: message` per refusal error; never an exception's text) and
    `error.code`, `error.id` (the id of its log line), `error.kind` (`transient` / `permanent`)
-   ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §7).
+   ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) section 7).
 
    `HandleAsync` returns an `InboxHandling`: `true` (handled), `false` (an event type it does not handle) or the failed
    `Result` of the use case (`return result;` converts). A refusal saves nothing and writes no inbox row. One whose errors
@@ -243,7 +243,7 @@ Rules:
 6. In a business service, Kafka consumers run in the **API host only**, never in its `<Svc>.Worker`
    ([BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) D12). A platform worker whose purpose is consuming (for example
    `Integration.Worker` for `integration.requests.v1`) is designed that way in its plan.
-7. Every event a consumer reads must have a baseline sample (contract test, §3).
+7. Every event a consumer reads must have a baseline sample (contract test, section 3).
 8. A consumer that changes no data and for which a duplicate is harmless may skip the inbox, as Notification's
    `RealtimeChangesConsumer` does (it only forwards "changed" signals). It says why in its class comment. Any consumer
    that writes to the database uses the inbox.
@@ -258,7 +258,7 @@ Rules:
 - Call `IRealtimeNotifier.Changed(topic, entityType, entityId, RealtimeKind.X)` **before** the save, in the same unit of
   work. The message is thin: never business fields.
 - Only `Notification` references SignalR (`RealtimeRulesTests`). The frontend side is in
-  [frontend.md §6](frontend.md#6-realtime).
+  [frontend.md «Realtime»](frontend.md#6-realtime).
 
 ## 7. gRPC between our services
 
@@ -325,7 +325,7 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
   `Integration.Contracts` (`IntegrationRulesTests`).
 - Partners reach us only through `Integration.Gateway` (signed webhooks and queries); never route a partner to a business
   service.
-- Error codes (plan §8, D15): a failed call outcome is one `ITG` code (`Call.Rejected`, `Call.Invalid`, `Call.Disabled`,
+- Error codes (plan section 8, D15): a failed call outcome is one `ITG` code (`Call.Rejected`, `Call.Invalid`, `Call.Disabled`,
   `Call.NotConfigured`, `Call.Unavailable`, `Call.Timeout`, `Call.Forbidden`; `CallOutcomeErrors.Of`), the vendor's
   own code only as `vendorCode` in the params. A business service maps the outcomes its user must understand to codes of
   its own catalog (Sales: `Customer.TaxNumber.*`); `ToProblem()` of the client package passes the rest on with
@@ -341,12 +341,12 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
 
 1. Record in `<Svc>.Contracts/IntegrationEvents/`, topic constant in `Topics.cs`, sample JSON in `Samples/<topic>/`;
    if this is the project's first event, add it to `EventContractTests.ContractAssemblies` and check that the sample is
-   listed as a test case (§3).
+   listed as a test case («Events (the contract)»).
 2. `outbox.Enqueue(...)` in the handler before the save; registration of outbox + interceptor if new to the service.
 3. Topic (+ `.dlq` if an inbox reads it) in `kafka-topics.yaml` and `docker-compose.kafka.yml`; ACLs in
    `kafka-users.yaml` for the producer and every consumer.
 4. Consumer + Application handler (+ `AfterSaveAsync` for cache invalidation) + `AddKafkaConsumer<T>()` +
    `Kafka:ConsumerGroupId` in the consuming service, and the literal `Read, Describe` grant on that group in its
-   `KafkaUser` if it is the service's first inbox consumer (§2; `sales-service` for `sales-api`).
+   `KafkaUser` if it is the service's first inbox consumer («Kafka topics»; `sales-service` for `sales-api`).
 5. Tests: handler test (idempotent, old event ignored); `dotnet test` runs the contract and deploy-rule tests.
 6. Table row in the root README "Messaging between services".

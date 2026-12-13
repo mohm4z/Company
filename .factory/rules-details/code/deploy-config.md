@@ -64,7 +64,7 @@ no `appsettings.Development.json` effects (the chart sets `environment: Producti
 - Container: **8080** HTTP/1.1 (REST, health, metrics), **8081** HTTP/2 h2c (gRPC, only when `grpc.enabled`).
 - Kubernetes `Service` port 80 → 8080; Web.Bff destinations use `http://<release>/`. Compose uses
   `http://<svc>:8080/`. gRPC addresses use the headless `dns:///<release>-grpc...:8081`.
-- Development ports come from `launchSettings.json` (table in [architecture.md §3](architecture.md#3-services-ports-and-ownership)).
+- Development ports come from `launchSettings.json` (table in [architecture.md «Services, ports and ownership»](architecture.md#3-services-ports-and-ownership)).
 
 ## 3. Helm: one chart for everything
 
@@ -126,7 +126,7 @@ Rules:
 4. Feature switches are options (`Sales:Customers:TaxNumberVerification = Required | Off`), not compile-time flags.
 5. Never commit a real secret. `.gitignore` excludes `appsettings.*.local.json`, `*.pfx`, `*.key`, `.env.local`.
 6. A new setting is documented in the same change: in the service's appsettings (empty or default), in its Helm values
-   or the list of its Secret keys, and in HOW-TO-RUN §3.5 when an environment must provide it.
+   or the list of its Secret keys, and in HOW-TO-RUN section 3.5 when an environment must provide it.
 
 ## 5. Infrastructure as code
 

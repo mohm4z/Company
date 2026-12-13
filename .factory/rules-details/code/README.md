@@ -3,18 +3,17 @@
 How the code of Company is written, area by area: the concrete form, in this codebase, of the sections of
 `.claude/rules/code-rules.md`. That file and `CLAUDE.md` are the binding rules, cited by section name; where a file
 here differs from them, they win and the file is corrected in the same change. The project's values (stack, layout,
-limits, branches, checks) are `docs/PROJECT-VALUES.md`; these files point to a value, they do not restate it.
+limits, branches, checks) are `.factory/PROJECT-VALUES.md`; these files point to a value, they do not restate it.
 
 Each file opens with its binding rules, numbered `N.M` under an «Article N» heading and written with **MUST**,
 **MUST NOT**, **SHOULD** and **MAY** as RFC 2119 defines them. "Enforced by" names the test, build setting or lint
 rule that fails when the rule is broken; a rule with none is enforced by review. After the rules come the numbered
-sections that say how the work is done. A rule is cited as `rule 5.3` (in code comments: `Code rule 5.3`), a section
-as `backend.md §8`.
+sections that say how the work is done. How a rule or a section is cited: «How a rule here is cited» below.
 
 Before writing or reviewing code of an area, read its file, then open the reference named in
 [rule 1.1](architecture.md#article-1-one-way-of-doing-each-thing) and copy its shape.
 
-## Files
+## One file per area
 
 | Area | File | Binding rules | Sections of `code-rules.md` it applies |
 |---|---|---|---|
@@ -62,6 +61,15 @@ only when work enters that folder, so a folder's rules are in front of the agent
 - A rule that changes here changes in the folder file of its area in the same change.
 - A new folder file is the lead's decision.
 
+## How a rule here is cited
+
+- A rule of an area file: `rule N.M`; in a code comment, `Code rule N.M`, so a search finds every place that relies on it.
+- A section of an area file: the file and the section's heading, `errors.md «<heading>»`. The number that opens a heading
+  orders the file; it is not the citation.
+- A section of `CLAUDE.md` or `code-rules.md`: by its name, as `CLAUDE.md` says; never by a number.
+- A numbered section of a design plan under `docs/plans/` is not a rule: it is named as the plan numbers it,
+  `WORKFLOW-PLAN.md` section 5.11.
+
 ## When the code and a rule disagree
 
 Which rule is intended when two rules disagree is `CLAUDE.md` «When rules conflict…». When a rule and the **code**
@@ -71,7 +79,7 @@ disagree, never silently follow either side: decide which of three cases it is a
 |---|---|---|
 | **The rule's text is wrong** | The code is intended: it is the reference slice, it is held by a test, or a plan decision describes it | Correct the text in the current change when it is in the area the change touches, together with every copy of it (recipes, checklists, diagrams). A wrong text outside that area, found in passing, is registered (`CLAUDE.md` «Every task is registered first») |
 | **The code is wrong** (an implementation defect) | A rule that is still intended is broken, and no exception evidence exists | Never change the rule to match the code. If the fix is the task, fix it with a test that failed before; otherwise it is a finding, registered |
-| **An approved exception** | There is written evidence: a numbered decision or section of a plan (`docs/plans/*-PLAN.md` D18, `WORKFLOW-PLAN.md` §5.11), an exemption with its reason in an enforcing test (`IdempotencyRulesTests.Exempt`), a row of Project values: Accepted risks, or a code comment that cites one of these | Keep the code. Write the exception, with its evidence, into the rule it departs from, so nobody "fixes" it. Without such evidence it is not an exception: treat it as a defect |
+| **An approved exception** | There is written evidence: a numbered decision or section of a plan (`docs/plans/*-PLAN.md` D18, `WORKFLOW-PLAN.md` section 5.11), an exemption with its reason in an enforcing test (`IdempotencyRulesTests.Exempt`), a row of Project values: Accepted risks, or a code comment that cites one of these | Keep the code. Write the exception, with its evidence, into the rule it departs from, so nobody "fixes" it. Without such evidence it is not an exception: treat it as a defect |
 
 When you cannot tell which case it is, stop and ask the lead.
 
@@ -112,34 +120,34 @@ own pull request and remove the row there.
 
 | # | Kind | Gap | Rule |
 |---|---|---|---|
-| G1 | doc | The Helm values comments and the chart README name the Redis secret keys `Redis__Configuration` / `Redis__Password`; the code (`BB.Redis/RedisOptions.cs`) and HOW-TO-RUN use `Redis__Environment`, `Redis__Cache__ConnectionString`, `Redis__Coordination__ConnectionString` | deploy-config.md §4 |
-| G2 | code | The CI `images` matrix does not build `integration-api`, `integration-worker`, `integration-gateway` | deploy-config.md §7 |
-| G3 | code | `Sales/deploy/Dockerfile` exposes only 8080 although Sales serves gRPC on 8081 (Integration's exposes both) | deploy-config.md §1 |
-| G4 | doc | The chart README's service table omits the three `integration-*` releases | deploy-config.md §8 |
-| G5 | code | No `helm lint` / `helm template` step in CI | deploy-config.md §3 |
-| G6 | code | No test checks that `appsettings.json` files carry no secret values (all of them are clean today) | frontend.md §12, deploy-config.md §4 |
-| G7 | code | `npm run generate:feature -- <m> <f> action` creates no test file; `integrations/features/catalog` has no test | frontend.md §13 |
-| G8 | code | `useCustomersQuery` ignores the `staleTime` returned by `useRealtimeTopic` (`useWarehousesQuery` uses it) | frontend.md §6 |
-| G10 | code | `frontend/eslint.config.js` names `src/shared/auth/crypto.ts`, which does not exist | frontend.md §4 |
-| G12 | code | `Sales.Contracts/Topics.cs` is an empty non-static placeholder with a TODO (Inventory's is `static class` with constants) | messaging-integration.md §2 |
-| G14 | code | Payments is a scaffold with no Helm values file | deploy-config.md §8 |
-| G15 | code | `EventContractTests.ContractAssemblies` does not list `Integration.Contracts`, and that project has no `Samples/`: the baseline-sample compatibility rule does not cover `integration.requests.v1`, `integration.results.<caller>.v1` or `integration.inbound.<capability>.v1`. Today they are checked only by `Platform.Integration.Client.Tests` (`AsyncClientTests`, `InboundClientTests`) and the live tests | messaging-integration.md §3 |
-| G16 | code | Identity.Api does not call `VerifyEveryEndpointRequiresAPermission()`: its `/users` endpoints are protected, but its `/account/*` and `/connect/*` endpoints carry no `.AllowAnonymous()` marker, so a new unprotected endpoint there would not stop the start. Notification.Api, Web.Bff and Integration.Gateway do not call it either (their endpoints are covered by the policies of rule 6.1) | security-permissions.md §2 |
-| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14, and `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load` by the gRPC client fix and then by the test pods' token settings (see below) | testing.md §2 |
-| G18 | doc | [WORKFLOW-STATUS.md](../../../docs/status/WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | architecture.md §3 |
-| G20 | code | `BB.Grpc`'s `ClientErrorInterceptor` handles unary calls only: a failed **streaming** call gets no client-side error id or log line. No service uses a streaming call today ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §14) | rule 5.7, observability.md §3 |
-| G21 | code | `ErrorCatalogTests.Catalogs_are_valid` finds a gap in an owner's numbers but cannot see that the **highest** number of a category was deleted from a catalog (the file keeps no history); review and git history cover it ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §14) | rule 5.2 |
+| G1 | doc | The Helm values comments and the chart README name the Redis secret keys `Redis__Configuration` / `Redis__Password`; the code (`BB.Redis/RedisOptions.cs`) and HOW-TO-RUN use `Redis__Environment`, `Redis__Cache__ConnectionString`, `Redis__Coordination__ConnectionString` | deploy-config.md «Configuration» |
+| G2 | code | The CI `images` matrix does not build `integration-api`, `integration-worker`, `integration-gateway` | deploy-config.md «CI (.github/workflows/ci.yml)» |
+| G3 | code | `Sales/deploy/Dockerfile` exposes only 8080 although Sales serves gRPC on 8081 (Integration's exposes both) | deploy-config.md «Images» |
+| G4 | doc | The chart README's service table omits the three `integration-*` releases | deploy-config.md «Checklist: a new deployable» |
+| G5 | code | No `helm lint` / `helm template` step in CI | deploy-config.md «Helm: one chart for everything» |
+| G6 | code | No test checks that `appsettings.json` files carry no secret values (all of them are clean today) | frontend.md «Configuration and security», deploy-config.md «Configuration» |
+| G7 | code | `npm run generate:feature -- <m> <f> action` creates no test file; `integrations/features/catalog` has no test | frontend.md «Tests» |
+| G8 | code | `useCustomersQuery` ignores the `staleTime` returned by `useRealtimeTopic` (`useWarehousesQuery` uses it) | frontend.md «Realtime» |
+| G10 | code | `frontend/eslint.config.js` names `src/shared/auth/crypto.ts`, which does not exist | frontend.md «Import boundaries (ESLint boundaries, default: disallow)» |
+| G12 | code | `Sales.Contracts/Topics.cs` is an empty non-static placeholder with a TODO (Inventory's is `static class` with constants) | messaging-integration.md «Kafka topics» |
+| G14 | code | Payments is a scaffold with no Helm values file | deploy-config.md «Checklist: a new deployable» |
+| G15 | code | `EventContractTests.ContractAssemblies` does not list `Integration.Contracts`, and that project has no `Samples/`: the baseline-sample compatibility rule does not cover `integration.requests.v1`, `integration.results.<caller>.v1` or `integration.inbound.<capability>.v1`. Today they are checked only by `Platform.Integration.Client.Tests` (`AsyncClientTests`, `InboundClientTests`) and the live tests | messaging-integration.md «Events (the contract)» |
+| G16 | code | Identity.Api does not call `VerifyEveryEndpointRequiresAPermission()`: its `/users` endpoints are protected, but its `/account/*` and `/connect/*` endpoints carry no `.AllowAnonymous()` marker, so a new unprotected endpoint there would not stop the start. Notification.Api, Web.Bff and Integration.Gateway do not call it either (their endpoints are covered by the policies of rule 6.1) | security-permissions.md «Authentication in a service» |
+| G17 | code | Flaky tests still open, with no code change behind them: `frontend/src/modules/jobs/features/service-jobs/service-jobs.test.tsx` ("lists name, kind, schedule …") failed once in a full local `npm test` and passed alone and in the next full run; `BB.Observability.Tests.ElasticsearchUnavailableTests` (a 2 s limit in wall-clock time) failed once in a full local `dotnet test Company.sln` and passed alone. The others first listed here were fixed at the root in PR #14, and `BB.Grpc.Tests.ClientTests.Idempotent_calls_do_not_fail_when_a_pod_stops_under_load` by the gRPC client fix and then by the test pods' token settings (see below) | testing.md «Backend test projects» |
+| G18 | doc | [WORKFLOW-STATUS.md](../../../docs/status/WORKFLOW-STATUS.md) row 40 says `openapi.json` has 39 paths; the published `backend/Platform/Workflow/docs/api/openapi.json` has 56 (the AsyncAPI counts, 5 topics and 34 messages, match) | architecture.md «Services, ports and ownership» |
+| G20 | code | `BB.Grpc`'s `ClientErrorInterceptor` handles unary calls only: a failed **streaming** call gets no client-side error id or log line. No service uses a streaming call today ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) section 14) | rule 5.7, observability.md «Error id and the user's reference» |
+| G21 | code | `ErrorCatalogTests.Catalogs_are_valid` finds a gap in an owner's numbers but cannot see that the **highest** number of a category was deleted from a catalog (the file keeps no history); review and git history cover it ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) section 14) | rule 5.2 |
 | G22 | code | Audit, Authorization, Identity, Integration, Sales and Inventory declare their own `IClock` port with a `SystemClock` adapter, while the building blocks, Web.Bff, Notification and Workflow use .NET's `TimeProvider` (and Audit, Authorization, Integration and Sales use both): two ways to read the time, and an interface over what the platform gives. Move each service to `TimeProvider` (a manual `TimeProvider` in tests) and delete its `IClock` | `code-rules.md` «Code quality standard», «One approach, never two»; `design-and-reuse.md` «Code quality standard» |
 
 Rows closed by the knowledge-base pull request (PR #13), under the same table: G9 (the hand-written `jobsOverview.ts` call is an approved
-exception, [BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) §14 J6, now written into
-[frontend.md §5](frontend.md#5-calling-the-backend), and in rule 8.3 and `frontend/CLAUDE.md`), G11 (the root
+exception, [BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) section 14 J6, now written into
+[frontend.md «Calling the backend»](frontend.md#5-calling-the-backend), and in rule 8.3 and `frontend/CLAUDE.md`), G11 (the root
 README's Workflow rows and project status, which this PR already changes, now describe the built service and point to
 WORKFLOW-STATUS) and G13 (`frontend/README.md`, a document this PR already changes, was corrected).
 
 Closed by PR #14 (error handling): G19. The drop of the old `JOBS` segment in Workflow's
 `20261211121421_Administration` migration now retries on `ORA-00054` until a 60 s deadline, like `COPY_TABLE_DEPENDENTS`
-before it; that merged migration was changed under the exception written into [data-persistence.md §5](data-persistence.md#5-migrations).
+before it; that merged migration was changed under the exception written into [data-persistence.md «Migrations»](data-persistence.md#5-migrations).
 The same PR fixed the flaky tests of G17 that had a cause in the test, each proven under CPU load:
 - `BB.Caching.Tests` `RedisRecoversTests`, `TwoHostsTests`: the pods were compared before they had connected to Redis
   (BB.Redis connects with `abortConnect=false`, so a host finishes starting first); both now wait for
@@ -160,7 +168,7 @@ Grpc.Net.Client while its old connection drains, so calls kept going to it; they
 connect attempt at a time (the k-th waited k connect timeouts), and a retry could land on the same pod.
 `ConnectTimeoutHandler` now bounds a call's wait for a connection by the connect timeout, and
 `SkipRefusingRoundRobinBalancer` skips a pod after a refused connection until it has connected again
-([INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) §5.2, I9). The test now runs 32 callers (before the fix it failed in each of 5
+([INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) section 5.2, I9). The test now runs 32 callers (before the fix it failed in each of 5
 runs on Windows) with the same deadline and no failure allowed.
 
 The same test failed again in CI after that fix (several `DEADLINE_EXCEEDED` at once, the test taking 5 s), and this
@@ -171,7 +179,7 @@ Each lookup of `identity.test` failed in about a millisecond, but one that ran i
 every call on every pod until the callers' deadlines. Traces from a CI runner: the healthy pods answered nothing from
 567 ms to 5.5 s, and the metadata requests started at 554–562 ms failed at 5,567 ms. The test pods now use a
 `StaticConfigurationManager`, `ServerTests.No_authentication_scheme_of_a_test_pod_looks_up_the_authority` keeps it so,
-and [testing.md §2](testing.md#2-backend-test-projects) has the rule. Proof: before the fix, a CI runner failed
+and [testing.md «Backend test projects»](testing.md#2-backend-test-projects) has the rule. Proof: before the fix, a CI runner failed
 the reproduction in all 105 iterations, and a Linux container whose DNS never answers failed 6 of the 28 Timing tests in
 every run; after it, on a CI runner the Timing tests passed 20 runs in a row and the reproduction all 105 iterations, the Timing tests passed 30 of 30 runs in the container with the silent DNS (`main` failed 6 of 28 in each of 5 runs there), and 25 of 25 on Windows.
 

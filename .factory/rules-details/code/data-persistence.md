@@ -13,7 +13,7 @@ realtime messages commit together.
 
 7.2 Every aggregate a person edits in a form implements `IVersioned`; update handlers run `Concurrency.Check(...)` first,
 and the row version is the EF concurrency token. A stale edit is refused, never silently overwritten. Two wire
-contracts exist ([backend.md §8](backend.md#8-concurrency-idempotency-consistency)): the reference (Sales, Inventory) sends
+contracts exist ([backend.md «Concurrency, idempotency, consistency»](backend.md#8-concurrency-idempotency-consistency)): the reference (Sales, Inventory) sends
 `Version` in the request body and answers `409 SYS-PLT-0002` (`Concurrency.Conflict`; a missing version is `400 SYS-PLT-0003`); Integration's management API sends the loaded
 version in `If-Match` and answers `412` when it is stale and `428` when a route that requires it gets none. A new
 business service follows the reference. The screen shows the conflict, reloads the record and lets the person make the
@@ -23,7 +23,7 @@ change again on its current version.
 `useIdempotencyKeys()`, **except** an endpoint that issues a one-time secret (only `CreatePartnerKey` today): it has
 no filter and its frontend mutation sends no key, because a replayed answer would disclose the secret a second time
 (see the second decision below). Three things are decided for each create endpoint
-([backend.md §8](backend.md#8-concurrency-idempotency-consistency)):
+([backend.md «Concurrency, idempotency, consistency»](backend.md#8-concurrency-idempotency-consistency)):
 
 - **Is the header required?** Optional by default; `.WithIdempotency(required: true)` (Integration:
   `WithRequiredIdempotencyKey()`) for operator actions that must never run twice by accident.
@@ -63,7 +63,7 @@ Domain or Application.
 | Integration | `INTEGRATION` | `IntegrationDb` |
 
 Check the exact connection string name in the service's `appsettings.json` before you use it. Notification keeps no
-data and has no schema ([architecture.md §2.1](architecture.md#21-which-template-applies-where)).
+data and has no schema ([architecture.md «Which template applies where»](architecture.md#21-which-template-applies-where)).
 
 - Each service connects as its own Oracle user and can see **only** its own schema.
 - A new service gets a new Oracle user (`docker exec company-oracle createAppUser <SCHEMA> <Password> FREEPDB1` locally)
@@ -183,7 +183,7 @@ Registration: `services.AddPlatformCaching(configuration, serviceName: "<svc>")`
 `Microsoft.Extensions.Caching.Hybrid.HybridCache` (FusionCache: memory L1 → `Redis:Cache` L2 → source, backplane on
 `Redis:Coordination`).
 
-Rules (from [CACHING-REALTIME-PLAN.md §5](../../../docs/plans/CACHING-REALTIME-PLAN.md)):
+Rules (from [CACHING-REALTIME-PLAN.md section 5](../../../docs/plans/CACHING-REALTIME-PLAN.md)):
 
 1. **Where:** a decorator around the read store in `Infrastructure/Caching/Cached<X>ReadStore.cs`; the real store is
    registered as a keyed service (`SourceKey = "source"`).

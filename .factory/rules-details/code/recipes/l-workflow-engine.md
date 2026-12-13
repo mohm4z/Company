@@ -22,7 +22,7 @@ Steps:
    else of the Workflow service (rule 2.3).
 2. **Registration.** The platform administrator adds `Workflow:Clients:<code>` (the `owner` of your definitions); the
    host calls `services.AddWorkflowClient("<code>")`. The service's `KafkaUser` gets `Write` on `workflow.commands.v1`,
-   `Read` on each event topic it consumes, and its consumer group (messaging-integration.md §2).
+   `Read` on each event topic it consumes, and its consumer group (messaging-integration.md «Kafka topics»).
 3. **Definition.** The pipeline posts the JSON definition to `POST /v1/definitions` and publishes it; it is not created
    by hand in an environment.
 4. **Start a case with the business change.** The use case calls an Application port (`I<Thing>Workflow`, implemented

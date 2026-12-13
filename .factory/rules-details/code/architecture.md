@@ -20,7 +20,7 @@ writing anything, find the closest existing example and copy its shape:
 | A synchronous service-to-service call | `Sales.Contracts/Protos` + `SalesInternalGrpcService` (gRPC through `BB.Grpc`) |
 | Calling a third party | Sales tax-number verification through `Platform.Integration.Client` |
 | A background job in a business service | `Sales.Worker` + `Sales.Infrastructure/Jobs/SalesJobs.cs` |
-| Background processing inside an existing platform service | `Audit.Infrastructure/BackgroundJobs/AuditRetentionJob.cs` (`BackgroundService` + `IJobLock`), `Workflow.Infrastructure/Workers/WorkflowWorker.cs`: recorded platform differences ([architecture.md §2.1](#21-which-template-applies-where)) |
+| Background processing inside an existing platform service | `Audit.Infrastructure/BackgroundJobs/AuditRetentionJob.cs` (`BackgroundService` + `IJobLock`), `Workflow.Infrastructure/Workers/WorkflowWorker.cs`: recorded platform differences ([architecture.md «Which template applies where»](#21-which-template-applies-where)) |
 | A platform service with no data of its own | `backend/Platform/Notification` (Api, Contracts, client; no schema, no `DbContext`) |
 | A feature that starts a workflow, works a human task or handles a workflow job or event | [Recipe L](recipes/l-workflow-engine.md) and `backend/Platform/Workflow/docs/INTEGRATION-GUIDE.md` |
 | An admin screen | `frontend/src/modules/authz-admin`, `frontend/src/modules/jobs` |
@@ -28,7 +28,7 @@ writing anything, find the closest existing example and copy its shape:
 The Sales / Inventory shape (the layers of Article 4, one schema, the transactional inbox, a separate `<Svc>.Worker`)
 is the template for **business services** and for platform services that own data. Where an existing platform service
 differs, the difference is a recorded decision, listed in
-[architecture.md §2.1](#21-which-template-applies-where); copy that service only for the same kind
+[architecture.md «Which template applies where»](#21-which-template-applies-where); copy that service only for the same kind
 of need.
 
 1.2 You MUST NOT introduce a new pattern, library, folder kind or framework when an existing one covers the need. A
@@ -52,9 +52,9 @@ package. *Enforced by:* `<Service>.ArchitectureTests/LayerDependencyTests` (`Oth
 ## Article 12. Where documents live
 
 12.4 Every document in `docs/` MUST live in the folder of its kind: `plans/` (design plans), `status/` (living status trackers), `reference/` (standing operational references), `architecture/`
-(diagrams), `reviews/readiness/` and `reviews/pull-requests/` (reviews and their fix reports). Beside the index
-`docs/README.md`, only the project's values sit directly in `docs/` (`PROJECT-VALUES.md`, at the path the rules name), and no file or folder name has a space. The rules are not
-documents of `docs/`: they are `CLAUDE.md`, `.claude/rules/` and `.factory/rules-details/`. A new kind of document is
+(diagrams), `reviews/readiness/` and `reviews/pull-requests/` (reviews and their fix reports). Nothing but the index
+`docs/README.md` sits directly in `docs/`, and no file or folder name has a space. The rules and the project's values are not
+documents of `docs/`: they are `CLAUDE.md`, `.claude/rules/`, `.factory/rules-details/` and `.factory/PROJECT-VALUES.md`. A new kind of document is
 the lead's decision: its folder is added to [`docs/README.md`](../../../docs/README.md), to the test and to this rule
 together. Documents of one service stay in that service's own `docs/` folder.
 *Enforced by:* `DocsLayoutTests`.
@@ -99,7 +99,7 @@ flowchart LR
     INTG --- INDB[(INTEGRATION schema)]
 ```
 
-This picture shows routes, owners and schemas; the worker hosts and Kafka topics are in §3 and
+This picture shows routes, owners and schemas; the worker hosts and Kafka topics are in section 3 and
 [05](messaging-integration.md). Bigger diagrams, each with its scope:
 
 | Diagram | Scope |
@@ -127,10 +127,10 @@ the differences are recorded decisions, not patterns to copy for a business feat
 
 | Part of the template | Applies to | Recorded differences (and their source) |
 |---|---|---|
-| Layers Domain / Application / Infrastructure / Api / Contracts (rule 4.1) | Business services; platform services that own data (Identity, Authorization, Audit, Workflow, Integration) | **Notification** has only `Notification.Api`, `Notification.Contracts`, `Platform.Notification.Client`: it keeps no data ([CACHING-REALTIME-PLAN.md](../../../docs/plans/CACHING-REALTIME-PLAN.md) §6, `Notification.Api/Program.cs`). **Integration** keeps the five layers and adds `Integration.Gateway` (partner host), `Integration.Connectors.Abstractions` (connector SDK) and one `Integration.Connectors.<Vendor>` per third party (`backend/Platform/Integration/src/`, `IntegrationRulesTests`, [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) §4, §6; [backend.md §1](backend.md#1-service-skeleton)) |
+| Layers Domain / Application / Infrastructure / Api / Contracts (rule 4.1) | Business services; platform services that own data (Identity, Authorization, Audit, Workflow, Integration) | **Notification** has only `Notification.Api`, `Notification.Contracts`, `Platform.Notification.Client`: it keeps no data ([CACHING-REALTIME-PLAN.md](../../../docs/plans/CACHING-REALTIME-PLAN.md) section 6, `Notification.Api/Program.cs`). **Integration** keeps the five layers and adds `Integration.Gateway` (partner host), `Integration.Connectors.Abstractions` (connector SDK) and one `Integration.Connectors.<Vendor>` per third party (`backend/Platform/Integration/src/`, `IntegrationRulesTests`, [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) section 4, section 6; [backend.md «Service skeleton»](backend.md#1-service-skeleton)) |
 | One Oracle schema per service (rule 2.2) | Every service that keeps data | **Notification** has no schema and no `DbContext`; its shared state is in Redis. The ban on reading another service's schema applies to every service without exception |
 | Transactional inbox for consumers (rule 3.5) | Every consumer whose handling changes the service's data | **Notification's** `RealtimeChangesConsumer` has no inbox table on purpose: it only forwards "changed" signals, and a duplicate only makes clients refetch twice (see the class comment) |
-| A separate `<Svc>.Worker` host on `BB.Jobs` ([background-jobs.md](background-jobs.md)) | Business services with scheduled or on-demand work | **Audit**'s `AuditRetentionJob` and **Workflow**'s `WorkflowWorker` are `BackgroundService`s in the API host, made single-holder with `IJobLock` where needed (`Audit.Infrastructure/DependencyInjection.cs`, `Workflow.Infrastructure/DependencyInjection.cs`). Audit's is kept on purpose by [BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) D18 (moving it is a possible later decision, §15 there). Workflow's rounds are designed in [WORKFLOW-PLAN.md](../../../docs/plans/WORKFLOW-PLAN.md) §5.11; starting them from an outside scheduler is an open migration item ([WORKFLOW-STATUS.md](../../../docs/status/WORKFLOW-STATUS.md) items 41–42), not a pattern. **Integration.Worker** consumes `integration.requests.v1` by design ([INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md)) |
+| A separate `<Svc>.Worker` host on `BB.Jobs` ([background-jobs.md](background-jobs.md)) | Business services with scheduled or on-demand work | **Audit**'s `AuditRetentionJob` and **Workflow**'s `WorkflowWorker` are `BackgroundService`s in the API host, made single-holder with `IJobLock` where needed (`Audit.Infrastructure/DependencyInjection.cs`, `Workflow.Infrastructure/DependencyInjection.cs`). Audit's is kept on purpose by [BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) D18 (moving it is a possible later decision, section 15 there). Workflow's rounds are designed in [WORKFLOW-PLAN.md](../../../docs/plans/WORKFLOW-PLAN.md) section 5.11; starting them from an outside scheduler is an open migration item ([WORKFLOW-STATUS.md](../../../docs/status/WORKFLOW-STATUS.md) items 41–42), not a pattern. **Integration.Worker** consumes `integration.requests.v1` by design ([INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md)) |
 
 So: new platform background processing of the same kind may follow Audit or Workflow; new business work always uses a
 `<Svc>.Worker`. A new stateless service may follow Notification only if it truly keeps no data.
