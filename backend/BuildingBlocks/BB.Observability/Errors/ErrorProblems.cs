@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BB.Observability.Errors;
 
 /// <summary>
-/// The one Problem Details answer of every host (Constitution 5.5, 5.6; docs/plans/ERROR-HANDLING-PLAN.md §5, §6): the
+/// The one Problem Details answer of every host (Code rule 5.5, 5.6; docs/plans/ERROR-HANDLING-PLAN.md §5, §6): the
 /// closed kind → HTTP status table, the severity order, one fixed <c>type</c> and <c>title</c> per status, and the
 /// members every non-2xx carries:
 /// <code>
@@ -35,7 +35,7 @@ public static class ErrorProblems
     /// <summary>The fixed <c>detail</c> of a <c>500</c> (plan §6): nothing about the exception, in any environment.</summary>
     public const string UnexpectedDetail = "An unexpected error occurred.";
 
-    /// <summary>Kind → HTTP status (Constitution 5.5). Every <see cref="ErrorType"/> has exactly one row.</summary>
+    /// <summary>Kind → HTTP status (Code rule 5.5). Every <see cref="ErrorType"/> has exactly one row.</summary>
     public static IReadOnlyDictionary<ErrorType, int> HttpStatus { get; } = new Dictionary<ErrorType, int>
     {
         [ErrorType.Validation] = StatusCodes.Status400BadRequest,
@@ -55,7 +55,7 @@ public static class ErrorProblems
 
     /// <summary>
     /// The kinds from the most severe to the least: when a result holds several errors, the first kind of this list that
-    /// one of them has decides the status. Constitution 5.5 orders the kinds a use case returns (<c>Unexpected</c> &gt;
+    /// one of them has decides the status. Code rule 5.5 orders the kinds a use case returns (<c>Unexpected</c> &gt;
     /// <c>Unavailable</c> &gt; <c>Forbidden</c> &gt; <c>NotFound</c> &gt; <c>Conflict</c> &gt; <c>Unprocessable</c> &gt;
     /// <c>Validation</c>); the pipeline-only kinds sit where their check runs: authentication before everything, the
     /// request-level refusals (rate, size) before the resource, the precondition header before the conflict.
@@ -128,7 +128,7 @@ public static class ErrorProblems
         [504] = PlatformErrorCodes.Dependency.Unavailable,
     };
 
-    /// <summary>The HTTP status of <paramref name="kind"/> (Constitution 5.5).</summary>
+    /// <summary>The HTTP status of <paramref name="kind"/> (Code rule 5.5).</summary>
     public static int StatusOf(ErrorType kind) =>
         HttpStatus.TryGetValue(kind, out var status) ? status : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown error kind.");
 

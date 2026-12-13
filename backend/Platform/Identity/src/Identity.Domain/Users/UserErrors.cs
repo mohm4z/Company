@@ -49,6 +49,6 @@ public static class UserErrors
 
     public static Error PasswordNeedsSymbol(string field) => IdentityErrorCodes.User.Password.NeedsSymbol.ToError(field);
 
-    /// <summary>The user does not exist (the id is not in the message: Constitution 5.4).</summary>
+    /// <summary>The user does not exist (the id is not in the message: Code rule 5.4).</summary>
     public static Error NotFound(UserId id) => IdentityErrorCodes.User.NotFound.ToError();
 }

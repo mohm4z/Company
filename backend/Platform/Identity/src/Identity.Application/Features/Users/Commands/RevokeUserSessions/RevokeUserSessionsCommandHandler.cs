@@ -10,7 +10,7 @@ namespace Identity.Application.Features.Users.Commands.RevokeUserSessions;
 /// <summary>Handles <see cref="RevokeUserSessionsCommand"/>. Returns how many sessions were revoked.</summary>
 public sealed class RevokeUserSessionsCommandHandler(IUserRepository users, ISessionStore sessions, IOutbox outbox, IUnitOfWork unitOfWork, IClock clock)
 {
-    /// <summary>The user has no such session (the session id is not in the message: Constitution 5.4).</summary>
+    /// <summary>The user has no such session (the session id is not in the message: Code rule 5.4).</summary>
     public static readonly Error SessionNotFound = IdentityErrorCodes.User.Session.NotFound.ToError();
 
     public async Task<Result<int>> Handle(RevokeUserSessionsCommand command, CancellationToken cancellationToken)

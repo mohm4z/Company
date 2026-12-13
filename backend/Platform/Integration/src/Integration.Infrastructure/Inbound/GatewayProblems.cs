@@ -7,8 +7,8 @@ namespace Integration.Infrastructure.Inbound;
 
 /// <summary>
 /// The answers of the partner gateway (<see cref="PartnerWebhookEndpoints"/>, <see cref="Queries.PartnerQueryEndpoints"/>):
-/// the one Problem Details shape of <see cref="ErrorProblems"/> (Constitution 5.6) with one generic <c>ITG</c> code per
-/// status (<see cref="IntegrationErrorCodes.Gateway"/>), so a partner never learns our internal reason (Constitution 6.1:
+/// the one Problem Details shape of <see cref="ErrorProblems"/> (Code rule 5.6) with one generic <c>ITG</c> code per
+/// status (<see cref="IntegrationErrorCodes.Gateway"/>), so a partner never learns our internal reason (Code rule 6.1:
 /// every authentication refusal is the same 401; the reason is only logged). Integration.Gateway has no <c>BB.Web</c>, so
 /// this is its <c>PlatformProblems.Of</c>; an endpoint never builds a problem by hand.
 /// </summary>

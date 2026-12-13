@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace ErrorCatalog;
 
 /// <summary>
-/// <c>backend/error-catalogs.json</c>: the registered owners (Constitution Article 5) and, once it exists, the path of
+/// <c>backend/error-catalogs.json</c>: the registered owners (Code rules Article 5) and, once it exists, the path of
 /// each owner's catalog relative to <c>backend/</c>. The tool finds catalogs only through this file, never by scanning
 /// the disk, so a misplaced catalog is an error (docs/plans/ERROR-HANDLING-PLAN.md §4.3).
 /// </summary>

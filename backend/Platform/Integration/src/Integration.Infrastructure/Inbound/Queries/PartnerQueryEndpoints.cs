@@ -18,7 +18,7 @@ namespace Integration.Infrastructure.Inbound.Queries;
 /// are refused (the connector's reason); 401 for every authentication refusal (no detail); 403 for a signed query the
 /// partner may not ask; 422 when the connector refuses the query (its code as <c>vendorCode</c>); 429 over the rate
 /// limit; 414 for a query string over 2 KB; 503 with an <c>errorId</c> when it cannot be answered now (the owning service
-/// down or too slow). Each with its generic <c>ITG</c> code (<see cref="GatewayProblems"/>, Constitution 6.1).
+/// down or too slow). Each with its generic <c>ITG</c> code (<see cref="GatewayProblems"/>, Code rule 6.1).
 /// </summary>
 public static partial class PartnerQueryEndpoints
 {

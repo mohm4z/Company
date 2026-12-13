@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <!-- Error.Received: the one sanctioned path for an error received over gRPC keeps the server's code
-       (docs/plans/ERROR-HANDLING-PLAN.md §7, §14; Constitution 5.4). Only BB.Grpc decodes such errors. -->
+       (docs/plans/ERROR-HANDLING-PLAN.md §7, §14; Code rule 5.4). Only BB.Grpc decodes such errors. -->
   <ItemGroup>
     <InternalsVisibleTo Include="BB.Grpc" />
   </ItemGroup>

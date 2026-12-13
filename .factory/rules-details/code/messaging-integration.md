@@ -1,12 +1,52 @@
-# 05. Messaging, service-to-service calls and third parties
+# Messaging, service-to-service calls and third parties
 
 How services exchange information: Kafka events (the default), gRPC (when the caller must wait), realtime pushes to
-browsers, and third parties through Integration. Binding article: Constitution Article 3.
+browsers, and third parties through Integration. Binding rules: Article 3 below.
 References: Inventory → Kafka → Sales (warehouses), Sales → Integration (tax numbers, CRM), Integration.Gateway → Sales
 (partner queries).
 
 ---
 
+## Article 3. How services talk
+
+3.1 The default between services is **asynchronous Kafka through the transactional outbox** (`IOutbox`,
+`BB.Messaging`). A service that needs another service's data keeps its own Kafka-fed copy (as Sales keeps warehouses).
+
+3.2 **gRPC** (through `BB.Grpc`, service tokens, deadlines) is allowed only when the caller cannot continue without the
+answer now. Chains of synchronous calls (A → B → C) MUST NOT be built without a reviewed decision.
+*Enforced by:* `GrpcRulesTests` (only `BB.Grpc` creates channels; every gRPC service requires a service caller; no
+gateway route reaches a gRPC port).
+
+3.3 The browser calls every REST/JSON API through `Web.Bff` (`/api/*`, `/bff/*`, and Identity's sign-in pages under
+`/identity/*`). No service's REST API is exposed to the browser directly. The **one** other browser route is the realtime
+WebSocket `/hubs/notification`, served by Notification:
+
+- locally, Vite proxies `/hubs` to Web.Bff, whose YARP route `notification-hubs` forwards it to Notification;
+- in Kubernetes, the ingress sends `/hubs` straight to Notification, never through Web.Bff
+  (`backend/Platform/Notification/deploy/helm/values.yaml`).
+
+Because a browser cannot set an `Authorization` header on a WebSocket, Notification alone accepts the access token
+from the `access_token` query parameter, and only for paths under `/hubs` when no header token is present
+(`HubAccessTokenFromQuery`). The hub requires a valid token and checks the permission of every topic subscription. No
+other host reads a token from a URL; a new browser route is the lead's decision (`CLAUDE.md` «No enhancement without the lead's approval»).
+
+3.4 Third parties are reached **only through the Integration service** (`Platform.Integration.Client`), and reach us
+only through `Integration.Gateway`. A business service MUST NOT call an external HTTP endpoint itself.
+
+3.5 An event is published **if and only if** the change was committed: `outbox.Enqueue(...)` and
+`IRealtimeNotifier.Changed(...)` are called **before** `IUnitOfWork.SaveChangesAsync`, never after and never directly
+to Kafka. A consumer whose handling changes the service's data derives from `KafkaInboxConsumer<TDbContext>` (exactly-once by
+message id, `.dlq` on repeated failure). The only consumers without an inbox are those that change no data and for
+which a duplicate is harmless, such as Notification's `RealtimeChangesConsumer` (a duplicate makes clients refetch
+twice); each states that reason in its own documentation comment.
+
+3.6 Events are contracts. Topic names end in `.v<n>`; within a version only optional fields are added; a breaking
+change gets `.v<n+1>`; every event has a baseline sample. *Enforced by:* `EventContractTests` for the contracts
+projects listed in its `ContractAssemblies` (a new producer's project must be added there), `KafkaDeployRulesTests`.
+`Integration.Contracts` is not in that list yet and is checked by its own client tests (§3). Full
+rules: [docs/reference/EVENT-COMPATIBILITY.md](../../../docs/reference/EVENT-COMPATIBILITY.md).
+
+---
 ## 1. Choosing the transport
 
 ```
@@ -101,12 +141,12 @@ lacks one), then run `dotnet test backend/Tests/Solution.ArchitectureTests --fil
 --logger "console;verbosity=normal"` and check that the output lists
 `The_contract_reads_the_sample_and_writes_every_field_of_it(key: "<topic>/<EventType>")` for the new sample.
 
-`Integration.Contracts` is not enrolled and has no samples (README §5 G15): its messages
+`Integration.Contracts` is not enrolled and has no samples: its messages
 (`IntegrationRequestMessage`, `IntegrationResultMessage`, `IntegrationInboundEvent`) are checked only by
 `Platform.Integration.Client.Tests` and Integration's live tests, which do not test old payloads against the current
 records. Treat a change to them as a breaking change until that gap is closed.
 
-Full rules and the checklist: [docs/reference/EVENT-COMPATIBILITY.md](../reference/EVENT-COMPATIBILITY.md).
+Full rules and the checklist: [docs/reference/EVENT-COMPATIBILITY.md](../../../docs/reference/EVENT-COMPATIBILITY.md).
 
 ## 4. Publishing (outbox)
 
@@ -187,7 +227,7 @@ Rules:
    keeps the message's headers and adds `dlq-consumer-group`, `dlq-attempts`, `dlq-source`, `dlq-at-utc`, `dlq-error`
    (an exception's **type** only, or `code: message` per refusal error; never an exception's text) and
    `error.code`, `error.id` (the id of its log line), `error.kind` (`transient` / `permanent`)
-   ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §7).
+   ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §7).
 
    `HandleAsync` returns an `InboxHandling`: `true` (handled), `false` (an event type it does not handle) or the failed
    `Result` of the use case (`return result;` converts). A refusal saves nothing and writes no inbox row. One whose errors
@@ -201,7 +241,7 @@ Rules:
 5. Keep deleted upstream records as inactive copies when local data still points to them (Sales marks a warehouse
    "deleted in Inventory").
 6. In a business service, Kafka consumers run in the **API host only**, never in its `<Svc>.Worker`
-   ([BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) D12). A platform worker whose purpose is consuming (for example
+   ([BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) D12). A platform worker whose purpose is consuming (for example
    `Integration.Worker` for `integration.requests.v1`) is designed that way in its plan.
 7. Every event a consumer reads must have a baseline sample (contract test, §3).
 8. A consumer that changes no data and for which a duplicate is harmless may skip the inbox, as Notification's
@@ -218,7 +258,7 @@ Rules:
 - Call `IRealtimeNotifier.Changed(topic, entityType, entityId, RealtimeKind.X)` **before** the save, in the same unit of
   work. The message is thin: never business fields.
 - Only `Notification` references SignalR (`RealtimeRulesTests`). The frontend side is in
-  [06-FRONTEND.md §6](06-FRONTEND.md#6-realtime).
+  [frontend.md §6](frontend.md#6-realtime).
 
 ## 7. gRPC between our services
 
@@ -292,9 +332,9 @@ builder.Services.AddPlatformGrpcClient<SalesInternal.SalesInternalClient>("sales
   `BB.Grpc`; `IntegrationResult.Error`): `422 INT-ITG-0001` refused (`vendorCode` in the params), `503 INT-ITG-0002`…`0005`
   unavailable, with the call's error id; a reply from an older Integration without it falls back to the platform codes
   (`INT-PLT-0002` refused, `INT-PLT-0001` unavailable). Invalid and Forbidden are the caller's own bug: `500 SYS-PLT-0001`. The gateway answers partners one generic `ITG` code per
-  status (`Gateway.*`), never our reason (Constitution 6.1). `IntegrationResultMessage.RejectionCode` on Kafka stays the
+  status (`Gateway.*`), never our reason (rule 6.1). `IntegrationResultMessage.RejectionCode` on Kafka stays the
   vendor's code.
-- Details: [docs/plans/INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md), `backend/README.md` "Platform service: Integration".
+- Details: [docs/plans/INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md), `backend/README.md` "Platform service: Integration".
 
 ## 9. Checklist: a new event
 

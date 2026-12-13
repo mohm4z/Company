@@ -90,7 +90,7 @@ public static class AuthRateLimiting
                     context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
                 }
 
-                // The platform's 429 (SYS-PLT-0012) in the one problem shape (Constitution 5.6).
+                // The platform's 429 (SYS-PLT-0012) in the one problem shape (Code rule 5.6).
                 await BffProblems.Of(PlatformErrorCodes.RateLimit.Exceeded).ExecuteAsync(context.HttpContext);
             };
         });

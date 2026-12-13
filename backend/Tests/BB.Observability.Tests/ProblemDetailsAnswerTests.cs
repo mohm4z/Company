@@ -14,7 +14,7 @@ namespace BB.Observability.Tests;
 
 /// <summary>
 /// Every non-2xx a building block produces is the one Problem Details answer with at least one platform code
-/// (Constitution 5.6; docs/plans/ERROR-HANDLING-PLAN.md §6, §7, phase E2): the status-code pages give a body and a code to
+/// (Code rule 5.6; docs/plans/ERROR-HANDLING-PLAN.md §6, §7, phase E2): the status-code pages give a body and a code to
 /// the pipeline's empty 400 / 401 / 403 / 404 / 405 / 429, the exception handler answers an unreadable request with its
 /// own status and a lost race or duplicate with 409, and a 500 carries its error id.
 /// </summary>

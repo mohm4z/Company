@@ -6,7 +6,7 @@ namespace Integration.Domain.Partners;
 
 /// <summary>
 /// Errors and limits of partners and their keys (docs/plans/INTEGRATION-PLAN.md §9), built from the Integration catalog
-/// (<see cref="IntegrationErrorCodes"/>). Messages name no ids or values (Constitution 5.4).
+/// (<see cref="IntegrationErrorCodes"/>). Messages name no ids or values (Code rule 5.4).
 /// </summary>
 public static class PartnerErrors
 {

@@ -1,11 +1,30 @@
-# 07. Observability: logs, error ids, traces, metrics, alerts
+# Observability: logs, error ids, traces, metrics, alerts
 
 What every service must emit so a problem can be found from the user's reference number to the line of code.
-Binding article: Constitution Article 9. Design: [docs/plans/LOGGING-PLAN.md](../plans/LOGGING-PLAN.md),
-[docs/reference/METRICS.md](../reference/METRICS.md).
+Binding rules: Article 9 below. Design: [docs/plans/LOGGING-PLAN.md](../../../docs/plans/LOGGING-PLAN.md),
+[docs/reference/METRICS.md](../../../docs/reference/METRICS.md).
 
 ---
 
+## Article 9. Observability is part of the feature
+
+9.1 Code logs with `ILogger<T>` and **message templates** only, never string interpolation. *Enforced by:* `CA2254` as
+an error in `Directory.Build.props`. Only `BB.Observability` references Serilog or Elastic packages.
+
+9.2 Logs MUST NOT contain request/response bodies, headers, tokens, cookies, passwords, connection strings, or personal
+data beyond `user.id`.
+
+9.3 Every host calls `AddPlatformObservability("<service>")` and `UsePlatformObservability()`.
+*Enforced by:* `ObservabilityRulesTests`.
+
+9.4 A new metric is created on a `Meter` whose name starts with `Company.` (BB.Observability exports every `Company.*`
+meter). An alert or a dashboard panel uses the **Prometheus series**, not the instrument name: meter `Company.Messaging`,
+instrument `company.outbox.oldest_pending_age` (unit `s`) → series `company_outbox_oldest_pending_age_seconds`
+([observability.md §5](#5-metrics)). *Enforced by:* `MetricsDeployRulesTests`, which checks that every `company_*`
+and `integration_*` series in `alerts.yaml` and the dashboard matches an instrument name in code with a known suffix. It
+does not check the meter name or the live `/metrics` output; check those by hand.
+
+---
 ## 1. Wiring (every host)
 
 ```csharp
@@ -61,7 +80,7 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
   Consumers, the outbox publisher, gRPC calls, hosted loops and jobs create one for their failures too.
 - The frontend's `ErrorAlert` shows the error code and, for a `500` / `503`, the error id as the "reference number";
   support finds it in Kibana with **Error by id**, then the whole request with **Request story** (same `trace.id`).
-  [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md) says what a code means and what the user was told.
+  [ERROR-CATALOG.md](../../../docs/reference/ERROR-CATALOG.md) says what a code means and what the user was told.
 - Error answers never carry exception details, in any environment.
 - Runbook: `backend/README.md` "Runbook: find an error by its reference".
 
@@ -96,7 +115,7 @@ logger.LogInformation($"Published {eventType} to {topic}");                     
   `workflow_jobs_oldest_seconds` and so on. `PlatformMetrics` exports every `Company.*` meter, so the family prefix of
   the instrument, not the meter name, decides the series prefix.
 
-  Follow the naming of [docs/reference/METRICS.md](../reference/METRICS.md). After adding one, run the service and read
+  Follow the naming of [docs/reference/METRICS.md](../../../docs/reference/METRICS.md). After adding one, run the service and read
   `curl http://localhost:<port>/metrics` directly (not through Web.Bff, which answers `404`) to see the exact series
   name before you write an alert or a panel.
 - A new dashboard panel: edit `backend/deploy/observability/dashboards/make_dashboard.py` and regenerate

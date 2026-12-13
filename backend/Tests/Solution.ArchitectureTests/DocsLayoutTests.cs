@@ -3,14 +3,17 @@ using System.Text.RegularExpressions;
 namespace Solution.ArchitectureTests;
 
 /// <summary>
-/// Constitution 12.4: every document in <c>docs/</c> lives in the folder of its kind, listed in <c>docs/README.md</c>.
-/// Only that index sits directly in <c>docs/</c>, no file or folder name has a space, and a plan is
+/// Code rule 12.4: every document in <c>docs/</c> lives in the folder of its kind, listed in <c>docs/README.md</c>.
+/// Beside that index only the project's values sit directly in <c>docs/</c>, no file or folder name has a space, and a plan is
 /// <c>docs/plans/&lt;NAME&gt;-PLAN.md</c>.
 /// </summary>
 public sealed partial class DocsLayoutTests
 {
-    /// <summary>The folders of <c>docs/</c>. A new one is a decision: add it here, in docs/README.md and in Constitution 12.4.</summary>
-    private static readonly string[] Categories = ["architecture", "knowledge-base", "plans", "reference", "reviews", "status"];
+    /// <summary>The folders of <c>docs/</c>. A new one is a decision: add it here, in docs/README.md and in Code rule 12.4.</summary>
+    private static readonly string[] Categories = ["architecture", "plans", "reference", "reviews", "status"];
+
+    /// <summary>The files directly in <c>docs/</c>: the index, and the project's values at the path the rules name.</summary>
+    private static readonly string[] RootFiles = ["PROJECT-VALUES.md", "README.md"];
 
     private static string DocsRoot => Path.GetFullPath(Path.Combine(SourceTree.BackendRoot, "..", "docs"));
 
@@ -18,11 +21,11 @@ public sealed partial class DocsLayoutTests
     private static partial Regex PlanName();
 
     [Fact]
-    public void Only_the_index_sits_directly_in_docs()
+    public void Only_the_index_and_the_project_values_sit_directly_in_docs()
     {
-        var files = Directory.GetFiles(DocsRoot).Select(path => Path.GetFileName(path)).ToArray();
+        var files = Directory.GetFiles(DocsRoot).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(new[] { "README.md" }, files);
+        Assert.Equal(RootFiles, files);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
-# 08. Background jobs
+# Background jobs
 
-Scheduled and on-demand work that runs outside a user request. Design: [docs/plans/BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md).
+Scheduled and on-demand work that runs outside a user request. Design: [docs/plans/BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md).
 Reference: `Sales.Worker`, `Sales.Infrastructure/Jobs/SalesJobs.cs`, `Sales.Application/Features/Maintenance`.
 
 ---
@@ -15,11 +15,11 @@ Reference: `Sales.Worker`, `Sales.Infrastructure/Jobs/SalesJobs.cs`, `Sales.Appl
   reference Hangfire or `BB.Jobs` (`HangfireRulesTests`).
 - Do not use `BackgroundService` timers, `Task.Delay` loops or Quartz for business work.
 - Platform services that already run their own background processing keep it: Audit's `AuditRetentionJob`
-  (`BackgroundService` + `IJobLock`, [BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) D18) and Workflow's
-  `WorkflowWorker` rounds in the API host ([WORKFLOW-PLAN.md](../plans/WORKFLOW-PLAN.md) §5.11; the outside scheduler is still
-  open, [WORKFLOW-STATUS.md](../status/WORKFLOW-STATUS.md) items 41–42); Integration has its own
+  (`BackgroundService` + `IJobLock`, [BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) D18) and Workflow's
+  `WorkflowWorker` rounds in the API host ([WORKFLOW-PLAN.md](../../../docs/plans/WORKFLOW-PLAN.md) §5.11; the outside scheduler is still
+  open, [WORKFLOW-STATUS.md](../../../docs/status/WORKFLOW-STATUS.md) items 41–42); Integration has its own
   `Integration.Worker` on `BB.Jobs`. New work in those services follows the service's existing model; a business
-  service always uses `<Svc>.Worker` ([01 §2.1](01-ARCHITECTURE.md#21-which-template-applies-where)).
+  service always uses `<Svc>.Worker` ([architecture.md §2.1](architecture.md#21-which-template-applies-where)).
 
 ## 2. Anatomy of a job
 

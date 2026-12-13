@@ -1,6 +1,11 @@
-# Frontend — rules for AI agents
+# Frontend — the rules of this folder
 
-Read first: `../docs/knowledge-base/06-FRONTEND.md` (folders, import rules, API hooks, forms, UI, i18n, styles, tests) and `../docs/knowledge-base/00-CONSTITUTION.md` (the binding rules for the whole repository). The decisions taken so far are the "Differences" list in `README.md`.
+Loaded only when work enters `frontend/`. This is the short form of [`frontend.md`](../.factory/rules-details/code/frontend.md)
+(folders, import rules, API hooks, forms, UI, i18n, styles, tests) and of rules 6.4 and 6.7 of
+[`security-permissions.md`](../.factory/rules-details/code/security-permissions.md). The decisions taken so far are the "Differences" list
+in `README.md`. Where this file and an area file differ, the area file
+wins and this file is corrected in the same change. The rules of every folder are `../CLAUDE.md` and
+`../.claude/rules/code-rules.md`.
 
 Stack: React 19 + Vite + TypeScript, React Router, SCSS Modules, TanStack Query, React Hook Form + Zod, i18next (ar/en, RTL), Vitest + Testing Library + MSW. No Redux, no global store.
 
@@ -11,8 +16,8 @@ Stack: React 19 + Vite + TypeScript, React Router, SCSS Modules, TanStack Query,
 - `src/app/` is wiring only (providers, router, layout, auth pages). No business logic.
 
 ## Hard rules (ESLint / stylelint enforce them: run `npm run lint`)
-- Imports follow docs/knowledge-base/06-FRONTEND.md §4. A module never imports another module; `app/` imports a module only through its `index.ts`; features import other features only through their `index.ts`.
-- Backend calls: only through generated clients (`npm run generate:api -- --project <service>` after an API change), wrapped in the feature's `/api` folder. Never edit `src/shared/api/generated/`. The one approved handwritten call is Web.Bff's `GET /api/jobs/overview` (`modules/jobs/shared/api/jobsOverview.ts`): Web.Bff publishes no OpenAPI document for it. Do not copy it for a service endpoint (docs/knowledge-base/06-FRONTEND.md §5).
+- Imports follow frontend.md §4. A module never imports another module; `app/` imports a module only through its `index.ts`; features import other features only through their `index.ts`.
+- Backend calls: only through generated clients (`npm run generate:api -- --project <service>` after an API change), wrapped in the feature's `/api` folder. Never edit `src/shared/api/generated/`. The one approved handwritten call is Web.Bff's `GET /api/jobs/overview` (`modules/jobs/shared/api/jobsOverview.ts`): Web.Bff publishes no OpenAPI document for it. Do not copy it for a service endpoint (frontend.md §5).
 - Query keys come from `modules/<m>/shared/api/queryKeys.ts`; mutations invalidate through them.
 - Components in `/components`: props in, events out, no API calls.
 - `localStorage` and the token: only `shared/auth/tokenStorage.ts`. Env: only `shared/config/env.ts`.

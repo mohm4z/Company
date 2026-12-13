@@ -1,11 +1,25 @@
-# 09. Deployment, configuration and CI
+# Deployment, configuration and CI
 
-How a deployable is built, configured, migrated and released. Binding article: Constitution Article 10.
-Operating guide for each environment: [HOW-TO-RUN.md](../../HOW-TO-RUN.md). Chart guide:
-[`backend/deploy/helm/platform-service/README.md`](../../backend/deploy/helm/platform-service/README.md).
+How a deployable is built, configured, migrated and released. Binding rules: Article 10 below.
+Operating guide for each environment: [HOW-TO-RUN.md](../../../HOW-TO-RUN.md). Chart guide:
+[`backend/deploy/helm/platform-service/README.md`](../../../backend/deploy/helm/platform-service/README.md).
 
 ---
 
+## Article 10. Everything ships through the same pipeline
+
+10.1 Every deployable has a Dockerfile under its service's `deploy/` (non-root, read-only file system) and is
+deployed with the one shared Helm chart `backend/deploy/helm/platform-service`, with at least two pods and a
+PodDisruptionBudget. *Enforced by:* `DeployRulesTests`, `BffDeployRulesTests`.
+
+10.2 Infrastructure is code: Kafka topics and users in `backend/deploy/kafka` **and** `backend/docker-compose.kafka.yml`,
+each topic with its `.dlq` twin; alerts and dashboards in `backend/deploy/observability`. Nothing is created by hand in a
+real environment. *Enforced by:* `KafkaDeployRulesTests`.
+
+10.3 Every service is safe with many pods: no in-memory state that must be shared, no "only one pod does X" without
+`IJobLock` / the outbox lock, caches invalidated through the backplane.
+
+---
 ## 1. Images
 
 Every deployable has a Dockerfile in its service's `deploy/` folder, built with the **solution root `backend/` as the
@@ -50,7 +64,7 @@ no `appsettings.Development.json` effects (the chart sets `environment: Producti
 - Container: **8080** HTTP/1.1 (REST, health, metrics), **8081** HTTP/2 h2c (gRPC, only when `grpc.enabled`).
 - Kubernetes `Service` port 80 → 8080; Web.Bff destinations use `http://<release>/`. Compose uses
   `http://<svc>:8080/`. gRPC addresses use the headless `dns:///<release>-grpc...:8081`.
-- Development ports come from `launchSettings.json` (table in [01-ARCHITECTURE.md §3](01-ARCHITECTURE.md#3-services-ports-and-ownership)).
+- Development ports come from `launchSettings.json` (table in [architecture.md §3](architecture.md#3-services-ports-and-ownership)).
 
 ## 3. Helm: one chart for everything
 
@@ -145,7 +159,9 @@ Nothing is created by hand in a real environment. If a cluster needs it, it is i
 
 ## 7. CI (`.github/workflows/ci.yml`)
 
-Runs on every push to `main` and every pull request:
+The checks of a change, as jobs. `.github/workflows/ci.yml` runs them on GitHub on every push to `main` and every pull
+request. CHECK (Project values: Check commands) is what a developer runs before the pull request; it does not cover
+the jobs `backend-oracle`, `workflow-oracle-upgrade`, `protos`, `alert-rules` and `images`, which only CI runs:
 
 | Job | What |
 |---|---|
@@ -157,7 +173,7 @@ Runs on every push to `main` and every pull request:
 | `frontend` | `npm ci`, lint, typecheck, test, build |
 | `images` | builds every image (not pushed yet) and asserts a non-root user |
 
-A pull request is merged only with every job green. A new deployable is added to the `images` matrix; a new Oracle test
+A pull request merges as `CLAUDE.md` «Delivery» says. A new deployable is added to the `images` matrix; a new Oracle test
 project to `backend-oracle`; a new proto module to `buf.yaml`.
 
 ## 8. Checklist: a new deployable

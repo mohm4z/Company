@@ -1,28 +1,59 @@
-# 02. Backend (.NET services)
+# Backend (.NET services)
 
 How backend code is written, layer by layer. The reference is **Sales → Customers**; every rule below can be seen in
-`backend/Services/Sales/src`. Binding articles: Constitution Articles 4, 5, 6, 7.
+`backend/Services/Sales/src`. Binding rules: Article 4 below, Article 5 in
+[errors.md](errors.md), Article 6 in [security-permissions.md](security-permissions.md) and Article 7 in
+[data-persistence.md](data-persistence.md).
 
 ---
 
+## Article 4. Layers inside a service
+
+4.1 Every service that has business data has the same principal layers and the same dependency direction (a service
+with no data, such as Notification, has only its `Api`, `Contracts` and client projects). This is a baseline, not the
+full project list: a platform service may add recorded projects around it, such as Integration's gateway host and
+connectors ([backend.md §1](#1-service-skeleton), [architecture.md §2.1](architecture.md#21-which-template-applies-where)):
+
+```
+Api ─► Application ─► Domain ─► BB.Domain
+ │          │
+ └─► Infrastructure ─► Application
+Contracts ─► (nothing of ours)
+```
+
+| Layer | Holds | MUST NOT hold |
+|---|---|---|
+| `Domain` | Aggregates, value objects, strongly typed ids, `XxxErrors`, repository interfaces, domain rules | EF, HTTP, Kafka, logging, configuration |
+| `Contracts` | Topic names, integration event records, `.proto` files, samples | Anything that references our code |
+| `Application` | One folder per command/query with its handler, DTOs, ports (`IUnitOfWork`, `IClock`, read stores), permission constants, integration-event handlers | EF Core, `DbContext`, ASP.NET, Kafka, Redis, `BB.Web`, `BB.Messaging` |
+| `Infrastructure` | `DbContext`, EF configurations, repositories, read stores, caching decorators, migrations, Kafka consumers, anti-corruption adapters | HTTP endpoints, `BB.Web` |
+| `Api` | `Program.cs`, minimal-API endpoints, request records, the permission manifest, gRPC services | Business rules, data access |
+
+*Enforced by:* `LayerDependencyTests` in each service's `ArchitectureTests` (handlers only in Application, `DbContext`
+only in Infrastructure, Domain types expose no EF/HTTP types).
+
+4.2 Business rules live in the **aggregate**. Handlers orchestrate; endpoints only bind, call the handler and map the
+result. An endpoint with an `if` about business data is a defect.
+
+---
 ## 1. Service skeleton
 
 Sales is the base template. A **business service** has exactly this shape. A **platform service that owns data**
 starts from it and keeps its five principal layers (`Domain`, `Contracts`, `Application`, `Infrastructure`, `Api`) and
-their dependency direction (Constitution 4.1), but its full list of projects may carry recorded extensions:
+their dependency direction (rule 4.1), but its full list of projects may carry recorded extensions:
 
 - **Integration** adds `Integration.Gateway` (the partner-facing host on its own address),
   `Integration.Connectors.Abstractions` (the connector SDK) and one `Integration.Connectors.<Vendor>` project per third
   party (today `Integration.Connectors.MockPartner`). The authoritative references are `backend/Platform/Integration/src/`,
   `Solution.ArchitectureTests/IntegrationRulesTests.cs` (connectors reference only the SDK and the contracts, only the
-  Integration hosts reference connectors) and [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §4 and §6.
+  Integration hosts reference connectors) and [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) §4 and §6.
 - A platform service with no data of its own (**Notification**) has only `<Svc>.Api`, `<Svc>.Contracts` and
   `Platform.<Svc>.Client`.
 - The other recorded platform differences (**Audit**, **Workflow**) are in
-  [01 §2.1](01-ARCHITECTURE.md#21-which-template-applies-where).
+  [architecture.md §2.1](architecture.md#21-which-template-applies-where).
 
 Create empty folders with a `.gitkeep`; do not invent other top-level folders. A project kind that none of these has is
-a decision (Constitution Article 12), not a copy of an extension.
+the lead's decision (`CLAUDE.md` «No enhancement without the lead's approval»), not a copy of an extension.
 
 ```
 backend/Services/<Svc>/                      (or backend/Platform/<Svc>/)
@@ -39,7 +70,7 @@ backend/Services/<Svc>/                      (or backend/Platform/<Svc>/)
 │   ├── <Svc>.Application/
 │   ├── <Svc>.Infrastructure/
 │   ├── <Svc>.Api/
-│   ├── <Svc>.Worker/                        only with background jobs (08-BACKGROUND-JOBS.md)
+│   ├── <Svc>.Worker/                        only with background jobs (background-jobs.md)
 │   └── Platform.<Svc>.Client/               platform services only: what callers reference
 │   (Integration also: Integration.Gateway/, Integration.Connectors.Abstractions/, Integration.Connectors.<Vendor>/)
 └── tests/
@@ -51,14 +82,14 @@ backend/Services/<Svc>/                      (or backend/Platform/<Svc>/)
 ```
 
 Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. The full reference tree is in
-[`SCAFFOLD-REVIEW.md`](../../SCAFFOLD-REVIEW.md): check every new folder against it.
+[`SCAFFOLD-REVIEW.md`](../../../SCAFFOLD-REVIEW.md): check every new folder against it.
 
 ### Inside each project
 
 ```
 <Svc>.Domain/
   <Aggregate>/                 <Aggregate>.cs, <Aggregate>Id.cs, <Aggregate>Errors.cs, I<Aggregate>Repository.cs
-  Errors/                      error-catalog.json + the generated <Svc>ErrorCodes.g.cs (Constitution 5.3, 5.4)
+  Errors/                      error-catalog.json + the generated <Svc>ErrorCodes.g.cs (rule 5.3, 5.4)
     Enums/ Events/ Factories/ Policies/ Rules/ Specifications/ ValueObjects/   (only when used)
   Shared/ValueObjects/         value objects used by several aggregates (Email, Money)
   Services/                    domain services (PricingService)
@@ -67,7 +98,7 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
 <Svc>.Contracts/
   Topics.cs                    Kafka topic names (const string)
   IntegrationEvents/           event records
-  Samples/<topic>/<Event>.json baseline samples (05-MESSAGING-AND-INTEGRATION.md)
+  Samples/<topic>/<Event>.json baseline samples (messaging-integration.md)
   Protos/<svc>/internal/v1/    gRPC contracts (only if the service serves gRPC)
 
 <Svc>.Application/
@@ -110,7 +141,7 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
 | Aggregate | singular noun | `Customer` |
 | Id | `<Aggregate>Id` (`readonly record struct` over `Guid`) | `CustomerId` |
 | Errors | `<Aggregate>Errors` (static class) | `CustomerErrors.EmailTaken` |
-| Error code | `<CAT>-<SVC>-<NNNN>`, allocated by `backend/Tools/ErrorCatalog`, never typed (Constitution 5.2) | `BUS-SAL-0001` |
+| Error code | `<CAT>-<SVC>-<NNNN>`, allocated by `backend/Tools/ErrorCatalog`, never typed (rule 5.2) | `BUS-SAL-0001` |
 | Error code name | `<Aggregate>.[<Field>.]<Reason>`, PascalCase, unique within the owner | `Customer.Email.Taken`, `Customer.NotFound` |
 | Command / query | `<Verb><Aggregate>Command`, `<Name>Query` | `CreateCustomerCommand`, `ListCustomersQuery` |
 | Handler | `<Command>Handler`, `<Query>Handler` | `CreateCustomerCommandHandler` |
@@ -129,7 +160,7 @@ Plus: `backend/<Svc>.slnf` (solution filter) and the projects in `Company.sln`. 
 
 Database names: tables and columns UPPER_SNAKE_CASE (`CUSTOMERS`, `DEFAULT_WAREHOUSE_ID`), keys `PK_<TABLE>`, foreign
 keys `FK_<TABLE>_<WHAT>`, indexes `IX_<TABLE>_<COLUMNS>`, time columns end in `_AT_UTC`. See
-[03-DATA-AND-PERSISTENCE.md](03-DATA-AND-PERSISTENCE.md).
+[data-persistence.md](data-persistence.md).
 
 ## 3. C# style
 
@@ -206,11 +237,11 @@ Rules:
 
 ### Errors
 
-Binding rules: [Constitution Article 5](00-CONSTITUTION.md#article-5-errors-are-values); design:
-[ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md); every code: [ERROR-CATALOG.md](../reference/ERROR-CATALOG.md).
+Binding rules: [Article 5](errors.md#article-5-errors-are-values); design:
+[ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md); every code: [ERROR-CATALOG.md](../../../docs/reference/ERROR-CATALOG.md).
 
 A code is `<CAT>-<SVC>-<NNNN>` and comes only from the owner's catalog, through the tool (step by step, retiring a code
-and a new owner: [Recipe M](12-RECIPES.md#recipe-m-a-new-error-code)):
+and a new owner: [Recipe M](recipes/m-error-code.md)):
 
 ```bash
 # from the repository root: allocates BUS-SAL-<next>, writes the catalog, regenerates SalesErrorCodes.g.cs,
@@ -246,12 +277,12 @@ public static class CustomerErrors
 - There is no other way to make an `Error`: no public constructor, no string factory, and `Code` / `Type` / `Name`
   cannot be set outside `BB.Domain`. A site may refine the English `Message`, the `Field`, the `ErrorId` or add a
   support param with `with { … }` (Workflow's definition findings, Integration's connector reasons); a different meaning
-  is a different catalog code (Constitution 5.4, `ErrorRulesTests`).
+  is a different catalog code (rule 5.4, `ErrorRulesTests`).
 - An endpoint's OpenAPI text names a code from its definition (`$"code `{code.Code}` `{code.Name}`"`, as
   `CustomerEndpoints` does), never typed.
 - A test asserts a code through the definition (`SalesErrorCodes.Customer.Email.Taken.Code`), never a new literal.
 
-The kind (`ErrorType`) decides the HTTP status ([Constitution 5.5](00-CONSTITUTION.md#article-5-errors-are-values)).
+The kind (`ErrorType`) decides the HTTP status ([rule 5.5](errors.md#article-5-errors-are-values)).
 The kinds a use case returns:
 
 | `ErrorType` | HTTP | Use for |
@@ -265,7 +296,7 @@ The kinds a use case returns:
 
 `Unauthenticated`, `PreconditionFailed`, `PreconditionRequired`, `PayloadTooLarge`, `UriTooLong`, `TooManyRequests` and
 `Unexpected` are produced only by the building blocks' pipeline and exception handlers (`BB.Web` `PlatformProblems`,
-`BB.Observability`). `ToProblem()` maps every kind through the table of Constitution 5.5 (`ErrorProblems.HttpStatus`,
+`BB.Observability`). `ToProblem()` maps every kind through the table of rule 5.5 (`ErrorProblems.HttpStatus`,
 checked against the tool's table by `ErrorCatalogTests`) and writes the §6 shape: `codes`, `details` (`code`, `field`,
 `params`), the first error's message as `detail`, field messages in `errors` for `400` / `409` / `422`, and the logged
 `errorId` of a `503`.
@@ -341,7 +372,7 @@ field `cursor`.
 
 ## 6. Infrastructure layer
 
-Details for EF, migrations, caching and Oracle are in [03-DATA-AND-PERSISTENCE.md](03-DATA-AND-PERSISTENCE.md).
+Details for EF, migrations, caching and Oracle are in [data-persistence.md](data-persistence.md).
 
 - `DependencyInjection.cs` exposes `Add<Svc>Infrastructure(configuration)`. When the service has a worker, split it
   like Sales: `Add<Svc>Persistence` (both hosts), `Add<Svc>KafkaConsumers` and `Add<Svc>Integration` (API only).
@@ -367,7 +398,7 @@ public static class CustomerEndpoints
         var group = app.MapGroup("/customers").WithTags("Customers");
 
         group.MapPost("/", CreateCustomer)
-            .WithIdempotency()                                   // every Create*/Assign* POST, unless it returns a one-time secret (Constitution 7.3)
+            .WithIdempotency()                                   // every Create*/Assign* POST, unless it returns a one-time secret (rule 7.3)
             .WithName("CreateCustomer")                          // operationId → generated TS function name
             .WithSummary("Create a customer")
             .WithDescription("... every status code and what it means ...")
@@ -461,7 +492,7 @@ holds no business code.
   version travels in the request body.
 
   **Integration's management API** is the recorded second contract (`Integration.Api/Http/Preconditions.cs`,
-  [INTEGRATION-PLAN.md](../plans/INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
+  [INTEGRATION-PLAN.md](../../../docs/plans/INTEGRATION-PLAN.md) §11). Answers that carry a record carry its `ETag` (the quoted
   version); a change sends it back in `If-Match`. A stale `If-Match` answers `412 Precondition Failed` (`SYS-PLT-0014`),
   a missing one on a route that requires it `428 Precondition Required` (`SYS-PLT-0013`), a malformed one `400`
   (`SYS-PLT-0015`), all through `PlatformProblems`; the screen treats a `412` as stale (`isStale`).
@@ -475,7 +506,7 @@ holds no business code.
   for 24 h (`Idempotent-Replayed: true`); the same key with another body is `422`; the same key while the first request
   runs is `409 SYS-PLT-0004` with `Retry-After`; the same key with another body `422 SYS-PLT-0007`, a missing required
   key `400 SYS-PLT-0005`, a malformed one `400 SYS-PLT-0006` (`PlatformProblems`). Needs `services.AddIdempotencyStore<TDbContext>(configuration)`
-  and the `IdempotencyRecordConfiguration` in the `DbContext`. Decide three things separately (Constitution 7.3):
+  and the `IdempotencyRecordConfiguration` in the `DbContext`. Decide three things separately (rule 7.3):
 
   | Decision | Default | Change it when | How |
   |---|---|---|---|
@@ -521,10 +552,10 @@ holds no business code.
 
 - No controllers, MediatR, AutoMapper, FluentValidation, repositories that return `IQueryable`, generic repositories.
 - No `try/catch` that swallows an exception or turns it into a success, and no catch-all (`catch (Exception)`) in a
-  service: the building blocks handle the unexpected at each boundary (Constitution 5.7). Catch only a specific,
+  service: the building blocks handle the unexpected at each boundary (rule 5.7). Catch only a specific,
   known technical failure to translate it into a typed `Error` (and log it once with its error id): `catch (XException)`
   or `catch (Exception e) when (e is XException or YException)`. A gRPC call's failure is `exception.ToResult()`
-  (05 §7), a consumer's refusal is `return result;` (05 §5), a job's is `result.ThrowIfFailed()` (08 §3).
+  (messaging-integration.md §7), a consumer's refusal is `return result;` (messaging-integration.md §5), a job's is `result.ThrowIfFailed()` (background-jobs.md §3).
   `ErrorRulesTests.No_catch_all_in_services` fails on any other catch-all outside its allowlist (a hosted loop, a
   partner's connector code, an after-the-fact log write: each entry with its reason).
 - No static mutable state, no `Task.Run` fire-and-forget, no `async void`.

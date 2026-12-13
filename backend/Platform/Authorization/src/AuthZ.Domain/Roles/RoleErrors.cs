@@ -19,7 +19,7 @@ public static class RoleErrors
 
     public static readonly Error SystemRoleReadOnly = AuthorizationErrorCodes.Role.SystemReadOnly.ToError();
 
-    /// <summary>The role does not exist (the id is not in the message: Constitution 5.4).</summary>
+    /// <summary>The role does not exist (the id is not in the message: Code rule 5.4).</summary>
     public static Error NotFound(RoleId id) => AuthorizationErrorCodes.Role.NotFound.ToError();
 
     public static Error PermissionUnknown(string code) => AuthorizationErrorCodes.Role.Permission.Unknown.ToError(("code", code));

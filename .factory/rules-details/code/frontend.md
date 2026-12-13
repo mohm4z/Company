@@ -1,16 +1,34 @@
-# 06. Frontend (React)
+# Frontend (React)
 
 How the React application is written. The references are **Sales → Customers**
-(`frontend/src/modules/sales/features/customers`) and **Inventory → Warehouses**. Binding articles: Constitution
-Articles 6.4, 6.7, 7.3, 8. Most rules here are enforced by ESLint (`eslint.config.js`), stylelint
+(`frontend/src/modules/sales/features/customers`) and **Inventory → Warehouses**. Binding rules: Article 8 below, rules 6.4 and
+6.7 in [security-permissions.md](security-permissions.md) and rule 7.3 in [data-persistence.md](data-persistence.md). Most rules here are enforced by ESLint (`eslint.config.js`), stylelint
 (`stylelint.config.js`) and TypeScript strict mode: run `npm run lint` and `npm run typecheck`.
 
 This file replaces the `FRONTEND-STRUCTURE.md`, `FRONTEND.md` and `DECISIONS.md` that older comments mention (those
-files do not exist). The "Differences" list in [`frontend/README.md`](../../frontend/README.md) records the decisions
+files do not exist). The "Differences" list in [`frontend/README.md`](../../../frontend/README.md) records the decisions
 taken so far; they are part of these rules.
 
 ---
 
+## Article 8. The frontend is a set of isolated modules
+
+8.1 Every screen lives in `frontend/src/modules/<module>/features/<feature>/` (a vertical slice), created with the
+generators (`npm run generate:module`, `npm run generate:feature`), never by hand.
+
+8.2 A module MUST NOT import another module or `src/app/`. `src/shared/` MUST NOT import a module. *Enforced by:* ESLint
+boundaries (`npm run lint`).
+
+8.3 The backend is called only through the generated orval clients, wrapped in React Query hooks in the feature's
+`api/` folder. Nobody edits `src/shared/api/generated/`. One approved exception: the call to Web.Bff's own
+`GET /api/jobs/overview` is written by hand (`modules/jobs/shared/api/jobsOverview.ts`), because Web.Bff publishes no
+OpenAPI document for it ([frontend.md §5](#5-calling-the-backend)). Every service API still uses a generated
+client.
+
+8.4 Every visible text goes through i18n, in Arabic (the default, RTL) and English. Styles use the shared tokens and
+logical properties only (no `left` / `right`). *Enforced by:* stylelint.
+
+---
 ## 1. Stack (fixed)
 
 React 19, TypeScript (strict, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`), Vite, React Router (data router,
@@ -119,7 +137,7 @@ Never:
    `jobs` document is read from `/api/jobs/sales/openapi/v1.json`). A new service is first added to `orval.config.ts`
    (`service('<name>', ...)`, mutator `httpRequest`). The generated files are committed.
    The one call written by hand is `modules/jobs/shared/api/jobsOverview.ts` (`GET /api/jobs/overview`): Web.Bff
-   publishes no OpenAPI document ([BACKGROUND-JOBS-PLAN.md](../plans/BACKGROUND-JOBS-PLAN.md) §14, phase J6). It is an
+   publishes no OpenAPI document ([BACKGROUND-JOBS-PLAN.md](../../../docs/plans/BACKGROUND-JOBS-PLAN.md) §14, phase J6). It is an
    approved exception; do not copy it for a service endpoint.
 2. Features wrap the **plain generated functions** (`listCustomers`, `createCustomer`) in their own hooks in `api/`. The
    React Query hooks orval also emits are not used.
@@ -154,7 +172,7 @@ Never:
 
 5. Mutation hook (a create sends an idempotency key; the one exception is a create that returns a one-time secret,
    `useCreatePartnerKeyMutation`, which sends none on purpose:
-   [Constitution 7.3](00-CONSTITUTION.md#article-7-data-changes-are-safe-and-traceable)):
+   [rule 7.3](data-persistence.md#article-7-data-changes-are-safe-and-traceable)):
 
    ```ts
    export function useCreateCustomerMutation() {
@@ -193,7 +211,7 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
   `shared/config/env.ts` exposes as `env.realtimeHubUrl`; `shared/realtime/connection.ts` builds the connection with
   `.withUrl(env.realtimeHubUrl, ...)`. It is a path on the SPA's own origin. Locally Vite
   proxies `/hubs` to Web.Bff, which forwards it to Notification; in Kubernetes the ingress sends `/hubs` straight to
-  Notification ([Constitution 3.3](00-CONSTITUTION.md#article-3-how-services-talk)). The SignalR client passes the
+  Notification ([rule 3.3](messaging-integration.md#article-3-how-services-talk)). The SignalR client passes the
   access token as the `access_token` query parameter, the only place a token goes into a URL; never do that anywhere
   else.
 
@@ -211,7 +229,7 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
      the submit button lives in the `<Dialog>` footer with `form={formId}`.
 3. The page maps the server answer with **`fieldErrorsFor(error, i18n.language)`** from `@shared/api/problemDetails`, in a
    `useMemo` on `[error, i18n.language]` (so the messages follow a change of language). It reads the answer's `details`
-   ([ERROR-HANDLING-PLAN.md](../plans/ERROR-HANDLING-PLAN.md) §6, §9): each entry's `field` (PascalCase, as in the request)
+   ([ERROR-HANDLING-PLAN.md](../../../docs/plans/ERROR-HANDLING-PLAN.md) §6, §9): each entry's `field` (PascalCase, as in the request)
    becomes the camelCase form field (`Email` → `email`, `input.batchSize` stays), its message is the **catalog message of
    its code** in the user's language with its `params` (`t('errors:<code>', params)`, from the generated `errors`
    namespace), an entry without a field goes under the key `''` (the form's general error), and a code this build does not
@@ -226,7 +244,7 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
    `@shared/api/problemDetails` (a feature may not import generated runtime code), never a typed string.
 4. Update forms send back the `version` they loaded. A `409 SYS-PLT-0002` (`isConcurrencyConflict`) is shown with the common conflict
    message and the data is reloaded. The Integrations module follows its API's other contract
-   ([02 §8](02-BACKEND.md#8-concurrency-idempotency-consistency)): it sends the loaded version as `If-Match`
+   ([backend.md §8](backend.md#8-concurrency-idempotency-consistency)): it sends the loaded version as `If-Match`
    (`ifMatch(version)` in `modules/integrations/shared/lib/requests.ts`), and `isStale` treats a `412` and a
    `409 SYS-PLT-0002` alike; `ActionError` shows "changed by someone else" with a **Reload** button
    (`connection.test.tsx`: "says the connection was changed by someone else on 412 and reloads it"). With either
@@ -236,7 +254,7 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
    lost answer (network error, `5xx`), so pressing Save again after a timeout normally gets the first request's answer
    back instead of creating a second record. It is not an absolute guarantee: on the default server path a crash
    between the business commit and the stored answer lets the retry run again
-   ([02 §8](02-BACKEND.md#8-concurrency-idempotency-consistency)); where a duplicate must be impossible, the backend
+   ([backend.md §8](backend.md#8-concurrency-idempotency-consistency)); where a duplicate must be impossible, the backend
    uses the atomic variant or a uniqueness rule. A changed form or a success starts a new key.
 
 ## 8. UI and errors
@@ -276,7 +294,8 @@ Screens refresh themselves when data changes elsewhere. No data travels over the
 - Sidebar: the same `permission` on each `nav.ts` item; a module with no visible item disappears.
 - In components: `<Can permission={...}>` (requires **all** listed codes, exact codes only) or
   `usePermissions().has(...)` / `allows(...)`.
-- These checks only show or hide. The API enforces. A `403` from any call makes the app re-read `/bff/auth/me`.
+- These checks only show or hide, by permission. A rule about a record's state or ownership is never composed on the
+  screen: the server sends it as a flag with the row or the page (rule 6.4). The API enforces. A `403` from any call makes the app re-read `/bff/auth/me`.
 - Never check a role name.
 
 ## 10. i18n and RTL

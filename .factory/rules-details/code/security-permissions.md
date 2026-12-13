@@ -1,10 +1,59 @@
-# 04. Security, authentication and permissions
+# Security, authentication and permissions
 
 How users and services prove who they are, how permissions are declared and enforced, and how secrets are handled.
-Binding article: Constitution Article 6. Design and history: [docs/plans/AUTH-PLAN.md](../plans/AUTH-PLAN.md).
+Binding rules: Article 6 below. Design and history: [docs/plans/AUTH-PLAN.md](../../../docs/plans/AUTH-PLAN.md).
 
 ---
 
+## Article 6. Security by default
+
+6.1 An endpoint is protected according to **who calls it**. The default, for every endpoint a person reaches through
+the gateway (every business API, every platform admin API, every worker's job API), is a valid user token **and** a
+permission: `.RequirePermission(...)`. The only other policies are these, each bound to its caller:
+
+| Endpoint kind | Caller | Protection | Where |
+|---|---|---|---|
+| User-facing API (**the default**) | the SPA through Web.Bff, with the user's token | JWT (`BB.Security`) + `.RequirePermission(...)` | every `*.Api` / `*.Worker` HTTP endpoint |
+| Internal gRPC | another of our services | service token with a scope: `.RequireServiceCaller("<svc>.internal")`; no gateway route or ingress reaches the gRPC port | `MapPlatformGrpcService<T>()` |
+| Partner webhook or query | a registered partner | `X-Partner-Key` + timestamp window + HMAC signature and a per-partner rate limit, only on `Integration.Gateway`'s own host. Problem Details answers that never carry our internal reason: a failed authentication is a generic `401`; a signed query the partner may not ask is `403`; over the limit `429` with `Retry-After`; webhook input errors `400` / `413`; a query string over 2 KB `414` ([security-permissions.md §6](#6-secrets-and-sensitive-data) rule 5) | `PartnerWebhookEndpoints`, `PartnerQueryEndpoints` |
+| Sign-in and token lifecycle | a browser without a valid token yet | `.AllowAnonymous()` + Web.Bff rate limits, each with its own partition: `/bff/auth/login` per IP, `/bff/auth/token` per sign-in cookie (IP without one), `/bff/auth/refresh` per session (IP without one), password posts per account (IP without one) under a per-IP ceiling ([security-permissions.md §5](#5-the-gateway-webbff)); `/bff/auth/logout` anonymous so an expired session can still sign out; Identity's OpenID Connect endpoints and `/account/*` (password check, lockout) | `Web.Bff/Auth/AuthEndpoints.cs`, `Web.Bff/RateLimiting/AuthRateLimiting.cs`, `Identity.Api/Endpoints/Connect`, `Account` |
+| Liveness, readiness, OpenAPI document | Kubernetes, tooling | anonymous; `/health` excluded from the API document; Swagger UI only in Development | `/health`, `/health/ready`, `MapServiceApiDocs` |
+| Metrics | Prometheus inside the cluster | answered only to a direct request: any forwarding header gives `404`, so never through the ingress or Web.Bff | `/metrics` (`PlatformMetrics.ScrapePath`) |
+| Realtime hub | the SPA | user token (`[Authorize]`), query-string token only under `/hubs` (Article 3.3), permission check per topic subscription | `Notification.Api` |
+| The gateway's own endpoints | the SPA | `.RequireAuthorization()`; `/api/jobs/overview` lists only services the user may see | `/bff/auth/me`, `/bff/client-errors`, `/api/jobs/overview` |
+
+A business endpoint MUST use the first row. `.AllowAnonymous()`, a bare `.RequireAuthorization()` or a custom scheme on
+a business endpoint is a defect, whatever the reason given; a new kind of caller is the lead's decision (`CLAUDE.md` «No enhancement without the lead's approval»).
+
+*Enforced at startup by:* `app.VerifyEveryEndpointRequiresAPermission()`, called by Sales.Api, Inventory.Api, AuthZ.Api,
+Audit.Api, Workflow.Api, Integration.Api and the Sales, Inventory and Integration workers: the host refuses to start
+when an HTTP endpoint carries none of `.RequirePermission(...)`, `.AllowAnonymous()` or `.RequireServiceCaller(...)`. It
+checks only that one marker is present, not that an `.AllowAnonymous()` is justified (review does). Identity.Api,
+Notification.Api, Web.Bff and Integration.Gateway do not call it and rely on review and their own
+tests.
+
+6.2 Permissions are codes `<Service>.<Resource>.<Action>` (`Sales.Customers.View`, `Sales.Customers.Manage`), declared
+by the service that enforces them, with English **and** Arabic names, and the same strings in the frontend.
+
+6.3 Code MUST NOT check a role name. Code checks permissions only. Users get permissions only through roles.
+
+6.4 The frontend's permission checks only show or hide, and only by permission (`<Can>`, a route's
+`handle.permission`). A rule about a record's state or ownership is never composed on the screen: the server sends it
+as a flag with the row or the page (`.claude/rules/code-rules.md` «The screen offers exactly what the server accepts»). The API always enforces.
+
+6.5 Fail closed: no token → `401`; no permission, unknown user or cold permission cache → `403`.
+
+6.6 Secrets (passwords, keys, client secrets, connection strings of real environments) MUST NOT be committed,
+logged, cached, put in a URL or returned by an API. One exception: an endpoint that **issues** a new secret returns it
+once, in its creation answer, and never again (today only `CreatePartnerKey`: `Cache-Control: no-store`, no
+idempotency filter, no key sent by the frontend; Article 7.3). No API returns an existing secret, and none lets a
+secret be read back after it was set. Development throwaway values live only in `appsettings.Development.json`
+and `docker-compose*.yml` (Project values: Accepted risks).
+
+6.7 The access token lives in memory in the browser, never in `localStorage`; the refresh token lives only in an
+HttpOnly cookie set by `Web.Bff`.
+
+---
 ## 1. Model in one paragraph
 
 Users sign in to **our own** Identity service (OpenIddict, authorization code + PKCE through `Web.Bff`). Every API
@@ -27,7 +76,7 @@ app.UsePlatformAuthentication();
 - The fallback policy is "authenticated": an endpoint without a token answers `401` unless it is
   `.AllowAnonymous()`.
 - Which protection an endpoint gets depends on its caller. The full table is
-  [Constitution 6.1](00-CONSTITUTION.md#article-6-security-by-default); in short:
+  [rule 6.1](#article-6-security-by-default); in short:
 
   | Caller | Endpoints | Protection |
   |---|---|---|
@@ -46,7 +95,7 @@ app.UsePlatformAuthentication();
   `.RequireServiceCaller(...)`. It proves a decision was written on each endpoint, not that the decision is right.
   Hosts that call it: Sales.Api, Inventory.Api, AuthZ.Api, Audit.Api, Workflow.Api, Integration.Api and the Sales,
   Inventory, Integration workers. Identity.Api, Notification.Api, Web.Bff and Integration.Gateway do not
-  ([README §5](README.md#5-known-gaps-between-the-rules-and-the-code) G16).
+ .
 - The current user comes from the `ICurrentUser` port (`BB.Application.Security`), never from `HttpContext` in
   Application code. Use `currentUser.UserId` (the internal `sub`), never a name or e-mail as an identifier.
 
@@ -128,8 +177,8 @@ app.VerifyEveryEndpointRequiresAPermission();   // the service refuses to start 
 
 ### 3.5 In the frontend
 
-Same strings in `modules/<m>/permissions.ts`; route `handle.permission`, `nav.ts`, `<Can>`. These only show or hide; the
-API decides. See [06-FRONTEND.md §9](06-FRONTEND.md#9-permissions-in-the-ui).
+Same strings in `modules/<m>/permissions.ts`; route `handle.permission`, `nav.ts`, `<Can>`. These only show or hide, by
+permission (rule 6.4); the API decides. See [frontend.md §9](frontend.md#9-permissions-in-the-ui).
 
 ## 4. Service-to-service security (gRPC)
 
@@ -163,17 +212,17 @@ API decides. See [06-FRONTEND.md §9](06-FRONTEND.md#9-permissions-in-the-ui).
 - Several pods share state in `Redis:Coordination`; Data Protection keys live in Redis. No sticky sessions.
 - No business logic and no business data in the gateway.
 - `/hubs/*` is proxied by Web.Bff only in local development (Vite → Web.Bff → Notification); in Kubernetes the ingress
-  sends `/hubs` straight to Notification (Constitution 3.3).
+  sends `/hubs` straight to Notification (rule 3.3).
 
 ## 6. Secrets and sensitive data
 
 | Kind | Where it lives | Never |
 |---|---|---|
 | Real passwords, client secrets, signing keys, connection strings, encryption master keys | Kubernetes Secrets → environment variables | in git, in `appsettings.json`, in logs, in images |
-| Development throwaway values | `appsettings.Development.json`, `docker-compose*.yml` | used outside Development |
+| Development throwaway values (Project values: Accepted risks) | `appsettings.Development.json`, `docker-compose*.yml` | used outside Development |
 | Third-party credentials | Integration's encrypted secrets (AES-256-GCM, rotated master keys) | in a business service |
 | User passwords | Identity only, hashed (PBKDF2/Argon2) | logged, returned, compared in plain text |
-| Access token | browser memory | `localStorage`, logs, URLs (the one exception: the `/hubs` WebSocket connect, Constitution 3.3; the request log never writes a query string) |
+| Access token | browser memory | `localStorage`, logs, URLs (the one exception: the `/hubs` WebSocket connect, rule 3.3; the request log never writes a query string) |
 | Refresh token | HttpOnly cookie | readable by JavaScript |
 
 Rules:
@@ -183,8 +232,8 @@ Rules:
    `.WithIdempotency()` (an entry in `IdempotencyRulesTests.Exempt`), and its frontend mutation
    (`useCreatePartnerKeyMutation`) sends no `Idempotency-Key`: `no-store` only stops browsers and proxies, while the
    idempotency filter would keep the body on the server for 24 h and hand the secret out again on a replay
-   (Constitution 6.6, 7.3). A retry makes a second key, which the operator revokes.
-2. Logs carry `user.id` only; never bodies, headers, tokens, cookies, passwords, connection strings (07-OBSERVABILITY.md).
+   (rule 6.6, 7.3). A retry makes a second key, which the operator revokes.
+2. Logs carry `user.id` only; never bodies, headers, tokens, cookies, passwords, connection strings (observability.md).
 3. Never put personal data or secrets in a URL or query string.
 4. Sign-in errors are the same for "unknown user" and "wrong password"; lockout after repeated failures.
 5. Partner requests are verified (API key, timestamp window, HMAC signature, per-partner rate limit) by
@@ -202,13 +251,13 @@ Rules:
    | success / other | `202` with a receipt id; `200` with the same receipt for a repeated event id | `200` with the connector's JSON; `422` refused by the connector (code + `errorId`); `503` + `errorId` when it cannot be answered now |
 
    Sources: `Integration.Infrastructure/Inbound/PartnerWebhookEndpoints.cs`, `Inbound/Queries/PartnerQueryEndpoints.cs`
-   and the partner-facing [PARTNER-GUIDE.md](../../backend/Platform/Integration/docs/PARTNER-GUIDE.md).
-6. Containers run as non-root with a read-only file system (09-DEPLOYMENT-AND-CONFIG.md).
+   and the partner-facing [PARTNER-GUIDE.md](../../../backend/Platform/Integration/docs/PARTNER-GUIDE.md).
+6. Containers run as non-root with a read-only file system (deploy-config.md).
 
 ## 7. Checklist: a new protected endpoint
 
 1. Name the caller. A person through the gateway → steps 2 to 7. Any other caller → the matching row of
-   [Constitution 6.1](00-CONSTITUTION.md#article-6-security-by-default) and its reference file; a caller that is in no row
+   [rule 6.1](#article-6-security-by-default) and its reference file; a caller that is in no row
    needs a decision first.
 2. Permission constant exists in `<Svc>Permissions` (or add it, with its manifest entry in both languages).
 3. `.RequirePermission(...)` is the last call on the endpoint; no `.AllowAnonymous()` and no bare `.RequireAuthorization()`.

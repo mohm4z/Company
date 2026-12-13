@@ -123,7 +123,7 @@ internal sealed class WorkerRounds(IServiceScopeFactory scopes, TimeProvider tim
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 // The worker's boundary (ErrorRulesTests.No_catch_all_in_services): logged once with an error id; the
-                // timer keeps the code and the id, never the exception's text (Constitution 5.7).
+                // timer keeps the code and the id, never the exception's text (Code rule 5.7).
                 var errorId = ErrorId.New().Value;
                 using (logger.BeginScope(new Dictionary<string, object> { [LogFields.ErrorId] = errorId, [LogFields.ErrorCode] = PlatformErrorCodes.Unexpected.Code }))
                 {
